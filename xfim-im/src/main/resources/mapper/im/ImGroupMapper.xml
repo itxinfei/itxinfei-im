@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.itxinfei.im.mapper.ImGroupMapper">
+
+    <resultMap type="com.itxinfei.im.domain.ImGroup" id="ImGroupResult">
+        <id property="id" column="id"/>
+        <result property="name" column="name"/>
+        <result property="ownerId" column="owner_id"/>
+        <result property="avatar" column="avatar"/>
+        <result property="description" column="description"/>
+        <result property="maxMembers" column="max_members"/>
+        <result property="allMuted" column="all_muted"/>
+        <result property="isDeleted" column="is_deleted"/>
+        <result property="deletedTime" column="deleted_time"/>
+        <result property="qrcodeUrl" column="qrcode_url"/>
+        <result property="qrcodeExpireTime" column="qrcode_expire_time"/>
+        <result property="allowUpload" column="allow_upload"/>
+        <result property="showMemberList" column="show_member_list"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="ownerName" column="owner_name"/>
+    </resultMap>
+
+    <sql id="selectImGroupVo">
+        select id, name, owner_id, avatar, description, max_members, all_muted, is_deleted, deleted_time, 
+               qrcode_url, qrcode_expire_time, allow_upload, show_member_list,
+               create_time, update_time
+        from im_group
+    </sql>
+
+    <select id="selectImGroupById" parameterType="Long" resultMap="ImGroupResult">
+        <include refid="selectImGroupVo"/>
+        where id = #{id} and is_deleted = 0
+    </select>
+
+    <select id="selectImGroupList" parameterType="com.itxinfei.im.domain.ImGroup" resultMap="ImGroupResult">
+        select g.id, g.name, g.owner_id, g.avatar, g.description, g.max_members, g.all_muted, g.is_deleted, g.create_time, g.update_time,
+               u.nickname as owner_name
+        from im_group g
+        left join im_user u on g.owner_id = u.id
+        <where>
+            g.is_deleted = 0
+            <if test="name != null and name != ''"> and g.name like concat('%', #{name}, '%') </if>
+            <if test="ownerId != null"> and g.owner_id = #{ownerId} </if>
+            <if test="ownerName != null and ownerName != ''"> and (u.nickname like concat('%', #{ownerName}, '%') or u.username like concat('%', #{ownerName}, '%')) </if>
+        </where>
+        order by g.create_time desc
+    </select>
+
+    <insert id="insertImGroup" parameterType="com.itxinfei.im.domain.ImGroup" useGeneratedKeys="true" keyProperty="id">
+        insert into im_group
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="name != null">name,</if>
+            <if test="ownerId != null">owner_id,</if>
+            <if test="avatar != null">avatar,</if>
+            <if test="description != null">description,</if>
+            <if test="maxMembers != null">max_members,</if>
+            <if test="allMuted != null">all_muted,</if>
+            <if test="isDeleted != null">is_deleted,</if>
+            <if test="qrcodeUrl != null">qrcode_url,</if>
+            <if test="qrcodeExpireTime != null">qrcode_expire_time,</if>
+            <if test="allowUpload != null">allow_upload,</if>
+            <if test="showMemberList != null">show_member_list,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateTime != null">update_time,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="name != null">#{name},</if>
+            <if test="ownerId != null">#{ownerId},</if>
+            <if test="avatar != null">#{avatar},</if>
+            <if test="description != null">#{description},</if>
+            <if test="maxMembers != null">#{maxMembers},</if>
+            <if test="allMuted != null">#{allMuted},</if>
+            <if test="isDeleted != null">#{isDeleted},</if>
+            <if test="qrcodeUrl != null">#{qrcodeUrl},</if>
+            <if test="qrcodeExpireTime != null">#{qrcodeExpireTime},</if>
+            <if test="allowUpload != null">#{allowUpload},</if>
+            <if test="showMemberList != null">#{showMemberList},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+        </trim>
+    </insert>
+
+    <update id="updateImGroup" parameterType="com.itxinfei.im.domain.ImGroup">
+        update im_group
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="name != null and name != ''">name = #{name},</if>
+            <if test="ownerId != null">owner_id = #{ownerId},</if>
+            <if test="avatar != null and avatar != ''">avatar = #{avatar},</if>
+            <if test="description != null and description != ''">description = #{description},</if>
+            <if test="maxMembers != null">max_members = #{maxMembers},</if>
+            <if test="allMuted != null">all_muted = #{allMuted},</if>
+            <if test="qrcodeUrl != null">qrcode_url = #{qrcodeUrl},</if>
+            <if test="qrcodeExpireTime != null">qrcode_expire_time = #{qrcodeExpireTime},</if>
+            <if test="allowUpload != null">allow_upload = #{allowUpload},</if>
+            <if test="showMemberList != null">show_member_list = #{showMemberList},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteImGroupById" parameterType="Long">
+        update im_group set is_deleted = 1 where id = #{id}
+    </delete>
+
+    <delete id="deleteImGroupByIds" parameterType="Long[]">
+        update im_group set is_deleted = 1 where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <select id="selectGroupPage" resultMap="ImGroupResult">
+        select g.id, g.name, g.owner_id, g.avatar, g.description, g.max_members, g.all_muted,
+               g.is_deleted, g.create_time, g.update_time,
+               u.nickname as owner_name
+        from im_group g
+        left join im_user u on g.owner_id = u.id
+        <where>
+            g.is_deleted = 0
+            <if test="keyword != null and keyword != ''">
+                and g.name like concat('%', #{keyword}, '%')
+            </if>
+        </where>
+        order by g.create_time desc
+    </select>
+
+    <!-- 批量获取群组信息 - 用于N+1查询优化 -->
+    <select id="selectGroupsByIds" resultMap="ImGroupResult">
+        SELECT id, name, owner_id, avatar, description
+        FROM im_group
+        WHERE id IN
+        <foreach collection="groupIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        AND is_deleted = 0
+    </select>
+
+    <!-- 原子增减群组成员数，防止并发计数丢失 -->
+    <update id="adjustMemberCount">
+        UPDATE im_group
+        SET member_count = member_count + #{delta}, update_time = NOW()
+        WHERE id = #{groupId} AND member_count + #{delta} >= 0
+    </update>
+</mapper>

@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.itxinfei.im.mapper.ImGroupMemberMapper">
+
+    <resultMap type="com.itxinfei.im.domain.ImGroupMember" id="ImGroupMemberResult">
+        <id property="id" column="id"/>
+        <result property="groupId" column="group_id"/>
+        <result property="userId" column="user_id"/>
+        <result property="nickname" column="nickname"/>
+        <result property="role" column="role"/>
+        <result property="isMuted" column="is_muted"/>
+        <result property="isDeleted" column="is_deleted"/>
+        <result property="deletedTime" column="deleted_time"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <sql id="selectImGroupMemberVo">
+        select id, group_id, user_id, nickname, role, is_muted, is_deleted, deleted_time, create_time, update_time
+        from im_group_member
+    </sql>
+
+    <select id="selectImGroupMemberById" parameterType="Long" resultMap="ImGroupMemberResult">
+        <include refid="selectImGroupMemberVo"/>
+        where id = #{id}
+    </select>
+
+    <select id="selectImGroupMemberList" parameterType="com.itxinfei.im.domain.ImGroupMember" resultMap="ImGroupMemberResult">
+        <include refid="selectImGroupMemberVo"/>
+        <where>
+            <if test="groupId != null"> and group_id = #{groupId} </if>
+            <if test="userId != null"> and user_id = #{userId} </if>
+            <if test="role != null and role != ''"> and role = #{role} </if>
+            <if test="isDeleted != null"> and is_deleted = #{isDeleted} </if>
+        </where>
+    </select>
+
+    <insert id="insertImGroupMember" parameterType="com.itxinfei.im.domain.ImGroupMember" useGeneratedKeys="true" keyProperty="id">
+        insert into im_group_member
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="groupId != null">group_id,</if>
+            <if test="userId != null">user_id,</if>
+            <if test="nickname != null">nickname,</if>
+            <if test="role != null">role,</if>
+            <if test="isMuted != null">is_muted,</if>
+            <if test="isDeleted != null">is_deleted,</if>
+            <if test="deletedTime != null">deleted_time,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateTime != null">update_time,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="groupId != null">#{groupId},</if>
+            <if test="userId != null">#{userId},</if>
+            <if test="nickname != null">#{nickname},</if>
+            <if test="role != null">#{role},</if>
+            <if test="isMuted != null">#{isMuted},</if>
+            <if test="isDeleted != null">#{isDeleted},</if>
+            <if test="deletedTime != null">#{deletedTime},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+        </trim>
+    </insert>
+
+    <update id="updateImGroupMember" parameterType="com.itxinfei.im.domain.ImGroupMember">
+        update im_group_member
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="groupId != null">group_id = #{groupId},</if>
+            <if test="userId != null">user_id = #{userId},</if>
+            <if test="nickname != null">nickname = #{nickname},</if>
+            <if test="role != null and role != ''">role = #{role},</if>
+            <if test="isMuted != null">is_muted = #{isMuted},</if>
+            <if test="isDeleted != null">is_deleted = #{isDeleted},</if>
+            <if test="deletedTime != null">deleted_time = #{deletedTime},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteImGroupMemberById" parameterType="Long">
+        delete from im_group_member where id = #{id}
+    </delete>
+
+    <delete id="deleteImGroupMemberByIds" parameterType="Long[]">
+        delete from im_group_member where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <select id="selectImGroupMemberByGroupIdAndUserId" parameterType="map" resultMap="ImGroupMemberResult">
+        <include refid="selectImGroupMemberVo"/>
+        where group_id = #{groupId} and user_id = #{userId}
+    </select>
+
+    <select id="selectImGroupMemberListByGroupId" parameterType="Long" resultMap="ImGroupMemberResult">
+        <include refid="selectImGroupMemberVo"/>
+        where group_id = #{groupId}
+    </select>
+
+    <delete id="deleteImGroupMemberByGroupIds" parameterType="Long[]">
+        delete from im_group_member where group_id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <!-- 软删除：更新is_deleted字段而不是物理删除记录 -->
+    <update id="deleteImGroupMemberSoftById" parameterType="Long">
+        update im_group_member set is_deleted = 1, deleted_time = now() where id = #{id}
+    </update>
+
+    <!-- 根据群组和用户软删除 -->
+    <update id="deleteImGroupMemberSoftByGroupIdAndUserId" parameterType="map">
+        update im_group_member set is_deleted = 1, deleted_time = now()
+        where group_id = #{groupId} and user_id = #{userId}
+    </update>
+
+    <!-- 统计群组成员数量 -->
+    <select id="countMembersByGroupId" parameterType="Long" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM im_group_member
+        WHERE group_id = #{groupId}
+          AND is_deleted = 0
+    </select>
+
+    <!-- 查询群组成员列表（带用户信息） -->
+    <select id="selectMembersByGroupId" parameterType="Long" resultType="java.util.Map">
+        SELECT gm.id,
+               gm.group_id,
+               gm.user_id,
+               gm.role,
+               gm.is_muted,
+               gm.create_time as joined_time,
+               u.nickname as nickname,
+               u.avatar as avatar
+        FROM im_group_member gm
+        LEFT JOIN im_user u ON gm.user_id = u.id
+        WHERE gm.group_id = #{groupId}
+          AND gm.is_deleted = 0
+        ORDER BY gm.create_time ASC
+    </select>
+
+    <!-- 根据群组ID和用户ID删除成员 -->
+    <delete id="deleteByGroupIdAndUserId">
+        DELETE FROM im_group_member
+        WHERE group_id = #{groupId} AND user_id = #{userId}
+    </delete>
+
+    <!-- 批量删除群组成员（根据群组ID列表） -->
+    <delete id="deleteByGroupIds">
+        DELETE FROM im_group_member
+        WHERE group_id IN
+        <foreach item="id" collection="groupIds" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <insert id="batchInsert">
+        INSERT INTO im_group_member (group_id, user_id, nickname, role, inviter_id, joined_time, create_time, update_time)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.groupId}, #{item.userId}, #{item.nickname}, #{item.role}, #{item.inviterId}, #{item.joinedTime}, #{item.createTime}, #{item.updateTime})
+        </foreach>
+    </insert>
+</mapper>
