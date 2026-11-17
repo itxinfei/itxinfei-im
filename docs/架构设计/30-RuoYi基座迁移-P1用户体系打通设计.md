@@ -52,14 +52,15 @@ ALTER TABLE sys_user
 
 ## 三、迁移脚本（幂等，可重复执行）
 
-文件：`sql/migration/p1_im_user_to_sys_user.sql`
+文件：`sql/migration/20261117_p1_im_user_to_sys_user.sql`
 
 要点：
 1. 存储过程 `add_column_if_not_exists()` 判断 `information_schema.columns`，存在则跳过；
 2. `INSERT ... ON DUPLICATE KEY UPDATE` 保证重复执行不产生脏数据；
 3. 角色关联写入 `sys_user_role`（先清理该用户旧关联再插入）；
 4. 迁移前后记录 `im_user` 行数与 `sys_user` 落库行数，输出校验；
-5. **不删除 `im_user`**，验证通过后由独立脚本 `p2_drop_im_user.sql` 先备份为 `im_user_bak_20261117` 再删除。
+5. **不删除 `im_user`**，验证通过后由独立脚本 `20261117_p2_backup_drop_im_user.sql` 先备份为 `im_user_bak_20261117` 再删除；
+6. **重名保留**：`sys_user.user_name` 无唯一索引，若待迁移的 `im_user.username` 与现有 `sys_user.user_name` 重名，自动追加 `_legacy` 后缀（如旧库 admin → `admin_legacy`），保证用户保留且登录名不冲突；重名比较显式指定 `COLLATE utf8mb4_0900_ai_ci` 避免排序规则冲突。
 
 ```sql
 -- 核心片段（完整脚本见文件）
@@ -69,7 +70,11 @@ INSERT INTO sys_user
    birthday, user_status, status_update_time,
    user_type, del_flag, create_by, update_by, create_time, update_time)
 SELECT
-  id, username, nickname, password, IFNULL(avatar,''), IFNULL(mobile,''), IFNULL(email,''),
+  id,
+  CASE WHEN EXISTS (SELECT 1 FROM sys_user s
+                    WHERE s.user_name = username COLLATE utf8mb4_0900_ai_ci)
+       THEN CONCAT(username, '_legacy') ELSE username END,
+  nickname, password, IFNULL(avatar,''), IFNULL(mobile,''), IFNULL(email,''),
   CASE gender WHEN 0 THEN '2' WHEN 1 THEN '0' WHEN 2 THEN '1' ELSE '2' END,
   CASE status WHEN 1 THEN '0' ELSE '1' END,
   signature, department, position, last_online_time,

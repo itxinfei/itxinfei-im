@@ -13,7 +13,10 @@ INSERT INTO sys_user
      user_type, del_flag, create_by, update_by, create_time, update_time)
 SELECT
     u.id,
-    u.username,
+    CASE WHEN EXISTS (SELECT 1 FROM sys_user s
+                      WHERE s.user_name = u.username COLLATE utf8mb4_0900_ai_ci)
+         THEN CONCAT(u.username, '_legacy')
+         ELSE u.username END,
     u.nickname,
     u.password,
     IFNULL(u.avatar, ''),
