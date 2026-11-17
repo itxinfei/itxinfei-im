@@ -1,0 +1,1532 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" id="metaThemeColor" content="#277EFB">
+<title>心飞IM · H5 手机端</title>
+<link rel="stylesheet" href="proto-bar.css">
+<style>
+/* ============================================================
+   H5 移动端 · 独立样式
+   ============================================================ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+button,input,select,textarea{font-family:var(--dt-font)}
+.ic{width:1em;height:1em;display:inline-block;flex-shrink:0;vertical-align:-0.125em}
+.ic use{pointer-events:none}
+:root{
+  --dt-brand:#277EFB;--dt-brand-hover:#1169E0;--dt-brand-active:#0656C6;--dt-brand-light:#E6F2FF;
+  --dt-bg-body:#F5F6F7;--dt-bg-panel:#FFFFFF;--dt-bg-hover:#F6F6F6;--dt-bg-active:#E5E6EB;
+  --dt-text-primary:#171A1D;--dt-text-regular:#5F6670;--dt-text-secondary:#5F6670;--dt-text-tertiary:#8A9099;
+  --dt-text-quaternary:#B1B6BD;--dt-text-icon:#ADB1B8;--dt-text-placeholder:#B1B6BD;
+  --dt-border:#E5E6EB;--dt-border-light:#E5E6EB;
+  --dt-success:#00B42A;--dt-warning:#FF7D00;--dt-danger:#F53F3F;--dt-unread:#FF4D4F;
+  --dt-success-light:#F6FFED;--dt-warning-light:#FFF7E6;--dt-danger-light:#FFF1F0;--dt-purple-light:#F5F3FF;--dt-purple:#6C5CE7;
+  --dt-nav-dark:#2B2D33;
+  --dt-av-blue:#4A74CA;--dt-av-indigo:#297BB3;--dt-av-cyan:#018288;--dt-av-pink:#CE3C83;
+  --dt-av-teal:#00866C;--dt-av-orange:#A6672A;--dt-av-red:#C44C66;--dt-av-brown:#8B6914;
+  --dt-radius-sm:4px;--dt-radius-md:6px;--dt-radius-lg:8px;--dt-radius-xl:12px;--dt-radius-full:9999px;
+  --dt-spacing-xs:4px;--dt-spacing-sm:8px;--dt-spacing-md:12px;--dt-spacing-lg:16px;--dt-spacing-xl:24px;--dt-spacing-2xl:32px;
+  --dt-font-size-xs:11px;--dt-font-size-sm:12px;--dt-font-size-base:14px;--dt-font-size-md:15px;--dt-font-size-lg:16px;--dt-font-size-xl:17px;--dt-font-size-2xl:18px;
+  --dt-icon-size-xs:12px;--dt-icon-size-sm:14px;--dt-icon-size:16px;--dt-icon-size-lg:20px;--dt-icon-size-xl:64px;--dt-icon-size-2xl:80px;
+  /* 遮罩/浮层/光晕：统一收口为 token，避免 rgba 散落 */
+  --dt-mask:rgba(0,0,0,0.45);--dt-mask-light:rgba(0,0,0,0.2);--dt-toast-bg:rgba(0,0,0,0.8);
+  --dt-glass-bg:rgba(255,255,255,0.25);--dt-glass-border:rgba(255,255,255,0.4);
+  --dt-danger-glow:rgba(245,63,63,0.15);--dt-switch-shadow:0 1px 2px rgba(0,0,0,0.15);
+  --dt-bubble-radius:12px;
+  --dt-avatar-chat:36px;
+  --dt-font:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+}
+body{font-family:var(--dt-font);font-size:14px;color:var(--dt-text-primary);background:var(--dt-bg-body);display:flex;justify-content:center;min-height:100vh;position:relative;-webkit-tap-highlight-color:transparent}
+/* button 不再使用 UA 默认字号（13.3333px），统一继承父级，避免未显式声明字号的控件失控 */
+button{font:inherit}
+/* overflow:clip 彻底禁止滚动（hidden 仍是可编程滚动区域）：防止右侧滑出的设置页把壳撑出 scrollWidth 后被浏览器/自动化滚动导致整壳左移 */
+.phone-shell{width:375px;height:100vh;height:100dvh;max-height:812px;background:var(--dt-bg-body);position:relative;overflow:hidden;overflow:clip;display:flex;flex-direction:column;border-radius:48px;box-shadow:0 0 0 10px var(--dt-text-primary),0 0 0 11px var(--dt-text-primary),0 24px 48px rgba(0,0,0,0.4)}
+@media(max-width:420px){.phone-shell{width:100%;height:100vh;height:100dvh;border-radius:0;box-shadow:none}}
+
+/* Notch */
+.phone-shell::before{content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);width:150px;height:30px;background:var(--dt-text-primary);border-radius:0 0 20px 20px;z-index:20}
+
+/* Status Bar */
+.status-bar{height:48px;background:var(--dt-bg-panel);display:flex;align-items:center;justify-content:space-between;padding:0 28px 0 32px;font-size:14px;font-weight:600;flex-shrink:0;padding-top:max(8px,env(safe-area-inset-top));position:relative;z-index:10}
+.status-bar .time{font-weight:600;letter-spacing:0.3px}
+.status-icons{display:flex;align-items:center;gap:6px}
+.status-icons svg{width:16px;height:16px}
+
+/* Pages */
+.page{display:none;flex:1;min-height:0;flex-direction:column;overflow:hidden;overflow:clip}
+/* 内容主区：设置页 absolute 的定位上下文，主区外 tab 栏常驻 */
+.h5-main{flex:1;min-height:0;position:relative;display:flex;flex-direction:column;overflow:hidden;overflow:clip}
+.page.active{display:flex}
+
+/* =============== PAGE 1: MESSAGE LIST =============== */
+.msg-page-header{position:relative;height:44px;background:var(--dt-bg-panel);display:flex;align-items:center;justify-content:flex-end;padding:0 16px;gap:8px;flex-shrink:0;border-bottom:1px solid var(--dt-border-light)}
+/* 标题绝对居中：不被右侧按钮挤偏（DING/消息/通讯录页共用） */
+.hdr-title{position:absolute;left:0;right:0;top:0;height:44px;line-height:44px;text-align:center;font-size:17px;font-weight:600;pointer-events:none}
+.hdr-btn{width:32px;height:32px;border:none;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--dt-brand);border-radius:50%;transition:background 0.15s}
+.hdr-btn:active{background:var(--dt-bg-body)}
+.hdr-btn svg{width:22px;height:22px}
+
+/* Filter Tabs */
+.filter-bar{display:flex;background:var(--dt-bg-panel);border-bottom:1px solid var(--dt-border-light);flex-shrink:0;padding:0 12px}
+/* 顶部 tab 与 DING 页统一：居中 24px 短下划线（2px 厚、品牌蓝），不再用全宽 border-bottom */
+.filter-tab{flex:1;height:40px;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--dt-text-secondary);cursor:pointer;font-weight:500;position:relative;transition:color 0.15s}
+.filter-tab::before{content:'';position:absolute;inset:-2px 0}
+.filter-tab::after{content:'';position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:24px;height:2px;background:transparent;border-radius:1px}
+.filter-tab.active{color:var(--dt-brand);font-weight:600}
+.filter-tab.active::after{background:var(--dt-brand)}
+.filter-tab .tab-badge{position:absolute;top:50%;right:50%;transform:translate(16px,-18px);min-width:16px;height:16px;background:var(--dt-unread);color:var(--dt-bg-panel);border-radius:8px;font-size:11px;display:flex;align-items:center;justify-content:center;padding:0 4px}
+
+/* Search */
+.search-bar{padding:8px 16px;background:var(--dt-bg-body);flex-shrink:0}
+/* 与其他页面搜索框一致：图标+文字左对齐，而非居中 */
+.search-input{position:relative;width:100%;height:36px;background:var(--dt-bg-panel);border-radius:var(--dt-radius-full);border:none;padding:0 16px;font-size:12px;color:var(--dt-text-tertiary);display:flex;align-items:center;justify-content:flex-start;gap:6px;cursor:pointer;transition:background 0.15s}
+.search-input:active{background:var(--dt-bg-hover)}
+.search-input svg{width:14px;height:14px;flex-shrink:0;color:var(--dt-text-tertiary)}
+
+/* Session List */
+.session-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.sess-item{display:flex;align-items:center;padding:12px 16px;background:var(--dt-bg-panel);cursor:pointer;transition:background 0.15s}
+.sess-item:active{background:var(--dt-bg-active)}
+/* 会话分隔线：参考钉钉移动端为通栏 1px（含头像下方），0.5px 在普通屏渲染过淡不可见 */
+.sess-item:not(:last-child){border-bottom:1px solid var(--dt-border-light)}
+.sess-avatar{width:50px;height:50px;border-radius:var(--dt-radius-sm);flex-shrink:0;display:flex;align-items:center;justify-content:center;color:var(--dt-bg-panel);font-size:17px;font-weight:600;position:relative}
+.sess-avatar.group{border-radius:var(--dt-radius-sm)}
+.sess-avatar .online-dot{position:absolute;bottom:-2px;right:-2px;width:12px;height:12px;background:var(--dt-success);border:2px solid var(--dt-bg-panel);border-radius:50%}
+.sess-info{flex:1;min-width:0;margin-left:16px}
+.sess-row1{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.sess-name{font-size:16px;font-weight:500;color:var(--dt-text-primary);display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sess-name .mute-tag{font-size:11px;padding:1px 4px;border-radius:3px;background:var(--dt-bg-body);color:var(--dt-text-secondary)}
+.sess-time{font-size:12px;color:var(--dt-text-tertiary);flex-shrink:0}
+.sess-row2{display:flex;align-items:center;gap:4px}
+.sess-msg{flex:1;font-size:12px;color:var(--dt-text-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sess-mute-icn{width:14px;height:14px;flex-shrink:0;stroke:var(--dt-text-placeholder);fill:none;stroke-width:2}
+.sess-unread{min-width:18px;height:18px;background:var(--dt-unread);color:var(--dt-bg-panel);border-radius:var(--dt-radius-full);font-size:11px;display:flex;align-items:center;justify-content:center;padding:0 5px;flex-shrink:0}
+.sess-unread.group{background:var(--dt-text-quaternary);border-radius:4px;font-weight:500}
+
+/* =============== PAGE 2: CHAT VIEW =============== */
+.chat-h5{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--dt-bg-body)}
+.chat-header{position:relative;height:44px;background:var(--dt-bg-panel);display:flex;align-items:center;justify-content:space-between;padding:0 8px;border-bottom:1px solid var(--dt-border-light);flex-shrink:0}
+.chat-back{width:36px;height:36px;border:none;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--dt-text-primary)}
+.chat-back:active{background:var(--dt-bg-body);border-radius:50%}
+.chat-back svg{width:22px;height:22px}
+/* 标题绝对居中：右侧保护 96px ≥ 返回区 44px / 操作区 94px（8+36+14+36），两侧均不与按钮视觉区重叠 */
+.chat-title{position:absolute;left:0;right:0;top:0;height:44px;line-height:44px;text-align:center;font-size:17px;font-weight:600;padding:0 96px;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}
+.chat-actions{display:flex;gap:14px}
+.chat-actions button{width:36px;height:36px;border:none;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--dt-text-secondary);border-radius:50%}
+.chat-actions button:active{background:var(--dt-bg-body)}
+.chat-actions button svg{width:20px;height:20px}
+
+.chat-msg-list{flex:1;overflow-y:auto;padding:12px 12px 8px;-webkit-overflow-scrolling:touch}
+/* 时间分割线：钉钉移动端为居中灰字、无背景胶囊 */
+.chat-time{width:fit-content;margin:16px auto 12px;font-size:11px;color:var(--dt-text-tertiary);text-align:center}
+.chat-time:first-child{margin-top:2px}
+.chat-msg-wrap{display:flex;gap:8px;margin-bottom:16px;max-width:82%}
+.chat-msg-wrap.self{flex-direction:row-reverse;margin-left:auto}
+.chat-msg-avatar{width:var(--dt-avatar-chat);height:var(--dt-avatar-chat);border-radius:var(--dt-radius-sm);flex-shrink:0;display:flex;align-items:center;justify-content:center;color:var(--dt-bg-panel);font-size:12px;font-weight:600;line-height:1}
+.chat-msg-body{min-width:0}
+/* 己方：气泡在 body 内右对齐（avatar 已置 DOM 首位，row-reverse 下位于最右） */
+.chat-msg-wrap.self .chat-msg-body{display:flex;flex-direction:column;align-items:flex-end}
+/* 块化的气泡需显式右对齐，短气泡贴 body 右缘 */
+.chat-msg-wrap.self .chat-msg-bubble{align-self:flex-end;max-width:100%}
+.chat-msg-bubble{display:inline-block;max-width:100%;padding:9px 12px;border-radius:var(--dt-bubble-radius);font-size:14px;line-height:1.5;word-break:break-word;overflow-wrap:break-word}
+/* 非自己：白底深字，尖角在靠头像的左上 */
+.chat-msg-wrap:not(.self) .chat-msg-bubble{background:var(--dt-bg-panel);color:var(--dt-text-primary);border-top-left-radius:4px}
+/* 自己：品牌蓝实色 + 白字，尖角在靠头像的右上 */
+.chat-msg-wrap.self .chat-msg-bubble{background:var(--dt-brand);color:var(--dt-bg-panel);border-top-right-radius:4px}
+/* 元数据行（钉钉基准 dingtalk-mockup.html）：昵称/时间 12px 灰字在气泡上方 */
+.chat-msg-sender{display:flex;align-items:baseline;gap:8px;height:18px;line-height:18px;margin-bottom:4px;font-size:12px;color:var(--dt-text-secondary)}
+.chat-msg-time{font-size:12px;color:var(--dt-text-tertiary)}
+/* 头像下移跳过昵称行（18+4=22px）使头像顶部与气泡顶部对齐；己方无昵称行、连续消息不偏移 */
+.chat-msg-wrap:not(.self):not(.follow) .chat-msg-avatar{margin-top:22px}
+/* 气泡下方仅己方消息显示时间与状态（已读品牌蓝） */
+.chat-msg-meta{display:flex;justify-content:flex-end;gap:8px;margin-top:4px;font-size:11px;color:var(--dt-text-tertiary)}
+.read-status{color:var(--dt-brand)}
+/* 发送中：品牌蓝 → 中性灰，与「已发送/已读」区分 */
+.read-status.sending{color:var(--dt-text-tertiary)}
+/* @提及：他人消息里用品牌蓝；自己发的蓝气泡里转白 + 下划线 */
+.chat-msg-bubble .mention{color:var(--dt-brand);font-weight:500}
+.chat-msg-wrap.self .chat-msg-bubble .mention{color:var(--dt-bg-panel);font-weight:600;text-decoration:underline}
+/* 同一人连续消息：只首条显示头像+元数据行，间距 4px（与 Web 端 is-consecutive 2px+2px 一致） */
+.chat-msg-wrap.follow{margin-top:-12px}
+.chat-msg-wrap.follow .chat-msg-avatar{visibility:hidden}
+.chat-msg-wrap.follow .chat-msg-sender{display:none}
+/* 私聊（1对1）只隐藏昵称，时间仍在气泡上方 */
+.chat-msg-list.p2p .chat-msg-name{display:none}
+
+/* Chat Input：钉钉移动端输入区仅一行（+号 + 输入框 + 发送），无桌面版工具栏行 */
+.chat-input-area{background:var(--dt-bg-panel);border-top:1px solid var(--dt-border-light);flex-shrink:0}
+/* 全站按压轻反馈统一（8.2 规范：仅状态变化过渡）：:active 变背景色的可点元素统一 0.15s */
+.chat-back,.chat-actions button,.chat-input-icon,.chat-send-btn,.wb-card-item,.ding-item,.ci-item,.my-profile,.my-card-item,.my-logout-btn,.h5-settings-back,.h5-set-row,.h5-set-logout,.h5-mini-btn,.xf-confirm-btn,.tab-add-btn{transition:background-color 0.15s,color 0.15s}
+.chat-input-row{display:flex;align-items:center;padding:6px 8px 8px;gap:6px}
+.chat-input-icon{width:32px;height:32px;border:none;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--dt-text-secondary);border-radius:50%;flex-shrink:0}
+.chat-input-icon:active{background:var(--dt-bg-body)}
+.chat-input-icon svg{width:22px;height:22px}
+.chat-input-row textarea{flex:1;border:none;outline:none;font-size:16px;font-family:var(--dt-font);resize:none;height:34px;line-height:22px;padding:6px 12px;background:var(--dt-bg-panel);border:1px solid var(--dt-border);border-radius:6px;max-height:80px;min-width:0;overflow-y:auto}
+.chat-send-btn{width:34px;height:34px;background:var(--dt-brand);color:var(--dt-bg-panel);border:none;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.chat-send-btn:active{background:var(--dt-brand-active)}
+.chat-send-btn:disabled{background:var(--dt-border);color:var(--dt-text-tertiary);cursor:default}
+
+/* =============== PAGE 3: WORKBENCH =============== */
+.wb-page{flex:1;overflow-y:auto;background:var(--dt-bg-body);-webkit-overflow-scrolling:touch}
+/* 注意：status-bar 是独立常驻元素（48px），页面内不要再补 48~52px 顶padding */
+.wb-header{background:var(--dt-brand);padding:16px 16px 24px;color:var(--dt-bg-panel);border-radius:0 0 var(--dt-radius-xl) var(--dt-radius-xl)}
+.wb-header-row{display:flex;align-items:center;gap:16px}
+.wb-avatar{width:52px;height:52px;border-radius:var(--dt-radius-sm);background:var(--dt-glass-bg);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:600;border:2px solid var(--dt-glass-border)}
+.wb-user-name{font-size:17px;font-weight:600}
+.wb-user-dept{font-size:12px;opacity:0.85;margin-top:3px}
+
+.wb-quick-actions{display:flex;background:var(--dt-bg-panel);margin:-12px 12px 0;border-radius:var(--dt-radius-xl);padding:16px 0;position:relative;z-index:2}
+.wb-qa-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;color:var(--dt-text-regular)}
+.wb-qa-icon{width:38px;height:38px;background:var(--dt-brand-light);color:var(--dt-brand);border-radius:50%;display:flex;align-items:center;justify-content:center}
+.wb-qa-icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.wb-qa-icon.green{background:var(--dt-success-light);color:var(--dt-success)}
+.wb-qa-icon.orange{background:var(--dt-warning-light);color:var(--dt-warning)}
+.wb-qa-icon.purple{background:var(--dt-purple-light);color:var(--dt-purple)}
+
+.wb-section{margin:16px 12px}
+.wb-section-title{font-size:12px;font-weight:500;color:var(--dt-text-secondary);margin-bottom:8px;padding-left:16px}
+.wb-apps-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 12px;padding:16px 16px;background:var(--dt-bg-panel);border-radius:var(--dt-radius-xl)}
+.wb-app-item{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;color:var(--dt-text-regular);cursor:pointer}
+.wb-app-icon{width:44px;height:44px;border-radius:var(--dt-radius-xl);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:var(--dt-bg-panel)}
+.wb-badge-dot{position:relative}
+.wb-badge-dot::after{content:attr(data-badge);position:absolute;top:-3px;right:-3px;min-width:16px;height:16px;background:var(--dt-danger);color:var(--dt-bg-panel);border-radius:8px;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;padding:0 3px}
+
+.wb-card{background:var(--dt-bg-panel);border-radius:var(--dt-radius-xl);overflow:hidden}
+.wb-card-item{display:flex;align-items:center;padding:16px 16px;font-size:14px;border-bottom:1px solid var(--dt-border-light);cursor:pointer}
+.wb-card-item:last-child{border-bottom:none}
+.wb-card-item:active{background:var(--dt-bg-hover)}
+.wb-card-item svg{width:18px;height:18px;margin-right:12px;flex-shrink:0}
+.wb-card-arrow{margin-left:auto;color:var(--dt-text-placeholder);font-size:18px}
+
+/* =============== PAGE 4: DING =============== */
+.ding-page{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--dt-bg-body)}
+.ding-header{background:var(--dt-bg-panel);border-bottom:1px solid var(--dt-border-light);flex-shrink:0}
+.ding-tabs{display:flex}
+.ding-tab{flex:1;padding:10px 0 11px;text-align:center;font-size:14px;color:var(--dt-text-secondary);cursor:pointer;font-weight:500;position:relative}
+.ding-tab.active{color:var(--dt-brand);font-weight:600}
+.ding-tab.active::after{content:'';position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:24px;height:2px;background:var(--dt-brand);border-radius:1px}
+.ding-list{flex:1;overflow-y:auto;padding:0 0 12px;-webkit-overflow-scrolling:touch}
+.ding-item{padding:16px 16px;background:var(--dt-bg-panel);border-bottom:1px solid var(--dt-border-light);cursor:pointer}
+.ding-item:last-child{border-bottom:none}
+.ding-item:active{background:var(--dt-bg-hover)}
+.ding-item-title{font-size:14px;font-weight:500;margin-bottom:6px;line-height:1.4}
+.ding-item-meta{font-size:12px;color:var(--dt-text-secondary);display:flex;gap:12px;align-items:center}
+.ding-status{font-size:11px;padding:2px 8px;border-radius:4px;font-weight:500}
+.ding-status-done{background:var(--dt-success-light);color:var(--dt-success)}
+.ding-status-pending{background:var(--dt-danger-light);color:var(--dt-danger)}
+
+/* =============== PAGE 5: CONTACTS =============== */
+.contact-page{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--dt-bg-body)}
+.contact-head{flex-shrink:0;background:var(--dt-bg-body)}
+.contact-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.contact-section{margin:12px}
+.contact-section-title{font-size:12px;color:var(--dt-text-secondary);padding:0 16px 8px;font-weight:500}
+.ci-item{display:flex;align-items:center;padding:12px 16px;background:var(--dt-bg-panel);border-bottom:1px solid var(--dt-border-light);cursor:pointer}
+.ci-item:active{background:var(--dt-bg-hover)}
+.ci-item:last-child{border-bottom:none}
+.ci-avatar{width:42px;height:42px;border-radius:var(--dt-radius-sm);flex-shrink:0;display:flex;align-items:center;justify-content:center;color:var(--dt-bg-panel);font-size:14px;font-weight:600}
+.ci-info{flex:1;margin-left:12px;min-width:0}
+.ci-name{font-size:15px;font-weight:500}
+.ci-desc{font-size:12px;color:var(--dt-text-secondary);margin-top:2px}
+.ci-arrow{color:var(--dt-text-placeholder);font-size:18px;flex-shrink:0}
+
+/* =============== PAGE 6: MY =============== */
+/* 对齐钉钉移动端「我的」：浅灰底 + 白色资料卡 + 彩色功能图标块 */
+.my-page{flex:1;overflow-y:auto;background:var(--dt-bg-body);-webkit-overflow-scrolling:touch}
+.my-profile{display:flex;align-items:center;gap:16px;padding:16px;background:var(--dt-bg-panel);cursor:pointer}
+.my-profile:active{background:var(--dt-bg-hover)}
+.my-avatar{width:64px;height:64px;border-radius:var(--dt-radius-sm);background:var(--dt-brand);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:600;color:var(--dt-bg-panel);flex-shrink:0}
+.my-info{flex:1;min-width:0}
+.my-name-row{display:flex;align-items:center;gap:6px;min-width:0}
+.my-name{font-size:18px;font-weight:600;color:var(--dt-text-primary);line-height:24px}
+.my-vip{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:var(--dt-radius-sm);background:var(--dt-warning-light);color:var(--dt-warning);font-size:11px;font-weight:500;flex-shrink:0}
+.my-account{font-size:12px;color:var(--dt-text-secondary);line-height:18px;margin-top:5px}
+.my-dept{font-size:12px;color:var(--dt-text-tertiary);line-height:16px;margin-top:2px}
+.my-list-section{margin:12px}
+.my-card{background:var(--dt-bg-panel);border-radius:var(--dt-radius-xl);overflow:hidden}
+.my-card-item{display:flex;align-items:center;padding:12px 16px;border-bottom:1px solid var(--dt-border-light);cursor:pointer;font-size:15px}
+.my-card-item:last-child{border-bottom:none}
+.my-card-item:active{background:var(--dt-bg-hover)}
+.my-ic{width:32px;height:32px;border-radius:var(--dt-radius-lg);display:flex;align-items:center;justify-content:center;margin-right:12px;flex-shrink:0}
+.my-ic svg{width:18px;height:18px}
+.my-ic.blue{background:var(--dt-brand-light);color:var(--dt-brand)}
+.my-ic.green{background:var(--dt-success-light);color:var(--dt-success)}
+.my-ic.orange{background:var(--dt-warning-light);color:var(--dt-warning)}
+.my-ic.purple{background:var(--dt-purple-light);color:var(--dt-purple)}
+.my-ic.gray{background:var(--dt-bg-body);color:var(--dt-text-secondary)}
+.my-item-text{flex:1;min-width:0}
+.my-item-value{font-size:12px;color:var(--dt-text-tertiary);margin-right:8px}
+.my-item-arrow{color:var(--dt-text-quaternary);font-size:16px;flex-shrink:0}
+.my-logout{margin:20px 12px 0}
+.my-logout-btn{width:100%;height:46px;background:var(--dt-bg-panel);border:none;border-radius:var(--dt-radius-xl);color:var(--dt-danger);font-size:15px;font-weight:500;cursor:pointer}
+.my-logout-btn:active{background:var(--dt-danger-light)}
+.my-version{text-align:center;font-size:11px;line-height:1.7;color:var(--dt-text-tertiary);padding:16px 0 24px}
+
+/* =============== App 弹层体系（重设计，不照搬桌面居中弹窗） ===============
+   uniapp 适配映射：设置页 .h5-settings → 独立页面（navigateTo 全屏 push）；确认弹窗 .xf-confirm（shared.js 注入）→ uni.showModal；开关 → <switch>；Toast → uni.showToast
+   App 子页（均复用 .h5-settings 全屏 push 容器，h5Settings(pageId) 渲染）：
+   search=消息搜索 / newChat=发起新会话 / secretChat=密聊 / chatMore=聊天设置 / dingNew=发起 DING
+   wbLog=日志 / wbTeamLog=团队日志 / wbAttend=考勤打卡 / wbApproval=审批 / wbTodo=待办 / wbMail=邮箱 / wbCalendar=日历 / wbDoc=文档 / wbMeeting=视频会议
+   contactSearch=搜索联系人 / newFriends=新的好友 / myGroups=我的群组 / orgContacts=企业通讯录
+   参数化子页：h5Contact(name)=联系人详情 / h5DingDetail(i,out)=DING 详情（navigateTo + params）
+   页内组件切换：DING 页「收到/发出」tab、消息页筛选 tab（uniapp 中用页内 swiper/segmented 实现） */
+.h5-settings-title{position:absolute;left:0;right:0;top:0;height:44px;line-height:44px;text-align:center;font-size:16px;font-weight:600;pointer-events:none}
+/* 设置页：全屏 push（App 页面栈导航，无遮罩、无居中卡片）；uniapp 映射见块头注释。
+   切入用 opacity 淡入，与主页面切页一致，不用位移 */
+.h5-settings{position:absolute;inset:0;z-index:120;background:var(--dt-bg-body);display:flex;flex-direction:column;opacity:0;visibility:hidden;transition:opacity 0.2s ease,visibility 0s 0.2s}
+.h5-settings.show{opacity:1;visibility:visible;transition:opacity 0.2s ease}
+.h5-settings-nav{position:relative;height:44px;background:var(--dt-bg-panel);border-bottom:1px solid var(--dt-border-light);display:flex;align-items:center;padding:0 8px;flex-shrink:0}
+.h5-settings-back{width:36px;height:36px;border:none;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--dt-text-primary);border-radius:50%;position:relative;z-index:1}
+.h5-settings-back:active{background:var(--dt-bg-body)}
+.h5-settings-back svg{width:22px;height:22px}
+.h5-settings-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px 24px}
+.h5-set-sec{font-size:12px;color:var(--dt-text-secondary);padding:12px 16px 8px;font-weight:500}
+.h5-set-card{background:var(--dt-bg-panel);border-radius:var(--dt-radius-xl);overflow:hidden}
+.h5-set-row{display:flex;align-items:center;gap:12px;min-height:48px;padding:12px 16px;border-bottom:1px solid var(--dt-border-light)}
+.h5-set-row:last-child{border-bottom:none}
+.h5-set-row:active{background:var(--dt-bg-hover)}
+.h5-set-main{flex:1;min-width:0}
+.h5-set-label{font-size:14px;color:var(--dt-text-primary)}
+.h5-set-desc{font-size:12px;color:var(--dt-text-tertiary);margin-top:2px;text-wrap:pretty}
+.h5-set-value{font-size:12px;color:var(--dt-text-tertiary);flex-shrink:0}
+.h5-set-arrow{color:var(--dt-text-quaternary);font-size:16px;flex-shrink:0}
+/* App 开关：44x26 胶囊（对齐 uniapp <switch> 默认规格） */
+.h5-set-switch{width:44px;height:26px;border:none;background:var(--dt-border);border-radius:var(--dt-radius-full);position:relative;cursor:pointer;flex-shrink:0;padding:0;transition:background 0.15s}
+.h5-set-switch::after{content:'';width:22px;height:22px;background:var(--dt-bg-panel);border-radius:50%;position:absolute;top:2px;left:2px;transition:transform 0.15s;box-shadow:var(--dt-switch-shadow)}
+.h5-set-switch.on{background:var(--dt-brand)}
+.h5-set-switch.on::after{transform:translateX(18px)}
+.h5-set-profile{display:flex;align-items:center;gap:12px;padding:16px}
+.h5-set-avatar{width:56px;height:56px;border-radius:var(--dt-radius-sm);background:var(--dt-brand);display:flex;align-items:center;justify-content:center;color:var(--dt-bg-panel);font-size:22px;font-weight:600;flex-shrink:0}
+.h5-set-name{font-size:16px;font-weight:600;color:var(--dt-text-primary)}
+.h5-set-sub{font-size:12px;color:var(--dt-text-tertiary);margin-top:2px}
+.h5-theme-dots{display:flex;gap:16px;padding:16px}
+.h5-theme-dot{width:28px;height:28px;border-radius:var(--dt-radius-full);border:2px solid transparent;cursor:pointer;padding:0;position:relative}
+.h5-theme-dot.active{border-color:var(--dt-text-primary)}
+/* 激活态仅覆盖内容与居中，热区仍由基础规则的 inset:-8px 提供（否则缩回 28×28） */
+.h5-theme-dot.active::after{content:'✓';display:flex;align-items:center;justify-content:center;color:var(--dt-bg-panel);font-size:14px;font-weight:700;line-height:1}
+.h5-set-gap{height:16px}
+.h5-set-logout{width:100%;height:46px;border:none;background:var(--dt-bg-panel);border-radius:var(--dt-radius-xl);color:var(--dt-danger);font-size:15px;font-weight:500;font-family:var(--dt-font);cursor:pointer}
+.h5-set-logout:active{background:var(--dt-danger-light)}
+.h5-set-note{font-size:12px;line-height:1.7;color:var(--dt-text-tertiary);padding:12px 16px;text-align:center}
+
+/* === App 子页扩展样式（搜索/新会话/工作台应用/联系人详情等，全部复用 .h5-set-* 基类；仅 token 与 :active 按压态） === */
+.h5-search-field{display:flex;align-items:center;gap:8px;height:36px;background:var(--dt-bg-panel);border-radius:var(--dt-radius-full);padding:0 16px;margin-bottom:12px}
+.h5-search-field svg{width:14px;height:14px;color:var(--dt-text-tertiary);flex-shrink:0}
+.h5-search-field input{flex:1;min-width:0;border:none;outline:none;background:transparent;font-size:16px;font-family:var(--dt-font);color:var(--dt-text-primary)}
+.h5-search-field input::placeholder{color:var(--dt-text-placeholder)}
+.h5-chips{display:flex;flex-wrap:wrap;gap:16px 8px;padding:0 16px 8px}
+.h5-chip{height:28px;padding:0 12px;background:var(--dt-bg-panel);border:none;border-radius:var(--dt-radius-full);font-size:12px;font-family:var(--dt-font);color:var(--dt-text-regular);cursor:pointer;transition:background 0.15s}
+.h5-chip:active{background:var(--dt-bg-active)}
+.h5-act-ic{width:36px;height:36px;border-radius:var(--dt-radius-md);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.h5-act-ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.h5-set-row .ci-avatar{width:36px;height:36px;font-size:12px}
+.h5-avatar-stack{display:flex;padding:12px 16px}
+.h5-avatar-stack .ci-avatar{width:36px;height:36px;font-size:12px}
+.h5-avatar-stack .ci-avatar+.ci-avatar{margin-left:-8px;border:2px solid var(--dt-bg-panel)}
+.h5-pad-card{padding:16px}
+.h5-big-btn{display:block;width:100%;height:44px;border:none;border-radius:var(--dt-radius-xl);background:var(--dt-brand);color:var(--dt-bg-panel);font-size:15px;font-weight:600;font-family:var(--dt-font);cursor:pointer;transition:background 0.15s}
+.h5-big-btn:active{background:var(--dt-brand-active)}
+.h5-big-btn.ghost{background:var(--dt-bg-panel);color:var(--dt-brand);border:1px solid var(--dt-border)}
+.h5-mini-btn{height:30px;padding:0 16px;border:1px solid var(--dt-border);border-radius:var(--dt-radius-full);background:var(--dt-bg-panel);color:var(--dt-text-regular);font-size:12px;font-family:var(--dt-font);cursor:pointer;flex-shrink:0;transition:background 0.15s}
+.h5-mini-btn:active{background:var(--dt-bg-hover)}
+.h5-mini-btn.primary{background:var(--dt-brand);border-color:var(--dt-brand);color:var(--dt-bg-panel)}
+.h5-mini-btn.primary:active{background:var(--dt-brand-active)}
+.h5-pill{font-size:11px;padding:2px 8px;border-radius:4px;font-weight:500;flex-shrink:0}
+.h5-pill.ok{background:var(--dt-success-light);color:var(--dt-success)}
+.h5-pill.warn{background:var(--dt-warning-light);color:var(--dt-warning)}
+.h5-pill.danger{background:var(--dt-danger-light);color:var(--dt-danger)}
+.h5-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.h5-unread-dot{display:inline-block;width:8px;height:8px;background:var(--dt-unread);border-radius:50%;margin-left:6px;vertical-align:middle}
+.h5-sel-row .h5-set-value{color:var(--dt-text-quaternary)}
+.h5-sel-row.active .h5-set-value{color:var(--dt-brand);font-weight:700}
+.h5-todo-check{width:24px;height:24px;border:1.5px solid var(--dt-border);border-radius:50%;position:relative;flex-shrink:0;cursor:pointer;transition:background 0.15s,border-color 0.15s}
+.h5-todo-row.done .h5-todo-check{background:var(--dt-success);border-color:var(--dt-success)}
+.h5-todo-row.done .h5-todo-check::after{content:'';position:absolute;left:7px;top:3px;width:5px;height:11px;border:solid var(--dt-bg-panel);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.h5-todo-row.done .h5-set-label{color:var(--dt-text-tertiary);text-decoration:line-through}
+.h5-punch-wrap{display:flex;flex-direction:column;align-items:center;padding:24px 0}
+.h5-punch-time{font-size:24px;font-weight:600;letter-spacing:1px}
+.h5-punch-tip{font-size:12px;color:var(--dt-text-tertiary);margin:6px 0 16px}
+.h5-punch-btn{width:120px;height:120px;border:none;border-radius:50%;background:var(--dt-brand);color:var(--dt-bg-panel);font-size:16px;font-weight:600;font-family:var(--dt-font);cursor:pointer;transition:background 0.15s}
+.h5-punch-btn:active{background:var(--dt-brand-active)}
+.h5-punch-btn.done{background:var(--dt-success)}
+.h5-textarea{display:block;width:100%;min-height:88px;border:none;outline:none;resize:none;background:transparent;padding:12px 16px;font-size:16px;line-height:1.6;font-family:var(--dt-font);color:var(--dt-text-primary)}
+.h5-detail-pad{padding:16px}
+.h5-ding-title{font-size:15px;font-weight:600;line-height:1.5}
+.h5-ding-meta{font-size:12px;color:var(--dt-text-tertiary);margin-top:10px}
+.h5-cd-head{display:flex;flex-direction:column;align-items:center;padding:24px 16px}
+.h5-cd-avatar{width:72px;height:72px;border-radius:var(--dt-radius-md);display:flex;align-items:center;justify-content:center;color:var(--dt-bg-panel);font-size:24px;font-weight:600}
+.h5-cd-name{font-size:17px;font-weight:600;margin-top:12px}
+.h5-cd-role{font-size:12px;color:var(--dt-text-tertiary);margin-top:4px}
+.h5-cd-actions{display:flex;gap:12px;margin-top:16px;width:100%}
+.h5-cd-actions .h5-big-btn{flex:1;height:44px;font-size:14px;min-width:0}
+
+/* 确认弹窗：App 居中小对话框（破坏性操作二次确认；对应 uni.showModal） */
+.xf-confirm-overlay{position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%);width:375px;max-width:100%;background:var(--dt-mask);z-index:160;display:none;align-items:center;justify-content:center;padding:32px}
+.xf-confirm-overlay.show{display:flex}
+.xf-confirm{width:100%;max-width:300px;background:var(--dt-bg-panel);border-radius:var(--dt-radius-xl);overflow:hidden}
+.xf-confirm-title{font-size:16px;font-weight:600;text-align:center;padding:24px 24px 8px;color:var(--dt-text-primary)}
+.xf-confirm-body{font-size:12px;color:var(--dt-text-secondary);text-align:center;line-height:1.6;padding:0 20px 20px}
+.xf-confirm-hint{display:block;margin-top:6px;font-size:12px;color:var(--dt-text-tertiary)}
+.xf-confirm-actions{display:flex;border-top:1px solid var(--dt-border-light)}
+.xf-confirm-btn{flex:1;height:44px;border:none;background:transparent;font-family:var(--dt-font);font-size:15px;color:var(--dt-text-primary);cursor:pointer}
+.xf-confirm-btn+.xf-confirm-btn{border-left:1px solid var(--dt-border-light)}
+.xf-confirm-btn.primary{color:var(--dt-brand);font-weight:600}
+.xf-confirm-btn.danger{color:var(--dt-danger);font-weight:600}
+.xf-confirm-btn:active{background:var(--dt-bg-hover)}
+
+
+/* =============== BOTTOM TAB BAR =============== */
+/* 栏高 60px（含 12px Home 区）→ 内容区 48px；图标统一放进 30px 高的 .tab-ico 视觉区，
+   普通 tab 的 22px 图标在其中居中，中间 DING 的 30px 胶囊恰好填满该区，
+   五个 tab 结构完全一致（30px 图标区 + 2px 间距 + 13px 标签 = 45px），
+   整组由 justify-content:center 天然上下居中，标签严格落在同一基线，无需任何位移 hack */
+.tab-bar{height:60px;background:var(--dt-bg-panel);border-top:1px solid var(--dt-border-light);display:flex;align-items:stretch;flex-shrink:0;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.tab-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;color:var(--dt-text-secondary);font-size:11px;line-height:13px;position:relative;transition:color 0.15s}
+.tab-item.active{color:var(--dt-brand)}
+.tab-ico{height:30px;display:flex;align-items:center;justify-content:center}
+.tab-item svg{width:22px;height:22px;fill:currentColor}
+.tab-item .tab-badge{position:absolute;top:2px;right:50%;transform:translate(14px,0);min-width:16px;height:16px;background:var(--dt-danger);color:var(--dt-bg-panel);border-radius:8px;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;padding:0 4px}
+.tab-add-btn{position:relative;width:46px;height:30px;flex-shrink:0;background:var(--dt-brand);border-radius:var(--dt-radius-full);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.tab-add-btn:active{background:var(--dt-brand-hover)}
+.tab-add-btn svg{width:18px;height:18px;fill:none;stroke:var(--dt-bg-panel);stroke-width:2.5}
+
+/* === P0-3 触控热区扩展（WCAG 2.5.5）：视觉尺寸不变，伪元素外扩至 ≥44×44；
+   伪元素命中等同本体点击；外扩范围已逐项核对相邻间距（header 按钮组 gap、mini-btn 间距、chips 行距），
+   热区互不重叠、不越出屏幕边缘 === */
+.hdr-btn::after,.chat-back::after,.chat-actions button::after,
+.chat-input-icon::after,.chat-send-btn::after{content:'';position:absolute;inset:-6px}
+.hdr-btn,.chat-back,.chat-actions button,.chat-input-icon,.chat-send-btn{position:relative}
+.h5-settings-back::after{content:'';position:absolute;inset:-4px}
+/* ding-tab 的 ::after 被激活态下划线占用，热区用 ::before */
+.ding-tab::before{content:'';position:absolute;inset:-3px 0}
+/* 开关的 ::after 已被旋钮占用，热区用 ::before */
+.h5-set-switch::before{content:'';position:absolute;top:-9px;bottom:-9px;left:0;right:0}
+/* 主题点的 ::after 在激活态是 ✓ 角标；基础规则提供热区定位，激活态仅覆盖 content/居中。
+   注意：inset 相对 padding box（28-2×2=24），取 -10px 才使热区实际为 44×44 */
+.h5-theme-dot::after{content:'';position:absolute;inset:-10px}
+/* 28+16=44：纵向扩 8px，与行距 16px 恰好相接不重叠；横向扩 4px，与列距 8px 恰好相接 */
+.h5-chip::after,.h5-mini-btn::after{content:'';position:absolute;inset:-8px -4px}
+.h5-chip,.h5-mini-btn{position:relative}
+.h5-search-field::after{content:'';position:absolute;inset:-4px 0}
+.h5-search-field{position:relative}
+/* 中间 DING 快捷按钮（46x30）与通讯录搜索框（36px）无内建热区扩展，补齐到 ≥44px；
+   仅纵向扩展，横向已由 46px / 100% 满足，且不与相邻 tab 热区重叠 */
+.tab-add-btn::after,.search-input::after{content:'';position:absolute;inset:-4px 0}
+.tab-add-btn::after{inset:-7px 0}
+.h5-cd-actions .h5-big-btn{position:relative}
+.h5-cd-actions .h5-big-btn::after{content:'';position:absolute;inset:-2px 0}
+
+/* P1 焦点指示替代：outline:none 的输入控件用 :focus-visible 补充键盘焦点样式（触摸聚焦不受影响） */
+.chat-input-row textarea:focus-visible,.h5-textarea:focus-visible,.h5-search-field input:focus-visible{outline:2px solid var(--dt-brand);outline-offset:-2px}
+/* 可点控件统一焦点：触摸/脚本聚焦不再出现 UA 深色自动轮廓（原先返回键与弹窗确认键会出现黑色圆环），
+   仅键盘导航时显示品牌蓝焦点框；焦点顺序不受影响 */
+.hdr-btn,.chat-back,.chat-actions button,.chat-input-icon,.chat-send-btn,.h5-settings-back,
+.h5-set-switch,.tab-add-btn,.h5-chip,.h5-mini-btn,.xf-confirm-btn,.h5-big-btn,
+.h5-theme-dot,.h5-punch-btn,.my-logout-btn,.h5-set-logout,.h5-search-field input{outline:none}
+.hdr-btn:focus-visible,.chat-back:focus-visible,.chat-actions button:focus-visible,
+.chat-input-icon:focus-visible,.chat-send-btn:focus-visible,.h5-settings-back:focus-visible,
+.h5-set-switch:focus-visible,.tab-add-btn:focus-visible,.h5-chip:focus-visible,.h5-mini-btn:focus-visible,
+.xf-confirm-btn:focus-visible,.h5-big-btn:focus-visible,.h5-theme-dot:focus-visible,
+.h5-punch-btn:focus-visible,.my-logout-btn:focus-visible,.h5-set-logout:focus-visible{outline:2px solid var(--dt-brand);outline-offset:2px}
+
+/* 读屏专用视觉隐藏（筛选结果播报等） */
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* Global */
+::-webkit-scrollbar{display:none}
+
+/* === @me mention styling === */
+.sess-item.has-at .sess-msg{font-weight:600}
+.sess-item.has-at .sess-unread{background:var(--dt-danger);box-shadow:0 0 0 2px var(--dt-danger-glow)}
+
+/* === + plus panel === */
+/* + 面板：作为 chat-h5 的流式子元素，展开时把输入区顶上去（即时通讯行为） */
+.h5-plus-panel{display:none;background:var(--dt-bg-panel);padding:16px 12px 12px;border-top:1px solid var(--dt-border-light);flex-shrink:0;position:relative;z-index:90}
+.h5-plus-panel.show{display:block}
+.h5-plus-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.h5-plus-item{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;color:var(--dt-text-secondary);cursor:pointer}
+.h5-plus-icon{width:44px;height:44px;border-radius:var(--dt-radius-xl);background:var(--dt-bg-body);display:flex;align-items:center;justify-content:center}
+.h5-plus-icon svg{width:22px;height:22px;fill:none;stroke:var(--dt-text-secondary);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.h5-backdrop{display:none;position:absolute;inset:0;background:var(--dt-mask-light);z-index:80}
+.h5-backdrop.show{display:block}
+
+/* Toast */
+.h5-toast{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--dt-toast-bg);color:var(--dt-bg-panel);padding:8px 24px;border-radius:6px;font-size:12px;z-index:200;opacity:0;transition:opacity 0.2s;pointer-events:none}
+.h5-toast.show{opacity:1}
+/* 页面切换淡入（大厂标准：切页不硬切；transition 而非 @keyframes） */
+.page.enter{opacity:0}
+.page.enter.go{opacity:1;transition:opacity .18s ease}
+/* 当前会话高亮：用与按下态同级的底色，保证浅灰列表上仍可辨识 */
+.sess-item.current{background:var(--dt-bg-active)}
+.sess-item.current .sess-name{font-weight:600}
+/* 空状态：筛选无结果（遵循 docs 空状态规范：64px 图标 + 14px 文案） */
+.h5-empty{display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:64px 24px;text-align:center}
+.h5-empty.show{display:flex}
+.h5-empty svg{width:var(--dt-icon-size-xl);height:var(--dt-icon-size-xl);color:var(--dt-text-quaternary);flex-shrink:0}
+.h5-empty p{margin:0;font-size:var(--dt-font-size-base);line-height:22px;color:var(--dt-text-tertiary)}
+/* 已撤回消息占位 */
+.chat-recalled{text-align:center;font-size:12px;color:var(--dt-text-tertiary);padding:4px 0;margin:0 auto}
+/* 底部操作面板：长按/右键消息触发（opacity 淡入，不用位移动画） */
+.h5-action-sheet{position:absolute;inset:0;z-index:90;display:none;flex-direction:column;justify-content:flex-end;padding:0 8px 12px;pointer-events:auto}
+.h5-action-sheet.show{display:flex}
+.h5-as-card,.h5-as-cancel{background:var(--dt-bg-panel);border-radius:var(--dt-radius-xl);overflow:hidden;pointer-events:auto;opacity:0;transition:opacity .2s ease}
+.h5-action-sheet.show .h5-as-card,.h5-action-sheet.show .h5-as-cancel{opacity:1}
+.h5-as-cancel{margin-top:8px;padding:16px;text-align:center;font-size:16px;font-weight:600;color:var(--dt-text-primary)}
+.h5-as-item{display:flex;align-items:center;gap:12px;padding:16px;font-size:16px;color:var(--dt-text-primary);cursor:pointer;border-bottom:1px solid var(--dt-border-light);position:relative}
+.h5-as-item:last-child{border-bottom:none}
+.h5-as-item.danger{color:var(--dt-danger)}
+.h5-as-item svg{width:20px;height:20px;flex-shrink:0}
+.h5-as-item:active{background:var(--dt-bg-body)}
+
+/* === 原型导航条 · 评审脚手架 ===
+   样式统一由 proto-bar.css 提供（与 shared.css 同一份），本页只保留手机壳的适配 */
+/* 手机壳高度不用 calc 反推（--proto-bar-h 由 JS 实测回写，窄屏换行后时序上可能取到旧值，
+   曾出现 390×844 下壳高 844、底部被裁 88px）：改成 body 纵向 flex，壳子 flex 吃满剩余高度 */
+body.xf-proto{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100dvh;min-height:0;overflow:hidden}
+body.xf-proto .phone-shell{flex:1 1 0;height:auto;min-height:0;max-height:calc(812px - var(--proto-bar-h))}
+@media(max-width:420px){body.xf-proto .phone-shell{width:100%;max-height:none;border-radius:0;box-shadow:none}}
+</style>
+</head>
+<body class="xf-h5"><svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true"><symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></symbol><symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></symbol><symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol><symbol id="i-building" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="1"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M8 10h.01M16 10h.01M8 14h.01M16 14h.01"/></symbol><symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></symbol><symbol id="i-folder-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14l1.5-2.5A2 2 0 0 1 9.2 10.5H20a1 1 0 0 1 .9 1.4l-2.3 5.2a2 2 0 0 1-1.8 1.1H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2v1"/></symbol><symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></symbol><symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol><symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6h14zM10 11v6M14 11v6"/></symbol><symbol id="i-attach" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></symbol><symbol id="i-signal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2l20 20M8.5 16.5a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 3-2.4M12 20h.01M19 12.9a10 10 0 0 0-3-2.4"/></symbol><symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol><symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5M9 3h6l1 6 3 3v2H5v-2l3-3 1-6z"/></symbol><symbol id="i-mute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/></symbol><symbol id="i-star" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></symbol><symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol><symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol></svg>
+
+<div class="phone-shell">
+  <!-- Status Bar -->
+  <div class="status-bar">
+    <span class="time">9:41</span>
+    <div class="status-icons">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C17.93 4.07 6.07 4.07 1 9zm8 8l3 3 3-3a4.237 4.237 0 0 0-6 0zm-6-6l2 2a7.074 7.074 0 0 1 10 0l2-2C13.14 7.14 5.86 7.14 3 11z"/></svg>
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><rect x="17" y="4" width="4" height="16" rx="1"/><rect x="11" y="8" width="4" height="12" rx="1"/><rect x="5" y="12" width="4" height="8" rx="1"/></svg>
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="7" width="18" height="10" rx="2"/><rect x="20" y="10" width="2" height="4" rx="1" fill="currentColor"/></svg>
+    </div>
+  </div>
+
+  <!-- ===== PAGE 1: MESSAGES ===== -->
+  <!-- 内容主区：5 个 tab 页 + 设置页都在主区内，tab 栏在主区外常驻（App 固定布局） -->
+  <div class="h5-main" id="h5Main">
+  <div class="page active" id="pg-msg">
+    <div class="msg-page-header">
+      <span class="hdr-title">消息</span>
+      <button class="hdr-btn" aria-label="搜索" onclick="h5Settings('search')"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="var(--dt-brand)" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button>
+      <button class="hdr-btn" aria-label="发起新会话" onclick="h5Settings('newChat')"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="var(--dt-brand)" stroke-width="1.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+    </div>
+    <div class="filter-bar" role="tablist" aria-label="会话筛选">
+      <div class="filter-tab active" data-filter="all">全部<span class="tab-badge">9</span></div>
+      <div class="filter-tab" data-filter="at">@我<span class="tab-badge">1</span></div>
+      <div class="filter-tab" data-filter="unread">未读</div>
+      <div class="filter-tab" data-filter="file">文件</div>
+    </div>
+    <span class="sr-only" id="h5FilterStatus" role="status"></span>
+    <div class="session-scroll">
+      <div class="sess-item has-at" data-key="0" data-filter="at unread" onclick="openChat(0)"><div class="sess-avatar group" style="background:var(--dt-av-blue);">产<div class="online-dot"></div></div><div class="sess-info"><div class="sess-row1"><div class="sess-name">产品需求评审群</div><div class="sess-time">14:35</div></div><div class="sess-row2"><div class="sess-msg"><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--dt-danger);margin-right:5px;vertical-align:middle"></span><span style="color:var(--dt-danger);font-weight:600">[有人@你]</span>张三: 交互稿已更新</div><div class="sess-unread">3</div></div></div></div>
+      <div class="sess-item" data-key="1" data-filter="unread" onclick="openChat(1)"><div class="sess-avatar" style="background:var(--dt-purple);">李<div class="online-dot"></div></div><div class="sess-info"><div class="sess-row1"><div class="sess-name">李四</div><div class="sess-time">14:20</div></div><div class="sess-row2"><div class="sess-msg">今天下午开会记得带电脑</div><div class="sess-unread">1</div></div></div></div>
+      <div class="sess-item" data-key="2" data-filter="unread image" onclick="openChat(2)"><div class="sess-avatar group" style="background:var(--dt-success);">技</div><div class="sess-info"><div class="sess-row1"><div class="sess-name">技术架构组</div><div class="sess-time">13:10</div></div><div class="sess-row2"><div class="sess-msg">[图片] 部署架构图</div><svg aria-hidden="true" class="sess-mute-icn" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg><div class="sess-unread group">12</div></div></div></div>
+      <div class="sess-item" data-key="3" onclick="openChat(3)"><div class="sess-avatar" style="background:var(--dt-warning);">王<div class="online-dot"></div></div><div class="sess-info"><div class="sess-row1"><div class="sess-name">王五</div><div class="sess-time">12:05</div></div><div class="sess-row2"><div class="sess-msg">好的，没问题</div></div></div></div>
+      <div class="sess-item" data-key="4" data-filter="unread" onclick="openChat(4)"><div class="sess-avatar" style="background:var(--dt-danger);">D</div><div class="sess-info"><div class="sess-row1"><div class="sess-name">DING助手</div><div class="sess-time">昨天</div></div><div class="sess-row2"><div class="sess-msg">你有 3 条未确认的 DING</div><div class="sess-unread">3</div></div></div></div>
+      <div class="sess-item" data-key="5" data-filter="unread" onclick="openChat(5)"><div class="sess-avatar group" style="background:var(--dt-av-cyan);">前</div><div class="sess-info"><div class="sess-row1"><div class="sess-name">前端开发小组</div><div class="sess-time">昨天</div></div><div class="sess-row2"><div class="sess-msg">[待办] 修复 iOS 兼容性</div><div class="sess-unread group">5</div></div></div></div>
+      <div class="sess-item" data-key="6" data-filter="video" onclick="openChat(6)"><div class="sess-avatar" style="background:var(--dt-av-pink);">赵<div class="online-dot"></div></div><div class="sess-info"><div class="sess-row1"><div class="sess-name">赵六</div><div class="sess-time">昨天</div></div><div class="sess-row2"><div class="sess-msg">视频.mp4</div></div></div></div>
+      <div class="sess-item" data-key="7" onclick="openChat(7)"><div class="sess-avatar" style="background:var(--dt-purple);">钉</div><div class="sess-info"><div class="sess-row1"><div class="sess-name">心飞服务通知</div><div class="sess-time">周一</div></div><div class="sess-row2"><div class="sess-msg">你的请假申请已通过</div></div></div></div>
+      <div class="sess-item" data-key="8" onclick="openChat(8)"><div class="sess-avatar group" style="background:var(--dt-av-blue);">产</div><div class="sess-info"><div class="sess-row1"><div class="sess-name">产品设计部</div><div class="sess-time">周一</div></div><div class="sess-row2"><div class="sess-msg">[周报] 交互稿 v3 已完成评审</div></div></div></div>
+      <div class="h5-empty" id="h5MsgEmpty" role="status">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+        <p id="h5MsgEmptyText">暂无会话</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== PAGE 2: CHAT ===== -->
+  <div class="page" id="pg-chat">
+    <div class="chat-h5">
+      <div class="chat-header">
+        <button class="chat-back" aria-label="返回会话列表" onclick="closeChat()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg></button>
+        <div class="chat-title" id="chatTitle">产品需求评审群</div>
+        <div class="chat-actions">
+          <button aria-label="密聊" onclick="h5Settings('secretChat')"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M15.5 7.5a4 4 0 1 0-8 0v3h8z"/><path d="M5 11a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2"/></svg></button>
+          <button aria-label="更多操作" onclick="h5Settings('chatMore')"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg></button>
+        </div>
+      </div>
+      <div class="chat-msg-list">
+        <div class="chat-time">10月28日 14:35</div>
+        <div class="chat-msg-wrap"><div class="chat-msg-avatar" style="background:var(--dt-purple);">张</div><div class="chat-msg-body"><div class="chat-msg-sender"><span class="chat-msg-name">张三</span><span class="chat-msg-time">14:01</span></div><div class="chat-msg-bubble">需求文档更新了，增加了三个核心场景的交互细节，大家看一下有没有问题 🙏</div></div></div>
+        <div class="chat-msg-wrap"><div class="chat-msg-avatar" style="background:var(--dt-success);">李</div><div class="chat-msg-body"><div class="chat-msg-sender"><span class="chat-msg-name">李四</span><span class="chat-msg-time">14:15</span></div><div class="chat-msg-bubble">收到，我看下第7页那个按钮样式</div></div></div>
+        <div class="chat-msg-wrap self"><div class="chat-msg-avatar" style="background:var(--dt-brand);">我</div><div class="chat-msg-body"><div class="chat-msg-bubble"><span class="mention">@李四</span> 用的是蓝色 var(--dt-brand) 没问题</div><div class="chat-msg-meta"><span>14:30</span><span class="read-status">✓✓ 已读 2/8</span></div></div></div>
+        <div class="chat-msg-wrap"><div class="chat-msg-avatar" style="background:var(--dt-purple);">张</div><div class="chat-msg-body"><div class="chat-msg-sender"><span class="chat-msg-name">张三</span><span class="chat-msg-time">14:35</span></div><div class="chat-msg-bubble">交互稿已经更新完了，<span class="mention">@李四</span> 你看下有没有需要调整的～</div></div></div>
+      </div>
+      <div class="h5-plus-panel" id="h5-plus-panel">
+        <div class="h5-plus-grid">
+          <div class="h5-plus-item" onclick="openPlusFeature('相册')"><div class="h5-plus-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></div><span>相册</span></div>
+          <div class="h5-plus-item" onclick="openPlusFeature('拍摄')"><div class="h5-plus-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="13" r="4"/><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4"/></svg></div><span>拍摄</span></div>
+          <div class="h5-plus-item" onclick="openPlusFeature('文件')"><div class="h5-plus-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19"/></svg></div><span>文件</span></div>
+          <div class="h5-plus-item" onclick="openPlusFeature('位置')"><div class="h5-plus-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div><span>位置</span></div>
+          <div class="h5-plus-item" onclick="openPlusFeature('文档')"><div class="h5-plus-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16"/><polyline points="14 2 14 8 20 8"/></svg></div><span>文档</span></div>
+          <div class="h5-plus-item" onclick="openPlusFeature('待办')"><div class="h5-plus-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5"/></svg></div><span>待办</span></div>
+          <div class="h5-plus-item" onclick="openPlusFeature('会议')"><div class="h5-plus-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></div><span>会议</span></div>
+          <div class="h5-plus-item" onclick="openPlusFeature('妙记')"><div class="h5-plus-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/></svg></div><span>妙记</span></div>
+        </div>
+      </div>
+      <div class="chat-input-area">
+        <div class="chat-input-row">
+          <button class="chat-input-icon" id="h5PlusBtn" aria-label="更多功能">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+          <textarea placeholder="输入消息..." rows="1" id="h5ChatInput"></textarea>
+          <button class="chat-send-btn">发</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== PAGE 3: WORKBENCH ===== -->
+  <div class="page" id="pg-wb"><div class="wb-page">
+    <div class="wb-header"><div class="wb-header-row"><div class="wb-avatar">我</div><div><div class="wb-user-name">架构师</div><div class="wb-user-dept">产品设计部 · 产品经理</div></div></div></div>
+    <div class="wb-quick-actions">
+      <div class="wb-qa-item" onclick="h5Settings('wbLog')"><div class="wb-qa-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div><span>日志</span></div>
+      <div class="wb-qa-item" onclick="h5Settings('wbAttend')"><div class="wb-qa-icon green"><svg aria-hidden="true" viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div><span>考勤</span></div>
+      <div class="wb-qa-item" onclick="h5Settings('wbApproval')"><div class="wb-qa-icon orange"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></div><span>审批</span></div>
+      <div class="wb-qa-item" onclick="h5Settings('wbTodo')"><div class="wb-qa-icon purple"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div><span>待办</span></div>
+    </div>
+    <div class="wb-section"><div class="wb-section-title">常用应用</div>
+      <div class="wb-apps-grid">
+        <div class="wb-app-item" onclick="h5Settings('wbLog')"><div class="wb-app-icon" style="background:var(--dt-brand-light);color:var(--dt-brand);">日志</div><span>日志</span></div>
+        <div class="wb-app-item" onclick="h5Settings('wbAttend')"><div class="wb-app-icon" style="background:var(--dt-success-light);color:var(--dt-success);">考勤</div><span>考勤打卡</span></div>
+        <div class="wb-app-item" onclick="h5Settings('wbApproval')"><div class="wb-app-icon" style="background:var(--dt-warning-light);color:var(--dt-warning);">审批</div><span>审批</span></div>
+        <div class="wb-app-item" onclick="h5Settings('wbTodo')"><div class="wb-app-icon" style="background:var(--dt-purple-light);color:var(--dt-purple);">待办</div><span>待办</span></div>
+        <div class="wb-app-item wb-badge-dot" data-badge="2" onclick="h5Settings('wbMail')"><div class="wb-app-icon" style="background:var(--dt-danger-light);color:var(--dt-danger);">邮件</div><span>邮箱</span></div>
+        <div class="wb-app-item" onclick="h5Settings('wbCalendar')"><div class="wb-app-icon" style="background:var(--dt-warning-light);color:var(--dt-warning);">日历</div><span>日历</span></div>
+        <div class="wb-app-item" onclick="h5Settings('wbDoc')"><div class="wb-app-icon" style="background:var(--dt-brand-light);color:var(--dt-brand);">文档</div><span>文档</span></div>
+        <div class="wb-app-item" onclick="h5Settings('wbMeeting')"><div class="wb-app-icon" style="background:var(--dt-bg-body);color:var(--dt-av-cyan);">会议</div><span>视频会议</span></div>
+      </div>
+    </div>
+    <div class="wb-section"><div class="wb-section-title">最近使用</div>
+      <div class="wb-card">
+        <div class="wb-card-item" onclick="h5Settings('wbApproval')"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="var(--dt-brand)" stroke-width="1.5"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5"/></svg>日常审批<span class="wb-card-arrow">›</span></div>
+        <div class="wb-card-item" onclick="h5Settings('wbTeamLog')"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="var(--dt-success)" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16"/><polyline points="14 2 14 8 20 8"/></svg>团队日志<span class="wb-card-arrow">›</span></div>
+      </div>
+    </div>
+  </div></div>
+
+  <!-- ===== PAGE 4: DING ===== -->
+  <div class="page" id="pg-ding"><div class="ding-page">
+    <div class="ding-header"><div class="msg-page-header"><span class="hdr-title">DING</span><button class="hdr-btn" aria-label="新建 DING" onclick="h5Settings('dingNew')"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="var(--dt-brand)" stroke-width="1.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button></div>
+      <div class="ding-tabs" role="tablist" aria-label="DING 列表切换"><div class="ding-tab active">收到的</div><div class="ding-tab">发出的</div></div></div>
+    <div class="ding-list">
+      <div id="dingListIn">
+      <div class="ding-item" onclick="h5DingDetail(0)"><div class="ding-item-title">今天下午 3 点需求评审，请准时参加！</div><div class="ding-item-meta"><span>张三</span><span>14:30</span><span class="ding-status ding-status-done">已确认</span></div></div>
+      <div class="ding-item" onclick="h5DingDetail(1)"><div class="ding-item-title">代码提测前必须完成自测</div><div class="ding-item-meta"><span>李四</span><span>昨天</span><span class="ding-status ding-status-pending">待确认</span></div></div>
+      <div class="ding-item" onclick="h5DingDetail(2)"><div class="ding-item-title">周报提交提醒</div><div class="ding-item-meta"><span>赵六</span><span>周一</span><span class="ding-status ding-status-done">已确认</span></div></div>
+      </div>
+      <div id="dingListOut" style="display:none">
+      <div class="ding-item" onclick="h5DingDetail(0,1)"><div class="ding-item-title">明天上午 10 点站会，请准时参加</div><div class="ding-item-meta"><span>发给 前端开发小组 · 6 人</span><span>昨天 16:40</span><span class="ding-status ding-status-done">2/3 已确认</span></div></div>
+      <div class="ding-item" onclick="h5DingDetail(1,1)"><div class="ding-item-title">本周五 18:00 前提交周报</div><div class="ding-item-meta"><span>发给 产品设计部 · 23 人</span><span>周一 09:10</span><span class="ding-status ding-status-pending">1/3 已确认</span></div></div>
+      </div>
+    </div>
+  </div></div>
+
+  <!-- ===== PAGE 5: CONTACTS ===== -->
+  <div class="page" id="pg-contact"><div class="contact-page">
+    <div class="contact-head">
+    <div class="msg-page-header"><span class="hdr-title">通讯录</span><button class="hdr-btn" aria-label="发起新会话" onclick="h5Settings('newChat')"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="var(--dt-brand)" stroke-width="1.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button></div>
+    <div class="search-bar"><div class="search-input" role="button" tabindex="0" aria-label="搜索联系人" onclick="h5Settings('contactSearch')"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>搜索联系人</div></div>
+    </div>
+    <div class="contact-scroll">
+    <div class="contact-section"><div class="contact-section-title">功能入口</div><div class="wb-card">
+      <div class="ci-item" onclick="h5Settings('newFriends')"><div class="ci-avatar" style="background:var(--dt-brand);">新</div><div class="ci-info"><div class="ci-name">新的好友</div></div><div class="ci-arrow">›</div></div>
+      <div class="ci-item" onclick="h5Settings('myGroups')"><div class="ci-avatar" style="background:var(--dt-success);">我</div><div class="ci-info"><div class="ci-name">我的群组</div></div><div class="ci-arrow">›</div></div>
+      <div class="ci-item" onclick="h5Settings('orgContacts')"><div class="ci-avatar" style="background:var(--dt-warning);">通</div><div class="ci-info"><div class="ci-name">通讯录</div><div class="ci-desc">32 位联系人</div></div><div class="ci-arrow">›</div></div>
+    </div></div>
+    <div class="contact-section"><div class="contact-section-title">组织架构 · 产品设计部</div>
+      <div class="wb-card">
+      <div class="ci-item" onclick="h5Contact('张三')"><div class="ci-avatar" style="background:var(--dt-purple);">张</div><div class="ci-info"><div class="ci-name">张三</div><div class="ci-desc">产品经理</div></div><div class="ci-arrow">›</div></div>
+      <div class="ci-item" onclick="h5Contact('李四')"><div class="ci-avatar" style="background:var(--dt-success);">李</div><div class="ci-info"><div class="ci-name">李四</div><div class="ci-desc">UI 设计师</div></div><div class="ci-arrow">›</div></div>
+      </div>
+    </div>
+    </div>
+  </div></div>
+
+  <!-- ===== PAGE 6: MY ===== -->
+  <div class="page" id="pg-my"><div class="my-page">
+    <div class="my-profile" onclick="h5Settings('profile')">
+      <div class="my-avatar">我</div>
+      <div class="my-info">
+        <div class="my-name-row"><div class="my-name">架构师</div><span class="my-vip"><svg aria-hidden="true" class="ic"><use href="#i-star"/></svg>高级版</span></div>
+        <div class="my-account">architect@xinfei.com</div>
+        <div class="my-dept">产品设计部 · 产品经理</div>
+      </div>
+      <span class="my-item-arrow">›</span>
+    </div>
+    <div class="my-list-section"><div class="my-card">
+<div class="my-card-item" onclick="h5Settings('profile')"><span class="my-ic blue"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span><span class="my-item-text">个人资料</span><span class="my-item-arrow">›</span></div>
+<div class="my-card-item" onclick="h5Settings('privacy')"><span class="my-ic green"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span><span class="my-item-text">账号与安全</span><span class="my-item-arrow">›</span></div>
+<div class="my-card-item" onclick="h5Settings('notify')"><span class="my-ic orange"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span><span class="my-item-text">消息通知</span><span class="my-item-value">已开启</span><span class="my-item-arrow">›</span></div>
+<div class="my-card-item" onclick="h5Settings('general')"><span class="my-ic purple"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span><span class="my-item-text">主题与外观</span><span class="my-item-value">品牌蓝</span><span class="my-item-arrow">›</span></div>
+<div class="my-card-item" onclick="h5Settings('general')"><span class="my-ic gray"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg></span><span class="my-item-text">通用设置</span><span class="my-item-arrow">›</span></div>
+    </div></div>
+    <div class="my-list-section"><div class="my-card">
+<div class="my-card-item" onclick="h5Settings('shortcut')"><span class="my-ic blue"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span><span class="my-item-text">帮助与反馈</span><span class="my-item-arrow">›</span></div>
+<div class="my-card-item" onclick="h5Settings('about')"><span class="my-ic gray"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg></span><span class="my-item-text">关于 心飞IM</span><span class="my-item-value">v8.2.0</span><span class="my-item-arrow">›</span></div>
+    </div></div>
+    <div class="my-logout"><button class="my-logout-btn" onclick="xfSettingsLogout()">退出登录</button></div>
+    <div class="my-version">心飞IM v8.2.0<br>© 2026 心飞科技有限公司</div>
+  </div></div>
+
+  <!-- ===== 设置页（我的 tab 的子页面：全屏 push 但 tab 栏常驻；uniapp 中用页内组件切换或自绘 tab 栏） ===== -->
+  <div class="h5-settings" id="h5Settings">
+    <div class="h5-settings-nav">
+      <button class="h5-settings-back" onclick="h5CloseSettings()" aria-label="返回"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <span class="h5-settings-title" id="h5SettingsTitle">设置</span>
+    </div>
+    <div class="h5-settings-body" id="h5SettingsBody"></div>
+  </div>
+  </div><!-- /h5-main -->
+
+  <!-- 底部操作面板容器（内容由 h5OpenActions 动态注入） -->
+  <div class="h5-action-sheet" id="h5ActionSheet"></div>
+
+  <!-- Tab Bar -->
+  <div class="tab-bar" role="tablist" aria-label="主导航">
+    <div class="tab-item active" onclick="switchTab('msg')"><span class="tab-ico"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></span><span>消息</span><div class="tab-badge">9</div></div>
+    <div class="tab-item" onclick="switchTab('wb')"><span class="tab-ico"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span><span>工作台</span></div>
+    <div class="tab-item tab-center" onclick="switchTab('ding')"><span class="tab-ico"><div class="tab-add-btn"><svg aria-hidden="true" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div></span><span>DING</span></div>
+    <div class="tab-item" onclick="switchTab('contact')"><span class="tab-ico"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span>通讯录</span></div>
+    <div class="tab-item" onclick="switchTab('my')"><span class="tab-ico"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span><span>我的</span></div>
+  </div>
+
+  <div class="h5-backdrop" id="h5Backdrop" onclick="h5ClosePlus();h5CloseActions()"></div>
+
+</div>
+
+<script>
+/* 切页：旧页立即让位，新页 180ms 淡入（大厂标准，不用 @keyframes） */
+function h5ShowPage(id){
+  document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active','enter','go');});
+  var el=document.getElementById(id);
+  if(!el)return;
+  el.classList.add('active','enter');
+  setTimeout(function(){el.classList.add('go');},20);
+}
+/* 当前会话高亮：让用户一眼看到是从哪个会话进来的 */
+function h5MarkCurrent(key){
+  document.querySelectorAll('#pg-msg .sess-item').forEach(function(it){
+    it.classList.toggle('current',String(key)===it.getAttribute('data-key'));
+  });
+}
+function switchTab(t){
+  var map={msg:'pg-msg',wb:'pg-wb',ding:'pg-ding',contact:'pg-contact',my:'pg-my'};
+  var idx={msg:0,wb:1,ding:2,contact:3,my:4}[t];
+  document.querySelectorAll('.tab-item').forEach(function(x){x.classList.remove('active');});
+  document.querySelectorAll('.tab-item')[idx].classList.add('active');
+  document.querySelector('.tab-bar').style.display='flex';
+  h5ShowPage(map[t]);
+  h5MarkCurrent(null);
+}
+function h5ClosePlus(){
+  var p=document.getElementById('h5-plus-panel'),b=document.getElementById('h5Backdrop');
+  if(p)p.classList.remove('show');if(b)b.classList.remove('show');
+}
+/* ===== 聊天数据驱动：9 个会话 + 联系人直聊（uniapp 映射：会话详情页按 key 渲染） ===== */
+var H5_CHAT_DATA={
+  0:{title:'产品需求评审群',p2p:false,day:'10月28日 14:35',msgs:[
+    {self:0,name:'张三',ch:'张',av:'var(--dt-purple)',html:'需求文档更新了，增加了三个核心场景的交互细节，大家看一下有没有问题 🙏',time:'14:01'},
+    {self:0,name:'李四',role:'设计师',ch:'李',av:'var(--dt-success)',html:'收到，我看下第7页那个按钮样式',time:'14:15'},
+    {self:1,ch:'我',html:'<span class="mention">@李四</span> 用的是蓝色 var(--dt-brand) 没问题',time:'14:30',read:'✓✓ 已读 2/8'},
+    {self:0,name:'张三',ch:'张',av:'var(--dt-purple)',html:'交互稿已经更新完了，<span class="mention">@李四</span> 你看下有没有需要调整的～',time:'14:35'}
+  ]},
+  1:{title:'李四',p2p:true,day:'10月28日 14:20',msgs:[
+    {self:0,name:'李四',ch:'李',av:'var(--dt-success)',html:'今天下午开会记得带电脑',time:'14:20'},
+    {self:1,ch:'我',html:'好的，已经带了 👌',time:'14:21',read:'已读'},
+    {self:0,name:'李四',ch:'李',av:'var(--dt-success)',html:'顺便把交互稿最新版发我一下',time:'14:22'}
+  ]},
+  2:{title:'技术架构组',p2p:false,day:'10月28日 13:10',msgs:[
+    {self:0,name:'钱七',ch:'钱',av:'var(--dt-av-cyan)',html:'[图片] 部署架构图',time:'13:10'},
+    {self:0,name:'王五',role:'前端工程师',ch:'王',av:'var(--dt-av-blue)',html:'网关层加一层限流吧，大促要来了',time:'13:12'}
+  ]},
+  3:{title:'王五',p2p:true,day:'10月28日 12:05',msgs:[
+    {self:0,name:'王五',ch:'王',av:'var(--dt-warning)',html:'下午联调的接口环境我部署好了',time:'12:05'},
+    {self:1,ch:'我',html:'好的，没问题',time:'12:06',read:'已读'}
+  ]},
+  4:{title:'DING助手',p2p:true,day:'10月27日 18:30',msgs:[
+    {self:0,name:'DING助手',ch:'D',av:'var(--dt-danger)',html:'你有 3 条未确认的 DING，请及时处理',time:'18:30'},
+    {self:0,name:'DING助手',ch:'D',av:'var(--dt-danger)',html:'「代码提测前必须完成自测」来自 李四，可在 DING 页查看详情',time:'18:31'}
+  ]},
+  5:{title:'前端开发小组',p2p:false,day:'10月27日 17:40',msgs:[
+    {self:0,name:'王五',ch:'王',av:'var(--dt-av-blue)',html:'[待办] 修复 iOS 兼容性：输入框聚焦时页面整体上移',time:'17:40'},
+    {self:0,name:'赵六',ch:'赵',av:'var(--dt-av-pink)',html:'复现路径：iPhone 12 · iOS 16 · 输入法弹出时',time:'17:42'}
+  ]},
+  6:{title:'赵六',p2p:true,day:'10月27日 16:20',msgs:[
+    {self:0,name:'赵六',ch:'赵',av:'var(--dt-av-pink)',html:'[视频] 回归测试录屏.mp4',time:'16:20'},
+    {self:0,name:'赵六',ch:'赵',av:'var(--dt-av-pink)',html:'这是昨天回归测试的录屏，有空看下 02:30 那段',time:'16:21'}
+  ]},
+  7:{title:'心飞服务通知',p2p:true,day:'10月25日 10:00',msgs:[
+    {self:0,name:'心飞服务通知',ch:'钉',av:'var(--dt-purple)',html:'你的请假申请已通过（10月25日 全天）',time:'10:00'},
+    {self:0,name:'心飞服务通知',ch:'钉',av:'var(--dt-purple)',html:'本月考勤周期将于 31 日 24:00 截止，异常请及时补卡',time:'10:01'}
+  ]},
+  8:{title:'产品设计部',p2p:false,day:'10月25日 09:30',msgs:[
+    {self:0,name:'张三',ch:'张',av:'var(--dt-purple)',html:'[周报] 交互稿 v3 已完成评审，感谢大家',time:'09:30'}
+  ]},
+  zs:{title:'张三',p2p:true,day:'10月28日 11:05',msgs:[
+    {self:0,name:'张三',ch:'张',av:'var(--dt-purple)',html:'评审材料记得带上上次的会议纪要',time:'11:05'},
+    {self:1,ch:'我',html:'收到，已经在准备了',time:'11:10',read:'已读'}
+  ]},
+  ls:{title:'李四',p2p:true,day:'10月28日 09:40',msgs:[
+    {self:0,name:'李四',ch:'李',av:'var(--dt-success)',html:'视觉走查完了，列表页间距需要统一到 8pt 栅格',time:'09:40'},
+    {self:1,ch:'我',html:'好的，下午改完发你确认',time:'09:45',read:'已读'}
+  ]}
+};
+function openChat(k){
+  var d=H5_CHAT_DATA[k];
+  if(!d){k=h5GenericChat(String(k));d=H5_CHAT_DATA[k];}
+  h5CurChat=k;
+  document.getElementById('chatTitle').textContent=d.title;
+  // 私聊隐藏发送者昵称；群聊恢复显示
+  var list=document.querySelector('.chat-msg-list');
+  if(list)list.classList.toggle('p2p',!!d.p2p);
+  document.querySelector('.tab-bar').style.display='none';
+  h5ShowPage('pg-chat');
+  h5RenderChat(k);
+  h5MarkCurrent(k);
+  h5ClosePlus();
+}
+function h5RenderChat(k){
+  var d=H5_CHAT_DATA[k],list=document.querySelector('.chat-msg-list');
+  if(!d||!list)return;
+  var h='<div class="chat-time">'+h5Esc(d.day)+'</div>';
+  var prevSelf=null;
+  d.msgs.forEach(function(m,mi){
+    var self=!!m.self;
+    /* 同一发送者连续消息自动归组：仅首条显示头像/昵称行（对齐 Web 端 is-consecutive），
+       避免私聊里同一个人连续发言时头像与时间行重复堆叠 */
+    var follow=(prevSelf!==null&&prevSelf===self)||!!m.follow;
+    prevSelf=self;
+    var key=String(k);
+    /* 已撤回：不再渲染气泡，改为居中占位提示（自己/对方文案不同） */
+    if(m.recalled){
+      h+='<div class="chat-recalled'+(self?' self':'')+'" data-key="'+h5Esc(key)+'" data-mi="'+mi+'">'+h5Esc(self?'你撤回了一条消息':'对方撤回了一条消息')+'</div>';
+      return;
+    }
+    var sending=(m.status||'sent')==='sending';
+    h+='<div class="chat-msg-wrap'+(self?' self':'')+(follow?' follow':'')+'" data-key="'+h5Esc(key)+'" data-mi="'+mi+'">'
+      +'<div class="chat-msg-avatar" style="background:'+(m.av||'var(--dt-brand)')+';"'+(follow?' aria-hidden="true"':'')+'>'+h5Esc(m.ch||'我')+'</div>'
+      +'<div class="chat-msg-body">'
+      +(m.self?'':'<div class="chat-msg-sender"><span class="chat-msg-name">'+h5Esc(m.name||'我')+'</span><span class="chat-msg-time">'+h5Esc(m.time)+'</span></div>')
+      +'<div class="chat-msg-bubble">'+m.html+'</div>'
+      +(m.self?'<div class="chat-msg-meta"><span>'+h5Esc(m.time)+'</span>'+(m.read?'<span class="read-status'+(sending?' sending':'')+'">'+h5Esc(m.read)+'</span>':'')+'</div>':'')
+      +'</div></div>';
+  });
+  list.innerHTML=h;list.scrollTop=0;
+}
+function h5GenericChat(name){
+  var c=H5_CONTACTS[name]||{};
+  H5_CHAT_DATA.__g={title:name,p2p:true,day:'今天',msgs:[
+    {self:0,name:name,ch:(c.ch||name.charAt(0)),av:c.color||'var(--dt-av-blue)',html:'你好，想和你同步一下后续的安排',time:h5Now()},
+    {self:1,ch:'我',html:'好的，你说',time:h5Now(),read:'已读'}
+  ]};
+  return '__g';
+}
+/* 从设置子页内跳转到聊天：先关子页再切页 */
+function h5ChatFrom(k){h5CloseSettings();openChat(k);}
+function closeChat(){
+  document.querySelector('.tab-bar').style.display='flex';
+  /* 返回列表时保留来源会话高亮，让用户一眼定位刚看过的会话；切换主 tab 时再清除 */
+  h5ShowPage('pg-msg');
+  h5ClosePlus();
+}
+// Filter tabs：切换高亮并真实过滤会话列表（sess-item 的 data-filter 支持空格分隔多标签）
+document.querySelectorAll('.filter-tab').forEach(function(tab){
+  tab.addEventListener('click',function(){
+    document.querySelectorAll('.filter-tab').forEach(function(t){t.classList.remove('active');});
+    tab.classList.add('active');
+    var key=tab.getAttribute('data-filter')||'all';
+    var vis=0;
+    document.querySelectorAll('#pg-msg .sess-item').forEach(function(it){
+      var tags=(it.getAttribute('data-filter')||'').split(/\s+/);
+      var show=(key==='all'||tags.indexOf(key)>-1);
+      it.style.display=show?'':'none';
+      if(show)vis++;
+    });
+    /* 读屏播报筛选结果（视觉隐藏的 live region） */
+    var st=document.getElementById('h5FilterStatus');
+    if(st)st.textContent='已显示 '+vis+' 个会话';
+    /* 空状态：筛选无结果时给出统一提示（大厂标准，而不是只剩一条空白列表） */
+    var empty=document.getElementById('h5MsgEmpty');
+    if(empty){
+      var tips={all:'暂无会话',at:'没有被@的会话',unread:'没有未读会话',file:'没有文件消息'};
+      document.getElementById('h5MsgEmptyText').textContent=tips[key]||'暂无结果';
+      empty.classList.toggle('show',vis===0);
+    }
+  });
+});
+// DING tabs：切换高亮并真实切换 收到的/发出的 两个列表
+document.querySelectorAll('.ding-tab').forEach(function(tab,idx){
+  tab.addEventListener('click',function(){
+    document.querySelectorAll('.ding-tab').forEach(t=>t.classList.remove('active'));
+    this.classList.add('active');
+    var inEl=document.getElementById('dingListIn'),outEl=document.getElementById('dingListOut');
+    if(inEl)inEl.style.display=idx===0?'':'none';
+    if(outEl)outEl.style.display=idx===1?'':'none';
+  });
+});
+// + button panel toggle
+var h5PlusBtn=document.getElementById('h5PlusBtn');
+if(h5PlusBtn){h5PlusBtn.addEventListener('click',function(){
+  var p=document.getElementById('h5-plus-panel');var b=document.getElementById('h5Backdrop');
+  p.classList.toggle('show');b.classList.toggle('show');
+});}
+// 输入框：聚焦收起「+」面板；随内容自动增高（上限 80px，与 CSS max-height 一致）
+var h5ChatInput=document.getElementById('h5ChatInput');
+function h5AutoGrow(){
+  if(!h5ChatInput)return;
+  h5ChatInput.style.height='auto';
+  h5ChatInput.style.height=Math.min(h5ChatInput.scrollHeight,80)+'px';
+}
+if(h5ChatInput){h5ChatInput.addEventListener('focus',function(){h5ClosePlus();});}
+
+// ===== 发送消息：点击「发」或 Enter 追加一条自己的气泡 =====
+function h5Now(){
+  var d=new Date();
+  return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+}
+function h5UpdateSendBtn(){
+  var b=document.querySelector('.chat-send-btn');
+  if(b&&h5ChatInput)b.disabled=!h5ChatInput.value.trim();
+}
+function h5SendMsg(){
+  var text=h5ChatInput.value.trim();
+  if(!text){h5Toast('请输入内容');return;}
+  var d=H5_CHAT_DATA[h5CurChat];
+  if(!d){h5Toast('请先进入一个会话');return;}
+  /* 数据驱动：新消息落回会话数据，重渲染保证与历史消息的归组/状态表现一致 */
+  d.msgs.push({self:1,ch:'我',html:h5Esc(text),time:h5Now(),read:'发送中',status:'sending'});
+  h5ChatInput.value='';
+  h5UpdateSendBtn();
+  h5AutoGrow();
+  h5RenderChat(h5CurChat);
+  h5SyncSession(h5CurChat);
+  /* 状态回调用消息对象引用而非下标：700ms 内若发生删除/撤回导致数组变动，
+     用旧下标会找不到消息，状态将永远停在「发送中」 */
+  var key=h5CurChat;
+  var msg=d.msgs[d.msgs.length-1];
+  setTimeout(function(){
+    if(msg.status!=='sending')return;
+    msg.status='sent';msg.read='✓✓ 已发送';
+    if(h5CurChat===key)h5RenderChat(key);
+  },700);
+  var list=document.querySelector('.chat-msg-list');
+  if(list)list.scrollTop=list.scrollHeight;
+}
+/* 会话列表同步：发信/撤回/删除后更新列表预览与时间，并清掉自己产生的未读 */
+function h5SyncSession(key){
+  var d=H5_CHAT_DATA[key];if(!d)return;
+  var el=document.querySelector('#pg-msg .sess-item[data-key="'+key+'"]');
+  if(!el)return;
+  var last=d.msgs[d.msgs.length-1];
+  var txt=last?(last.recalled?(last.self?'你撤回了一条消息':'对方撤回了一条消息')
+    :(last.html||'').replace(/<[^>]*>/g,'')):'';
+  var msgEl=el.querySelector('.sess-msg');
+  if(msgEl)msgEl.textContent=txt;
+  var timeEl=el.querySelector('.sess-time');
+  if(timeEl&&last)timeEl.textContent=last.time;
+  var un=el.querySelector('.sess-unread');
+  if(un&&last&&last.self){
+    un.remove();
+    /* 未读角标消失后同步筛选标签，否则「未读」筛选仍会列出该会话 */
+    var tags=(el.getAttribute('data-filter')||'').split(/\s+/).filter(function(x){return x&&x!=='unread';});
+    if(tags.length)el.setAttribute('data-filter',tags.join(' '));else el.removeAttribute('data-filter');
+  }
+}
+/* ===== 底部操作面板（长按/右键消息触发，大厂标准交互） ===== */
+var H5_ACT=null;
+function h5OpenActions(items,onPick){
+  var el=document.getElementById('h5ActionSheet');
+  if(!el)return;
+  el.innerHTML='<div class="h5-as-card">'+items.map(function(it){
+    return '<div class="h5-as-item'+(it.danger?' danger':'')+'" data-act="'+h5Esc(it.act)+'">'
+      +(it.icon||'')+'<span>'+h5Esc(it.label)+'</span></div>';
+  }).join('')+'</div><div class="h5-as-cancel">取消</div>';
+  el.classList.add('show');
+  var b=document.getElementById('h5Backdrop');if(b)b.classList.add('show');
+  H5_ACT=onPick||null;
+}
+function h5CloseActions(){
+  var el=document.getElementById('h5ActionSheet');
+  if(el)el.classList.remove('show');
+  var b=document.getElementById('h5Backdrop');if(b)b.classList.remove('show');
+  H5_ACT=null;
+}
+(function(){
+  var el=document.getElementById('h5ActionSheet');
+  if(el)el.addEventListener('click',function(e){
+    var it=e.target.closest('.h5-as-item');
+    if(it){var cb=H5_ACT,act=it.getAttribute('data-act');h5CloseActions();if(cb)cb(act);return;}
+    if(e.target.closest('.h5-as-cancel')||e.target===el)h5CloseActions();
+  });
+})();
+function h5MsgActions(wrap){
+  if(!wrap)return;
+  var key=wrap.getAttribute('data-key'),mi=parseInt(wrap.getAttribute('data-mi'),10);
+  var d=H5_CHAT_DATA[key];
+  if(!d||!d.msgs[mi]){h5Toast('该消息已不可用');return;}
+  var m=d.msgs[mi];
+  var items=[{act:'copy',label:'复制'}];
+  if(m.self&&!m.recalled)items.push({act:'recall',label:'撤回'});
+  items.push({act:'forward',label:'转发'});
+  if(!m.recalled)items.push({act:'delete',label:'删除',danger:true});
+  h5OpenActions(items,function(act){
+    if(act==='copy')h5CopyMsg(m);
+    else if(act==='recall'){m.recalled=true;h5RenderChat(key);h5SyncSession(key);h5Toast('已撤回一条消息');}
+    else if(act==='delete'){d.msgs.splice(mi,1);h5RenderChat(key);h5SyncSession(key);h5Toast('已删除该消息');}
+    else if(act==='forward')h5ForwardMsg(m);
+  });
+}
+function h5CopyMsg(m){
+  var txt=(m.html||'').replace(/<[^>]*>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>');
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(function(){h5Toast('已复制');},function(){h5Toast('当前环境不支持复制');});
+  }else h5Toast('当前环境不支持复制');
+}
+function h5ForwardMsg(m){
+  var keys=Object.keys(H5_CHAT_DATA).filter(function(k){return k.indexOf('__')!==0;});
+  h5OpenActions(keys.map(function(k){return {act:k,label:H5_CHAT_DATA[k].title};}),function(k){
+    if(!k)return;
+    var txt=(m.html||'').replace(/<[^>]*>/g,'');
+    H5_CHAT_DATA[k].msgs.push({self:1,ch:'我',html:'[转发] '+h5Esc(txt),time:h5Now(),read:'已发送',status:'sent'});
+    h5SyncSession(k);
+    h5Toast('已转发到 '+H5_CHAT_DATA[k].title);
+  });
+}
+/* 长按 500ms 或桌面右键：唤起消息操作面板 */
+(function(){
+  var host=document.getElementById('pg-chat');
+  if(!host)return;
+  var timer=null;
+  function bubbleOf(t){return t&&t.closest?t.closest('.chat-msg-bubble'):null;}
+  host.addEventListener('contextmenu',function(e){
+    var b=bubbleOf(e.target);if(!b)return;
+    e.preventDefault();
+    h5MsgActions(b.closest('.chat-msg-wrap'));
+  });
+  host.addEventListener('touchstart',function(e){
+    var b=bubbleOf(e.target);if(!b)return;
+    var wrap=b.closest('.chat-msg-wrap');
+    if(timer)clearTimeout(timer);
+    timer=setTimeout(function(){
+      h5MsgActions(wrap);
+      if(navigator.vibrate){try{navigator.vibrate(10);}catch(_){}}
+    },500);
+  },{passive:true});
+  ['touchend','touchmove','touchcancel','scroll'].forEach(function(ev){
+    host.addEventListener(ev,function(){if(timer){clearTimeout(timer);timer=null;}});
+  });
+})();
+var h5SendBtn=document.querySelector('.chat-send-btn');
+if(h5SendBtn)h5SendBtn.addEventListener('click',h5SendMsg);
+if(h5ChatInput){
+  h5ChatInput.addEventListener('input',function(){h5UpdateSendBtn();h5AutoGrow();});
+  h5ChatInput.addEventListener('keydown',function(e){
+    if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();h5SendMsg();}
+  });
+  h5UpdateSendBtn();
+}
+// Plus feature handler
+function openPlusFeature(name){
+  document.getElementById('h5-plus-panel').classList.remove('show');
+  document.getElementById('h5Backdrop').classList.remove('show');
+  h5Toast(name+' 功能已打开（演示）');
+}
+// 统一 toast：供 shared.js xfToast / xfSettingsLogout 复用
+function h5Toast(msg){
+  var t=document.getElementById('h5Toast');
+  if(!t){document.querySelector('.phone-shell').insertAdjacentHTML('beforeend','<div id="h5Toast" class="h5-toast"></div>');t=document.getElementById('h5Toast');}
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer=setTimeout(function(){t.classList.remove('show')},1500);
+}
+window.showToast=h5Toast;
+
+/* ===== App 设置页：全屏 push 导航（uniapp 中对应 navigateTo 的独立页面） ===== */
+var H5_SET_THEMES=[
+  {name:'品牌蓝',color:'#277EFB',light:'#E6F2FF',hover:'#1169E0',active:'#0656C6'},
+  {name:'活力橙',color:'#FF7D00',light:'#FFF7E6',hover:'#E06E00',active:'#C25F00'},
+  {name:'安心绿',color:'#00B42A',light:'#F6FFED',hover:'#009E24',active:'#00861F'},
+  {name:'绛红',color:'#F53F3F',light:'#FFF1F0',hover:'#D93838',active:'#BF3131'},
+  {name:'烟雨紫',color:'#6C5CE7',light:'#F5F3FF',hover:'#5A4BD1',active:'#4B3EB8'}
+];
+var H5_SET_TITLES={profile:'个人资料',privacy:'账号与安全',notify:'消息通知',general:'通用',shortcut:'帮助与反馈',about:'关于',
+  search:'搜索',newChat:'发起新会话',secretChat:'密聊',chatMore:'聊天设置',dingNew:'发起 DING',
+  wbLog:'日志',wbTeamLog:'团队日志',wbAttend:'考勤打卡',wbApproval:'审批',wbTodo:'待办',wbMail:'邮箱',wbCalendar:'日历',wbDoc:'文档',wbMeeting:'视频会议',
+  contactSearch:'搜索联系人',newFriends:'新的好友',myGroups:'我的群组',orgContacts:'企业通讯录'};
+function h5Esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function h5Card(inner){return '<div class="h5-set-card">'+inner+'</div>'}
+function h5RowMain(label,desc){return '<div class="h5-set-main"><div class="h5-set-label">'+h5Esc(label)+'</div>'+(desc?'<div class="h5-set-desc">'+h5Esc(desc)+'</div>':'')+'</div>'}
+function h5Sw(label,desc,on){return '<div class="h5-set-row">'+h5RowMain(label,desc)+'<button type="button" class="h5-set-switch'+(on?' on':'')+'" role="switch" aria-checked="'+(on?'true':'false')+'" aria-label="'+h5Esc(label)+'"></button></div>'}
+function h5Vl(label,desc,v){return '<div class="h5-set-row">'+h5RowMain(label,desc)+'<span class="h5-set-value">'+h5Esc(v)+'</span><span class="h5-set-arrow">›</span></div>'}
+function h5Lk(label,toast){return '<div class="h5-set-row" data-h5-toast="'+h5Esc(toast)+'" role="button" tabindex="0">'+h5RowMain(label)+'<span class="h5-set-arrow">›</span></div>'}
+function h5Sec(t){return '<div class="h5-set-sec">'+h5Esc(t)+'</div>'}
+function h5ThemeDots(){
+  var cur='';try{cur=(localStorage.getItem('xf_theme_color_v1')||'').split('|')[0]}catch(e){}
+  if(!cur)cur=H5_SET_THEMES[0].color;
+  return '<div class="h5-theme-dots">'+H5_SET_THEMES.map(function(t){
+    return '<button type="button" class="h5-theme-dot'+(t.color===cur?' active':'')+'" data-color="'+t.color+'" data-light="'+t.light+'" data-hover="'+t.hover+'" data-active="'+t.active+'" style="background:'+t.color+'" aria-label="'+h5Esc(t.name)+'" title="'+h5Esc(t.name)+'"></button>';
+  }).join('')+'</div>';
+}
+/* 与 shared.js 主题逻辑共用同一 localStorage 键，两种入口互相兼容 */
+function h5ApplyTheme(color,light,hover,active){
+  var r=document.documentElement.style;
+  r.setProperty('--dt-brand',color);
+  if(light)r.setProperty('--dt-brand-light',light);
+  if(hover)r.setProperty('--dt-brand-hover',hover);
+  if(active)r.setProperty('--dt-brand-active',active);
+  /* 浏览器地址栏颜色跟随主题色 */
+  var mt=document.getElementById('metaThemeColor');
+  if(mt)mt.setAttribute('content',color);
+  try{localStorage.setItem('xf_theme_color_v1',[color,light||'',hover||'',active||''].join('|'))}catch(e){}
+}
+/* ===== 联系人与 DING 数据（uniapp 映射：联系人详情/DING 详情为带 params 的 navigateTo） ===== */
+var H5_CONTACTS={
+  '张三':{ch:'张',color:'var(--dt-purple)',role:'产品经理',dept:'产品设计部',no:'XF10023',mail:'zhangsan@xinfei.com',tel:'138****6688',chat:'zs'},
+  '李四':{ch:'李',color:'var(--dt-success)',role:'UI 设计师',dept:'产品设计部',no:'XF10035',mail:'lisi@xinfei.com',tel:'139****2233',chat:'ls'},
+  '王五':{ch:'王',color:'var(--dt-warning)',role:'前端工程师',dept:'技术研发部',no:'XF10052',mail:'wangwu@xinfei.com',tel:'137****9900',chat:3},
+  '赵六':{ch:'赵',color:'var(--dt-av-pink)',role:'测试工程师',dept:'技术研发部',no:'XF10058',mail:'zhaoliu@xinfei.com',tel:'136****1122',chat:6},
+  '钱七':{ch:'钱',color:'var(--dt-av-cyan)',role:'后端工程师',dept:'技术研发部',no:'XF10061',mail:'qianqi@xinfei.com',tel:'135****3344'},
+  '孙八':{ch:'孙',color:'var(--dt-av-teal)',role:'运营专员',dept:'市场运营部',no:'XF10072',mail:'sunba@xinfei.com',tel:'134****5566'},
+  '周九':{ch:'周',color:'var(--dt-av-indigo)',role:'HRBP',dept:'人力资源部',no:'XF10080',mail:'zhoujiu@xinfei.com',tel:'133****7788'},
+  '吴十':{ch:'吴',color:'var(--dt-av-orange)',role:'销售顾问',dept:'市场运营部',no:'XF10085',mail:'wushi@xinfei.com',tel:'132****9900'}
+};
+/* 企业通讯录：5 个部门共 32 人，未详列的自动补全基础信息 */
+var H5_DEPTS=[
+  ['产品设计部',[['张三','产品经理'],['李四','UI 设计师'],['郑冬','交互设计师'],['刘梅','用户研究员'],['陈曦','视觉设计师'],['杨帆','产品实习生'],['黄磊','产品运营'],['徐静','设计总监']]],
+  ['技术研发部',[['王五','前端工程师'],['赵六','测试工程师'],['钱七','后端工程师'],['何敏','架构师'],['高翔','运维工程师'],['林悦','数据工程师'],['罗成','移动端工程师'],['梁雪','安全工程师'],['宋佳','前端工程师'],['唐磊','测试工程师']]],
+  ['市场运营部',[['孙八','运营专员'],['吴十','销售顾问'],['韩雪','市场专员'],['冯刚','商务经理'],['曹颖','客服主管'],['许涛','渠道经理']]],
+  ['人力资源部',[['周九','HRBP'],['邓琪','招聘专员'],['萧然','薪酬绩效'],['程琳','行政前台'],['袁博','培训经理']]],
+  ['财务法务部',[['邓艾','财务经理'],['苏芮','会计'],['卢卡','法务专员']]]
+];
+(function(){
+  var pal=['var(--dt-av-blue)','var(--dt-av-indigo)','var(--dt-av-cyan)','var(--dt-av-pink)','var(--dt-av-teal)','var(--dt-av-orange)','var(--dt-av-red)','var(--dt-av-brown)','var(--dt-purple)','var(--dt-success)','var(--dt-warning)','var(--dt-danger)'];
+  var i=0;
+  H5_DEPTS.forEach(function(d){d[1].forEach(function(p){
+    if(!H5_CONTACTS[p[0]])H5_CONTACTS[p[0]]={ch:p[0].charAt(0),color:pal[i%pal.length],role:p[1],dept:d[0],no:'XF1'+(1000+i),mail:'u'+(1000+i)+'@xinfei.com',tel:'139****'+(2000+i)};
+    i++;
+  });});
+})();
+var H5_DING=[
+  {title:'今天下午 3 点需求评审，请准时参加！',from:'张三',time:'今天 14:30',type:'应用内 DING',status:'done',content:'请各位提前准备评审材料，带上最新交互稿与测试用例，会议室 B 不变。',confirms:[['李四',1],['王五',1],['赵六',0]]},
+  {title:'代码提测前必须完成自测',from:'李四',time:'昨天 18:20',type:'应用内 DING',status:'pending',content:'本次提测范围：IM 模块消息收发与通知，请务必完成自测后再提测。',confirms:[['张三',1],['王五',0],['赵六',0]]},
+  {title:'周报提交提醒',from:'赵六',time:'周一 09:00',type:'短信 DING',status:'done',content:'本周周报请于 18:00 前提交至工作台。',confirms:[['张三',1],['李四',1],['王五',1]]}
+];
+var H5_DING_OUT=[
+  {title:'明天上午 10 点站会，请准时参加',from:'我',to:'前端开发小组 · 6 人',time:'昨天 16:40',type:'应用内 DING',status:'done',content:'同步 yesterday / today / blockers，控制在 15 分钟内。',confirms:[['王五',1],['赵六',1],['钱七',0]]},
+  {title:'本周五 18:00 前提交周报',from:'我',to:'产品设计部 · 23 人',time:'周一 09:10',type:'短信 DING',status:'pending',content:'请按模板提交本周周报，重点写产出与风险。',confirms:[['张三',1],['李四',0],['郑冬',0]]}
+];
+
+/* ===== 子页通用小组件 ===== */
+function h5SearchField(ph){return '<div class="h5-search-field"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input type="text" placeholder="'+h5Esc(ph)+'" aria-label="'+h5Esc(ph)+'" oninput="h5FilterRows(this)"></div>';}
+/* 搜索框实时过滤：过滤当前子页内所有 .h5-filter-item 行 */
+function h5FilterRows(inp){
+  var q=inp.value.trim().toLowerCase();
+  var body=inp.closest('.h5-settings-body');
+  if(!body)return;
+  var vis=0;
+  body.querySelectorAll('.h5-filter-item').forEach(function(r){
+    var show=!q||r.textContent.toLowerCase().indexOf(q)>-1;
+    r.style.display=show?'':'none';
+    if(show)vis++;
+  });
+  /* 孤儿清理：仅对含可过滤行的子页生效；组内可见行数为 0 时隐藏卡片与分组标题 */
+  if(body.querySelector('.h5-filter-item')){
+    var pend=null;
+    [].forEach.call(body.children,function(el){
+      if(el.classList.contains('h5-set-sec'))pend=el;
+      else if(el.classList.contains('h5-set-card')&&el.querySelector('.h5-filter-item')){
+        var has=false;
+        el.querySelectorAll('.h5-filter-item').forEach(function(r){if(r.style.display!=='none')has=true;});
+        el.style.display=has?'':'none';
+        if(has)pend=null;
+      }
+    });
+    [].forEach.call(body.children,function(el){
+      if(el.classList.contains('h5-set-sec'))el.style.display=(el===pend)?'none':'';
+    });
+    /* 读屏播报过滤结果 */
+    var st=body.querySelector('#h5RowsStatus');
+    if(!st){st=document.createElement('span');st.id='h5RowsStatus';st.className='sr-only';st.setAttribute('role','status');body.insertBefore(st,body.firstChild);}
+    st.textContent='已显示 '+vis+' 个结果';
+  }
+}
+/* 搜索历史 chip：点击回填搜索框 */
+function h5SearchFill(chip){
+  var body=chip.closest('.h5-settings-body');
+  if(!body)return;
+  var inp=body.querySelector('.h5-search-field input');
+  if(inp){inp.value=chip.textContent;h5FilterRows(inp);inp.focus();}
+}
+function h5ContactRow(name){
+  var c=H5_CONTACTS[name]||{ch:name.charAt(0),color:'var(--dt-av-blue)',role:'同事',dept:''};
+  return '<div class="h5-set-row h5-filter-item" onclick="h5Contact(\''+h5Esc(name)+'\')">'
+    +'<div class="ci-avatar" style="background:'+(c.color||'var(--dt-av-blue)')+';">'+h5Esc(c.ch||name.charAt(0))+'</div>'
+    +h5RowMain(name,c.role+(c.dept?' · '+c.dept:''))+'<span class="h5-set-arrow">›</span></div>';
+}
+function h5FileRow(name,meta){
+  return '<div class="h5-set-row" onclick="h5Toast(\'打开「'+h5Esc(name)+'」（演示）\')">'
+    +'<div class="h5-act-ic" style="background:var(--dt-brand-light);color:var(--dt-brand);"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>'
+    +h5RowMain(name,meta)+'<span class="h5-set-arrow">›</span></div>';
+}
+function h5GroupRow(name,meta,idx,color,ch){
+  return '<div class="h5-set-row" onclick="h5ChatFrom('+idx+')">'
+    +'<div class="ci-avatar" style="background:'+color+';">'+h5Esc(ch)+'</div>'
+    +h5RowMain(name,meta)+'<span class="h5-set-arrow">›</span></div>';
+}
+function h5Sel(label,desc,active,toast){
+  return '<div class="h5-set-row h5-sel-row'+(active?' active':'')+'" onclick="h5SelRow(this)">'
+    +h5RowMain(label,desc)+'<span class="h5-set-value">'+(active?'✓':'')+'</span></div>';
+}
+function h5SelRow(el){
+  var card=el.parentElement;
+  card.querySelectorAll('.h5-sel-row').forEach(function(r){r.classList.remove('active');var v=r.querySelector('.h5-set-value');if(v)v.textContent='';});
+  el.classList.add('active');
+  var v=el.querySelector('.h5-set-value');if(v)v.textContent='✓';
+  var lab=el.querySelector('.h5-set-label');
+  h5Toast('已设为'+(lab?lab.textContent:''));
+}
+function h5CalRow(time,title,place,color){
+  return '<div class="h5-set-row" onclick="h5Toast(\'打开日程（演示）\')"><span class="h5-dot" style="background:'+color+'"></span>'
+    +h5RowMain(title,place)+'<span class="h5-set-value">'+h5Esc(time)+'</span></div>';
+}
+function h5MailRow(from,subject,snip,time,unread){
+  return '<div class="h5-set-row" onclick="h5Toast(\'打开邮件（演示）\')">'
+    +h5RowMain(from,(unread?'【未读】':'')+subject+' — '+snip)
+    +'<span class="h5-set-value">'+h5Esc(time)+(unread?'<span class="h5-unread-dot"></span>':'')+'</span></div>';
+}
+function h5TodoRow(label,desc,done){
+  return '<div class="h5-set-row h5-todo-row'+(done?' done':'')+'" onclick="h5ToggleTodo(this)"><span class="h5-todo-check"></span>'
+    +h5RowMain(label,desc)+'</div>';
+}
+function h5ToggleTodo(row){
+  row.classList.toggle('done');
+  h5Toast(row.classList.contains('done')?'已完成待办':'已恢复待办');
+}
+function h5ApprRow(title,desc){
+  return '<div class="h5-set-row">'+h5RowMain(title,desc)
+    +'<span class="h5-appr-act"><button type="button" class="h5-mini-btn primary" data-act="同意" onclick="h5ApprovalAct(this)">同意</button>'
+    +'<button type="button" class="h5-mini-btn" data-act="拒绝" style="margin-left:16px" onclick="h5ApprovalAct(this)">拒绝</button></span></div>';
+}
+function h5ApprovalAct(btn){
+  var row=btn.closest('.h5-set-row');if(!row)return;
+  var act=btn.getAttribute('data-act')||'同意';
+  var ok=act!=='拒绝';
+  var holder=row.querySelector('.h5-appr-act');
+  if(holder)holder.innerHTML='<span class="h5-pill '+(ok?'ok':'danger')+'">已'+act+'</span>';
+  h5Toast('已'+act+'（演示）');
+}
+function h5FriendRow(name,desc){
+  var c=H5_CONTACTS[name]||{};
+  return '<div class="h5-set-row">'
+    +'<div class="ci-avatar" style="background:'+(c.color||'var(--dt-av-blue)')+';">'+h5Esc(c.ch||name.charAt(0))+'</div>'
+    +h5RowMain(name,desc)
+    +'<span class="h5-appr-act"><button type="button" class="h5-mini-btn primary" data-act="接受" onclick="h5ApprovalAct(this)">接受</button>'
+    +'<button type="button" class="h5-mini-btn" data-act="拒绝" style="margin-left:16px" onclick="h5ApprovalAct(this)">拒绝</button></span></div>';
+}
+function h5TeamLogRow(name,day,txt){
+  var c=H5_CONTACTS[name]||{};
+  return '<div class="h5-set-row" onclick="h5Toast(\'查看日志（演示）\')">'
+    +'<div class="ci-avatar" style="background:'+(c.color||'var(--dt-av-blue)')+';">'+h5Esc(c.ch||name.charAt(0))+'</div>'
+    +h5RowMain(day,txt)+'<span class="h5-set-value">'+h5Esc(name)+'</span></div>';
+}
+function h5AvatarStack(names){
+  return '<div class="h5-avatar-stack">'+names.map(function(n){
+    var c=H5_CONTACTS[n]||{};
+    return '<div class="ci-avatar" style="background:'+(c.color||'var(--dt-av-blue)')+';">'+h5Esc(c.ch||n.charAt(0))+'</div>';
+  }).join('')+'</div>';
+}
+function h5Punch(btn){
+  if(btn.classList.contains('done'))return;
+  btn.classList.add('done');btn.textContent='已打卡';
+  var tip=btn.parentElement.querySelector('.h5-punch-tip');
+  if(tip)tip.textContent='上班打卡成功 · 打卡时间 '+h5Now();
+  h5Toast('上班打卡成功');
+}
+function h5ClearChat(){
+  xfConfirm({title:'清空聊天记录',body:'清空后聊天记录不可恢复',confirmText:'清空',danger:true,
+    onConfirm:function(){h5Toast('聊天记录已清空（演示）');}});
+}
+function h5SendDing(){
+  h5CloseSettings();
+  h5Toast('DING 已发送（演示）');
+}
+/* 参数化子页：联系人详情（uniapp 映射：navigateTo + params） */
+function h5Contact(name){
+  var c=H5_CONTACTS[name];
+  if(!c){c={ch:name.charAt(0),color:'var(--dt-av-blue)',role:'同事',dept:'',no:'',mail:'',tel:''};}
+  var html='<div class="h5-set-card h5-cd-head">'
+    +'<div class="h5-cd-avatar" style="background:'+c.color+';">'+h5Esc(c.ch)+'</div>'
+    +'<div class="h5-cd-name">'+h5Esc(name)+'</div>'
+    +'<div class="h5-cd-role">'+h5Esc(c.role)+(c.dept?' · '+h5Esc(c.dept):'')+'</div>'
+    +'<div class="h5-cd-actions"><button type="button" class="h5-big-btn" onclick="h5ContactChat(\''+h5Esc(name)+'\')">发消息</button>'
+    +'<button type="button" class="h5-big-btn ghost" onclick="h5Toast(\'语音通话（演示）\')">语音</button>'
+    +'<button type="button" class="h5-big-btn ghost" onclick="h5Toast(\'视频通话（演示）\')">视频</button></div></div>'
+    +h5Sec('个人信息')
+    +h5Card(h5Vl('工号','',c.no)+h5Vl('职位','',c.role)+h5Vl('部门','',c.dept)+h5Vl('邮箱','',c.mail)+h5Vl('手机','',c.tel));
+  h5OpenCustom(name,html);
+}
+function h5ContactChat(name){
+  var c=H5_CONTACTS[name]||{};
+  openChat(c.chat!=null?c.chat:name);
+}
+/* 参数化子页：DING 详情 */
+function h5DingDetail(i,out){
+  var d=(out?H5_DING_OUT:H5_DING)[i];
+  if(!d)return;
+  var okcnt=d.confirms.filter(function(c){return c[1];}).length;
+  var conf=d.confirms.map(function(c){
+    return '<div class="h5-set-row"><div class="ci-avatar" style="background:'+((H5_CONTACTS[c[0]]||{}).color||'var(--dt-av-blue)')+';">'+h5Esc(c[0].charAt(0))+'</div>'
+      +h5RowMain(c[0])+(c[1]?'<span class="h5-pill ok">已确认</span>':'<span class="h5-pill warn">待确认</span>')+'</div>';
+  }).join('');
+  var html='<div class="h5-set-card"><div class="h5-detail-pad"><div class="h5-ding-title">'+h5Esc(d.title)+'</div>'
+    +'<div class="h5-set-desc" style="margin-top:8px">'+h5Esc(d.content)+'</div>'
+    +'<div class="h5-ding-meta">'+h5Esc(d.type)+' · '+h5Esc(d.time)+' · 发起人 '+h5Esc(d.from)+(d.to?' · 发给 '+h5Esc(d.to):'')+'</div></div></div>'
+    +h5Sec('确认情况（'+okcnt+'/'+d.confirms.length+'）')+h5Card(conf)
+    +(d.status==='pending'
+      ?'<div class="h5-set-gap"></div>'+(out?'<div class="h5-set-note">等待接收人确认</div>':'<button type="button" class="h5-big-btn" onclick="h5DingConfirm('+i+')">确认收到</button>')
+      :'');
+  h5OpenCustom('DING 详情',html);
+}
+function h5DingConfirm(i){
+  H5_DING[i].status='done';
+  h5Toast('已确认收到该 DING');
+  var items=document.querySelectorAll('#dingListIn .ding-item');
+  if(items[i]){var p=items[i].querySelector('.ding-status');if(p){p.className='ding-status ding-status-done';p.textContent='已确认';}}
+  h5DingDetail(i,false);
+}
+/* 通用自定义子页：复用 .h5-settings 容器与返回/Esc 机制 */
+function h5OpenCustom(title,html){
+  document.getElementById('h5SettingsTitle').textContent=title;
+  var b=document.getElementById('h5SettingsBody');
+  b.innerHTML=html;b.scrollTop=0;
+  document.getElementById('h5Settings').classList.add('show');
+}
+function h5SettingsPane(sec){
+  if(sec==='profile'){
+    return '<div class="h5-set-card h5-set-profile"><div class="h5-set-avatar">架</div><div><div class="h5-set-name">架构师</div><div class="h5-set-sub">产品设计部 · 产品经理</div></div></div>'
+      +h5Sec('账号信息')
+      +h5Card(h5Vl('昵称','','架构师')+h5Vl('工号','','XF10086')+h5Vl('部门','','产品设计部')+h5Vl('邮箱','','architect@xinfei.com'))
+      +'<div class="h5-set-gap"></div><button type="button" class="h5-set-logout" onclick="xfSettingsLogout()">退出登录</button>';
+  }
+  if(sec==='privacy'){
+    return h5Card(h5Sw('展示在线状态','关闭后好友看不到你的在线/离开状态',true)
+      +h5Sw('接收已读回执','同时你也无法看到对方的已读状态',true)
+      +h5Sw('禁止陌生人私信','仅同事可向你发起单聊',false)
+      +h5Vl('屏蔽列表','','0 人'));
+  }
+  if(sec==='notify'){
+    return h5Card(h5Sw('新消息通知','接收消息时在通知栏提醒',true)
+      +h5Sw('通知显示消息详情','通知栏展示消息内容与发送人',true)
+      +h5Sw('声音',null,true)
+      +h5Sw('震动','','')
+      +h5Vl('免打扰时段','','22:00 - 08:00'));
+  }
+  if(sec==='general'){
+    return h5Sec('主题色')+h5Card(h5ThemeDots())
+      +'<div class="h5-set-gap"></div>'
+      +h5Card(h5Vl('多语言','','简体中文')+h5Sw('深色模式','跟随 App 外观设置',false)+h5Vl('会话列表密度','','标准'));
+  }
+  if(sec==='shortcut'){
+    return h5Card(h5Lk('常见问题','常见问题（演示）')+h5Lk('意见反馈','意见反馈（演示）')+h5Lk('联系客服','联系客服（演示）'))
+      +'<div class="h5-set-note">如有问题也可发送邮件至 support@xinfei.com</div>';
+  }
+  if(sec==='about'){
+    return h5Card(h5Vl('产品版本','','v8.2.0')+h5Vl('开发商','','心飞科技')+h5Vl('官方网站','','xinfei.com')+h5Lk('用户协议与隐私政策','用户协议与隐私政策（演示）'))
+      +'<div class="h5-set-note">心飞IM v8.2.0<br>© 2026 心飞科技有限公司</div>';
+  }
+  /* ===== 以下为新增业务子页（uniapp 映射：每个 sec 一个 navigateTo 独立页面） ===== */
+  if(sec==='search'){
+    return h5SearchField('搜索消息、文件、联系人')
+      +h5Sec('搜索历史')
+      +'<div class="h5-chips">'+['交互稿','周报','考勤','架构图','请假'].map(function(t){return '<button type="button" class="h5-chip" onclick="h5SearchFill(this)">'+h5Esc(t)+'</button>';}).join('')+'</div>'
+      +h5Sec('常用联系人')+h5Card(h5ContactRow('张三')+h5ContactRow('李四')+h5ContactRow('王五'))
+      +h5Sec('最近文件')+h5Card(h5FileRow('交互稿 v3.fig','10-28 · 张三')+h5FileRow('部署架构图.png','10-26 · 钱七'));
+  }
+  if(sec==='newChat'){
+    return h5Card(
+        '<div class="h5-set-row" onclick="h5Toast(\'发起群聊（演示）\')"><div class="h5-act-ic" style="background:var(--dt-brand-light);color:var(--dt-brand);"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>'+h5RowMain('发起群聊')+'<span class="h5-set-arrow">›</span></div>'
+      +'<div class="h5-set-row" onclick="h5Toast(\'添加好友（演示）\')"><div class="h5-act-ic" style="background:var(--dt-success-light);color:var(--dt-success);"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg></div>'+h5RowMain('添加好友')+'<span class="h5-set-arrow">›</span></div>'
+      +'<div class="h5-set-row" onclick="h5Settings(\'dingNew\')"><div class="h5-act-ic" style="background:var(--dt-warning-light);color:var(--dt-warning);"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></div>'+h5RowMain('发起 DING')+'<span class="h5-set-arrow">›</span></div>')
+      +h5Sec('最近联系人')+h5Card(h5ContactRow('李四')+h5ContactRow('王五')+h5ContactRow('张三')+h5ContactRow('赵六'));
+  }
+  if(sec==='secretChat'){
+    return '<div class="h5-set-note" style="text-align:left">密聊消息采用端到端加密，双方禁止转发与截屏，会话背景带防截屏水印。</div>'
+      +h5Card(h5Sw('开启密聊','当前会话切换为密聊模式',true))
+      +h5Sec('消息有效期')
+      +h5Card(h5Sel('关闭','消息长期保留',false)+h5Sel('阅后即焚','已读后自动删除',false)+h5Sel('24 小时','发送 24 小时后销毁',true)+h5Sel('7 天','发送 7 天后销毁',false));
+  }
+  if(sec==='chatMore'){
+    return h5Card(h5Vl('群名称','','产品需求评审群')+h5Vl('群公告','','需求评审流程 v3，请提前阅读')+h5Lk('群管理','群管理（演示）'))
+      +h5Sec('群成员（8 人）')+h5Card(h5AvatarStack(['张三','李四','王五','赵六','钱七','孙八','周九','吴十']))
+      +h5Sec('本群设置')+h5Card(h5Sw('置顶聊天',null,true)+h5Sw('消息免打扰',null,false)+h5Sw('显示群成员昵称',null,true))
+      +'<div class="h5-set-gap"></div>'
+      +h5Card('<div class="h5-set-row" style="justify-content:center" onclick="h5ClearChat()"><span style="font-size:14px;color:var(--dt-danger)">清空聊天记录</span></div>');
+  }
+  if(sec==='dingNew'){
+    return h5Sec('接收人')+h5Card(h5Lk('按组织架构选择','选择接收人（演示）'))
+      +h5Card(h5AvatarStack(['张三','李四','王五','赵六','钱七','孙八','周九','吴十']))
+      +h5Sec('提醒方式')+h5Card(h5Sel('应用内 DING','仅应用内强提醒',true)+h5Sel('短信 DING','同步发送短信提醒',false)+h5Sel('电话 DING','电话语音提醒，强触达',false))
+      +h5Sec('DING 内容')+h5Card('<textarea class="h5-textarea" placeholder="输入 DING 内容…">今天下午 3 点需求评审，请准时参加！</textarea>')
+      +'<div class="h5-set-gap"></div><button type="button" class="h5-big-btn" onclick="h5SendDing()">发送 DING</button>';
+  }
+  if(sec==='wbAttend'){
+    return '<div class="h5-set-card"><div class="h5-punch-wrap"><div class="h5-punch-time">'+h5Now()+'</div><div class="h5-punch-tip">上班打卡 · 已进入打卡范围（软件园 A 座）</div><button type="button" class="h5-punch-btn" onclick="h5Punch(this)">上班打卡</button></div></div>'
+      +h5Sec('今日打卡记录')+h5Card(h5Vl('上班打卡','',h5Now()+' ✓')+h5Vl('下班打卡','','待打卡')+h5Vl('打卡地点','','软件园 A 座 3F'))
+      +h5Sec('本周统计')+h5Card(h5Vl('出勤天数','','4.5 天')+h5Vl('迟到 / 早退','','0 / 0 次')+h5Vl('缺卡','','0 次')+h5Vl('补卡申请','','1 单'));
+  }
+  if(sec==='wbApproval'){
+    return h5Sec('待我审批（2）')+h5Card(h5ApprRow('请假申请','王五 · 10月28日～10月29日 · 事假')+h5ApprRow('报销申请','赵六 · 差旅费 ¥486.00 · 3 张发票'))
+      +h5Sec('我发起的')+h5Card(
+        '<div class="h5-set-row">'+h5RowMain('请假申请','10月25日 全天')+'<span class="h5-pill ok">已通过</span></div>'
+       +'<div class="h5-set-row">'+h5RowMain('设备领用','MacBook Pro · 13 寸')+'<span class="h5-pill warn">审批中</span></div>'
+       +'<div class="h5-set-row">'+h5RowMain('办公用品采购','显示器支架 × 2')+'<span class="h5-pill ok">已通过</span></div>');
+  }
+  if(sec==='wbTodo'){
+    return h5Sec('今天')+h5Card(h5TodoRow('需求评审会前更新交互稿','来自 产品需求评审群 · 16:00 截止',false)+h5TodoRow('回复李四的视觉走查意见','来自 李四 · 18:00 截止',false))
+      +h5Sec('本周')+h5Card(h5TodoRow('提交本周日报','团队规则 · 周五 18:00 截止',false)+h5TodoRow('修复 iOS 输入框兼容问题','来自 前端开发小组 · 已逾期',true)+h5TodoRow('整理 10 月考勤异常','来自 DING助手 · 已完成',true));
+  }
+  if(sec==='wbMail'){
+    return h5Sec('收件箱（2 封未读）')+h5Card(
+        h5MailRow('人事部 · 王琳','11 月考勤周期调整通知','各位同事，11 月起考勤周期调整为自然月…','昨天',true)
+       +h5MailRow('财务部','10 月报销单据提交提醒','请于本月 25 日前提交报销单据…','昨天',true)
+       +h5MailRow('产品设计部','[周报] 本周迭代进展与风险','本周共完成需求 12 个，交互稿 v3 已评审…','周一',false)
+       +h5MailRow('心飞服务通知','你的请假申请已通过','10月25日 全天事假审批已通过…','周一',false));
+  }
+  if(sec==='wbCalendar'){
+    return h5Sec('今天 · 10月28日 周三')+h5Card(
+        h5CalRow('09:30 - 10:30','产品周会','会议室 A · 12 人','var(--dt-brand)')
+       +h5CalRow('14:00 - 15:30','需求评审会','会议室 B · 全体产品','var(--dt-warning)')
+       +h5CalRow('16:00 - 16:30','与李四 1v1','线上会议','var(--dt-purple)'))
+      +h5Sec('明天 · 10月29日 周四')+h5Card(
+        h5CalRow('10:00 - 11:00','迭代规划会','会议室 A','var(--dt-success)')
+       +h5CalRow('19:00 - 20:00','部门团建','公司楼下 · 火锅','var(--dt-brand)'));
+  }
+  if(sec==='wbDoc'){
+    return h5Sec('最近文档')+h5Card(
+        h5FileRow('交互稿 v3.fig','10-28 14:20 · 张三')
+       +h5FileRow('需求评审纪要.docx','10-27 17:05 · 王五')
+       +h5FileRow('部署架构图.png','10-26 13:12 · 钱七')
+       +h5FileRow('API 接口文档.md','10-25 09:40 · 何敏'))
+      +h5Sec('来自聊天')+h5Card(
+        h5FileRow('产品需求 PRD v2.pdf','产品需求评审群 · 昨天')
+       +h5FileRow('测试回归录屏.mp4','赵六 · 10-27'));
+  }
+  if(sec==='wbMeeting'){
+    return '<div class="h5-set-card h5-pad-card"><button type="button" class="h5-big-btn" onclick="h5Toast(\'已发起视频会议（演示）\')">发起会议</button></div>'
+      +h5Sec('进行中')+h5Card('<div class="h5-set-row">'+h5RowMain('产品需求评审会','12 人在会议中 · 已进行 25 分钟')+'<button type="button" class="h5-mini-btn primary" onclick="h5Toast(\'加入会议（演示）\')">加入</button></div>')
+      +h5Sec('即将开始')+h5Card(
+        '<div class="h5-set-row">'+h5RowMain('迭代规划会','今天 14:00 · 会议室 A')+'<span class="h5-pill warn">未开始</span></div>'
+       +'<div class="h5-set-row">'+h5RowMain('与李四 1v1','今天 16:00 · 线上会议')+'<span class="h5-pill warn">未开始</span></div>')
+      +h5Sec('历史会议')+h5Card('<div class="h5-set-row">'+h5RowMain('全员周会','昨天 10:00 · 42 分钟 · 已录制')+'<span class="h5-pill ok">已结束</span></div>');
+  }
+  if(sec==='wbLog'){
+    return '<div class="h5-set-card h5-pad-card"><button type="button" class="h5-big-btn" onclick="h5Toast(\'打开日志编辑（演示）\')">写日志</button></div>'
+      +h5Sec('我提交的')+h5Card(
+        '<div class="h5-set-row">'+h5RowMain('10月28日 日报','完成交互稿 v3 细节标注')+'<span class="h5-pill ok">已提交</span></div>'
+       +'<div class="h5-set-row">'+h5RowMain('10月27日 日报','推进视觉走查问题闭环')+'<span class="h5-pill ok">已提交</span></div>'
+       +'<div class="h5-set-row">'+h5RowMain('10月26日 周报','本周迭代进展与下周计划')+'<span class="h5-pill ok">已提交</span></div>'
+       +'<div class="h5-set-row">'+h5RowMain('10月25日 日报','参与需求评审会')+'<span class="h5-pill danger">未提交</span></div>');
+  }
+  if(sec==='wbTeamLog'){
+    return h5Sec('产品设计部')+h5Card(
+        h5TeamLogRow('张三','10月28日 日报','完成交互稿 v3 细节标注')
+       +h5TeamLogRow('李四','10月28日 日报','视觉走查 12 个问题已同步')
+       +h5TeamLogRow('郑冬','10月27日 日报','动效规范初稿整理'))
+      +h5Sec('技术研发部')+h5Card(
+        h5TeamLogRow('王五','10月28日 日报','联调环境部署完成')
+       +h5TeamLogRow('钱七','10月28日 日报','网关限流方案评审通过'));
+  }
+  if(sec==='contactSearch'){
+    var rows='';
+    H5_DEPTS.forEach(function(d){d[1].forEach(function(p){rows+=h5ContactRow(p[0]);});});
+    return h5SearchField('搜索联系人')+h5Sec('全部联系人（32 人）')+h5Card(rows);
+  }
+  if(sec==='orgContacts'){
+    var html=h5SearchField('搜索同事、部门');
+    H5_DEPTS.forEach(function(d){
+      html+=h5Sec(d[0]+'（'+d[1].length+' 人）')+h5Card(d[1].map(function(p){return h5ContactRow(p[0]);}).join(''));
+    });
+    return html;
+  }
+  if(sec==='newFriends'){
+    return h5Sec('好友申请（2）')+h5Card(h5FriendRow('钱七','后端工程师 · 来自通讯录')+h5FriendRow('孙八','运营专员 · 来自扫一扫'))
+      +h5Sec('已处理')+h5Card(
+        '<div class="h5-set-row"><div class="ci-avatar" style="background:var(--dt-av-indigo);">周</div>'+h5RowMain('周九','HRBP · 已添加')+'<span class="h5-pill ok">已同意</span></div>');
+  }
+  if(sec==='myGroups'){
+    return h5Sec('我的群组（4）')+h5Card(
+        h5GroupRow('产品需求评审群','8 人 · 昨天 14:35',0,'var(--dt-av-blue)','产')
+       +h5GroupRow('技术架构组','15 人 · 13:10',2,'var(--dt-success)','技')
+       +h5GroupRow('前端开发小组','6 人 · 昨天 17:40',5,'var(--dt-av-cyan)','前')
+       +h5GroupRow('产品设计部','23 人 · 周一 09:30',8,'var(--dt-av-blue)','产'));
+  }
+  return '';
+}
+var H5_SET_OPENER=null;
+function h5Settings(sec){
+  if(!H5_SET_TITLES[sec])sec='profile';
+  var el=document.getElementById('h5Settings');
+  document.getElementById('h5SettingsTitle').textContent=H5_SET_TITLES[sec];
+  document.getElementById('h5SettingsBody').innerHTML=h5SettingsPane(sec);
+  document.getElementById('h5SettingsBody').scrollTop=0;
+  el.classList.add('show');
+  /* 焦点管理：移入子页首个可聚焦元素（返回按钮），关闭时归还触发元素。
+     focusVisible:false —— 打开页面是页面切换而非键盘导航，不应显示焦点环（否则触摸用户看到"选中态"蓝环） */
+  if(!H5_SET_OPENER)H5_SET_OPENER=document.activeElement;
+  var back=el.querySelector('.h5-settings-back');
+  if(back){
+    try{back.focus({preventScroll:true,focusVisible:false});}
+    catch(_){try{back.focus({preventScroll:true});}catch(__){/* 忽略 */}}
+  }
+}
+function h5CloseSettings(){
+  document.getElementById('h5Settings').classList.remove('show');
+  if(H5_SET_OPENER&&document.contains(H5_SET_OPENER)&&typeof H5_SET_OPENER.focus==='function'){
+    try{H5_SET_OPENER.focus();}catch(_){/* 元素所属容器已隐藏时静默失败 */}
+  }
+  H5_SET_OPENER=null;
+}
+(function(){
+  var el=document.getElementById('h5Settings');
+  el.addEventListener('click',function(e){
+    var sw=e.target.closest('.h5-set-switch');
+    if(sw){sw.classList.toggle('on');sw.setAttribute('aria-checked',sw.classList.contains('on')?'true':'false');return;}
+    var dot=e.target.closest('.h5-theme-dot');
+    if(dot){
+      el.querySelectorAll('.h5-theme-dot').forEach(function(d){d.classList.remove('active')});
+      dot.classList.add('active');
+      h5ApplyTheme(dot.getAttribute('data-color'),dot.getAttribute('data-light'),dot.getAttribute('data-hover'),dot.getAttribute('data-active'));
+      return;
+    }
+    var t=e.target.closest('[data-h5-toast]');
+    if(t)h5Toast(t.getAttribute('data-h5-toast'));
+  });
+  document.addEventListener('keydown',function(e){
+    if(e.key!=='Escape')return;
+    /* Esc 关闭最上层弹层：+ 面板优先，其次设置子页 */
+    var pp=document.getElementById('h5-plus-panel');
+    if(pp&&pp.classList.contains('show')){h5ClosePlus();return;}
+    if(el.classList.contains('show'))h5CloseSettings();
+  });
+})();
+// ===== 键盘适配：真机上输入法弹出时压缩整壳，输入条随底边上移（钉钉行为） =====
+// Android Chromium 由 viewport meta 的 interactive-widget=resizes-content 原生处理；
+// iOS Safari 不缩布局视口（键盘盖住底部），这里用 visualViewport 同步壳高兜底。
+// 仅在手机全屏模式（≤420px）生效，桌面外壳固定 812px 高不干预。
+(function(){
+  var vv=window.visualViewport;
+  var shell=document.querySelector('.phone-shell');
+  if(!vv||!shell)return;
+  function sync(){
+    if(window.innerWidth>420)return;
+    shell.style.height=vv.height+'px';
+  }
+  vv.addEventListener('resize',sync);
+  vv.addEventListener('scroll',sync);
+  sync();
+})();
+</script>
+<script src="shared.js"></script>
+</body>
+</html>

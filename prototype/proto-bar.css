@@ -1,0 +1,40 @@
+/* ============================================================
+   原型导航条 · 评审脚手架（非产品 UI）
+   唯一样式源：shared.css 与 dingtalk-h5.html 均引用本文件。
+   禁止在任一页面内联副本 —— 曾出现 shared.css(12px) 与 h5(10px) 两份漂移。
+   深色条：评审时任何页面都能跳转其他页面；样式刻意与业务白底界面区分，
+   避免被误读成产品功能。
+
+   高度唯一来源 --proto-bar-h：bar 自身、body 让位、xf-back / L2 / 手机壳高度
+   全部由它推导，禁止再散落 34 / 46 / 90 之类硬编码。
+   条子始终 flex-wrap：放得下就一行（4+24+4=32px），放不下就换行（60/84px），
+   任何宽度都不出现横向滚动条；换行后的高度由 shared.js 实测回写该变量。
+   ============================================================ */
+:root{--proto-bar-h:32px}
+
+.proto-bar{position:fixed;left:0;right:0;top:0;z-index:2300;display:flex;flex-wrap:wrap;align-items:center;align-content:center;gap:var(--dt-spacing-xs);padding:var(--dt-spacing-xs) var(--dt-spacing-md);background:var(--dt-nav-dark);box-shadow:0 1px 0 rgba(0,0,0,0.12);font-family:var(--dt-font);font-size:var(--dt-font-size-sm);line-height:1;overflow:hidden;scrollbar-width:none}
+.proto-bar::-webkit-scrollbar{display:none}
+.proto-bar__brand{display:flex;align-items:center;gap:var(--dt-spacing-sm);flex:none;height:24px;margin-right:var(--dt-spacing-sm);padding-right:var(--dt-spacing-md);border-right:1px solid rgba(255,255,255,0.16);color:#fff;font-size:var(--dt-font-size-sm);font-weight:600;text-decoration:none;letter-spacing:0.2px}
+.proto-bar__brand::before{content:'';width:16px;height:16px;flex:none;border-radius:var(--dt-radius-sm);background:var(--dt-brand);box-shadow:inset 0 0 0 1px rgba(255,255,255,0.3)}
+.proto-bar__link{display:flex;align-items:center;flex:none;height:24px;padding:0 var(--dt-spacing-sm);border-radius:var(--dt-radius-sm);color:rgba(255,255,255,0.72);text-decoration:none;white-space:nowrap}
+.proto-bar__link:hover{background:rgba(255,255,255,0.1);color:#fff}
+.proto-bar__link[aria-current="page"]{background:var(--dt-brand);color:#fff}
+.proto-bar__sep{width:1px;height:16px;flex:none;margin:0 var(--dt-spacing-sm);background:rgba(255,255,255,0.24)}
+
+/* body 下移给固定条让位；electron 模式下窗口标题栏改由上外边距推送 */
+body.xf-proto{padding-top:var(--proto-bar-h)}
+body.electron.xf-proto{padding-top:0}
+body.xf-proto .electron-titlebar{margin-top:var(--proto-bar-h)}
+body.xf-proto .xf-back{top:calc(var(--proto-bar-h) + var(--dt-spacing-md))}
+body.xf-mobile.xf-proto .xf-back{top:calc(var(--proto-bar-h) + var(--dt-spacing-sm))}
+body.xf-mobile.xf-proto .xf-l2,body.xf-mobile.xf-proto .xf-l3,body.xf-mobile.xf-proto .xf-l4{height:calc(100vh - var(--proto-bar-h) - 56px)!important}
+
+/* 窄屏：压缩字号与内距，换行从 3 行降到 2 行。手机端页面本身只剩一屏高度，
+   条子占掉 88px 也就是一成的屏幕，纯评审用的跳转不该抢业务内容的面积 */
+@media(max-width:600px){
+  .proto-bar{gap:2px;padding:3px var(--dt-spacing-sm)}
+  .proto-bar__brand{height:20px;padding-right:var(--dt-spacing-sm);gap:4px;font-size:11px}
+  .proto-bar__brand::before{width:14px;height:14px}
+  .proto-bar__link{height:20px;padding:0 5px;font-size:11px}
+  .proto-bar__sep{height:12px;margin:0 3px}
+}

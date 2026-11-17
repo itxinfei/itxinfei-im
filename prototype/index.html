@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>心飞IM · 原型总览</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+/* 本页特有布局；reset / 标题栏 / L1-L4 / 弹层等统一由 shared.css 提供 */
+body.electron{padding:0}
+body{font-family:var(--dt-font);font-size:14px;color:var(--dt-text-primary);background:var(--dt-bg-body);padding:40px;display:block;height:auto;overflow:auto}
+/* 顶部原型导航条占位：条高（--proto-bar-h）+ 原 40px 版心留白 */
+body.xf-proto{padding-top:calc(var(--proto-bar-h) + 40px)}
+body.electron.xf-proto{padding-top:var(--proto-bar-h)}
+body.electron.xf-proto .electron-titlebar{margin-top:0}
+.header{text-align:center;margin-bottom:40px}
+.header h1{font-family:var(--dt-font-brand);font-size:24px;font-weight:700;margin-bottom:8px;color:var(--dt-text-primary);text-wrap:balance}
+.header p{color:var(--dt-text-secondary);font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;max-width:1200px;margin:0 auto}
+.card{background:var(--dt-bg-card);border:0.5px solid var(--dt-border);border-radius:var(--dt-radius-xl);padding:24px;cursor:pointer;transition:border-color 0.2s;text-decoration:none;color:inherit;display:block}
+.card:hover{border-color:var(--dt-brand)}
+.card-icon{width:48px;height:48px;border-radius:var(--dt-radius-xl);display:flex;align-items:center;justify-content:center;margin-bottom:12px}
+.card-title{font-size:16px;font-weight:500;margin-bottom:8px;color:var(--dt-text-primary)}
+.card-desc{font-size:12px;color:var(--dt-text-secondary);line-height:1.5}
+/* 移动端：收窄留白、网格转单列，避免 320px 下卡片右缘贴边（覆盖 shared.css 为底部 Tab 预留的 56px） */
+@media (max-width:768px){
+  body{padding:24px 16px}
+  body.xf-mobile{padding-bottom:24px}
+  .header{margin-bottom:24px}
+  .header h1{font-size:22px}
+  .grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<script>
+/* 必须放在 <body> 之后：head 阶段 document.body 为 null，Electron 下会抛错并连带 onMenu 失效 */
+if(window.isElectron||window.electronAPI){document.body.classList.add('electron');}
+window.electronAPI?.onMenu((msg)=>{if(msg==='menu-new-chat')location.href='dingtalk-mockup.html';});
+</script>
+<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" style="display:none" ><symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></symbol></svg>
+<!-- Electron 原生标题栏 -->
+<div class="electron-titlebar" id="electronTitleBar">
+  <div class="title">
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--dt-brand)" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    <span>心飞IM</span>
+  </div>
+  <div class="controls">
+    <button class="ctrl-btn" onclick="window.electronAPI?.minimize()" aria-label="最小化">─</button>
+    <button class="ctrl-btn" onclick="window.electronAPI?.maximize()" aria-label="最大化">□</button>
+    <button class="ctrl-btn close" aria-label="关闭窗口" onclick="window.electronAPI?.close()"><svg aria-hidden="true" class="ic"><use href="#i-x"/></svg></button>
+  </div>
+</div>
+<div class="header">
+  <h1>心飞IM · 高保真原型</h1>
+  <p>全套高保真原型 · 10 个页面模块 · 心飞多维表格 + 知识库已整合</p>
+</div>
+<div class="grid">
+  <a class="card" href="dingtalk-h5.html">
+    <div class="card-icon" style="background:var(--dt-brand-light);color:var(--dt-brand)"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2.5"/><line x1="11" y1="18" x2="13" y2="18"/></svg></div>
+    <div class="card-title">H5 手机端原型（完整）</div>
+    <div class="card-desc">iPhone 手机壳仿真 · 5个Tab页（消息/工作台/DING/通讯录/我的）· 聊天页+会话列表 · 输入工具栏 · 状态栏</div>
+  </a>
+  <a class="card" href="dingtalk-mockup.html">
+    <div class="card-icon" style="background:var(--dt-brand-light);color:var(--dt-brand)"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.9 8.9 0 0 1-3.9-.9L3 20.5l1.5-4.2A8.4 8.4 0 0 1 12 3.5a8.4 8.4 0 0 1 9 8z"/></svg></div>
+    <div class="card-title">聊天主区（完整三栏）</div>
+    <div class="card-desc">L1/L2/L3 三栏布局 · 8种消息类型 · 输入框+工具栏+附件+@提及 · DING弹窗 · 群信息面板 · 聊天区内发起音视频通话（视频/语音浮层+控制栏）</div>
+  </a>
+  <a class="card" href="dingtalk-contacts.html">
+    <div class="card-icon" style="background:var(--dt-purple-light);color:var(--dt-purple)"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/></svg></div>
+    <div class="card-title">通讯录 / 组织架构</div>
+    <div class="card-desc">组织架构树（可展开）· 个人名片（手机/邮箱/工位/汇报给）· 好友请求面板（通过/拒绝）</div>
+  </a>
+  <a class="card" href="dingtalk-calendar.html">
+    <div class="card-icon" style="background:var(--dt-success-light);color:var(--dt-success-text)"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+    <div class="card-title">日历 / 日程</div>
+    <div class="card-desc">迷你日历（标识事件）· 今日日程列表 · 月视图5行7列 · 创建日程弹窗 · 颜色分类</div>
+  </a>
+  <a class="card" href="dingtalk-approval.html">
+    <div class="card-icon" style="background:var(--dt-ic-blue);color:var(--dt-ic-blue-fg)"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><polyline points="8.5 15.5 11 18 15.5 13"/></svg></div>
+    <div class="card-title">审批面板</div>
+    <div class="card-desc">待我审批/我已发起/我已审批 · 审批详情 · 流程节点（已通过/审批中/等待）· 通过/拒绝/转交</div>
+  </a>
+  <a class="card" href="dingtalk-docs.html">
+    <div class="card-icon" style="background:var(--dt-app-brown);color:var(--dt-av-brown)"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg></div>
+    <div class="card-title">云文档 / 知识库</div>
+    <div class="card-desc">知识库目录树 · 列表/网格双视图 · 真实类型图标（doc/sheet/slide/folder）· 协作人头像 · 面包屑 · 右键菜单</div>
+  </a>
+  <a class="card" href="dingtalk-workbench.html">
+    <div class="card-icon" style="background:var(--dt-ic-blue);color:var(--dt-ic-navy-fg)"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></div>
+    <div class="card-title">工作台首页</div>
+    <div class="card-desc">8个快捷操作 · 待办事项/待审批双卡片 · 12个应用入口（日志/多维表格/邮箱/云盘等）</div>
+  </a>
+  <a class="card" href="dingtalk-mail.html">
+    <div class="card-icon" style="background:var(--dt-success-light);color:var(--dt-success-text)"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg></div>
+    <div class="card-title">邮件面板</div>
+    <div class="card-desc">写邮件 · 收件箱/已发送/草稿/已删除 · 标签分类（重要/工作/个人）· 邮件列表+详情</div>
+  </a>
+  <a class="card" href="dingtalk-session-list.html">
+    <div class="card-icon" style="background:var(--dt-warning-light);color:var(--dt-warning-text)"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></div>
+    <div class="card-title">会话列表</div>
+    <div class="card-desc">置顶会话 · 全部/未读/@我/草稿筛选 · 今日/昨天分组 · 未读角标 · 点选即看最近对话</div>
+  </a>
+  <a class="card" href="dingtalk-admin.html">
+    <div class="card-icon" style="background:var(--dt-ic-gray);color:var(--dt-bg-card)"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="3" y1="9" x2="21" y2="9"/></svg></div>
+    <div class="card-title">管理后台</div>
+    <div class="card-desc">12个模块开关 · 每个模块可展开子项 · 保存/取消操作栏 · 完整后台导航</div>
+  </a>
+</div>
+<script src="shared.js"></script>
+</body>
+</html>

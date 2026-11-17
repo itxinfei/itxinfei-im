@@ -1,0 +1,505 @@
+/* ============================================================
+   心飞IM · 共享样式表 v1.0
+   基于 8.2 Design Token 体系
+   所有原型页面必须引用此文件，确保组件统一
+   ============================================================ */
+
+/* 原型导航条（评审脚手架）独立成文件：H5 页不引用 shared.css，也需要同一份样式 */
+@import url('./proto-bar.css');
+
+/* === 品牌字体：阿里巴巴普惠体 3.0（本地托管，免费商用） ===
+   下载来源：官方 CDN fonts.alibabadesign.com，仅限本地引用，禁止外传 */
+@font-face{font-family:'AlibabaPuHuiTi';src:url('assets/fonts/AlibabaPuHuiTi-3-55-Regular.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'AlibabaPuHuiTi';src:url('assets/fonts/AlibabaPuHuiTi-3-65-Medium.woff2') format('woff2');font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:'AlibabaPuHuiTi';src:url('assets/fonts/AlibabaPuHuiTi-3-85-Bold.woff2') format('woff2');font-weight:700;font-style:normal;font-display:swap}
+
+/* === Design Tokens（对齐 8.2 官方） === */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+/* 通用隐藏工具类（面板/计数等默认收起） */
+.hidden{display:none!important}
+/* 表单控件必须继承设计字体：Windows Chrome 的 UA 样式会让 button/input 回退为 Arial */
+button,input,select,textarea{font-family:var(--dt-font)}
+:root{
+  --dt-brand:#277EFB;
+  --dt-brand-hover:#1169E0;
+  --dt-brand-active:#0656C6;
+  --dt-brand-light:#E6F2FF;
+  --dt-bg-body:#F5F6F7;
+  --dt-bg-panel:#fff;
+  --dt-bg-sidebar:#EDEFF2;
+  --dt-bg-hover:#F6F6F6;
+  --dt-bg-active:#E5E6EB;
+  --dt-bg-session-active:#E8EAF0;
+  --dt-text-primary:#171A1D;
+  --dt-text-regular:#5F6670;
+  --dt-text-secondary:#5F6670;
+  --dt-text-tertiary:#8A9099;
+  --dt-text-quaternary:#B1B6BD;
+  --dt-text-icon:#ADB1B8;
+  --dt-text-placeholder:#B1B6BD;
+  --dt-border:#E5E6EB;
+  --dt-border-light:#E5E6EB;
+  --dt-success:#00B42A;
+  --dt-warning:#FF7D00;
+  --dt-danger:#F53F3F;
+  --dt-file-doc:#2B579A;
+  --dt-file-sheet:#217346;
+  --dt-file-slide:#C43E1C;
+  --dt-file-folder:#FFC107;
+  --dt-unread:#FF4D4F;
+  --dt-danger-light:#FFF1F0;
+  --dt-warning-light:#FFF7E6;
+  --dt-success-light:#F6FFED;
+  /* 浅底上的文字/图标前景（原 --dt-success / --dt-warning 直接作前景只有 2.7:1 / 2.4:1，未达 WCAG AA） */
+  --dt-success-text:#00871F;
+  --dt-warning-text:#A85400;
+  --dt-nav-dark:#2B2D33;
+  /* 头像底色（已按 WCAG AA 4.5:1 加深，保证白色 initials 可读） */
+  --dt-av-blue:#4A74CA;
+  --dt-av-indigo:#297BB3;
+  --dt-av-cyan:#018288;
+  --dt-av-pink:#CE3C83;
+  --dt-av-teal:#00866C;
+  --dt-av-orange:#A6672A;
+  --dt-av-red:#C44C66;
+  --dt-av-brown:#8B6914;
+  --dt-purple-light:#F5F3FF;
+  --dt-purple:#6C5CE7;
+  --dt-bg-card:#fff;
+  --dt-device-frame:#111;
+  --dt-app-brown:#FAEEDA;
+  --dt-app-pink:#FBEAF0;
+  --dt-app-red:#F09595;
+  --dt-app-yellow:#FAC775;
+  --dt-app-orange:#F5C4B3;
+  --dt-ic-blue:#B5D4F4;
+  --dt-ic-blue-fg:#185FA5;
+  --dt-ic-pink-fg:#993556;
+  --dt-ic-navy-fg:#0C447C;
+  --dt-ic-gray:#5F5E5A;
+  --dt-scrollbar:#d0d0d0;
+  --dt-radius-xs:3px;
+  --dt-radius-sm:4px;
+  --dt-radius-md:6px;
+  --dt-radius-lg:8px;
+  --dt-radius-xl:12px;
+  --dt-radius-2xl:16px;
+  --dt-radius-full:9999px;
+  /* 间距（8pt 栅格，对齐 .agent/rules/ui-standards.md §2.2） */
+  --dt-spacing-xs:4px;
+  --dt-spacing-sm:8px;
+  --dt-spacing-md:12px;
+  --dt-spacing-lg:16px;
+  --dt-spacing-xl:24px;
+  --dt-spacing-2xl:32px;
+  --dt-bubble-radius:12px;
+  /* 三栏骨架（doc 12 §1） */
+  --dt-nav-sidebar-width:64px;
+  --dt-l2-width:240px;
+  --dt-contact-panel-width:240px;
+  --dt-session-panel-width:240px;
+  --dt-l4-width:320px;
+  --dt-drawer-width:320px;
+  --dt-drawer-group-width:520px;
+  --dt-header-height:56px;
+  --dt-chat-header-height:56px;
+  --dt-session-item-height:56px;
+  --dt-toolbar-height:48px;
+  --dt-avatar-session:40px;
+  --dt-avatar-chat:36px;
+  --dt-avatar-l1:40px;
+  --dt-bg-session-list:#FFFFFF;
+  --dt-bg-session-hover:#F2F3F5;
+  --dt-shadow-sm:0 1px 2px rgba(0,0,0,0.04);
+  --dt-shadow-md:0 2px 8px rgba(0,0,0,0.08);
+  --dt-shadow-lg:0 4px 16px rgba(0,0,0,0.12);
+  --dt-font-size-xs:11px;
+  --dt-font-size-sm:12px;
+  --dt-font-size-base:14px;
+  --dt-font-size-md:15px;
+  --dt-font-size-lg:16px;
+  --dt-font-size-xl:17px;
+  --dt-font-size-2xl:18px;
+  --dt-icon-size-xs:12px;
+  --dt-icon-size-sm:14px;
+  --dt-icon-size:16px;
+  --dt-icon-size-lg:20px;
+  --dt-icon-size-xl:64px;
+  --dt-icon-size-2xl:80px;
+  --dt-font-weight-normal:400;
+  --dt-font-weight-medium:500;
+  --dt-font-weight-semibold:600;
+  --dt-font-weight-bold:700;
+  --dt-font:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+  /* 品牌字体（已本地托管于 assets/fonts，仅标题/营销/空状态大标题用）：阿里巴巴普惠体 3.0，免费商用 */
+  --dt-font-brand:'AlibabaPuHuiTi','PingFang SC','Microsoft YaHei',sans-serif;
+  /* 数字字体：钉钉时间/未读用 DIN；未引入时回退系统字体 + 等宽数字 */
+  --dt-font-num:'DIN Alternate','Roboto',var(--dt-font);
+  /* doc 12 官方 Token 名（别名，便于后续 app 复用） */
+  --dt-brand-color:var(--dt-brand);
+  --dt-brand-bg:var(--dt-brand-light);
+  --dt-success-color:var(--dt-success);
+  --dt-warning-color:var(--dt-warning);
+  --dt-error-color:var(--dt-danger);
+  --dt-unread-color:var(--dt-unread);
+  --dt-text-link-color:var(--dt-brand);
+  --dt-nav-sidebar-bg:var(--dt-brand);
+  --dt-nav-sidebar-text:#FFFFFF;
+  --dt-nav-sidebar-text-hover:#FFFFFF;
+  --dt-nav-sidebar-text-active:var(--dt-brand);
+  --dt-nav-hover:rgba(255,255,255,0.16);
+  --dt-nav-active:var(--dt-bg-panel);
+  --dt-bg-chat:#F5F6F7;
+}
+
+body{font-family:var(--dt-font);font-size:14px;color:var(--dt-text-primary);background:var(--dt-bg-body);display:flex;height:100vh;overflow:hidden}
+
+/* ============================================================
+   Electron 原生标题栏 · 36px（唯一实现，各页不得再内联复制）
+   约定：<body> 第一个元素必须是 .electron-titlebar，
+   随后才是 <nav class="l1-nav">（shared.js markLayout 据此识别 L1）。
+   浏览器预览时隐藏；仅 Electron 环境显示并让 body 纵向排列。
+   ============================================================ */
+.electron-titlebar{height:36px;flex:none;background:var(--dt-bg-card);border-bottom:0.5px solid var(--dt-border);display:flex;align-items:center;justify-content:space-between;padding:0 12px;-webkit-app-region:drag;user-select:none}
+.electron-titlebar .title{font-size:12px;font-weight:500;color:var(--dt-text-primary);display:flex;align-items:center;gap:8px}
+.electron-titlebar .controls{display:flex;gap:0;-webkit-app-region:no-drag;height:100%}
+.electron-titlebar .ctrl-btn{width:36px;height:100%;border:none;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--dt-text-secondary);font-size:14px;font-weight:300;font-family:var(--dt-font)}
+.electron-titlebar .ctrl-btn:hover{background:var(--dt-bg-session-hover)}
+.electron-titlebar .ctrl-btn.close:hover{background:var(--dt-danger);color:var(--dt-bg-card)}
+.electron-titlebar{display:none}
+body.electron{flex-direction:column}
+body.electron .electron-titlebar{display:flex}
+
+/* ============================================================
+   L1 左侧导航栏 · 64px 品牌蓝（对齐 Windows 8.x 客户端）
+   ============================================================ */
+.l1-nav{width:var(--dt-nav-sidebar-width);background:var(--dt-nav-sidebar-bg);display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:4px;flex-shrink:0;z-index:10}
+.l1-nav .l1-avatar{width:var(--dt-avatar-l1);height:var(--dt-avatar-l1);border-radius:var(--dt-radius-sm);background:var(--dt-bg-panel);color:var(--dt-brand);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;margin-bottom:16px;cursor:pointer;flex-shrink:0}
+.l1-nav .l1-item{position:relative;width:44px;height:44px;border-radius:var(--dt-radius-md);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;color:var(--dt-nav-sidebar-text);font-size:12px;text-decoration:none;transition:background 0.1s,color 0.1s}
+.l1-nav .l1-item:hover{background:var(--dt-nav-hover);color:var(--dt-nav-sidebar-text-hover)}
+.l1-nav .l1-item.active{background:var(--dt-nav-active);color:var(--dt-nav-sidebar-text-active)}
+.l1-nav .l1-item.active:hover{background:var(--dt-nav-active);color:var(--dt-nav-sidebar-text-active)}
+.l1-nav .l1-item svg{width:20px;height:20px;flex-shrink:0}
+.l1-nav .l1-item .l1-badge{position:absolute;top:4px;right:4px;min-width:16px;height:16px;background:var(--dt-unread);color:var(--dt-bg-card);border-radius:var(--dt-radius-full);font-size:11px;display:flex;align-items:center;justify-content:center;padding:0 4px}
+.l1-nav .l1-bottom{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:8px}
+
+/* ============================================================
+   L2 左侧边栏 · 唯一骨架（宽度只由 token 决定，禁止逐页内联 width）
+   默认 240px；会话列表同宽（原 250px 例外已作废，2026-11-16 统一裁决）
+   ============================================================ */
+.l2-panel{width:var(--dt-l2-width);background:var(--dt-bg-panel);border-right:0.5px solid var(--dt-border);display:flex;flex-direction:column;flex-shrink:0;min-width:0}
+.l2-panel--session{width:var(--dt-session-panel-width)}
+.l2-panel--gray{background:var(--dt-bg-body)}
+/* 深色场景（管理后台） */
+.l2-panel--dark{background:var(--dt-nav-dark);border-right-color:rgba(255,255,255,0.06)}
+.l2-header{position:relative;height:var(--dt-header-height);padding:0 16px;display:flex;align-items:center;gap:8px;border-bottom:0.5px solid var(--dt-border-light);flex-shrink:0}
+.l2-search{flex:1;height:32px;background:var(--dt-bg-body);border-radius:var(--dt-radius-md);display:flex;align-items:center;gap:8px;padding:0 12px;color:var(--dt-text-secondary);font-size:12px;cursor:pointer;border:none;width:100%;font-family:var(--dt-font)}
+.l2-search svg{width:14px;height:14px;flex-shrink:0}
+.l2-search:focus{outline:none}
+.l2-add-btn{width:32px;height:32px;border:none;background:transparent;border-radius:var(--dt-radius-sm);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--dt-text-secondary)}
+.l2-add-btn:hover{background:var(--dt-bg-session-hover)}
+.l2-add-btn svg{width:16px;height:16px}
+
+/* ============================================================
+   会话列表
+   ============================================================ */
+.session-list{flex:1;overflow-y:auto}
+.session-item{display:flex;align-items:center;gap:12px;padding:8px 16px;min-height:var(--dt-session-item-height);cursor:pointer;position:relative;transition:background 0.15s}
+/* 复刻钉钉 PC：hover 浅灰 #F2F3F5，选中整行冷灰蓝 #E8EAF0，无竖条/无描边/无圆角 */
+.session-item:hover{background:var(--dt-bg-session-hover)}
+.session-item.active{background:var(--dt-bg-session-active)}
+.session-item.active:hover{background:var(--dt-bg-session-active)}
+/* 关闭按钮固定在右上角（与时间/置顶图标同行）：原来 top:50% 垂直居中会压住右侧的未读徽标 */
+.session-close-btn{position:absolute;right:8px;top:12px;width:18px;height:18px;border:none;background:transparent;cursor:pointer;font-size:11px;color:var(--dt-text-tertiary);display:none;align-items:center;justify-content:center;z-index:2;border-radius:4px;line-height:1}
+.session-item:hover .session-close-btn{display:flex}
+.session-close-btn:hover{color:var(--dt-danger);background:var(--dt-bg-active)}
+/* hover 时让时间与置顶图标让位，未读数保持可见 */
+.session-item:hover .sess-time,.session-item:hover .sess-pin{visibility:hidden}
+.sess-avatar{width:var(--dt-avatar-session);height:var(--dt-avatar-session);border-radius:var(--dt-radius-sm);flex-shrink:0;display:flex;align-items:center;justify-content:center;color:var(--dt-bg-card);font-size:16px;font-weight:600;position:relative}
+.sess-avatar .online-dot{position:absolute;bottom:-1px;right:-1px;width:10px;height:10px;background:var(--dt-success);border:2px solid var(--dt-bg-card);border-radius:50%}
+/* 正在输入：复刻钉钉会话列表预览态。
+   红线禁止 @keyframes / 位移动画（docs/00 §9 一票否决），改为静态透明度层次 */
+.sess-typing{display:inline-flex;align-items:center;gap:4px;color:var(--dt-text-secondary);font-size:12px;line-height:18px;flex:1;min-width:0}
+.sess-typing i{width:5px;height:5px;border-radius:50%;background:var(--dt-text-tertiary);opacity:.35}
+.sess-typing i:nth-child(2){opacity:.65}
+.sess-typing i:nth-child(3){opacity:1}
+.sess-info{flex:1;min-width:0}
+/* 行高锁定 18px：18 + 4(间距) + 18 = 40，加 8*2 padding = 56px，保证会话项严格 56px（doc12 §10） */
+/* 置顶图标在 row1 内（时间右侧），未读徽标在 row2 内（预览右侧）：
+   二者若作为 .sess-info 的兄弟节点会挤占两行的宽度，240px 下群名只剩 3 个字 */
+.sess-row1{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:4px;height:18px}
+.sess-name{font-size:14px;line-height:18px;font-weight:500;color:var(--dt-text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+.sess-time{font-size:12px;line-height:18px;color:var(--dt-text-secondary);flex-shrink:0;margin-left:8px}
+.sess-row2{display:flex;align-items:center;gap:4px;height:18px}
+.sess-msg{flex:1;min-width:0;font-size:12px;line-height:18px;color:var(--dt-text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sess-mute-icn{width:14px;height:14px;flex-shrink:0;display:flex;align-items:center;color:var(--dt-text-tertiary)}
+.sess-unread{min-width:18px;height:18px;background:var(--dt-unread);color:var(--dt-bg-card);border-radius:var(--dt-radius-full);font-size:11px;display:flex;align-items:center;justify-content:center;padding:0 4px;flex-shrink:0}
+.sess-unread.group{background:var(--dt-text-tertiary);border-radius:var(--dt-radius-sm)}
+/* 未读：小圆点态（99+ 或纯提示） */
+.sess-unread.dots{width:10px;height:10px;min-width:10px;padding:0;border-radius:50%}
+/* 消息前缀标签（草稿 / @我 / DING / 类型），不加重底色 */
+.sess-prefix{font-size:12px;font-weight:400;line-height:16px;color:var(--dt-text-tertiary);flex-shrink:0;padding:0 4px;border-radius:3px}
+.sess-prefix.draft{color:var(--dt-danger);font-weight:500}
+.sess-prefix.at-me,.sess-prefix.at-all{color:var(--dt-warning);font-weight:600}
+.sess-prefix.ding{color:var(--dt-danger);font-weight:600}
+/* 置顶图标（与会话项右侧未读/时间同行） */
+.sess-pin{font-size:12px;flex-shrink:0;color:var(--dt-text-tertiary);display:flex;align-items:center}
+/* 分组分隔条（置顶会话 / 今天 / 昨天） */
+.list-sep{height:28px;display:flex;align-items:center;padding:0 16px;font-size:11px;color:var(--dt-text-tertiary);background:var(--dt-bg-body);flex-shrink:0}
+
+/* ============================================================
+   L2 顶部 Tab 条 · 唯一实现（通讯录 / 审批 / 会话列表共用）
+   ============================================================ */
+.l2-tabs{display:flex;border-bottom:0.5px solid var(--dt-border);background:var(--dt-bg-panel);flex-shrink:0}
+.l2-tab{flex:1 1 auto;padding:12px 0;text-align:center;font-size:12px;cursor:pointer;color:var(--dt-text-secondary);position:relative;white-space:nowrap;min-width:0;font-family:var(--dt-font)}
+.l2-tab:hover{color:var(--dt-text-primary)}
+.l2-tab.active{color:var(--dt-brand);font-weight:500}
+.l2-tab.active::after{content:'';position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:24px;height:2px;background:var(--dt-brand);border-radius:1px}
+.l2-tab .badge{display:inline-block;min-width:16px;height:16px;background:var(--dt-danger);color:var(--dt-bg-card);border-radius:var(--dt-radius-lg);font-size:11px;padding:0 4px;margin-left:4px;line-height:16px}
+.l2-tab .tab-count{color:var(--dt-text-tertiary);font-size:11px;margin-left:4px}
+.l2-tab.active .tab-count{color:var(--dt-brand)}
+
+/* ============================================================
+   L3 主内容通栏 · 唯一骨架（默认白底；灰底模块加 .l3-main--gray）
+   ============================================================ */
+.l3-main{position:relative;flex:1;display:flex;flex-direction:column;min-width:0;overflow:hidden;background:var(--dt-bg-panel)}
+.l3-main--gray{background:var(--dt-bg-body)}
+/* 全屏深色场景（通话） */
+.l3-main--dark{background:var(--dt-nav-dark)}
+/* 右侧还有 L4 面板时，需要中间分隔线（邮件列表） */
+.l3-main--bordered{border-right:0.5px solid var(--dt-border)}
+.l3-hdr{height:var(--dt-header-height);padding:0 24px;display:flex;align-items:center;gap:8px;justify-content:space-between;border-bottom:0.5px solid var(--dt-border-light);flex-shrink:0;background:var(--dt-bg-panel)}
+/* L3 头部分组（左侧标题/按钮组，避免 space-between 把多个元素平铺分散） */
+.l3-hdr-group{display:flex;align-items:center;gap:8px;min-width:0}
+/* L2 标题文字（日历 / 文档等需要在 header 内显示标题的场景） */
+.l2-header .l2-title{font-size:16px;font-weight:500;color:var(--dt-text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ============================================================
+   L4 右侧信息栏 · 唯一骨架（日历右侧信息 / 聊天群信息）
+   ============================================================ */
+.l4-panel{width:var(--dt-l4-width);background:var(--dt-bg-panel);border-left:0.5px solid var(--dt-border);display:flex;flex-direction:column;flex-shrink:0;min-width:0}
+/* 邮件详情等更宽的 L4 场景 */
+.l4-panel--wide{width:400px}
+
+/* ============================================================
+   全局 Toast · 唯一实现（各页禁止再自定义 toast 样式）
+   ============================================================ */
+.xf-toast{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,0.8);color:var(--dt-bg-card);padding:12px 24px;border-radius:var(--dt-radius-lg);font-size:12px;z-index:999;opacity:0;transition:opacity 0.2s;pointer-events:none}
+.xf-toast.show{opacity:1}
+
+/* ============================================================
+   滚动条
+   ============================================================ */
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-thumb{background:var(--dt-scrollbar);border-radius:3px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ============================================================
+   图标基类（内联 SVG sprite，唯一图标来源）
+   ============================================================ */
+.ic{width:1em;height:1em;display:inline-block;flex-shrink:0;vertical-align:-0.125em}
+.ic use{pointer-events:none}
+
+/* ============================================================
+   无障碍与全局交互基线（shared.js 依赖）
+   ============================================================ */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+:focus{outline:none}
+:focus-visible{outline:2px solid var(--dt-brand);outline-offset:2px;border-radius:var(--dt-radius-sm)}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none!important;scroll-behavior:auto!important}
+}
+
+/* 帮助弹层 */
+.xf-help-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:2000;display:flex;align-items:center;justify-content:center}
+.xf-help-panel{width:480px;max-width:calc(100vw - 48px);max-height:calc(100vh - 96px);background:var(--dt-bg-panel);border-radius:var(--dt-radius-lg);display:flex;flex-direction:column;overflow:hidden}
+.xf-help-head{height:var(--dt-header-height);padding:0 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:0.5px solid var(--dt-border-light);flex-shrink:0}
+.xf-help-head span{font-size:15px;font-weight:600;color:var(--dt-text-primary)}
+.xf-help-close{width:28px;height:28px;border:none;background:transparent;border-radius:var(--dt-radius-sm);cursor:pointer;color:var(--dt-text-secondary);font-size:18px;line-height:1}
+.xf-help-close:hover{background:var(--dt-bg-session-hover);color:var(--dt-text-primary)}
+.xf-help-body{padding:24px;overflow-y:auto}
+.xf-help-sec{margin-bottom:24px}
+.xf-help-sec:last-child{margin-bottom:0}
+.xf-help-title{font-size:12px;font-weight:600;color:var(--dt-text-tertiary);letter-spacing:0.04em;margin-bottom:12px;text-transform:uppercase}
+.xf-help-list{list-style:none;display:flex;flex-direction:column;gap:8px}
+.xf-help-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;color:var(--dt-text-regular)}
+.xf-help-list li span{color:var(--dt-text-secondary)}
+.xf-help-panel kbd{display:inline-block;min-width:20px;padding:4px 8px;background:var(--dt-bg-body);border:0.5px solid var(--dt-border);border-radius:var(--dt-radius-sm);font-family:var(--dt-font);font-size:12px;color:var(--dt-text-primary);text-align:center}
+.xf-help-note{font-size:12px;color:var(--dt-text-secondary);line-height:1.6}
+
+/* 全局确认弹层（shared.js xfConfirm） */
+.xf-confirm-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:2100;display:none;align-items:center;justify-content:center}
+.xf-confirm-overlay.show{display:flex}
+.xf-confirm{width:340px;max-width:calc(100vw - 48px);background:var(--dt-bg-panel);border-radius:var(--dt-radius-xl);padding:24px;box-shadow:0 4px 16px rgba(0,0,0,0.12)}
+.xf-confirm-title{font-size:15px;font-weight:600;color:var(--dt-text-primary);margin-bottom:8px}
+.xf-confirm-body{font-size:12px;line-height:1.6;color:var(--dt-text-regular);margin-bottom:24px}
+.xf-confirm-hint{display:block;margin-top:8px;font-size:12px;color:var(--dt-text-tertiary)}
+.xf-confirm-actions{display:flex;justify-content:flex-end;gap:8px}
+.xf-confirm-btn{height:32px;padding:0 16px;border:0.5px solid var(--dt-border);border-radius:var(--dt-radius-sm);background:var(--dt-bg-panel);color:var(--dt-text-regular);font-size:12px;font-family:var(--dt-font);cursor:pointer}
+.xf-confirm-btn:hover{background:var(--dt-bg-session-hover)}
+.xf-confirm-btn.primary{background:var(--dt-brand);border-color:var(--dt-brand);color:var(--dt-bg-panel)}
+.xf-confirm-btn.primary:hover{background:var(--dt-brand-hover)}
+.xf-confirm-btn.danger{background:var(--dt-danger);border-color:var(--dt-danger);color:var(--dt-bg-panel)}
+.xf-confirm-btn.danger:hover{background:var(--dt-danger);opacity:0.9}
+
+/* 全局设置弹层（shared.js xfSettings） */
+.xf-settings-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:2100;display:none;align-items:center;justify-content:center}
+.xf-settings-overlay.show{display:flex}
+.xf-settings{width:700px;height:520px;max-width:calc(100vw - 32px);max-height:85vh;background:var(--dt-bg-panel);border-radius:var(--dt-radius-xl);box-shadow:var(--dt-shadow-lg);overflow:hidden;display:flex}
+.xf-settings-aside{width:180px;flex-shrink:0;background:var(--dt-bg-body);border-right:0.5px solid var(--dt-border);display:flex;flex-direction:column}
+.xf-settings-aside-title{height:var(--dt-header-height);padding:0 24px;display:flex;align-items:center;font-size:16px;font-weight:600;color:var(--dt-text-primary);border-bottom:0.5px solid var(--dt-border)}
+.xf-settings-nav{display:flex;flex-direction:column;padding:8px}
+.xf-settings-nav-item{display:flex;align-items:center;height:40px;padding:0 16px;border:none;background:transparent;border-radius:var(--dt-radius-md);cursor:pointer;font-family:var(--dt-font);font-size:14px;text-align:left;color:var(--dt-text-regular);transition:background 0.1s}
+.xf-settings-nav-item:hover{background:var(--dt-bg-session-hover)}
+.xf-settings-nav-item:focus-visible{outline:2px solid var(--dt-brand);outline-offset:-2px}
+.xf-settings-nav-item.active{background:var(--dt-bg-session-active);color:var(--dt-brand);font-weight:500}
+.xf-settings-content{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
+.xf-settings-content-head{height:var(--dt-header-height);padding:0 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:0.5px solid var(--dt-border);flex-shrink:0}
+.xf-settings-content-head span{font-size:15px;font-weight:600;color:var(--dt-text-primary)}
+.xf-settings-close{width:28px;height:28px;border:none;background:transparent;border-radius:var(--dt-radius-sm);cursor:pointer;color:var(--dt-text-secondary);font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center}
+.xf-settings-close:hover{background:var(--dt-bg-session-hover);color:var(--dt-text-primary)}
+.xf-settings-close:focus-visible{outline:2px solid var(--dt-brand);outline-offset:-2px}
+.xf-settings-body{padding:24px;overflow-y:auto}
+.xf-settings-profile{display:flex;align-items:center;gap:16px;margin-bottom:24px}
+.xf-settings-avatar{width:64px;height:64px;border-radius:var(--dt-radius-sm);background:var(--dt-brand);display:flex;align-items:center;justify-content:center;color:var(--dt-bg-panel);font-size:24px;font-weight:600;flex-shrink:0}
+.xf-settings-name{font-size:17px;font-weight:600;color:var(--dt-text-primary)}
+.xf-settings-sub{font-size:12px;color:var(--dt-text-tertiary);margin-top:4px}
+.xf-settings-sec-title{font-size:12px;font-weight:500;color:var(--dt-text-secondary);margin-bottom:12px}
+.xf-settings-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:0.5px solid var(--dt-border)}
+.xf-settings-row-title{font-size:14px;color:var(--dt-text-primary)}
+.xf-settings-row-desc{font-size:12px;color:var(--dt-text-tertiary);margin-top:4px}
+.xf-settings-switch{width:36px;height:20px;border:none;background:var(--dt-border);border-radius:var(--dt-radius-full);position:relative;cursor:pointer;transition:background 0.2s;flex-shrink:0}
+.xf-settings-switch::after{content:'';width:16px;height:16px;background:var(--dt-bg-panel);border-radius:var(--dt-radius-full);position:absolute;top:2px;left:2px;transition:transform 0.2s}
+.xf-settings-switch:focus-visible{outline:2px solid var(--dt-brand);outline-offset:2px}
+.xf-settings-switch.on{background:var(--dt-brand)}
+.xf-settings-switch.on::after{transform:translateX(16px)}
+.xf-settings-theme-dots{display:flex;gap:12px}
+.xf-settings-theme-dot{position:relative;width:28px;height:28px;border-radius:var(--dt-radius-full);cursor:pointer;border:2px solid transparent;transition:border-color 0.15s}
+.xf-settings-theme-dot:hover{border-color:var(--dt-brand)}
+.xf-settings-theme-dot:focus-visible{outline:2px solid var(--dt-brand);outline-offset:2px}
+.xf-settings-theme-dot.active{border-color:var(--dt-text-primary)}
+.xf-settings-theme-dot.active::after{content:'✓';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;font-weight:700;line-height:1}
+
+/* 全站统一键盘焦点指示：各页输入控件普遍 outline:none，用 :focus-visible 提供替代焦点样式
+   （!important 用于压过页面内同优先级的 outline:none；触摸聚焦不匹配 :focus-visible，不受影响） */
+input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--dt-brand)!important;outline-offset:-2px!important}
+
+/* === 全站轻反馈统一（8.2 规范：仅状态变化过渡，禁复杂动效）===
+   可交互元素 hover/active 的背景与文字色过渡统一 0.15s */
+.electron-titlebar .ctrl-btn,
+.l1-nav .l1-item,
+.l2-add-btn,
+.session-item,
+.session-close-btn,
+.xf-help-close,
+.xf-confirm-btn,
+.xf-settings-nav-item,
+.xf-settings-close,
+.xf-settings-logout,
+.xf-onboard-next,
+.xf-back{transition:background-color 0.15s,color 0.15s}
+.xf-settings-logout{width:100%;height:40px;border:0.5px solid var(--dt-border);background:var(--dt-bg-panel);border-radius:var(--dt-radius-sm);color:var(--dt-danger);font-size:12px;font-weight:500;font-family:var(--dt-font);cursor:pointer}
+.xf-settings-logout:hover{background:var(--dt-danger-light);border-color:var(--dt-danger)}
+.xf-settings-value{font-size:12px;color:var(--dt-text-tertiary)}
+.xf-settings-more{font-size:16px;line-height:1;color:var(--dt-text-quaternary)}
+.xf-settings-gap{margin-top:24px}
+.xf-settings-note{font-size:12px;line-height:1.7;color:var(--dt-text-tertiary);margin-top:24px}
+
+/* 命令面板（shared.js xfPalette） */
+.xf-palette-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:2000;display:none;align-items:flex-start;justify-content:center;padding-top:12vh}
+.xf-palette-overlay.show{display:flex}
+.xf-palette{width:520px;max-width:calc(100vw - 32px);background:var(--dt-bg-panel);border-radius:var(--dt-radius-xl);box-shadow:0 4px 16px rgba(0,0,0,0.12);overflow:hidden}
+.xf-palette-input-wrap{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:0.5px solid var(--dt-border-light)}
+.xf-palette-input-wrap svg{width:16px;height:16px;color:var(--dt-text-secondary);flex-shrink:0}
+.xf-palette-input{flex:1;border:none;outline:none;font-size:14px;font-family:var(--dt-font);color:var(--dt-text-primary);background:transparent;min-width:0}
+.xf-palette-list{max-height:320px;overflow-y:auto;padding:4px 0}
+.xf-palette-group{font-size:11px;color:var(--dt-text-tertiary);padding:8px 16px 4px}
+.xf-palette-item{display:flex;align-items:center;gap:12px;padding:8px 16px;cursor:pointer;font-size:12px;color:var(--dt-text-primary)}
+.xf-palette-item.active{background:var(--dt-brand-light);color:var(--dt-brand)}
+.xf-palette-item .xf-palette-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xf-palette-item kbd{margin-left:auto}
+.xf-palette-empty{padding:24px 16px;text-align:center;font-size:12px;color:var(--dt-text-tertiary)}
+.xf-palette-foot{display:flex;gap:12px;padding:8px 16px;border-top:0.5px solid var(--dt-border-light);font-size:11px;color:var(--dt-text-tertiary)}
+
+/* 首用引导（shared.js xfOnboard） */
+.xf-onboard-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:2200;display:none;align-items:center;justify-content:center}
+.xf-onboard-overlay.show{display:flex}
+.xf-onboard{width:420px;max-width:calc(100vw - 48px);background:var(--dt-bg-panel);border-radius:var(--dt-radius-xl);padding:24px;box-shadow:0 4px 16px rgba(0,0,0,0.12)}
+.xf-onboard-step{font-size:11px;color:var(--dt-text-tertiary);margin-bottom:8px}
+.xf-onboard-title{font-size:16px;font-weight:600;color:var(--dt-text-primary);margin-bottom:8px}
+.xf-onboard-body{font-size:12px;line-height:1.7;color:var(--dt-text-regular);margin-bottom:24px}
+.xf-onboard-dots{display:flex;gap:8px;margin-bottom:24px}
+.xf-onboard-dot{width:18px;height:3px;border-radius:3px;background:var(--dt-border)}
+.xf-onboard-dot.active{background:var(--dt-brand)}
+.xf-onboard-actions{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.xf-onboard-skip{border:none;background:transparent;color:var(--dt-text-secondary);font-size:12px;cursor:pointer;font-family:var(--dt-font)}
+.xf-onboard-skip:hover{color:var(--dt-text-regular)}
+.xf-onboard-next{height:32px;padding:0 24px;border:none;border-radius:var(--dt-radius-sm);background:var(--dt-brand);color:var(--dt-bg-panel);font-size:12px;cursor:pointer;font-family:var(--dt-font)}
+.xf-onboard-next:hover{background:var(--dt-brand-hover)}
+
+/* 防重复提交锁 */
+.xf-locking{cursor:progress;opacity:0.6;pointer-events:none}
+
+/* ============================================================
+移动端 / H5 降级（≤768px）
+规则：L1 变底部 Tab；L2 / L3(/L4) 变「列表 → 详情」逐级切换。
+结构标记由 shared.js markLayout() 注入 .xf-l1 / .xf-l2 / .xf-l3 / .xf-l4
+层级由 body.xf-depth-N 控制，返回按钮 .xf-back 逐级回退。
+============================================================ */
+.xf-back{position:fixed;top:12px;left:12px;z-index:120;display:none;align-items:center;gap:4px;height:32px;padding:0 12px;border:0.5px solid var(--dt-border);border-radius:var(--dt-radius-md);background:var(--dt-bg-panel);color:var(--dt-text-regular);font-size:12px;font-family:var(--dt-font);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.08)}
+.xf-back:hover{background:var(--dt-bg-session-hover)}
+.xf-back svg{width:16px;height:16px;flex-shrink:0}
+
+@media (max-width:768px){
+  body.xf-mobile{display:block;height:auto;min-height:100vh;min-width:0;overflow:hidden;padding-bottom:56px}
+  body.xf-mobile .electron-titlebar{display:none}
+  /* L1 → 底部 Tab */
+  /* 移动端底部 Tab：白底 + 未选中灰图标 + 选中主色图标/顶部主色线（对齐主流移动端 IM） */
+  body.xf-mobile .xf-l1{position:fixed;top:auto;bottom:0;left:0;right:0;width:100%;height:56px;flex-direction:row;align-items:stretch;padding:0;gap:0;background:var(--dt-bg-panel);border-top:0.5px solid var(--dt-border);z-index:110}
+  body.xf-mobile .xf-l1 .l1-avatar{display:none}
+  body.xf-mobile .xf-l1 .l1-bottom{margin-top:0;flex:2;flex-direction:row;align-items:stretch;gap:0}
+  body.xf-mobile .xf-l1 .l1-item{flex:1;width:auto;height:56px;border-radius:0;font-size:11px;color:var(--dt-text-tertiary)}
+  body.xf-mobile .xf-l1 .l1-item:hover{background:transparent;color:var(--dt-text-secondary)}
+  body.xf-mobile .xf-l1 .l1-item.active{background:transparent;color:var(--dt-brand);box-shadow:inset 0 3px 0 var(--dt-brand)}
+  /* L2 / L3 / L4 逐级切换（!important 用于覆盖页面内联布局样式） */
+  body.xf-mobile .xf-l2,body.xf-mobile .xf-l3,body.xf-mobile .xf-l4{position:static!important;width:100%!important;height:calc(100vh - 56px)!important;min-height:320px;border-right:none;overflow:hidden;display:none!important}
+  body.xf-mobile.xf-depth-0 .xf-l2{display:flex!important}
+  body.xf-mobile.xf-depth-1 .xf-l3{display:flex!important}
+  body.xf-mobile.xf-depth-2 .xf-l4{display:flex!important}
+  /* 返回按钮 */
+  body.xf-mobile.xf-depth-1 .xf-back,body.xf-mobile.xf-depth-2 .xf-back{display:flex}
+  /* 返回按钮占顶部 48px（8pt 栅格）：内容栏整体下移，避免遮挡 L3/L4 头部标题（日历标题/天气预报） */
+  body.xf-mobile .xf-back{top:8px}
+  body.xf-mobile.xf-depth-1 .xf-l3,
+  body.xf-mobile.xf-depth-2 .xf-l4{padding-top:48px}
+  /* 弹层窄屏兜底 */
+  body.xf-mobile .cal-modal,body.xf-mobile .checkin-modal,body.xf-mobile .ct-card,
+  body.xf-mobile .search-modal,body.xf-mobile .xf-settings,
+  body.xf-mobile .ding-modal,body.xf-mobile .approval-modal{width:100%;max-width:calc(100vw - 24px);max-height:calc(100vh - 80px);overflow-y:auto}
+  /* 设置弹层窄屏：左侧导航改顶部横向 Tab 条，内容全宽 */
+  body.xf-mobile .xf-settings{flex-direction:column;overflow:hidden;height:520px}
+  body.xf-mobile .xf-settings-aside{width:100%;border-right:none;border-bottom:0.5px solid var(--dt-border)}
+  body.xf-mobile .xf-settings-aside-title{display:none}
+  body.xf-mobile .xf-settings-nav{flex-direction:row;overflow-x:auto;padding:8px;gap:4px}
+  body.xf-mobile .xf-settings-nav-item{flex-shrink:0;height:34px;padding:0 12px;font-size:12px;border-radius:var(--dt-radius-full)}
+  body.xf-mobile .xf-settings-nav-item.active{background:var(--dt-brand-light);color:var(--dt-brand)}
+  body.xf-mobile .xf-settings-content-head{height:48px;padding:0 16px}
+  body.xf-mobile .xf-settings-body{padding:16px}
+  body.xf-mobile .xf-settings-logout{height:46px}
+  body.xf-mobile .xf-palette{width:100%;max-width:calc(100vw - 24px)}
+  body.xf-mobile .xf-confirm{width:calc(100vw - 32px);max-width:340px}
+  body.xf-mobile .xf-onboard{width:calc(100vw - 32px);max-width:420px}
+  /* 窄屏输入栏：flex 默认会压缩按钮，导致「发送」换行竖排 */
+  .send-btn{flex-shrink:0!important;white-space:nowrap}
+  .input-bar .text-input{min-width:0}
+}
+
+/* === L1 导航无刷新切换过渡：消除整页 reload 白闪 === */
+body{transition:opacity .15s ease}
+.xf-leaving body{opacity:0}
+
+/* === 外壳（app.html）嵌入模式：模块页在 iframe 中只保留内容区 === */
+.xf-embedded .electron-titlebar{display:none!important}
+.xf-embedded .l1-nav{display:none!important}
+
+/* 原型导航条（.proto-bar / body.xf-proto）已抽至 proto-bar.css，此处不再重复 */
