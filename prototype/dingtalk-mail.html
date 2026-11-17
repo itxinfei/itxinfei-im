@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>心飞IM · 邮件面板</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+/* 邮件专属 CSS（骨架 / Toast 见 shared.css） */
+.compose-btn{flex:1;height:36px;background:var(--dt-brand);color:var(--dt-bg-card);border:none;border-radius:6px;font-size:14px;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;font-family:var(--dt-font)}
+.compose-btn:hover{background:var(--dt-brand-hover)}
+.compose-btn svg{width:16px;height:16px}
+.mail-folders{flex:1;padding:8px 8px;overflow-y:auto}
+.folder-item{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:6px;cursor:pointer;color:var(--dt-text-secondary);font-size:12px;font-weight:500}
+.folder-item:hover{background:var(--dt-bg-active)}
+.folder-item.active{background:var(--dt-bg-card);color:var(--dt-brand);}
+.folder-icon{width:20px;height:20px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.folder-count{margin-left:auto;font-size:11px;color:var(--dt-text-tertiary);font-weight:400}
+.folder-count.unread{color:var(--dt-danger);font-weight:600}
+.mail-labels{padding:8px;border-top:0.5px solid var(--dt-border)}
+.labels-title{font-size:11px;color:var(--dt-text-tertiary);padding:8px 12px;text-transform:uppercase;letter-spacing:0.5px}
+.label-item{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:6px;font-size:12px;color:var(--dt-text-secondary);cursor:pointer}
+.label-item:hover{background:var(--dt-bg-active)}
+.label-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+/* Mail List (auto)（骨架见 shared.css .l3-main / .l3-hdr） */
+.toolbar-btn{width:32px;height:32px;border:none;background:transparent;border-radius:4px;cursor:pointer;display:flex;align-items-center;justify-content:center;color:var(--dt-text-secondary)}
+.toolbar-btn:hover{background:var(--dt-bg-body)}
+.toolbar-btn svg{width:16px;height:16px}
+.list-title{font-size:15px;font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list-search{height:30px;width:200px;background:var(--dt-bg-body);border:none;border-radius:6px;padding:0 12px;font-size:12px;font-family:var(--dt-font);color:var(--dt-text-primary)}
+.list-search:focus{outline:none;background:var(--dt-bg-card);box-shadow:0 0 0 1px var(--dt-brand-light)}
+.mail-list{flex:1;overflow-y:auto}
+.mail-item{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:0.5px solid var(--dt-border-light);cursor:pointer}
+.mail-item:hover{background:var(--dt-bg-hover)}
+.mail-item.active{background:var(--dt-brand-light)}
+.mail-item.unread .mail-sender-name,.mail-item.unread .mail-subject{font-weight:600}
+.mail-star{width:20px;height:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;font-size:14px;color:var(--dt-text-tertiary)}
+.mail-star.starred{color:var(--dt-warning)}
+.mail-checkbox{width:16px;height:16px;border:1.5px solid var(--dt-border);border-radius:3px;flex-shrink:0;cursor:pointer}
+.mail-sender{width:120px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0;color:var(--dt-text-primary)}
+.mail-content{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.mail-subject{font-size:12px;color:var(--dt-text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mail-preview{font-size:12px;color:var(--dt-text-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mail-right{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.mail-attach{font-size:12px;color:var(--dt-text-tertiary)}
+.mail-date{font-size:11px;color:var(--dt-text-tertiary);white-space:nowrap;font-variant-numeric:tabular-nums}
+.mail-tag{font-size:11px;padding:1px 6px;border-radius:3px;flex-shrink:0}
+.mail-tag.important{background:var(--dt-danger-light);color:var(--dt-danger)}
+.mail-tag.work{background:var(--dt-brand-light);color:var(--dt-brand)}
+.mail-tag.personal{background:var(--dt-success-light);color:var(--dt-success)}
+
+/* Mail Detail (400px)（骨架见 shared.css .l4-panel--wide / .l3-hdr） */
+.detail-subject{font-size:15px;font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.detail-actions{display:flex;gap:2px}
+.detail-btn{width:30px;height:30px;border:none;background:transparent;border-radius:4px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--dt-text-secondary)}
+.detail-btn:hover{background:var(--dt-bg-body)}
+.detail-close{display:none}
+.detail-body{flex:1;overflow-y:auto;padding:24px}
+.detail-meta{display:flex;align-items:flex-start;gap:12px;margin-bottom:16px;padding-bottom:16px;border-bottom:0.5px solid var(--dt-border-light)}
+.detail-av{width:40px;height:40px;border-radius:4px;background:var(--dt-brand);color:var(--dt-bg-card);font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.detail-info{flex:1}
+.detail-from{font-size:12px;font-weight:500;color:var(--dt-text-primary)}
+.detail-email{font-size:12px;color:var(--dt-text-tertiary);margin-top:1px}
+.detail-to{font-size:12px;color:var(--dt-text-tertiary);margin-top:4px}
+.detail-time{font-size:12px;color:var(--dt-text-tertiary);white-space:nowrap}
+.content-text{font-size:14px;line-height:1.7;color:var(--dt-text-primary);margin-bottom:24px}
+.content-attach{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--dt-bg-body);border-radius:6px;font-size:12px}
+.attach-icon{width:32px;height:32px;border-radius:4px;background:var(--dt-brand);color:var(--dt-bg-card);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+.attach-info{flex:1}
+.attach-name{color:var(--dt-text-primary);font-size:12px}
+.attach-size{color:var(--dt-text-tertiary);font-size:11px}
+.detail-toolbar{display:flex;gap:8px;margin-top:24px;padding-top:16px;border-top:0.5px solid var(--dt-border-light)}
+.reply-btn{height:32px;padding:0 16px;border:none;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;font-family:var(--dt-font)}
+.reply-btn.primary{background:var(--dt-brand);color:var(--dt-bg-card)}
+.reply-btn.primary:hover{background:var(--dt-brand-hover)}
+.reply-btn.secondary{background:var(--dt-bg-body);color:var(--dt-text-secondary)}
+.reply-btn.secondary:hover{background:var(--dt-bg-active)}
+
+/* 中屏（769–1279px）：三栏总宽不足（64+240+575+400=1279）时，详情面板改为右侧覆盖层，
+   列表获得完整宽度，避免 .list-toolbar 标题被挤压换行；>1279px 仍为三栏 */
+@media (min-width:769px) and (max-width:1279px){
+.l4-panel--wide{display:none}
+.l4-panel--wide.open{display:flex;position:absolute;top:0;right:0;bottom:0;width:400px;max-width:calc(100% - 64px);z-index:130;box-shadow:-6px 0 16px rgba(0,0,0,0.10)}
+.detail-close{display:flex}
+}
+</style>
+</head>
+<body>
+<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" style="display:none" ><symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></symbol><symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></symbol><symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol><symbol id="i-building" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="1"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M8 10h.01M16 10h.01M8 14h.01M16 14h.01"/></symbol><symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></symbol><symbol id="i-folder-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14l1.5-2.5A2 2 0 0 1 9.2 10.5H20a1 1 0 0 1 .9 1.4l-2.3 5.2a2 2 0 0 1-1.8 1.1H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2v1"/></symbol><symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></symbol><symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol><symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6h14zM10 11v6M14 11v6"/></symbol><symbol id="i-attach" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></symbol><symbol id="i-signal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2l20 20M8.5 16.5a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 3-2.4M12 20h.01M19 12.9a10 10 0 0 0-3-2.4"/></symbol><symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol><symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5M9 3h6l1 6 3 3v2H5v-2l3-3 1-6z"/></symbol><symbol id="i-mute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/></symbol><symbol id="i-star" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></symbol><symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol><symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol></svg>
+
+<!-- Electron 原生标题栏（统一样式见 shared.css） -->
+<div class="electron-titlebar">
+  <div class="title">
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--dt-brand)" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    <span>心飞IM</span>
+  </div>
+  <div class="controls">
+    <button class="ctrl-btn" onclick="window.electronAPI?.minimize()">─</button>
+    <button class="ctrl-btn" onclick="window.electronAPI?.maximize()">□</button>
+    <button class="ctrl-btn close" aria-label="关闭窗口" onclick="window.electronAPI?.close()"><svg aria-hidden="true" class="ic"><use href="#i-x"/></svg></button>
+  </div>
+</div>
+<script>
+if(window.isElectron||window.electronAPI){
+  document.body.classList.add('electron');
+  document.body.style.padding='0';
+}
+</script>
+
+<!-- L1 导航栏 -->
+<nav class="l1-nav">
+  <div class="l1-avatar" data-go="index.html">我</div>
+    <div class="l1-item" data-go="dingtalk-mockup.html" title="消息" aria-label="消息">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    <span>消息</span>
+    <div class="l1-badge">24</div>
+  </div>
+  <div class="l1-item" data-go="dingtalk-contacts.html" title="通讯录" aria-label="通讯录">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    <span>通讯录</span>
+  </div>
+  <div class="l1-item" data-go="dingtalk-calendar.html" title="日历" aria-label="日历">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    <span>日历</span>
+  </div>
+  <div class="l1-item" data-go="dingtalk-docs.html" title="文档" aria-label="文档">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+    <span>文档</span>
+  </div>
+  <div class="l1-item" data-go="dingtalk-workbench.html" title="工作台" aria-label="工作台">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+    <span>工作台</span>
+  </div>
+  <div class="l1-item" data-go="dingtalk-approval.html" title="审批" aria-label="审批">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+    <span>审批</span>
+  </div>
+  <div class="l1-item active" data-go="dingtalk-mail.html" title="邮箱" aria-label="邮箱">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+    <span>邮箱</span>
+  </div>
+
+  <div class="l1-bottom">
+    <div class="l1-item" onclick="xfShowPalette()" title="搜索" aria-label="搜索">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <span>搜索</span>
+    </div>
+    <div class="l1-item" onclick="xfSettings()" title="设置" aria-label="设置">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 1.82-.33z"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42"/></svg>
+      <span>设置</span>
+    </div>
+  </div>
+</nav>
+
+<!-- 邮件侧边栏 (240px) -->
+<div class="l2-panel l2-panel--gray">
+  <div class="l2-header">
+    <button class="compose-btn">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+      写邮件
+    </button>
+  </div>
+  <div class="mail-folders">
+    <div class="folder-item active">
+      <span class="folder-icon">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg>
+      </span>
+      收件箱
+      <span class="folder-count unread">12</span>
+    </div>
+    <div class="folder-item">
+      <span class="folder-icon">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+      </span>
+      已发送
+    </div>
+    <div class="folder-item">
+      <span class="folder-icon">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      </span>
+      草稿
+      <span class="folder-count">2</span>
+    </div>
+    <div class="folder-item">
+      <span class="folder-icon">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+      </span>
+      已删除
+    </div>
+    <div class="folder-item">
+      <span class="folder-icon">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+      </span>
+      垃圾邮件
+      <span class="folder-count unread">5</span>
+    </div>
+  </div>
+  <div class="mail-labels">
+    <div class="labels-title">标签</div>
+    <div class="label-item"><span class="label-dot" style="background:var(--dt-danger)"></span>重要</div>
+    <div class="label-item"><span class="label-dot" style="background:var(--dt-brand)"></span>工作</div>
+    <div class="label-item"><span class="label-dot" style="background:var(--dt-success)"></span>个人</div>
+    <div class="label-item"><span class="label-dot" style="background:var(--dt-warning)"></span>待处理</div>
+  </div>
+</div>
+
+<!-- 邮件列表 -->
+<div class="l3-main l3-main--bordered">
+  <div class="l3-hdr">
+    <div class="l3-hdr-group">
+      <button class="toolbar-btn" aria-label="回复"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/></svg></button>
+      <button class="toolbar-btn" aria-label="刷新"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg></button>
+      <button class="toolbar-btn" aria-label="删除"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg></button>
+      <div class="list-title">收件箱 <span style="font-size:12px;font-weight:400;color:var(--dt-text-tertiary)">(36封 12未读)</span></div>
+    </div>
+    <input class="list-search" placeholder="搜索邮件...">
+  </div>
+  <div class="mail-list">
+    <div class="mail-item unread active">
+      <div class="mail-checkbox"></div>
+      <div class="mail-star starred"><svg aria-hidden="true" class="ic"><use href="#i-star"/></svg></div>
+      <div class="mail-sender">张建国</div>
+      <div class="mail-content">
+        <div class="mail-subject"><span class="mail-tag work">工作</span> Q4 OKR方案确认 - 请今天内回复确认</div>
+        <div class="mail-preview">各位好，附件是团队Q4的OKR终稿，请在今天下班前确认。如有修改意见请直接回复本邮件...</div>
+      </div>
+      <div class="mail-right">
+        <div class="mail-attach"><svg aria-hidden="true" class="ic"><use href="#i-attach"/></svg></div>
+        <div class="mail-date">14:23</div>
+      </div>
+    </div>
+    <div class="mail-item unread">
+      <div class="mail-checkbox"></div>
+      <div class="mail-star"><svg aria-hidden="true" class="ic"><use href="#i-star"/></svg></div>
+      <div class="mail-sender">李四</div>
+      <div class="mail-content">
+        <div class="mail-subject"><span class="mail-tag important">重要</span> 明天下午3点产品需求评审会议通知</div>
+        <div class="mail-preview">@全体成员 明天下午3点在302会议室开产品需求评审会...</div>
+      </div>
+      <div class="mail-right">
+        <div class="mail-date">13:40</div>
+      </div>
+    </div>
+    <div class="mail-item">
+      <div class="mail-checkbox"></div>
+      <div class="mail-star starred"><svg aria-hidden="true" class="ic"><use href="#i-star"/></svg></div>
+      <div class="mail-sender">GitHub</div>
+      <div class="mail-content">
+        <div class="mail-subject">[心飞IM] Pull Request #128: 新增消息已读状态功能</div>
+        <div class="mail-preview">zhangsan commented on this pull request: LGTM, 可以合并</div>
+      </div>
+      <div class="mail-right">
+        <div class="mail-date">10:15</div>
+      </div>
+    </div>
+    <div class="mail-item unread">
+      <div class="mail-checkbox"></div>
+      <div class="mail-star"><svg aria-hidden="true" class="ic"><use href="#i-star"/></svg></div>
+      <div class="mail-sender">王嘉兴</div>
+      <div class="mail-content">
+        <div class="mail-subject"><span class="mail-tag personal">个人</span> 团建活动方案收集</div>
+        <div class="mail-preview">周五团建活动方案，请大家投票选择：A.密室逃脱 B.自助餐 C.户外拓展...</div>
+      </div>
+      <div class="mail-right">
+        <div class="mail-date">昨天</div>
+      </div>
+    </div>
+    <div class="mail-item">
+      <div class="mail-checkbox"></div>
+      <div class="mail-star"><svg aria-hidden="true" class="ic"><use href="#i-star"/></svg></div>
+      <div class="mail-sender">系统通知</div>
+      <div class="mail-content">
+        <div class="mail-subject">您的密码将在7天后过期，请尽快修改</div>
+        <div class="mail-preview">您的账号密码将于2026年6月17日过期...</div>
+      </div>
+      <div class="mail-right">
+        <div class="mail-date">昨天</div>
+      </div>
+    </div>
+    <div class="mail-item">
+      <div class="mail-checkbox"></div>
+      <div class="mail-star"><svg aria-hidden="true" class="ic"><use href="#i-star"/></svg></div>
+      <div class="mail-sender">财务部</div>
+      <div class="mail-content">
+        <div class="mail-subject">5月工资条已发放</div>
+        <div class="mail-preview">您的5月工资条已生成，请登录HR系统查看...</div>
+      </div>
+      <div class="mail-right">
+        <div class="mail-attach"><svg aria-hidden="true" class="ic"><use href="#i-attach"/></svg></div>
+        <div class="mail-date">6/8</div>
+      </div>
+    </div>
+    <div class="mail-item">
+      <div class="mail-checkbox"></div>
+      <div class="mail-star"><svg aria-hidden="true" class="ic"><use href="#i-star"/></svg></div>
+      <div class="mail-sender">心飞服务</div>
+      <div class="mail-content">
+        <div class="mail-subject">【账单】2026年5月企业版服务费</div>
+        <div class="mail-preview">您的心飞IM企业版服务5月月结账单已出...</div>
+      </div>
+      <div class="mail-right">
+        <div class="mail-date">6/5</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 邮件详情面板 -->
+<div class="l4-panel l4-panel--wide">
+  <div class="l3-hdr">
+    <div class="detail-subject">Q4 OKR方案确认 - 请今天内回复确认</div>
+    <div class="detail-actions">
+      <button class="detail-btn" title="回复" aria-label="回复"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg></button>
+      <button class="detail-btn" title="转发" aria-label="转发"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="15 17 20 12 15 7"/><path d="M4 18v-2a4 4 0 0 1 4-4h12"/></svg></button>
+      <button class="detail-btn" title="删除" aria-label="删除"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg></button>
+      <button class="detail-btn" title="更多" aria-label="更多"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg></button>
+      <button class="detail-btn detail-close" type="button" title="关闭" aria-label="关闭" onclick="closeMailDetail()"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+  </div>
+  <div class="detail-body">
+    <div class="detail-meta">
+      <div class="detail-av">张</div>
+      <div class="detail-info">
+        <div class="detail-from">张建国</div>
+        <div class="detail-email">zhang.jian@xinfei.com</div>
+        <div class="detail-to">收件人: 产品部全体成员</div>
+      </div>
+      <div class="detail-time">今天 14:23<br><span style="font-size:11px">398KB</span></div>
+    </div>
+    <div class="content-text">
+      <p>各位好，</p>
+      <p style="margin-top:12px">附件是团队Q4的OKR终稿，请在今天下班前确认。如有修改意见请直接回复本邮件，我会在明天汇总后提交管理层。</p>
+      <p style="margin-top:12px">核心目标：<br>1. 完成心飞IM 2.0版本上线，DAU 50万<br>2. 客户留存率提升至 85%<br>3. 完成3个标杆客户签约</p>
+      <p style="margin-top:12px">感谢大家配合！</p>
+      <p style="margin-top:12px;color:var(--dt-text-secondary)">张建国<br>产品总监 · 心飞科技</p>
+    </div>
+    <div class="content-attach">
+      <div class="attach-icon">PDF</div>
+      <div class="attach-info">
+        <div class="attach-name">Q4_OKR_Team_Final_v3.pdf</div>
+        <div class="attach-size">2.3 MB</div>
+      </div>
+      <button class="detail-btn" title="下载" aria-label="下载"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>
+    </div>
+    <div class="detail-toolbar">
+      <button class="reply-btn primary">回复</button>
+      <button class="reply-btn secondary">转发</button>
+      <button class="reply-btn secondary">回复全部</button>
+    </div>
+  </div>
+</div>
+<div class="xf-toast" id="mailToast"></div>
+<script>
+(function(){
+  'use strict';
+  var toastTimer=null;
+  window.closeMailDetail=function(){
+    var d=document.querySelector('.mail-detail');
+    if(d)d.classList.remove('open');
+  };
+  function toast(msg){
+    var t=document.getElementById('mailToast');
+    if(!t)return;
+    t.textContent=msg;
+    t.classList.add('show');
+    if(toastTimer)clearTimeout(toastTimer);
+    toastTimer=setTimeout(function(){t.classList.remove('show');},1800);
+  }
+  function selectedMail(){
+    var el=document.querySelector('.mail-item.active');
+    if(!el)toast('请先选择一封邮件');
+    return el;
+  }
+  function removeSelected(){
+    var el=selectedMail();
+    if(!el)return;
+    var s=el.querySelector('.mail-subject');
+    var name=s?s.textContent:'该邮件';
+    xfConfirm({
+      title:'删除邮件',
+      body:'确定要删除「'+name+'」吗？',
+      hint:'删除的邮件可在「已删除」中保留 30 天。',
+      confirmText:'删除',
+      danger:true,
+      onConfirm:function(){
+        el.remove();
+        var d=document.querySelector('.mail-detail');
+        if(d)d.style.display='none';
+        if(d)d.classList.remove('open');
+        toast('已删除 1 封邮件');
+      }
+    });
+  }
+  var items=document.querySelectorAll('.mail-item');
+  for(var m=0;m<items.length;m++){
+    (function(el){
+      el.addEventListener('click',function(){
+        for(var n=0;n<items.length;n++)items[n].classList.remove('active');
+        el.classList.add('active');
+        var d=document.querySelector('.mail-detail');
+        if(d){d.style.display='';d.classList.add('open');}
+        var s=el.querySelector('.mail-subject');
+        var sub=document.querySelector('.detail-subject');
+        if(s&&sub)sub.textContent=s.textContent;
+      });
+    })(items[m]);
+  }
+  var tb=document.querySelectorAll('.list-toolbar .toolbar-btn');
+  for(var i=0;i<tb.length;i++){
+    (function(idx){
+      tb[idx].addEventListener('click',function(){
+        if(idx===0)toast('回复邮件（演示）');
+        else if(idx===1)toast('已刷新收件箱');
+        else removeSelected();
+      });
+    })(i);
+  }
+  var da=document.querySelectorAll('.detail-actions .detail-btn:not(.detail-close)');
+  for(var j=0;j<da.length;j++){
+    (function(idx){
+      da[idx].addEventListener('click',function(){
+        if(idx===0)toast('回复邮件（演示）');
+        else if(idx===1)toast('转发邮件（演示）');
+        else if(idx===2)removeSelected();
+        else toast('更多操作（演示）');
+      });
+    })(j);
+  }
+  var dr=document.querySelectorAll('.detail-toolbar .reply-btn');
+  for(var k=0;k<dr.length;k++){
+    (function(idx){
+      dr[idx].addEventListener('click',function(){
+        toast(idx===0?'回复邮件（演示）':(idx===1?'转发邮件（演示）':'回复全部（演示）'));
+      });
+    })(k);
+  }
+  var dl=document.querySelector('.content-attach .detail-btn');
+  if(dl)dl.addEventListener('click',function(){toast('已开始下载附件（演示）');});
+})();
+</script>
+<script src="shared.js"></script>
+</body>
+</html>

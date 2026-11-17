@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>心飞IM · 通讯录</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+/* 通讯录专属 CSS（骨架 / Tab 条见 shared.css） */
+
+/* Tab content wrapper */
+.l2-tab-content{display:none;flex:1;overflow-y:auto;min-height:0;flex-direction:column}
+.l2-tab-content.active{display:flex}
+/* Org tree */
+.t-node{display:flex;align-items:center;gap:8px;padding:8px 16px;cursor:pointer;font-size:13px;border-radius:var(--dt-radius-sm);margin:0 8px}
+.t-node:hover{background:var(--dt-bg-body)}
+.t-arrow{width:16px;display:flex;align-items:center;justify-content:center;color:var(--dt-text-tertiary);transition:transform 0.15s;flex-shrink:0}
+.t-node.open .t-arrow{transform:rotate(90deg)}
+.t-icon{width:20px;height:20px;background:var(--dt-brand-light);border-radius:var(--dt-radius-sm);display:flex;align-items:center;justify-content:center;color:var(--dt-brand);flex-shrink:0}
+.t-children{display:none;padding-left:24px}
+.t-node.open+.t-children{display:block}
+/* Avatar node */
+.a-node{display:flex;align-items:center;gap:12px;padding:8px 16px;cursor:pointer;border-radius:var(--dt-radius-md);margin:0 8px}
+.a-node:hover{background:var(--dt-bg-body)}
+.a-node .a-av{width:32px;height:32px;border-radius:var(--dt-radius-sm);display:flex;align-items:center;justify-content:center;color:var(--dt-bg-card);font-size:13px;font-weight:600;flex-shrink:0}
+.a-node .a-name{font-size:13px;font-weight:500}
+.a-node .a-pos{font-size:11px;color:var(--dt-text-tertiary)}
+.a-node.active{background:var(--dt-brand-light)}
+.a-node.active .a-name{color:var(--dt-brand)}
+.a-node.active{background:var(--dt-brand-light)}
+.a-node.active .a-name{color:var(--dt-brand)}
+/* Group node */
+.g-node{display:flex;align-items:center;gap:12px;padding:8px 12px;cursor:pointer;border-radius:var(--dt-radius-md)}
+.g-node:hover{background:var(--dt-bg-body)}
+.g-av{width:36px;height:36px;border-radius:var(--dt-radius-sm);flex-shrink:0;display:flex;align-items:center;justify-content:center;color:var(--dt-bg-card);font-size:14px;font-weight:600}
+.g-name{font-size:13px;font-weight:500;display:flex;align-items:center;gap:4px}
+.g-badge{min-width:16px;height:16px;background:var(--dt-danger);color:var(--dt-bg-card);border-radius:var(--dt-radius-lg);font-size:11px;display:flex;align-items:center;justify-content:center;padding:0 4px}
+.g-desc{font-size:11px;color:var(--dt-text-tertiary);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* L3 */
+.l3-detail{flex:1;display:flex;flex-direction:column;align-items:center;padding:40px}
+.l3-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--dt-text-quaternary)}
+.cd-av{width:80px;height:80px;border-radius:var(--dt-radius-sm);margin-bottom:16px;display:flex;align-items:center;justify-content:center;color:var(--dt-bg-card);font-size:32px;font-weight:600}
+.cd-name{font-size:20px;font-weight:500;margin-bottom:4px}
+.cd-pos{font-size:13px;color:var(--dt-text-tertiary);margin-bottom:24px}
+.cd-row{display:flex;padding:12px 24px;border-bottom:0.5px solid var(--dt-bg-body)}
+.cd-label{width:80px;font-size:13px;color:var(--dt-text-tertiary);flex-shrink:0}
+.cd-val{flex:1;font-size:13px}
+.cd-btns{display:flex;gap:12px;margin-top:24px}
+.cd-btns button{border-radius:var(--dt-radius-md);font-size:13px;font-weight:500;cursor:pointer}
+.cd-msg{background:var(--dt-brand);color:var(--dt-bg-card);border:none;padding:8px 24px}
+.cd-call{background:var(--dt-bg-card);color:var(--dt-brand);border:0.5px solid var(--dt-brand);padding:8px 16px}
+.cd-more{background:var(--dt-bg-body);color:var(--dt-text-regular);border:none;width:36px;height:36px;display:flex;align-items:center;justify-content:center;padding:0;border-radius:var(--dt-radius-md)}
+.cd-more:hover{background:var(--dt-border)}
+.cd-more-menu{display:none;position:absolute;right:0;top:100%;margin-top:4px;width:180px;background:var(--dt-bg-card);border:0.5px solid var(--dt-border);border-radius:var(--dt-radius-lg);z-index:60;padding:4px}
+.cd-more-menu.show{display:block}
+.mm-item{display:flex;align-items:center;gap:8px;padding:12px 16px;font-size:13px;cursor:pointer;border-radius:var(--dt-radius-sm);color:var(--dt-text-primary)}
+.mm-item:hover{background:var(--dt-bg-body)}
+.mm-item svg{width:14px;height:14px;color:var(--dt-text-secondary)}
+.mm-divider{height:0.5px;background:var(--dt-border);margin:4px 0}
+/* Toast（见 shared.css .xf-toast） */
+/* Overlay */
+.ct-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.3);z-index:100;align-items:center;justify-content:center}
+.ct-overlay.show{display:flex}
+.ct-card{width:340px;background:var(--dt-bg-card);border-radius:var(--dt-radius-2xl);overflow:hidden;}
+.ct-req-card{display:flex;align-items:center;gap:12px;padding:12px;border:0.5px solid var(--dt-border);border-radius:var(--dt-radius-lg);margin-bottom:8px}
+.ct-req-card:last-child{margin-bottom:0}
+.ct-req-avatar{width:40px;height:40px;border-radius:var(--dt-radius-sm);display:flex;align-items:center;justify-content:center;color:var(--dt-bg-card);font-size:16px;font-weight:600;flex-shrink:0}
+.ct-req-info{flex:1;min-width:0}
+.ct-req-name{font-size:14px;font-weight:500}
+.ct-req-desc{font-size:12px;color:var(--dt-text-tertiary)}
+.ct-req-actions{display:flex;gap:6px}
+.ct-req-btn{height:32px;padding:0 16px;border:none;background:var(--dt-brand);color:var(--dt-bg-card);border-radius:var(--dt-radius-sm);font-size:12px;cursor:pointer}
+.ct-req-btn.ghost{border:0.5px solid var(--dt-border);background:var(--dt-bg-card);color:var(--dt-text-regular)}
+.ct-req-done{padding:24px;text-align:center;color:var(--dt-success);font-size:13px}
+.ct-card-hdr{padding:16px 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:0.5px solid var(--dt-border);font-size:15px;font-weight:600;color:var(--dt-text-primary)}
+.ct-card-hdr.profile{padding:24px 24px 16px;text-align:center;color:var(--dt-bg-card);background:var(--dt-brand)}
+.ct-card-av{width:64px;height:64px;border-radius:var(--dt-radius-sm);background:rgba(255,255,255,0.3);margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:600}
+.ct-card-body{padding:12px 24px}
+.ct-info-row{display:flex;padding:8px 0;font-size:13px;border-bottom:0.5px solid var(--dt-bg-body)}
+.ct-info-row .lbl{width:60px;color:var(--dt-text-tertiary)}
+.ct-card-actions{display:flex;border-top:0.5px solid var(--dt-border)}
+.ct-card-actions button{flex:1;padding:12px;border:none;background:transparent;font-size:13px;color:var(--dt-brand);cursor:pointer;font-weight:500}
+.ct-card-actions button:active{background:var(--dt-brand-light)}
+.ct-card-actions button:last-child{border-left:0.5px solid var(--dt-border);color:var(--dt-text-regular)}
+.panel-close{width:26px;height:26px;border:none;background:transparent;color:var(--dt-text-tertiary);font-size:14px;cursor:pointer;border-radius:var(--dt-radius-sm);display:flex;align-items:center;justify-content:center;flex-shrink:0;line-height:1}
+.panel-close:hover{background:var(--dt-bg-body);color:var(--dt-text-regular)}
+</style>
+</head>
+<body>
+
+<!-- Electron 原生标题栏（统一样式见 shared.css） -->
+<div class="electron-titlebar">
+  <div class="title">
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--dt-brand)" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    <span>心飞IM</span>
+  </div>
+  <div class="controls">
+    <button class="ctrl-btn" onclick="window.electronAPI?.minimize()">─</button>
+    <button class="ctrl-btn" onclick="window.electronAPI?.maximize()">□</button>
+    <button class="ctrl-btn close" aria-label="关闭窗口" onclick="window.electronAPI?.close()"><svg aria-hidden="true" class="ic"><use href="#i-x"/></svg></button>
+  </div>
+</div>
+<script>
+if(window.isElectron||window.electronAPI){
+  document.body.classList.add('electron');
+  document.body.style.padding='0';
+}
+</script>
+
+<!-- L1 nav -->
+<nav class="l1-nav">
+  <div class="l1-avatar" data-go="index.html">我</div>
+    <div class="l1-item" data-go="dingtalk-mockup.html" title="消息" aria-label="消息">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    <span>消息</span>
+    <div class="l1-badge">24</div>
+  </div>
+  <div class="l1-item active" data-go="dingtalk-contacts.html" title="通讯录" aria-label="通讯录">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    <span>通讯录</span>
+  </div>
+  <div class="l1-item" data-go="dingtalk-calendar.html" title="日历" aria-label="日历">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    <span>日历</span>
+  </div>
+  <div class="l1-item" data-go="dingtalk-docs.html" title="文档" aria-label="文档">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+    <span>文档</span>
+  </div>
+  <div class="l1-item" data-go="dingtalk-workbench.html" title="工作台" aria-label="工作台">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+    <span>工作台</span>
+  </div>
+  <div class="l1-item" data-go="dingtalk-approval.html" title="审批" aria-label="审批">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+    <span>审批</span>
+  </div>
+  <div class="l1-item" data-go="dingtalk-mail.html" title="邮箱" aria-label="邮箱">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+    <span>邮箱</span>
+  </div>
+
+  <div class="l1-bottom">
+    <div class="l1-item" onclick="xfShowPalette()" title="搜索" aria-label="搜索">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <span>搜索</span>
+    </div>
+    <div class="l1-item" onclick="xfSettings()" title="设置" aria-label="设置">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 1.82-.33z"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42"/></svg>
+      <span>设置</span>
+    </div>
+  </div>
+</nav>
+
+<!-- L2 panel -->
+<div class="l2-panel">
+  <div class="l2-tabs">
+    <div class="l2-tab active" data-tab="org">组织架构</div>
+    <div class="l2-tab" data-tab="friend">好友<span class="badge">2</span></div>
+    <div class="l2-tab" data-tab="group">群组</div>
+  </div>
+  <div style="padding:8px 12px;border-bottom:0.5px solid var(--dt-bg-body)">
+    <input type="text" id="ctSearch" placeholder="搜索" style="width:100%;height:32px;border:0.5px solid var(--dt-border);border-radius:var(--dt-radius-md);background:var(--dt-bg-body);padding:0 12px;font-size:13px;outline:none;font-family:var(--dt-font);box-sizing:border-box">
+  </div>
+  <div style="padding:6px 12px;display:flex;flex-direction:column;gap:2px;border-bottom:0.5px solid var(--dt-bg-body)">
+    <div onclick="document.getElementById('reqOverlay').classList.add('show')" style="display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:var(--dt-radius-md);cursor:pointer" onmouseover="this.style.background='var(--dt-bg-body)'" onmouseout="this.style.background=''">
+      <div style="width:32px;height:32px;border-radius:var(--dt-radius-sm);background:var(--dt-warning);display:flex;align-items:center;justify-content:center;color:var(--dt-bg-card);font-size:13px;font-weight:600">新</div>
+      <div style="flex:1"><div style="font-size:13px">新的好友</div><div style="font-size:11px;color:var(--dt-text-tertiary)">2个待处理申请</div></div>
+      <div style="min-width:16px;height:16px;background:var(--dt-danger);color:var(--dt-bg-card);border-radius:var(--dt-radius-lg);font-size:11px;display:flex;align-items:center;justify-content:center;padding:0 4px">2</div>
+    </div>
+    <div onclick="document.querySelectorAll('.l2-tab')[2].click()" style="display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:var(--dt-radius-md);cursor:pointer" onmouseover="this.style.background='var(--dt-bg-body)'" onmouseout="this.style.background=''">
+      <div style="width:32px;height:32px;border-radius:var(--dt-radius-sm);background:var(--dt-success);display:flex;align-items:center;justify-content:center;color:var(--dt-bg-card);font-size:13px;font-weight:600">群</div>
+      <div style="flex:1"><div style="font-size:13px">我的群组</div><div style="font-size:11px;color:var(--dt-text-tertiary)">5个群</div></div>
+    </div>
+  </div>
+
+  <!-- 组织架构：数据驱动渲染，与 dingtalk-h5.html 共用同一套组织事实源（5 部门 32 人） -->
+  <div class="l2-tab-content active" id="orgTab">
+    <div id="orgTree"></div>
+  </div>
+
+  <!-- 好友：引用组织架构中的真实成员（钉钉规则：好友不脱离树的事实源） -->
+  <div class="l2-tab-content" id="friendTab">
+    <div class="a-node" onclick="showContact('张三','产品经理','产品设计部','XF10023','zhangsan@xinfei.com','var(--dt-purple)')"><div class="a-av" style="background:var(--dt-purple)">张</div><div><div class="a-name">张三</div><div class="a-pos">产品经理</div></div></div>
+    <div class="a-node" onclick="showContact('李四','UI 设计师','产品设计部','XF10035','lisi@xinfei.com','var(--dt-success)')"><div class="a-av" style="background:var(--dt-success)">李</div><div><div class="a-name">李四</div><div class="a-pos">UI 设计师</div></div></div>
+    <div class="a-node" onclick="showContact('王五','前端工程师','技术研发部','XF10052','wangwu@xinfei.com','var(--dt-warning)')"><div class="a-av" style="background:var(--dt-warning)">王</div><div><div class="a-name">王五</div><div class="a-pos">前端工程师</div></div></div>
+    <div class="a-node" onclick="showContact('赵六','测试工程师','技术研发部','XF10058','zhaoliu@xinfei.com','var(--dt-av-pink)')"><div class="a-av" style="background:var(--dt-av-pink)">赵</div><div><div class="a-name">赵六</div><div class="a-pos">测试工程师</div></div></div>
+  </div>
+
+  <!-- 群组 -->
+  <div class="l2-tab-content" id="groupTab">
+    <div class="g-node" onclick="showToast('进入 产品需求评审群（演示）')"><div class="g-av" style="background:var(--dt-av-blue)">产</div><div><div class="g-name">产品需求评审群<span class="g-badge">3</span></div><div class="g-desc">8人 · 张三: 交互稿已更新</div></div></div>
+    <div class="g-node" onclick="showToast('进入 技术架构组（演示）')"><div class="g-av" style="background:var(--dt-success)">技</div><div><div class="g-name">技术架构组<span class="g-badge">12</span></div><div class="g-desc">12人 · 部署架构图</div></div></div>
+    <div class="g-node" onclick="showToast('进入 前端开发小组（演示）')"><div class="g-av" style="background:var(--dt-av-cyan)">前</div><div><div class="g-name">前端开发小组<span class="g-badge">5</span></div><div class="g-desc">6人 · 待办 iOS 兼容性</div></div></div>
+    <div class="g-node" onclick="showToast('进入 产品设计部（演示）')"><div class="g-av" style="background:var(--dt-purple)">产</div><div><div class="g-name">产品设计部</div><div class="g-desc">5人 · 上周消息</div></div></div>
+  </div>
+</div>
+
+<!-- L3 心飞式联系人详情 -->
+<div class="l3-main">
+  <div class="l3-empty" id="l3Empty">
+    <svg aria-hidden="true" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="var(--dt-text-quaternary)" stroke-width="1"><path d="M17 21v-2a4 4 0 0 0-4-4H5"/><circle cx="9" cy="7" r="4"/></svg>
+    <div style="font-size:13px;color:var(--dt-text-quaternary);margin-top:12px">选择一个联系人查看详情</div>
+  </div>
+  <div class="l3-detail" id="l3Detail" style="display:none">
+    <div style="text-align:center;padding:32px 24px 16px">
+      <div style="position:relative;width:80px;height:80px;margin:0 auto 12px">
+        <div class="cd-av" id="cdAvatar">李</div>
+      </div>
+      <div class="cd-name" id="cdName">李四</div>
+      <div class="cd-pos" id="cdPos">UI 设计师 · 产品设计部</div>
+    </div>
+    <div class="cd-btns" style="position:relative">
+      <button class="cd-msg" onclick="showToast('打开会话（演示）')"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--dt-bg-card)" stroke-width="1.5" style="margin-right:4px"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>发消息</button>
+      <button class="cd-call" onclick="showToast('发起语音通话（演示）')"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--dt-brand)" stroke-width="1.5" style="margin-right:4px"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A2 2 0 0 1 4.11 2h3"/></svg>语音通话</button>
+      <button class="cd-more" aria-label="更多操作" onclick="event.stopPropagation();document.getElementById('mmMore').classList.toggle('show')" style="background:var(--dt-bg-body);border:none;width:36px;height:36px;border-radius:var(--dt-radius-md);display:flex;align-items:center;justify-content:center;cursor:pointer"><svg aria-hidden="true" width="4" height="16" viewBox="0 0 4 16" fill="var(--dt-text-regular)"><circle cx="2" cy="3" r="1.5"/><circle cx="2" cy="8" r="1.5"/><circle cx="2" cy="13" r="1.5"/></svg></button>
+      <div class="cd-more-menu" id="mmMore" onclick="event.stopPropagation()">
+        <div class="mm-item" onclick="showToast('转发名片（演示）');document.getElementById('mmMore').classList.remove('show')"><svg aria-hidden="true" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>转发名片</div>
+        <div class="mm-item" onclick="showToast('推荐给好友（演示）');document.getElementById('mmMore').classList.remove('show')"><svg aria-hidden="true" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M12 2L2 7l10 5 10-5-10-5z" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M2 17l10 5 10-5" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>推荐给好友</div>
+        <div class="mm-item" onclick="showToast('设置备注名（演示）');document.getElementById('mmMore').classList.remove('show')"><svg aria-hidden="true" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>设置备注</div>
+        <div style="height:0.5px;background:var(--dt-border);margin:4px 0"></div>
+        <div class="mm-item" onclick="showToast('加入黑名单（演示）');document.getElementById('mmMore').classList.remove('show')" style="color:var(--dt-danger)"><svg aria-hidden="true" viewBox="0 0 24 24" style="width:14px;height:14px"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.5" fill="none"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07" stroke="currentColor" stroke-width="1.5"/></svg>加入黑名单</div>
+      </div>
+    </div>
+    <div class="cd-info">
+      <div class="cd-row"><span class="cd-label">工号</span><span class="cd-val" id="cdEmp">XF10035</span></div>
+      <div class="cd-row"><span class="cd-label">部门</span><span class="cd-val" id="cdDeptVal">产品设计部</span></div>
+      <div class="cd-row"><span class="cd-label">手机</span><span class="cd-val" id="cdPhone">138****0035</span></div>
+      <div class="cd-row"><span class="cd-label">邮箱</span><span class="cd-val" id="cdEmail">lisi@xinfei.com</span></div>
+      <div class="cd-row"><span class="cd-label">工位</span><span class="cd-val" id="cdStation">3F-A-0035</span></div>
+      <div class="cd-row"><span class="cd-label">汇报给</span><span class="cd-val" id="cdReport">徐静（设计总监）</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 好友请求弹窗 -->
+<div class="ct-overlay" id="reqOverlay" onclick="if(event.target===this)this.classList.remove('show')">
+  <div class="ct-card" onclick="event.stopPropagation()">
+    <div class="ct-card-hdr"><span>好友请求 (2)</span><button aria-label="关闭好友请求" onclick="document.getElementById('reqOverlay').classList.remove('show')" class="panel-close">✕</button></div>
+    <div style="padding:16px">
+      <div class="ct-req-card" data-req-card="true">
+        <div class="ct-req-avatar" style="background:var(--dt-av-pink)">赵</div>
+        <div class="ct-req-info"><div class="ct-req-name">赵六</div><div class="ct-req-desc">后端组 · 后端工程师 · 你好，我是后端组的赵六</div></div>
+        <div class="ct-req-actions"><button class="ct-req-btn" onclick="var c=this.closest('[data-req-card]');if(c)c.innerHTML='<div class=&quot;ct-req-done&quot;>✓ 已通过</div>'">通过</button><button class="ct-req-btn ghost" onclick="var c=this.closest('[data-req-card]');if(c)c.remove()">拒绝</button></div>
+      </div>
+      <div class="ct-req-card" data-req-card="true">
+        <div class="ct-req-avatar" style="background:var(--dt-purple)">钱</div>
+        <div class="ct-req-info"><div class="ct-req-name">钱七</div><div class="ct-req-desc">后端组 · 后端工程师 · Hi，我是后端组的钱七</div></div>
+        <div class="ct-req-actions"><button class="ct-req-btn" onclick="var c=this.closest('[data-req-card]');if(c)c.innerHTML='<div class=&quot;ct-req-done&quot;>✓ 已通过</div>'">通过</button><button class="ct-req-btn ghost" onclick="var c=this.closest('[data-req-card]');if(c)c.remove()">拒绝</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 个人名片弹窗 -->
+<div class="ct-overlay" id="contactOverlay" onclick="if(event.target===this)this.classList.remove('show')">
+  <div class="ct-card" onclick="event.stopPropagation()">
+    <div class="ct-card-hdr profile" id="cpHeader">
+      <div class="ct-card-av" id="cpAvatar">张</div>
+      <div style="font-size:17px;font-weight:600" id="cpName">张三</div>
+      <div style="font-size:12px;opacity:0.85;margin-top:3px" id="cpRole">产品经理</div>
+    </div>
+    <div class="ct-card-body">
+      <div class="ct-info-row"><span class="lbl">部门</span><span id="cpDept">产品设计部</span></div>
+      <div class="ct-info-row"><span class="lbl">工号</span><span id="cpId">RY0001</span></div>
+      <div class="ct-info-row"><span class="lbl">邮箱</span><span id="cpEmail">zhangsan@xinfei.com</span></div>
+    </div>
+    <div class="ct-card-actions"><button onclick="document.getElementById('contactOverlay').classList.remove('show')">发消息</button><button onclick="document.getElementById('contactOverlay').classList.remove('show')">关闭</button></div>
+  </div>
+</div>
+<div class="xf-toast" id="ctToast"></div>
+
+<script>
+function toggleOrg(el){
+  el.classList.toggle('open');
+}
+function showContact(name,role,dept,id,email,color,el){
+  // 仅显示 L3 详情（不弹名片弹窗）
+  if(el && el.classList){
+    document.querySelectorAll('#orgTree .a-node').forEach(function(n){n.classList.remove('active');});
+    el.classList.add('active');
+  }
+  var e=document.getElementById('l3Empty');if(e)e.style.display='none';
+  var d=document.getElementById('l3Detail');if(d)d.style.display='flex';
+  var av=document.getElementById('cdAvatar');if(av){av.textContent=name.charAt(0);av.style.background=color;}
+  var n=document.getElementById('cdName');if(n)n.textContent=name;
+  var p=document.getElementById('cdPos');if(p)p.textContent=role+' · '+dept;
+  var emp=document.getElementById('cdEmp');if(emp)emp.textContent=id;
+  var deptVal=document.getElementById('cdDeptVal');if(deptVal)deptVal.textContent=dept;
+  var em=document.getElementById('cdEmail');if(em)em.textContent=email;
+  // 手机/工位由工号派生，汇报对象由部门负责人表推导（部门负责人直接汇报 CEO）
+  var ph=document.getElementById('cdPhone');if(ph)ph.textContent='138****'+id.slice(-4);
+  var deptIdx=ORG.findIndex(function(d){return d[0]===dept;});
+  var st=document.getElementById('cdStation');if(st)st.textContent='3F-'+'ABCDE'.charAt(Math.max(deptIdx,0))+'-'+id.slice(-4);
+  var rp=document.getElementById('cdReport');
+  if(rp){
+    var head=DEPT_HEADS[dept]||[];
+    rp.textContent=(head[0]===name)?'CEO':head[0]+'（'+head[1]+'）';
+  }
+}
+function showToast(msg){var t=document.getElementById('ctToast');if(t){t.textContent=msg;t.classList.add('show');setTimeout(function(){t.classList.remove('show')},2000);}}
+// Close more menu when clicking outside
+document.addEventListener('click',function(){var mm=document.getElementById('mmMore');if(mm)mm.classList.remove('show');});
+// Tabs
+document.querySelectorAll('.l2-tab').forEach(function(tab,i){
+  tab.addEventListener('click',function(){
+    document.querySelectorAll('.l2-tab').forEach(function(t){t.classList.remove('active');});
+    this.classList.add('active');
+    var tabs=['orgTab','friendTab','groupTab'];
+    document.querySelectorAll('.l2-tab-content').forEach(function(c){c.classList.remove('active');});
+    var el=document.getElementById(tabs[i]);
+    if(el)el.classList.add('active');
+  });
+});
+// 组织架构唯一事实源：与 dingtalk-h5.html 的 H5_DEPTS/H5_CONTACTS 完全一致（5 部门 32 人）
+var ORG=[
+  ['产品设计部',[['张三','产品经理'],['李四','UI 设计师'],['郑冬','交互设计师'],['刘梅','用户研究员'],['陈曦','视觉设计师'],['杨帆','产品实习生'],['黄磊','产品运营'],['徐静','设计总监']]],
+  ['技术研发部',[['王五','前端工程师'],['赵六','测试工程师'],['钱七','后端工程师'],['何敏','架构师'],['高翔','运维工程师'],['林悦','数据工程师'],['罗成','移动端工程师'],['梁雪','安全工程师'],['宋佳','前端工程师'],['唐磊','测试工程师']]],
+  ['市场运营部',[['孙八','运营专员'],['吴十','销售顾问'],['韩雪','市场专员'],['冯刚','商务经理'],['曹颖','客服主管'],['许涛','渠道经理']]],
+  ['人力资源部',[['周九','HRBP'],['邓琪','招聘专员'],['萧然','薪酬绩效'],['程琳','行政前台'],['袁博','培训经理']]],
+  ['财务法务部',[['邓艾','财务经理'],['苏芮','会计'],['卢卡','法务专员']]]
+];
+// 显式档案（色值与 h5 保持同人同色），未详列成员按 h5 同款色板轮转补全
+var CT_CONTACTS={
+  '张三':['var(--dt-purple)','XF10023','zhangsan@xinfei.com'],
+  '李四':['var(--dt-success)','XF10035','lisi@xinfei.com'],
+  '王五':['var(--dt-warning)','XF10052','wangwu@xinfei.com'],
+  '赵六':['var(--dt-av-pink)','XF10058','zhaoliu@xinfei.com'],
+  '钱七':['var(--dt-av-cyan)','XF10061','qianqi@xinfei.com'],
+  '孙八':['var(--dt-av-teal)','XF10072','sunba@xinfei.com'],
+  '周九':['var(--dt-av-indigo)','XF10080','zhoujiu@xinfei.com'],
+  '吴十':['var(--dt-av-orange)','XF10085','wushi@xinfei.com']
+};
+// 部门负责人表（与 ORG 成员一致），用于推导「汇报给」关系线
+var DEPT_HEADS={
+  '产品设计部':['徐静','设计总监'],
+  '技术研发部':['何敏','架构师'],
+  '市场运营部':['冯刚','商务经理'],
+  '人力资源部':['周九','HRBP'],
+  '财务法务部':['邓艾','财务经理']
+};
+(function(){
+  var pal=['var(--dt-av-blue)','var(--dt-av-indigo)','var(--dt-av-cyan)','var(--dt-av-pink)','var(--dt-av-teal)','var(--dt-av-orange)','var(--dt-av-red)','var(--dt-av-brown)','var(--dt-purple)','var(--dt-success)','var(--dt-warning)','var(--dt-danger)'];
+  var i=0;
+  ORG.forEach(function(d){d[1].forEach(function(p){
+    if(!CT_CONTACTS[p[0]])CT_CONTACTS[p[0]]=[pal[i%pal.length],'XF1'+(1000+i),'u'+(1000+i)+'@xinfei.com'];
+    i++;
+  });});
+})();
+function renderOrg(){
+  var deptIcon='<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--dt-brand)" stroke-width="1.5"><rect x="2" y="7" width="20" height="14" rx="2"/></svg>';
+  var rootIcon='<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--dt-brand)" stroke-width="1.5"><path d="M3 21h18M5 21V7l8-4 8 4v14M9 21v-6h6v6"/></svg>';
+  var html='';
+  ORG.forEach(function(d){
+    var kids=d[1].map(function(p){
+      var c=CT_CONTACTS[p[0]]||['','',''];
+      return '<div class="a-node" onclick="showContact(\''+p[0]+'\',\''+p[1]+'\',\''+d[0]+'\',\''+c[1]+'\',\''+c[2]+'\',\''+c[0]+'\',this)">'
+        +'<div class="a-av" style="background:'+c[0]+'">'+p[0].charAt(0)+'</div>'
+        +'<div><div class="a-name">'+p[0]+'</div><div class="a-pos">'+p[1]+'</div></div></div>';
+    }).join('');
+    html+='<div class="t-node" onclick="toggleOrg(this)"><div class="t-arrow">▶</div><div class="t-icon">'+deptIcon+'</div><span>'+d[0]+' ('+d[1].length+'人)</span></div>'
+      +'<div class="t-children">'+kids+'</div>';
+  });
+  var total=ORG.reduce(function(s,d){return s+d[1].length},0);
+  document.getElementById('orgTree').innerHTML=
+    '<div class="t-node open" onclick="toggleOrg(this)"><div class="t-arrow">▶</div><div class="t-icon">'+rootIcon+'</div><span>XinFei 技术有限公司 ('+total+'人)</span></div>'
+    +'<div class="t-children" style="display:block">'+html+'</div>';
+}
+renderOrg();
+/* 首屏默认选中第一位联系人并展开其部门，避免右侧大面积空置 */
+(function(){
+  var d0=ORG[0],p0=d0[1][0],c0=CT_CONTACTS[p0[0]]||['','',''];
+  var deptNode=document.querySelectorAll('#orgTree .t-node')[1];
+  if(deptNode)deptNode.classList.add('open');
+  var first=document.querySelector('#orgTree .a-node');
+  if(first)showContact(p0[0],p0[1],d0[0],c0[1],c0[2],c0[0],first);
+})();
+// Search - 数据驱动过滤：命中成员自动展开所属部门，无命中部门整组隐藏（不留孤儿成员列表），清空恢复默认
+document.getElementById('ctSearch').addEventListener('input',function(){
+  var kw=this.value.trim().toLowerCase();
+  if(!kw){renderOrg();return;}
+  document.querySelectorAll('#orgTree .a-node').forEach(function(n){
+    n.style.display=n.textContent.toLowerCase().indexOf(kw)>=0?'flex':'none';
+  });
+  document.querySelectorAll('#orgTree .t-children').forEach(function(c){
+    var vis=false;
+    c.querySelectorAll('.a-node').forEach(function(n){if(n.style.display!=='none')vis=true;});
+    var tn=c.previousElementSibling;
+    var deptHit=tn&&tn.textContent.toLowerCase().indexOf(kw)>=0;
+    tn.style.display=(vis||deptHit)?'flex':'none';
+    c.style.display=(vis||deptHit)?'block':'none';
+    if(vis&&!deptHit)tn.classList.add('open');
+  });
+  document.querySelectorAll('#friendTab .a-node,#groupTab .g-node').forEach(function(n){
+    n.style.display=n.textContent.toLowerCase().indexOf(kw)>=0?'flex':'none';
+  });
+});
+</script>
+
+<!-- 全局搜索弹窗 -->
+<div class="search-modal-overlay" id="searchModalOverlay" onclick="closeSearchModal()">
+  <div class="search-modal" onclick="event.stopPropagation()">
+    <div class="search-modal-header">
+      <input type="text" id="searchModalInput" class="search-modal-input" placeholder="搜索联系人、群组、文件、消息..." autofocus>
+    </div>
+    <div class="search-modal-tabs">
+      <div class="search-modal-tab active" data-tab="all">全部</div>
+      <div class="search-modal-tab" data-tab="contacts">联系人</div>
+      <div class="search-modal-tab" data-tab="groups">群组</div>
+      <div class="search-modal-tab" data-tab="messages">消息</div>
+      <div class="search-modal-tab" data-tab="files">文件</div>
+    </div>
+    <div class="search-modal-body" id="searchModalBody">
+      <div class="search-modal-section" data-tab="contacts">
+        <div class="search-modal-section-title">联系人</div>
+        <div class="search-modal-card" onclick="showToast('打开个人名片: 张三')">
+          <div class="search-modal-avatar" style="background:var(--dt-purple)">张</div>
+          <div><div class="search-modal-card-title">张三</div><div class="search-modal-card-desc">产品部 · 产品经理</div></div>
+        </div>
+        <div class="search-modal-card" onclick="showToast('打开个人名片: 李四')">
+          <div class="search-modal-avatar" style="background:var(--dt-success)">李</div>
+          <div><div class="search-modal-card-title">李四</div><div class="search-modal-card-desc">设计部 · 设计师</div></div>
+        </div>
+      </div>
+      <div class="search-modal-section" data-tab="groups">
+        <div class="search-modal-section-title">群组</div>
+        <div class="search-modal-card" onclick="showToast('进入群聊: 产品需求评审群')">
+          <div class="search-modal-avatar" style="background:var(--dt-av-blue)">产</div>
+          <div><div class="search-modal-card-title">产品需求评审群</div><div class="search-modal-card-desc">8人 · 产品部 · 研发部</div></div>
+        </div>
+      </div>
+      <div class="search-modal-section" data-tab="messages">
+        <div class="search-modal-section-title">消息</div>
+        <div class="search-modal-card" onclick="showToast('跳转消息: 张三')">
+          <div class="search-modal-avatar" style="background:var(--dt-purple)">张</div>
+          <div><div class="search-modal-card-title">张三</div><div class="search-modal-card-desc">需求文档更新了，增加了三个核心场景...</div></div>
+        </div>
+      </div>
+      <div class="search-modal-section" data-tab="files">
+        <div class="search-modal-section-title">文件</div>
+        <div class="search-modal-card" onclick="showToast('下载: 需求文档.pdf')">
+          <div class="search-modal-avatar" style="background:var(--dt-danger)">PDF</div>
+          <div><div class="search-modal-card-title">需求文档.pdf</div><div class="search-modal-card-desc">2.3 MB · 张三</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+.search-modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.45);display:none;align-items:center;justify-content:center;z-index:300}
+.search-modal-overlay.show{display:flex}
+.search-modal{width:600px;max-height:80vh;background:var(--dt-bg-card);border-radius:var(--dt-radius-2xl);display:flex;flex-direction:column;overflow:hidden;}
+.search-modal-header{padding:16px 24px;display:flex;align-items:center;gap:12px;border-bottom:0.5px solid var(--dt-border)}
+.search-modal-input{flex:1;width:100%;height:40px;border:0.5px solid var(--dt-border);border-radius:var(--dt-radius-lg);background:var(--dt-bg-body);padding:0 16px;font-size:14px;color:var(--dt-text-primary);outline:none;box-sizing:border-box;font-family:var(--dt-font)}
+.search-modal-input:focus{border-color:var(--dt-brand);background:var(--dt-bg-card)}
+.search-modal-input::placeholder{color:var(--dt-text-placeholder)}
+.search-modal-tabs{display:flex;padding:0 24px;border-bottom:0.5px solid var(--dt-border);flex-shrink:0}
+.search-modal-tab{padding:12px 16px;font-size:14px;cursor:pointer;color:var(--dt-text-secondary);display:flex;align-items:center;gap:6px}
+.search-modal-tab.active{color:var(--dt-brand);font-weight:500;border-bottom:2px solid var(--dt-brand);margin-bottom:-0.5px}
+.search-modal-body{flex:1;overflow-y:auto;padding:16px 24px}
+.search-modal-section{margin-bottom:24px}
+.search-modal-section-title{font-size:13px;color:var(--dt-text-primary);margin-bottom:12px;font-weight:600}
+.search-modal-card{display:flex;align-items:center;gap:12px;padding:12px;border:0.5px solid var(--dt-border);border-radius:var(--dt-radius-lg);cursor:pointer;margin-bottom:8px}
+.search-modal-card:hover{background:var(--dt-bg-hover)}
+.search-modal-avatar{width:40px;height:40px;border-radius:var(--dt-radius-sm);display:flex;align-items:center;justify-content:center;color:var(--dt-bg-card);font-size:16px;font-weight:600;flex-shrink:0}
+.search-modal-card-title{font-size:14px;font-weight:500;color:var(--dt-text-primary)}
+.search-modal-card-desc{font-size:12px;color:var(--dt-text-tertiary);margin-top:2px}
+</style>
+
+<script>
+function openSearchModal(){
+  document.getElementById('searchModalOverlay').classList.add('show');
+  setTimeout(function(){document.getElementById('searchModalInput').focus()},100);
+}
+function closeSearchModal(){
+  document.getElementById('searchModalOverlay').classList.remove('show');
+}
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape')closeSearchModal();
+});
+// 搜索弹窗tab切换
+document.querySelectorAll('.search-modal-tab').forEach(function(tab){
+  tab.addEventListener('click',function(){
+    document.querySelectorAll('.search-modal-tab').forEach(function(t){t.classList.remove('active')});
+    this.classList.add('active');
+    var tabName=this.getAttribute('data-tab');
+    // 根据tab显示对应内容
+    document.querySelectorAll('#searchModalBody .search-modal-section').forEach(function(section){
+      if(tabName==='all'){
+        section.style.display='block';
+      } else {
+        section.style.display='none';
+        if(section.getAttribute('data-tab')===tabName){
+          section.style.display='block';
+        }
+      }
+    });
+  });
+});
+</script>
+<script src="shared.js"></script>
+</body>
+</html>
