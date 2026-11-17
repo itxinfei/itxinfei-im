@@ -102,19 +102,13 @@ token:
   expireTime: 30
 
 # MyBatis配置
-mybatis:
-  # 搜索指定包别名
-  typeAliasesPackage: com.ruoyi.**.domain
+mybatis-plus:
+  # 搜索指定包别名（MP 自动配置不支持 ** 通配，显式列出）
+  type-aliases-package: com.ruoyi.common.core.domain.entity,com.ruoyi.common.core.domain.model,com.ruoyi.system.domain,com.ruoyi.quartz.domain,com.ruoyi.generator.domain,com.ruoyi.im.domain
   # 配置mapper的扫描，找到所有的mapper.xml映射文件
-  mapperLocations: classpath*:mapper/**/*Mapper.xml
+  mapper-locations: classpath*:mapper/**/*Mapper.xml
   # 加载全局的配置文件
-  configLocation: classpath:mybatis/mybatis-config.xml
-
-# PageHelper分页插件
-pagehelper:
-  helperDialect: mysql
-  supportMethodsArguments: true
-  params: count=countSql
+  config-location: classpath:mybatis/mybatis-config.xml
 
 # Springdoc配置
 springdoc:
