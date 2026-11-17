@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.itxinfei.im.mapper.ImUserConfigMapper">
+
+    <resultMap type="com.itxinfei.im.domain.ImUserConfig" id="BaseResultMap">
+        <id column="id" property="id" />
+        <result column="user_id" property="userId" />
+        <result column="setting_type" property="configType" />
+        <result column="setting_key" property="configKey" />
+        <result column="setting_value" property="configValue" />
+        <result column="create_time" property="createTime" />
+        <result column="update_time" property="updateTime" />
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, user_id, setting_type, setting_key, setting_value, create_time, update_time
+    </sql>
+
+    <select id="selectByUserIdAndType" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM im_user_setting
+        WHERE user_id = #{userId} AND setting_type = #{configType}
+    </select>
+
+    <select id="selectByUserIdAndKey" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM im_user_setting
+        WHERE user_id = #{userId} AND setting_type = #{configType} AND setting_key = #{configKey}
+        LIMIT 1
+    </select>
+
+    <delete id="deleteByUserId">
+        DELETE FROM im_user_setting WHERE user_id = #{userId}
+    </delete>
+
+    <insert id="upsertConfig" parameterType="com.itxinfei.im.domain.ImUserConfig">
+        INSERT INTO im_user_setting (user_id, setting_type, setting_key, setting_value, create_time, update_time)
+        VALUES (#{userId}, #{configType}, #{configKey}, #{configValue}, NOW(), NOW())
+        ON DUPLICATE KEY UPDATE
+            setting_value = #{configValue},
+            update_time = NOW()
+    </insert>
+
+</mapper>

@@ -178,6 +178,13 @@
                 <version>${xfim.version}</version>
             </dependency>
 
+            <!-- 心飞IM业务模块-->
+            <dependency>
+                <groupId>com.itxinfei</groupId>
+                <artifactId>xfim-im</artifactId>
+                <version>${xfim.version}</version>
+            </dependency>
+
             <!-- 通用工具-->
             <dependency>
                 <groupId>com.itxinfei</groupId>
@@ -195,6 +202,7 @@
         <module>xfim-quartz</module>
         <module>xfim-generator</module>
         <module>xfim-common</module>
+        <module>xfim-im</module>
     </modules>
     <packaging>pom</packaging>
 

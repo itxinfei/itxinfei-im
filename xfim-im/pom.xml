@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <parent>
+        <artifactId>xfim</artifactId>
+        <groupId>com.itxinfei</groupId>
+        <version>3.9.2</version>
+    </parent>
+    <modelVersion>4.0.0</modelVersion>
+
+    <artifactId>xfim-im</artifactId>
+
+    <description>
+        心飞IM业务模块（P2.1 数据层：domain/dto/vo/mapper/XML）
+    </description>
+
+    <dependencies>
+
+        <!-- 通用工具（含 MyBatis-Plus / validation / jackson / spring-web） -->
+        <dependency>
+            <groupId>com.itxinfei</groupId>
+            <artifactId>xfim-common</artifactId>
+        </dependency>
+
+        <!-- 系统模块：用户域适配（ImUser -> SysUser）后启用 -->
+        <!--
+        <dependency>
+            <groupId>com.itxinfei</groupId>
+            <artifactId>xfim-system</artifactId>
+        </dependency>
+        -->
+
+        <!-- Lombok（版本由 Boot BOM 管理） -->
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <scope>provided</scope>
+        </dependency>
+
+        <!-- Commons Lang3（版本由 Boot BOM 管理） -->
+        <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-lang3</artifactId>
+        </dependency>
+
+    </dependencies>
+
+</project>

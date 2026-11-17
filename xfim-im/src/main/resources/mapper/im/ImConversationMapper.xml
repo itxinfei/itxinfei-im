@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.itxinfei.im.mapper.ImConversationMapper">
+
+    <resultMap id="BaseResultMap" type="com.itxinfei.im.domain.ImConversation">
+        <id column="id" property="id" />
+        <result column="type" property="type" />
+        <result column="target_id" property="targetId" />
+        <result column="name" property="name" />
+        <result column="avatar" property="avatar" />
+        <result column="last_message_id" property="lastMessageId" />
+        <result column="last_message_time" property="lastMessageTime" />
+        <result column="is_deleted" property="isDeleted" />
+        <result column="deleted_time" property="deletedTime" />
+        <result column="is_sensitive" property="isSensitive" />
+        <result column="sensitive_level" property="sensitiveLevel" />
+        <result column="no_forward" property="noForward" />
+        <result column="no_copy" property="noCopy" />
+        <result column="create_time" property="createTime" />
+        <result column="update_time" property="updateTime" />
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, type, target_id, name, avatar, last_message_id, last_message_time, is_deleted, deleted_time, 
+        is_sensitive, sensitive_level, no_forward, no_copy,
+        create_time, update_time
+    </sql>
+
+    <select id="selectConversationsByUserId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM im_conversation c
+        LEFT JOIN im_user_session us
+               ON c.id = us.conversation_id
+              AND us.user_id = #{userId}
+              AND us.is_deleted = 0
+        LEFT JOIN im_conversation_member cm
+               ON c.id = cm.conversation_id
+              AND cm.user_id = #{userId}
+              AND cm.is_deleted = 0
+        WHERE (us.id IS NOT NULL OR cm.id IS NOT NULL)
+          AND c.is_deleted = 0
+        ORDER BY COALESCE(us.is_pinned, cm.is_pinned, 0) DESC, c.last_message_time DESC
+    </select>
+
+    <select id="selectByUserId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM im_conversation c
+        LEFT JOIN im_user_session us
+               ON c.id = us.conversation_id
+              AND us.user_id = #{userId}
+              AND us.is_deleted = 0
+        LEFT JOIN im_conversation_member cm
+               ON c.id = cm.conversation_id
+              AND cm.user_id = #{userId}
+              AND cm.is_deleted = 0
+        WHERE (us.id IS NOT NULL OR cm.id IS NOT NULL)
+          AND c.is_deleted = 0
+        ORDER BY COALESCE(us.is_pinned, cm.is_pinned, 0) DESC, c.last_message_time DESC
+    </select>
+
+    <select id="selectConversationByUserIdAndTargetId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM im_conversation c
+        LEFT JOIN im_user_session us
+               ON c.id = us.conversation_id
+              AND us.user_id = #{userId}
+              AND us.is_deleted = 0
+        LEFT JOIN im_conversation_member cm
+               ON c.id = cm.conversation_id
+              AND cm.user_id = #{userId}
+              AND cm.is_deleted = 0
+        WHERE (us.id IS NOT NULL OR cm.id IS NOT NULL)
+          AND c.target_id = #{targetId}
+          AND c.is_deleted = 0
+    </select>
+
+    <select id="selectByTypeAndTarget" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM im_conversation
+        WHERE type = #{type}
+          AND target_id = #{targetId1}
+          AND is_deleted = 0
+        LIMIT 1
+    </select>
+
+    <update id="updateLastMessage">
+        UPDATE im_conversation
+        SET last_message_id = #{lastMessageId},
+            last_message_time = #{lastMessageTime},
+            update_time = NOW()
+        WHERE id = #{conversationId}
+    </update>
+
+    <select id="searchConversations" resultMap="BaseResultMap">
+        SELECT DISTINCT c.*
+        FROM im_conversation c
+        LEFT JOIN im_user_session us
+               ON c.id = us.conversation_id
+              AND us.user_id = #{userId}
+              AND us.is_deleted = 0
+        LEFT JOIN im_conversation_member cm
+               ON c.id = cm.conversation_id
+              AND cm.user_id = #{userId}
+              AND cm.is_deleted = 0
+        LEFT JOIN im_message m ON c.last_message_id = m.id
+        WHERE (us.id IS NOT NULL OR cm.id IS NOT NULL)
+          AND c.is_deleted = 0
+          AND (c.name LIKE CONCAT('%', #{keyword}, '%')
+               OR m.content LIKE CONCAT('%', #{keyword}, '%'))
+        ORDER BY COALESCE(us.is_pinned, cm.is_pinned, 0) DESC, c.last_message_time DESC
+    </select>
+
+    <select id="getTotalUnreadCount" resultType="java.lang.Integer">
+        SELECT COALESCE(SUM(COALESCE(us.unread_count, cm.unread_count, 0)), 0)
+        FROM im_conversation c
+        LEFT JOIN im_user_session us
+               ON c.id = us.conversation_id
+              AND us.user_id = #{userId}
+              AND us.is_deleted = 0
+        LEFT JOIN im_conversation_member cm
+               ON c.id = cm.conversation_id
+              AND cm.user_id = #{userId}
+              AND cm.is_deleted = 0
+        WHERE (us.id IS NOT NULL OR cm.id IS NOT NULL)
+          AND c.is_deleted = 0
+    </select>
+
+    <select id="selectImConversationList" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM im_conversation
+        <where>
+            is_deleted = 0
+            <if test="type != null and type != ''">
+                AND type = #{type}
+            </if>
+            <if test="targetId != null">
+                AND target_id = #{targetId}
+            </if>
+        </where>
+        ORDER BY update_time DESC
+    </select>
+
+    <!-- 优化的批量查询：一次性获取用户会话及相关数据 -->
+    <resultMap id="ConversationWithMemberVO" type="com.itxinfei.im.vo.conversation.ImConversationVO" extends="BaseResultMap">
+        <result column="unread_count" property="unreadCount" />
+        <result column="is_pinned" property="pinned" />
+        <result column="is_muted" property="muted" />
+        <result column="last_read_message_id" property="lastReadMessageId" />
+    </resultMap>
+
+    <!-- 批量获取用户的会话（带成员信息） -->
+    <select id="selectUserConversationsWithMembers" resultMap="ConversationWithMemberVO">
+        SELECT
+            c.id, c.type, c.target_id, c.name, c.avatar, c.last_message_id, c.last_message_time,
+            c.is_deleted, c.deleted_time, c.is_sensitive, c.sensitive_level, c.no_forward, c.no_copy,
+            c.create_time, c.update_time,
+            COALESCE(us.unread_count, cm.unread_count, 0) AS unread_count,
+            COALESCE(us.is_pinned, cm.is_pinned, 0) AS is_pinned,
+            COALESCE(us.is_muted, cm.is_muted, 0) AS is_muted,
+            COALESCE(us.last_read_message_id, cm.last_read_message_id) AS last_read_message_id
+        FROM im_conversation c
+        LEFT JOIN im_user_session us
+               ON c.id = us.conversation_id
+              AND us.user_id = #{userId}
+              AND us.is_deleted = 0
+        LEFT JOIN im_conversation_member cm
+               ON c.id = cm.conversation_id
+              AND cm.user_id = #{userId}
+              AND cm.is_deleted = 0
+        WHERE (us.id IS NOT NULL OR cm.id IS NOT NULL)
+          AND c.is_deleted = 0
+        ORDER BY COALESCE(us.is_pinned, cm.is_pinned, 0) DESC, c.last_message_time DESC
+    </select>
+
+    <!-- 批量获取会话的最后消息（一次性获取所有） -->
+    <select id="selectLastMessagesByConversationIds" resultType="com.itxinfei.im.domain.ImMessage">
+        SELECT id, conversation_id, sender_id, content, message_type,
+               create_time, update_time, is_revoked, is_edited
+        FROM im_message
+        WHERE conversation_id IN
+        <foreach collection="conversationIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        AND id IN (
+            SELECT MAX(id) FROM im_message
+            WHERE conversation_id IN
+            <foreach collection="conversationIds" item="id" open="(" separator="," close=")">
+                #{id}
+            </foreach>
+            GROUP BY conversation_id
+        )
+    </select>
+
+    <!-- 批量获取用户信息 -->
+    <select id="selectUsersByIds" resultType="com.itxinfei.im.domain.ImUser">
+        SELECT id, username, nickname, avatar, email, status
+        FROM im_user
+        WHERE id IN
+        <foreach collection="userIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+
+    <!-- 批量获取群组信息 -->
+    <select id="selectGroupsByIds" resultType="com.itxinfei.im.domain.ImGroup">
+        SELECT id, name, avatar, description
+        FROM im_group
+        WHERE id IN
+        <foreach collection="groupIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+
+</mapper>

@@ -54,6 +54,12 @@
             <artifactId>xfim-generator</artifactId>
         </dependency>
 
+        <!-- 心飞IM业务模块-->
+        <dependency>
+            <groupId>com.itxinfei</groupId>
+            <artifactId>xfim-im</artifactId>
+        </dependency>
+
     </dependencies>
 
     <build>
