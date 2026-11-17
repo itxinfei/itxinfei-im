@@ -49,3 +49,7 @@ nbdist/
 # 迁移备份与临时基座
 /archive/
 /.ruoyi-base/
+
+# 原型会话工作痕迹（保留文件，不入库）
+/prototype/_work/
+/prototype/.impeccable/
