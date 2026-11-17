@@ -1,5 +1,7 @@
 package com.itxinfei.im.controller;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.itxinfei.im.common.Result;
 import com.itxinfei.im.dto.conversation.ImConversationCreateRequest;
 import com.itxinfei.im.dto.conversation.ImConversationDraftRequest;

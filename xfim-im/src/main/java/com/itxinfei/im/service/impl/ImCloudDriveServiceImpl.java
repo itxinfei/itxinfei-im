@@ -9,7 +9,7 @@ import com.itxinfei.im.domain.ImCloudFileVersion;
 import com.itxinfei.im.domain.ImCloudFolder;
 import com.itxinfei.im.domain.ImFileAsset;
 import com.itxinfei.im.domain.ImMessage;
-import com.itxinfei.im.domain.ImUser;
+import com.itxinfei.common.core.domain.entity.SysUser;
 import com.itxinfei.im.dto.cloud.ImCloudFileMoveRequest;
 import com.itxinfei.im.dto.cloud.ImCloudFileShareRequest;
 import com.itxinfei.im.dto.cloud.ImCloudFolderCreateRequest;
@@ -21,7 +21,7 @@ import com.itxinfei.im.mapper.ImCloudFileVersionMapper;
 import com.itxinfei.im.mapper.ImCloudFolderMapper;
 import com.itxinfei.im.mapper.ImFileAssetMapper;
 import com.itxinfei.im.mapper.ImMessageMapper;
-import com.itxinfei.im.mapper.ImUserMapper;
+import com.itxinfei.im.mapper.ImSysUserMapper;
 import com.itxinfei.im.service.ImCloudDriveService;
 
 import java.util.HashMap;
@@ -87,7 +87,7 @@ public class ImCloudDriveServiceImpl implements ImCloudDriveService {
     private final ImCloudFileShareMapper cloudFileShareMapper;
     private final ImCloudFileVersionMapper cloudFileVersionMapper;
     private final ImFileAssetMapper fileAssetMapper;
-    private final ImUserMapper userMapper;
+    private final ImSysUserMapper userMapper;
     private final ImMessageMapper messageMapper;
     private final com.itxinfei.im.util.MessageEncryptionUtil encryptionUtil;
     private final com.itxinfei.im.util.ImDistributedLock distributedLock;
@@ -103,7 +103,7 @@ public class ImCloudDriveServiceImpl implements ImCloudDriveService {
                                    ImCloudFileShareMapper cloudFileShareMapper,
                                    ImCloudFileVersionMapper cloudFileVersionMapper,
                                    ImFileAssetMapper fileAssetMapper,
-                                   ImUserMapper userMapper,
+                                   ImSysUserMapper userMapper,
                                    ImMessageMapper messageMapper,
                                    com.itxinfei.im.util.MessageEncryptionUtil encryptionUtil,
                                    com.itxinfei.im.util.ImDistributedLock distributedLock) {
@@ -354,11 +354,11 @@ public class ImCloudDriveServiceImpl implements ImCloudDriveService {
 
         // 批量加载所有者信息
         List<Long> ownerIds = folders.stream().map(ImCloudFolder::getOwnerId).distinct().collect(Collectors.toList());
-        Map<Long, ImUser> ownerMap = new HashMap<>();
+        Map<Long, SysUser> ownerMap = new HashMap<>();
         if (!ownerIds.isEmpty()) {
-            List<ImUser> owners = userMapper.selectImUserListByIds(ownerIds);
-            for (ImUser owner : owners) {
-                ownerMap.put(owner.getId(), owner);
+            List<SysUser> owners = userMapper.selectImUserListByIds(ownerIds);
+            for (SysUser owner : owners) {
+                ownerMap.put(owner.getUserId(), owner);
             }
         }
 
@@ -366,9 +366,9 @@ public class ImCloudDriveServiceImpl implements ImCloudDriveService {
             ImCloudFolderVO vo = new ImCloudFolderVO();
             BeanUtils.copyProperties(folder, vo);
 
-            ImUser owner = ownerMap.get(folder.getOwnerId());
+            SysUser owner = ownerMap.get(folder.getOwnerId());
             if (owner != null) {
-                vo.setOwnerName(owner.getNickname());
+                vo.setOwnerName(owner.getNickName());
             }
 
             vo.setSubFolderCount(cloudFolderMapper.countSubFolders(folder.getId()));
@@ -471,9 +471,9 @@ public class ImCloudDriveServiceImpl implements ImCloudDriveService {
         cloudFileMapper.insert(cloudFile);
 
         // 获取上传者信息
-        ImUser uploader = userMapper.selectImUserById(userId);
+        SysUser uploader = userMapper.selectImUserById(userId);
         if (uploader != null) {
-            cloudFile.setUploaderName(uploader.getNickname());
+            cloudFile.setUploaderName(uploader.getNickName());
             cloudFileMapper.updateById(cloudFile);
         }
 
@@ -673,9 +673,9 @@ public class ImCloudDriveServiceImpl implements ImCloudDriveService {
         vo.setHasPassword(share.getAccessPassword() != null && !share.getAccessPassword().isEmpty());
 
         // 获取分享者信息
-        ImUser sharer = userMapper.selectImUserById(userId);
+        SysUser sharer = userMapper.selectImUserById(userId);
         if (sharer != null) {
-            vo.setSharerName(sharer.getNickname());
+            vo.setSharerName(sharer.getNickName());
         }
 
         // 获取资源名称
@@ -829,11 +829,11 @@ public class ImCloudDriveServiceImpl implements ImCloudDriveService {
 
         // 批量加载上传者
         List<Long> uploaderIds = cloudFiles.stream().map(ImCloudFile::getUploaderId).filter(Objects::nonNull).distinct().collect(Collectors.toList());
-        Map<Long, ImUser> uploaderMap = new HashMap<>();
+        Map<Long, SysUser> uploaderMap = new HashMap<>();
         if (!uploaderIds.isEmpty()) {
-            List<ImUser> uploaders = userMapper.selectImUserListByIds(uploaderIds);
-            for (ImUser uploader : uploaders) {
-                uploaderMap.put(uploader.getId(), uploader);
+            List<SysUser> uploaders = userMapper.selectImUserListByIds(uploaderIds);
+            for (SysUser uploader : uploaders) {
+                uploaderMap.put(uploader.getUserId(), uploader);
             }
         }
 
@@ -849,9 +849,9 @@ public class ImCloudDriveServiceImpl implements ImCloudDriveService {
                 }
             }
 
-            ImUser uploader = uploaderMap.get(f.getUploaderId());
+            SysUser uploader = uploaderMap.get(f.getUploaderId());
             if (uploader != null) {
-                vo.setUploaderName(uploader.getNickname());
+                vo.setUploaderName(uploader.getNickName());
                 vo.setUploaderAvatar(uploader.getAvatar());
             }
 
@@ -886,9 +886,9 @@ public class ImCloudDriveServiceImpl implements ImCloudDriveService {
         }
 
         // 获取上传者信息
-        ImUser uploader = userMapper.selectImUserById(cloudFile.getUploaderId());
+        SysUser uploader = userMapper.selectImUserById(cloudFile.getUploaderId());
         if (uploader != null) {
-            vo.setUploaderName(uploader.getNickname());
+            vo.setUploaderName(uploader.getNickName());
             vo.setUploaderAvatar(uploader.getAvatar());
         }
 
@@ -987,9 +987,9 @@ public class ImCloudDriveServiceImpl implements ImCloudDriveService {
         cloudFile.setCreateTime(LocalDateTime.now());
         cloudFile.setUpdateTime(LocalDateTime.now());
 
-        ImUser uploader = userMapper.selectImUserById(userId);
+        SysUser uploader = userMapper.selectImUserById(userId);
         if (uploader != null) {
-            cloudFile.setUploaderName(uploader.getNickname());
+            cloudFile.setUploaderName(uploader.getNickName());
         }
 
         cloudFileMapper.insert(cloudFile);

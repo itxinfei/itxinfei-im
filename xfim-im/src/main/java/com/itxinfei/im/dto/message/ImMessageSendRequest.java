@@ -1,5 +1,7 @@
 package com.itxinfei.im.dto.message;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.itxinfei.im.dto.mention.ImMentionInfo;
 import lombok.Data;
 

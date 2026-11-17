@@ -1,5 +1,7 @@
 package com.itxinfei.im.service.impl;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import org.springframework.beans.factory.annotation.Qualifier;
 import tools.jackson.databind.ObjectMapper;
 import com.itxinfei.im.domain.ImConversationMember;
@@ -37,7 +39,7 @@ public class ImWebSocketBroadcastServiceImpl implements ImWebSocketBroadcastServ
 
     private final ImConversationMemberMapper conversationMemberMapper;
     private final ImMessageMapper messageMapper;
-    private final com.itxinfei.im.mapper.ImUserMapper imUserMapper;
+    private final com.itxinfei.im.mapper.ImSysUserMapper imUserMapper;
     private final MessageEncryptionUtil encryptionUtil;
     private final ObjectMapper objectMapper;
     private final @Qualifier("imRedisTemplate") RedisTemplate<String, Object> redisTemplate;
@@ -45,7 +47,7 @@ public class ImWebSocketBroadcastServiceImpl implements ImWebSocketBroadcastServ
     public ImWebSocketBroadcastServiceImpl(
             ImConversationMemberMapper conversationMemberMapper,
             ImMessageMapper messageMapper,
-            com.itxinfei.im.mapper.ImUserMapper imUserMapper,
+            com.itxinfei.im.mapper.ImSysUserMapper imUserMapper,
             MessageEncryptionUtil encryptionUtil,
             ObjectMapper objectMapper,
             @Qualifier("imRedisTemplate") RedisTemplate<String, Object> redisTemplate) {
@@ -318,9 +320,9 @@ public class ImWebSocketBroadcastServiceImpl implements ImWebSocketBroadcastServ
         data.put("content", encryptionUtil.decryptMessage(message.getContent()));
         
         try {
-            com.itxinfei.im.domain.ImUser sender = imUserMapper.selectImUserById(message.getSenderId());
+            com.itxinfei.common.core.domain.entity.SysUser sender = imUserMapper.selectImUserById(message.getSenderId());
             if (sender != null) {
-                data.put("senderName", sender.getNickname());
+                data.put("senderName", sender.getNickName());
                 data.put("senderAvatar", sender.getAvatar());
             }
         } catch (Exception e) {

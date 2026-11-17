@@ -1,5 +1,7 @@
 package com.itxinfei.im.mapper.base;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import java.util.List;
 
 /**

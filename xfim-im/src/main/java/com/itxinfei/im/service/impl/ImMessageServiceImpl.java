@@ -7,7 +7,7 @@ import com.itxinfei.im.domain.ImConversationMember;
 import com.itxinfei.im.domain.ImMessage;
 import com.itxinfei.im.domain.ImMessageEditHistory;
 import com.itxinfei.im.domain.ImUserSession;
-import com.itxinfei.im.domain.ImUser;
+import com.itxinfei.common.core.domain.entity.SysUser;
 import com.itxinfei.im.dto.conversation.ImPrivateConversationCreateRequest;
 import com.itxinfei.im.dto.mention.ImMentionInfo;
 import com.itxinfei.im.dto.message.ImMessageSendRequest;
@@ -18,7 +18,7 @@ import com.itxinfei.im.mapper.ImConversationMemberMapper;
 import com.itxinfei.im.mapper.ImMessageEditHistoryMapper;
 import com.itxinfei.im.mapper.ImMessageMapper;
 import com.itxinfei.im.mapper.ImUserSessionMapper;
-import com.itxinfei.im.mapper.ImUserMapper;
+import com.itxinfei.im.mapper.ImSysUserMapper;
 import com.itxinfei.im.service.ImConversationService;
 import com.itxinfei.im.service.ImMessageMentionService;
 import com.itxinfei.im.service.ImMessageService;
@@ -64,7 +64,7 @@ public class ImMessageServiceImpl implements ImMessageService {
     private final ImMessageMapper imMessageMapper;
     private final com.itxinfei.im.mapper.ImMessageReactionMapper reactionMapper;
     private final com.itxinfei.im.mapper.ImMessageReadMapper readMapper;
-    private final ImUserMapper imUserMapper;
+    private final ImSysUserMapper imUserMapper;
     private final ImConversationMapper imConversationMapper;
     private final ImConversationMemberMapper imConversationMemberMapper;
     private final ImUserSessionMapper imUserSessionMapper;
@@ -88,7 +88,7 @@ public class ImMessageServiceImpl implements ImMessageService {
     public ImMessageServiceImpl(ImMessageMapper imMessageMapper,
                                  com.itxinfei.im.mapper.ImMessageReactionMapper reactionMapper,
                                  com.itxinfei.im.mapper.ImMessageReadMapper readMapper,
-                                 ImUserMapper imUserMapper,
+                                 ImSysUserMapper imUserMapper,
                                  ImConversationMapper imConversationMapper,
                                  ImConversationMemberMapper imConversationMemberMapper,
                                  ImUserSessionMapper imUserSessionMapper,
@@ -160,9 +160,9 @@ public class ImMessageServiceImpl implements ImMessageService {
                     vo.setContent(encryptionUtil.decryptMessage(existingMessage.getContent())); // 解密
                     vo.setType(existingMessage.getMessageType()); // 明确设置 type
                     vo.setIsSelf(existingMessage.getSenderId().equals(userId));
-                    ImUser sender = imUserMapper.selectImUserById(existingMessage.getSenderId());
+                    SysUser sender = imUserMapper.selectImUserById(existingMessage.getSenderId());
                     if (sender != null) {
-                        vo.setSenderName(sender.getNickname());
+                        vo.setSenderName(sender.getNickName());
                         vo.setSenderAvatar(sender.getAvatar());
                     }
                     return vo;
@@ -170,7 +170,7 @@ public class ImMessageServiceImpl implements ImMessageService {
             }
         }
 
-        ImUser sender = imUserMapper.selectImUserById(userId);
+        SysUser sender = imUserMapper.selectImUserById(userId);
         if (sender == null) {
             BusinessExceptionHelper.throwUserNotFound();
         }
@@ -207,7 +207,7 @@ public class ImMessageServiceImpl implements ImMessageService {
      * 实际执行发送消息的逻辑
      * 支持消息发送状态追踪
      */
-    private ImMessageVO doSendMessage(ImMessageSendRequest request, Long userId, Long conversationId, ImUser sender,
+    private ImMessageVO doSendMessage(ImMessageSendRequest request, Long userId, Long conversationId, SysUser sender,
             String clientMsgId) {
         ImMessage message = new ImMessage();
         message.setConversationId(conversationId);
@@ -340,7 +340,7 @@ public class ImMessageServiceImpl implements ImMessageService {
         vo.setContent(plainContent);
         vo.setType(message.getMessageType());
         vo.setIsSelf(true);
-        vo.setSenderName(sender.getNickname());
+        vo.setSenderName(sender.getNickName());
         vo.setSenderAvatar(sender.getAvatar());
         vo.setSendTime(message.getCreateTime());
         vo.setStatus(1);
@@ -449,11 +449,11 @@ public class ImMessageServiceImpl implements ImMessageService {
         }
 
         // 批量查询用户信息
-        java.util.Map<Long, ImUser> userMap = new java.util.HashMap<>();
+        java.util.Map<Long, SysUser> userMap = new java.util.HashMap<>();
         if (!senderIds.isEmpty()) {
-            List<ImUser> users = imUserMapper.selectImUserListByIds(new java.util.ArrayList<>(senderIds));
-            for (ImUser user : users) {
-                userMap.put(user.getId(), user);
+            List<SysUser> users = imUserMapper.selectImUserListByIds(new java.util.ArrayList<>(senderIds));
+            for (SysUser user : users) {
+                userMap.put(user.getUserId(), user);
             }
         }
 
@@ -472,9 +472,9 @@ public class ImMessageServiceImpl implements ImMessageService {
 
         // 批量查询被回复消息的发送者信息
         if (!replyToSenderIds.isEmpty()) {
-            List<ImUser> replyUsers = imUserMapper.selectImUserListByIds(new java.util.ArrayList<>(replyToSenderIds));
-            for (ImUser user : replyUsers) {
-                userMap.put(user.getId(), user);
+            List<SysUser> replyUsers = imUserMapper.selectImUserListByIds(new java.util.ArrayList<>(replyToSenderIds));
+            for (SysUser user : replyUsers) {
+                userMap.put(user.getUserId(), user);
             }
         }
 
@@ -550,7 +550,7 @@ public class ImMessageServiceImpl implements ImMessageService {
             // 从Map中获取发送者信息（避免重复查询），使用Optional优化
             Optional.ofNullable(userMap.get(message.getSenderId()))
                     .ifPresent(sender -> {
-                        vo.setSenderName(sender.getNickname());
+                        vo.setSenderName(sender.getNickName());
                         vo.setSenderAvatar(sender.getAvatar());
                     });
 
@@ -620,7 +620,7 @@ public class ImMessageServiceImpl implements ImMessageService {
     private ImMessageVO.QuotedMessageVO buildQuotedMessageFromMap(
             Long messageId,
             java.util.Map<Long, ImMessage> replyToMessageMap,
-            java.util.Map<Long, ImUser> userMap) {
+            java.util.Map<Long, SysUser> userMap) {
 
         // 使用Optional优化：从Map中获取消息，若不存在则返回null
         return Optional.ofNullable(replyToMessageMap.get(messageId))
@@ -632,7 +632,7 @@ public class ImMessageServiceImpl implements ImMessageService {
 
                     // 从预加载的Map中获取发送者信息
                     String senderName = Optional.ofNullable(userMap.get(originalMessage.getSenderId()))
-                            .map(ImUser::getNickname)
+                            .map(SysUser::getNickName)
                             .orElse("未知用户");
                     quotedMessage.setSenderName(senderName);
 
@@ -918,8 +918,8 @@ public class ImMessageServiceImpl implements ImMessageService {
             messages.sort(java.util.Comparator.comparing(ImMessage::getId));
 
             for (ImMessage msg : messages) {
-                ImUser sender = imUserMapper.selectImUserById(msg.getSenderId());
-                String senderName = sender != null ? sender.getNickname() : "用户" + msg.getSenderId();
+                SysUser sender = imUserMapper.selectImUserById(msg.getSenderId());
+                String senderName = sender != null ? sender.getNickName() : "用户" + msg.getSenderId();
                 String text = encryptionUtil.decryptMessage(msg.getContent());
                 if (!MESSAGE_TYPE_TEXT.equalsIgnoreCase(msg.getMessageType())) {
                     text = "[" + msg.getMessageType() + "]";
@@ -1055,15 +1055,15 @@ public class ImMessageServiceImpl implements ImMessageService {
                 senderId, startTime, endTime, includeRevoked, exactMatch, offset, pageSize);
 
         // 优化：批量查询发送者信息，避免N+1查询问题
-        java.util.Map<Long, ImUser> userMap = new java.util.HashMap<>();
+        java.util.Map<Long, SysUser> userMap = new java.util.HashMap<>();
         if (!messageList.isEmpty()) {
             java.util.Set<Long> senderIds = new java.util.HashSet<>();
             for (ImMessage message : messageList) {
                 senderIds.add(message.getSenderId());
             }
-            List<ImUser> users = imUserMapper.selectImUserListByIds(new java.util.ArrayList<>(senderIds));
-            for (ImUser user : users) {
-                userMap.put(user.getId(), user);
+            List<SysUser> users = imUserMapper.selectImUserListByIds(new java.util.ArrayList<>(senderIds));
+            for (SysUser user : users) {
+                userMap.put(user.getUserId(), user);
             }
         }
 
@@ -1094,9 +1094,9 @@ public class ImMessageServiceImpl implements ImMessageService {
             }
 
             // 从预加载的Map中获取发送者信息（避免重复查询）
-            ImUser sender = userMap.get(message.getSenderId());
+            SysUser sender = userMap.get(message.getSenderId());
             if (sender != null) {
-                item.setSenderName(sender.getNickname());
+                item.setSenderName(sender.getNickName());
                 item.setSenderAvatar(sender.getAvatar());
             } else {
                 item.setSenderName("未知用户");

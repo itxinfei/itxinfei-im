@@ -3,13 +3,13 @@ package com.itxinfei.im.service.impl;
 import org.springframework.beans.factory.annotation.Qualifier;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.itxinfei.im.constant.SystemConstants;
-import com.itxinfei.im.domain.ImUser;
+import com.itxinfei.common.core.domain.entity.SysUser;
 import com.itxinfei.im.domain.ImVideoMeeting;
 import com.itxinfei.im.domain.ImVideoMeetingParticipant;
 import com.itxinfei.im.dto.meeting.ImVideoMeetingCreateRequest;
 import com.itxinfei.im.dto.meeting.ImVideoMeetingUpdateRequest;
 import com.itxinfei.im.exception.BusinessException;
-import com.itxinfei.im.mapper.ImUserMapper;
+import com.itxinfei.im.mapper.ImSysUserMapper;
 import com.itxinfei.im.mapper.ImVideoMeetingMapper;
 import com.itxinfei.im.mapper.ImVideoMeetingParticipantMapper;
 import com.itxinfei.im.service.ImVideoMeetingService;
@@ -83,7 +83,7 @@ public class ImVideoMeetingServiceImpl implements ImVideoMeetingService {
     private ImVideoMeetingParticipantMapper participantMapper;
 
     @Autowired
-    private ImUserMapper userMapper;
+    private ImSysUserMapper userMapper;
 
     @Autowired
     private @Qualifier("imRedisTemplate") RedisTemplate<String, Object> redisTemplate;
@@ -98,7 +98,7 @@ public class ImVideoMeetingServiceImpl implements ImVideoMeetingService {
     @Transactional(rollbackFor = Exception.class)
     public Long createMeeting(ImVideoMeetingCreateRequest request, Long userId) {
         // 获取用户信息
-        ImUser host = userMapper.selectImUserById(userId);
+        SysUser host = userMapper.selectImUserById(userId);
         if (host == null) {
             BusinessExceptionHelper.throwUserNotFound();
         }
@@ -108,7 +108,7 @@ public class ImVideoMeetingServiceImpl implements ImVideoMeetingService {
         meeting.setTitle(request.getTitle());
         meeting.setDescription(request.getDescription());
         meeting.setHostId(userId);
-        meeting.setHostName(host.getNickname() != null ? host.getNickname() : host.getUsername());
+        meeting.setHostName(host.getNickName() != null ? host.getNickName() : host.getUserName());
         meeting.setMeetingType(request.getMeetingType() != null ? request.getMeetingType() : MEETING_TYPE_MEETING);
         meeting.setStatus(STATUS_SCHEDULED);
         meeting.setScheduledStartTime(request.getScheduledStartTime());
@@ -137,7 +137,7 @@ public class ImVideoMeetingServiceImpl implements ImVideoMeetingService {
         ImVideoMeetingParticipant hostParticipant = new ImVideoMeetingParticipant();
         hostParticipant.setMeetingId(meetingId);
         hostParticipant.setUserId(userId);
-        hostParticipant.setUserName(host.getNickname() != null ? host.getNickname() : host.getUsername());
+        hostParticipant.setUserName(host.getNickName() != null ? host.getNickName() : host.getUserName());
         hostParticipant.setUserAvatar(host.getAvatar());
         hostParticipant.setRole(ROLE_HOST);
         hostParticipant.setStatus(PARTICIPANT_STATUS_JOINED);
@@ -361,7 +361,7 @@ public class ImVideoMeetingServiceImpl implements ImVideoMeetingService {
         }
 
         // 获取用户信息
-        ImUser user = userMapper.selectImUserById(userId);
+        SysUser user = userMapper.selectImUserById(userId);
         if (user == null) {
             BusinessExceptionHelper.throwUserNotFound();
         }
@@ -379,7 +379,7 @@ public class ImVideoMeetingServiceImpl implements ImVideoMeetingService {
             participant = new ImVideoMeetingParticipant();
             participant.setMeetingId(meetingId);
             participant.setUserId(userId);
-            participant.setUserName(user.getNickname() != null ? user.getNickname() : user.getUsername());
+            participant.setUserName(user.getNickName() != null ? user.getNickName() : user.getUserName());
             participant.setUserAvatar(user.getAvatar());
             participant.setRole(ROLE_ATTENDEE);
             participant.setStatus(PARTICIPANT_STATUS_JOINED);
@@ -498,15 +498,15 @@ public class ImVideoMeetingServiceImpl implements ImVideoMeetingService {
         }
 
         // 获取邀请者信息
-        ImUser inviter = userMapper.selectImUserById(inviterId);
+        SysUser inviter = userMapper.selectImUserById(inviterId);
         String inviterName = inviter != null ?
-            (inviter.getNickname() != null ? inviter.getNickname() : inviter.getUsername()) : "系统";
+            (inviter.getNickName() != null ? inviter.getNickName() : inviter.getUserName()) : "系统";
 
         for (Long userId : userIds) {
             // 检查是否已是参与者
             ImVideoMeetingParticipant existing = participantMapper.selectByMeetingAndUser(meetingId, userId);
             if (existing == null) {
-                ImUser user = userMapper.selectImUserById(userId);
+                SysUser user = userMapper.selectImUserById(userId);
                 if (user == null) {
                     continue;
                 }
@@ -514,7 +514,7 @@ public class ImVideoMeetingServiceImpl implements ImVideoMeetingService {
                 ImVideoMeetingParticipant participant = new ImVideoMeetingParticipant();
                 participant.setMeetingId(meetingId);
                 participant.setUserId(userId);
-                participant.setUserName(user.getNickname() != null ? user.getNickname() : user.getUsername());
+                participant.setUserName(user.getNickName() != null ? user.getNickName() : user.getUserName());
                 participant.setUserAvatar(user.getAvatar());
                 participant.setRole(ROLE_ATTENDEE);
                 participant.setStatus(PARTICIPANT_STATUS_INVITED);
@@ -672,9 +672,9 @@ public class ImVideoMeetingServiceImpl implements ImVideoMeetingService {
 
         // 更新会议表
         meeting.setHostId(userId);
-        ImUser newUser = userMapper.selectImUserById(userId);
+        SysUser newUser = userMapper.selectImUserById(userId);
         if (newUser != null) {
-            meeting.setHostName(newUser.getNickname() != null ? newUser.getNickname() : newUser.getUsername());
+            meeting.setHostName(newUser.getNickName() != null ? newUser.getNickName() : newUser.getUserName());
         }
         meetingMapper.updateById(meeting);
 
@@ -753,7 +753,7 @@ public class ImVideoMeetingServiceImpl implements ImVideoMeetingService {
         BeanUtils.copyProperties(meeting, vo);
 
         // 设置发起人头像
-        ImUser host = userMapper.selectImUserById(meeting.getHostId());
+        SysUser host = userMapper.selectImUserById(meeting.getHostId());
         if (host != null) {
             vo.setHostAvatar(host.getAvatar());
         }
@@ -773,7 +773,7 @@ public class ImVideoMeetingServiceImpl implements ImVideoMeetingService {
         BeanUtils.copyProperties(meeting, vo);
 
         // 设置发起人头像
-        ImUser host = userMapper.selectImUserById(meeting.getHostId());
+        SysUser host = userMapper.selectImUserById(meeting.getHostId());
         if (host != null) {
             vo.setHostAvatar(host.getAvatar());
         }

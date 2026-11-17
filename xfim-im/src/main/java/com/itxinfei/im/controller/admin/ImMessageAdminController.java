@@ -1,5 +1,7 @@
 package com.itxinfei.im.controller.admin;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.itxinfei.im.common.Result;
 import com.itxinfei.im.domain.ImMessage;
 import com.itxinfei.im.service.ImMessageService;
@@ -22,7 +24,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/admin/messages")
-@PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_SUPER_ADMIN')")
+@PreAuthorize("hasAuthority('*:*:*')")
 public class ImMessageAdminController {
 
     private final ImMessageService imMessageService;

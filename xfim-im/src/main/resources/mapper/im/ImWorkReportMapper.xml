@@ -33,11 +33,11 @@
         select r.id, r.user_id, r.report_type, r.report_date, r.work_content, r.completion_status,
                r.tomorrow_plan, r.issues, r.attachments, r.work_hours, r.visibility, r.submit_time,
                r.status, r.approver_id, r.approve_time, r.approve_remark, r.create_time, r.update_time,
-               u.nickname as user_name, u.avatar as user_avatar,
+               u.nick_name as user_name, u.avatar as user_avatar,
                (select count(*) from im_work_report_comment where report_id = r.id) as comment_count,
                (select count(*) from im_work_report_like where report_id = r.id) as like_count
         from im_work_report r
-        left join im_user u on r.user_id = u.id
+        left join sys_user u on r.user_id = u.user_id
     </sql>
 
     <select id="selectReportPage" resultMap="ImWorkReportResult">
@@ -61,7 +61,7 @@
             <if test="req.keyword != null and req.keyword != ''">
                 and (r.work_content like concat('%', #{req.keyword}, '%')
                      or r.tomorrow_plan like concat('%', #{req.keyword}, '%')
-                     or u.nickname like concat('%', #{req.keyword}, '%'))
+                     or u.nick_name like concat('%', #{req.keyword}, '%'))
             </if>
         </where>
         order by r.submit_time desc

@@ -5,13 +5,13 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.itxinfei.im.domain.ImScheduleEvent;
 import com.itxinfei.im.domain.ImScheduleParticipant;
-import com.itxinfei.im.domain.ImUser;
+import com.itxinfei.common.core.domain.entity.SysUser;
 import com.itxinfei.im.dto.schedule.ScheduleEventCreateRequest;
 import com.itxinfei.im.dto.schedule.ScheduleEventQueryRequest;
 import com.itxinfei.im.exception.BusinessException;
 import com.itxinfei.im.mapper.ImScheduleEventMapper;
 import com.itxinfei.im.mapper.ImScheduleParticipantMapper;
-import com.itxinfei.im.mapper.ImUserMapper;
+import com.itxinfei.im.mapper.ImSysUserMapper;
 import com.itxinfei.im.service.ImScheduleEventService;
 
 import java.util.Set;
@@ -57,7 +57,7 @@ public class ImScheduleEventServiceImpl implements ImScheduleEventService {
     private ImScheduleParticipantMapper participantMapper;
 
     @Autowired
-    private ImUserMapper userMapper;
+    private ImSysUserMapper userMapper;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -76,8 +76,8 @@ public class ImScheduleEventServiceImpl implements ImScheduleEventService {
                     .filter(id -> !id.equals(userId))
                     .collect(Collectors.toList());
             if (!validUserIds.isEmpty()) {
-                List<ImUser> users = userMapper.selectImUserListByIds(validUserIds);
-                Set<Long> existingIds = users.stream().map(ImUser::getId).collect(Collectors.toSet());
+                List<SysUser> users = userMapper.selectImUserListByIds(validUserIds);
+                Set<Long> existingIds = users.stream().map(SysUser::getUserId).collect(Collectors.toSet());
                 validUserIds = validUserIds.stream().filter(existingIds::contains).collect(Collectors.toList());
             }
 
@@ -118,8 +118,8 @@ public class ImScheduleEventServiceImpl implements ImScheduleEventService {
                     .filter(id -> !id.equals(userId))
                     .collect(Collectors.toList());
             if (!validUserIds.isEmpty()) {
-                List<ImUser> users = userMapper.selectImUserListByIds(validUserIds);
-                Set<Long> existingIds = users.stream().map(ImUser::getId).collect(Collectors.toSet());
+                List<SysUser> users = userMapper.selectImUserListByIds(validUserIds);
+                Set<Long> existingIds = users.stream().map(SysUser::getUserId).collect(Collectors.toSet());
                 validUserIds = validUserIds.stream().filter(existingIds::contains).collect(Collectors.toList());
             }
 
@@ -159,9 +159,9 @@ public class ImScheduleEventServiceImpl implements ImScheduleEventService {
         vo.setIsAllDay(event.getIsAllDay() == 1);
 
         // 获取创建人信息
-        ImUser user = userMapper.selectImUserById(event.getUserId());
+        SysUser user = userMapper.selectImUserById(event.getUserId());
         if (user != null) {
-            vo.setUserName(user.getNickname());
+            vo.setUserName(user.getNickName());
             vo.setUserAvatar(user.getAvatar());
         }
 
@@ -256,9 +256,9 @@ public class ImScheduleEventServiceImpl implements ImScheduleEventService {
         BeanUtils.copyProperties(event, vo);
         vo.setIsAllDay(event.getIsAllDay() == 1);
 
-        ImUser user = userMapper.selectImUserById(event.getUserId());
+        SysUser user = userMapper.selectImUserById(event.getUserId());
         if (user != null) {
-            vo.setUserName(user.getNickname());
+            vo.setUserName(user.getNickName());
             vo.setUserAvatar(user.getAvatar());
         }
 

@@ -11,12 +11,12 @@ import com.itxinfei.im.dto.document.ImDocumentCommentRequest;
 import com.itxinfei.im.dto.document.ImDocumentCreateRequest;
 import com.itxinfei.im.dto.document.ImDocumentShareRequest;
 import com.itxinfei.im.dto.document.ImDocumentUpdateRequest;
-import com.itxinfei.im.domain.ImUser;
+import com.itxinfei.common.core.domain.entity.SysUser;
 import com.itxinfei.im.mapper.ImDocumentCommentMapper;
 import com.itxinfei.im.mapper.ImDocumentMapper;
 import com.itxinfei.im.mapper.ImDocumentShareMapper;
 import com.itxinfei.im.mapper.ImDocumentVersionMapper;
-import com.itxinfei.im.mapper.ImUserMapper;
+import com.itxinfei.im.mapper.ImSysUserMapper;
 import com.itxinfei.im.service.ImDocumentService;
 import com.itxinfei.im.util.BusinessExceptionHelper;
 import com.itxinfei.im.vo.document.ImDocumentCommentVO;
@@ -48,7 +48,7 @@ public class ImDocumentServiceImpl implements ImDocumentService {
     private final ImDocumentShareMapper documentShareMapper;
     private final ImDocumentCommentMapper documentCommentMapper;
     private final ImDocumentVersionMapper documentVersionMapper;
-    private final ImUserMapper imUserMapper;
+    private final ImSysUserMapper imUserMapper;
 
     /**
      * 构造器注入依赖
@@ -57,7 +57,7 @@ public class ImDocumentServiceImpl implements ImDocumentService {
                                   ImDocumentShareMapper documentShareMapper,
                                   ImDocumentCommentMapper documentCommentMapper,
                                   ImDocumentVersionMapper documentVersionMapper,
-                                  ImUserMapper imUserMapper) {
+                                  ImSysUserMapper imUserMapper) {
         this.documentMapper = documentMapper;
         this.documentShareMapper = documentShareMapper;
         this.documentCommentMapper = documentCommentMapper;
@@ -443,10 +443,10 @@ public class ImDocumentServiceImpl implements ImDocumentService {
         allReplies.forEach(reply -> userIds.add(reply.getUserId()));
 
         // 批量查询用户信息
-        java.util.Map<Long, ImUser> userMap = new java.util.HashMap<>();
+        java.util.Map<Long, SysUser> userMap = new java.util.HashMap<>();
         if (!userIds.isEmpty()) {
-            List<ImUser> users = imUserMapper.selectImUserListByIds(new ArrayList<>(userIds));
-            users.forEach(user -> userMap.put(user.getId(), user));
+            List<SysUser> users = imUserMapper.selectImUserListByIds(new ArrayList<>(userIds));
+            users.forEach(user -> userMap.put(user.getUserId(), user));
         }
 
         java.util.Map<Long, List<ImDocumentComment>> repliesMap = allReplies.stream()
@@ -456,8 +456,8 @@ public class ImDocumentServiceImpl implements ImDocumentService {
             .map(comment -> {
                 ImDocumentCommentVO vo = new ImDocumentCommentVO();
                 BeanUtils.copyProperties(comment, vo);
-                ImUser user = userMap.get(comment.getUserId());
-                vo.setUserName(user != null ? user.getNickname() : "用户" + comment.getUserId());
+                SysUser user = userMap.get(comment.getUserId());
+                vo.setUserName(user != null ? user.getNickName() : "用户" + comment.getUserId());
                 vo.setUserAvatar(user != null ? user.getAvatar() : null);
                 vo.setCanDelete(comment.getUserId().equals(userId));
 
@@ -467,8 +467,8 @@ public class ImDocumentServiceImpl implements ImDocumentService {
                     .map(reply -> {
                         ImDocumentCommentVO.ReplyVO replyVO = new ImDocumentCommentVO.ReplyVO();
                         replyVO.setId(reply.getId());
-                        ImUser replyUser = userMap.get(reply.getUserId());
-                        replyVO.setUserName(replyUser != null ? replyUser.getNickname() : "用户" + reply.getUserId());
+                        SysUser replyUser = userMap.get(reply.getUserId());
+                        replyVO.setUserName(replyUser != null ? replyUser.getNickName() : "用户" + reply.getUserId());
                         replyVO.setContent(reply.getContent());
                         replyVO.setCreateTime(reply.getCreateTime());
                         return replyVO;
@@ -541,8 +541,8 @@ public class ImDocumentServiceImpl implements ImDocumentService {
         int newVersion = (latestVersion != null ? latestVersion : 0) + 1;
 
         // 获取用户信息
-        ImUser user = imUserMapper.selectImUserById(userId);
-        String userName = user != null ? user.getNickname() : "用户" + userId;
+        SysUser user = imUserMapper.selectImUserById(userId);
+        String userName = user != null ? user.getNickName() : "用户" + userId;
 
         ImDocumentVersion version = new ImDocumentVersion();
         version.setDocumentId(documentId);

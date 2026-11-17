@@ -1,5 +1,7 @@
 package com.itxinfei.im.listener;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.itxinfei.im.service.ImGroupBotService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

@@ -1,5 +1,7 @@
 package com.itxinfei.im.exception;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.itxinfei.im.constant.ImErrorCode;
 import lombok.Data;
 

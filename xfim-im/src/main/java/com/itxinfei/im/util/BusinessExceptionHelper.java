@@ -1,5 +1,7 @@
 package com.itxinfei.im.util;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.itxinfei.im.constant.ImErrorCode;
 import com.itxinfei.im.exception.BusinessException;
 

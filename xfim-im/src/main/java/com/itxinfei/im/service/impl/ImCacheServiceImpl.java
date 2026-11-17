@@ -1,5 +1,7 @@
 package com.itxinfei.im.service.impl;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import org.springframework.beans.factory.annotation.Qualifier;
 import com.itxinfei.im.service.ImCacheService;
 import org.springframework.beans.factory.annotation.Autowired;

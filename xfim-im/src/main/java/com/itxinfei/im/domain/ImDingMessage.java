@@ -1,5 +1,7 @@
 package com.itxinfei.im.domain;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
@@ -105,7 +107,7 @@ public class ImDingMessage extends BaseEntity implements Serializable {
 
     /** 发送者信息（非数据库字段） */
     @TableField(exist = false)
-    private ImUser sender;
+    private SysUser sender;
 
     /** 发送者名称（非数据库字段） */
     @TableField(exist = false)

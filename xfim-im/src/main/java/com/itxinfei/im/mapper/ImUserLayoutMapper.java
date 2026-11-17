@@ -1,5 +1,7 @@
 package com.itxinfei.im.mapper;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.itxinfei.im.domain.ImUserLayout;
 import org.apache.ibatis.annotations.Param;
 

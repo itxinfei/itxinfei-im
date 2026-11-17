@@ -6,7 +6,7 @@ import com.itxinfei.im.domain.ImConversationMember;
 import com.itxinfei.im.domain.ImGroupMember;
 import com.itxinfei.im.domain.ImMessage;
 import com.itxinfei.im.domain.ImMessageMention;
-import com.itxinfei.im.domain.ImUser;
+import com.itxinfei.common.core.domain.entity.SysUser;
 import com.itxinfei.im.dto.mention.ImMentionInfo;
 import com.itxinfei.im.exception.BusinessException;
 import com.itxinfei.im.mapper.ImConversationMapper;
@@ -14,7 +14,7 @@ import com.itxinfei.im.mapper.ImConversationMemberMapper;
 import com.itxinfei.im.mapper.ImGroupMemberMapper;
 import com.itxinfei.im.mapper.ImMessageMapper;
 import com.itxinfei.im.mapper.ImMessageMentionMapper;
-import com.itxinfei.im.mapper.ImUserMapper;
+import com.itxinfei.im.mapper.ImSysUserMapper;
 import com.itxinfei.im.service.ImMessageMentionService;
 
 import static com.itxinfei.im.constant.SystemConstants.*;
@@ -63,7 +63,7 @@ public class ImMessageMentionServiceImpl implements ImMessageMentionService {
     private ImConversationMemberMapper conversationMemberMapper;
 
     @Autowired
-    private ImUserMapper userMapper;
+    private ImSysUserMapper userMapper;
 
     @Autowired
     private ImMessageMapper messageMapper;
@@ -267,33 +267,33 @@ public class ImMessageMentionServiceImpl implements ImMessageMentionService {
 
         // 批量加载用户信息
         List<Long> userIds = members.stream().map(ImConversationMember::getUserId).distinct().collect(Collectors.toList());
-        Map<Long, ImUser> userMap = new HashMap<>();
+        Map<Long, SysUser> userMap = new HashMap<>();
         if (!userIds.isEmpty()) {
-            List<ImUser> userList = userMapper.selectImUserListByIds(userIds);
-            for (ImUser u : userList) {
-                userMap.put(u.getId(), u);
+            List<SysUser> userList = userMapper.selectImUserListByIds(userIds);
+            for (SysUser u : userList) {
+                userMap.put(u.getUserId(), u);
             }
         }
 
         for (ImConversationMember member : members) {
-            ImUser user = userMap.get(member.getUserId());
-            if (user == null || user.getStatus() == null || user.getStatus() == 0) {
+            SysUser user = userMap.get(member.getUserId());
+            if (user == null || user.getStatus() == null || "0".equals(user.getStatus())) {
                 continue;
             }
 
             if (keyword != null && !keyword.isEmpty()) {
-                String name = user.getNickname() != null ? user.getNickname() : user.getUsername();
+                String name = user.getNickName() != null ? user.getNickName() : user.getUserName();
                 if (!name.toLowerCase().contains(keyword.toLowerCase())) {
                     continue;
                 }
             }
 
             Map<String, Object> userInfo = new java.util.HashMap<>();
-            userInfo.put("userId", user.getId());
-            userInfo.put("userName", user.getUsername());
-            userInfo.put("nickname", user.getNickname());
+            userInfo.put("userId", user.getUserId());
+            userInfo.put("userName", user.getUserName());
+            userInfo.put("nickname", user.getNickName());
             userInfo.put("avatar", user.getAvatar());
-            userInfo.put("displayName", user.getNickname() != null ? user.getNickname() : user.getUsername());
+            userInfo.put("displayName", user.getNickName() != null ? user.getNickName() : user.getUserName());
 
             users.add(userInfo);
         }
@@ -329,9 +329,9 @@ public class ImMessageMentionServiceImpl implements ImMessageMentionService {
                                                Long senderId, Long conversationId) {
         try {
             // 获取发送者信息
-            ImUser sender = userMapper.selectImUserById(senderId);
+            SysUser sender = userMapper.selectImUserById(senderId);
             String senderName = sender != null ?
-                (sender.getNickname() != null ? sender.getNickname() : sender.getUsername()) : "未知用户";
+                (sender.getNickName() != null ? sender.getNickName() : sender.getUserName()) : "未知用户";
 
             // 获取消息信息
             ImMessage message = messageMapper.selectImMessageById(messageId);

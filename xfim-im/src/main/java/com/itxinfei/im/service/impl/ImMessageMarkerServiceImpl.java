@@ -4,12 +4,12 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.itxinfei.im.domain.ImConversation;
 import com.itxinfei.im.domain.ImMessage;
 import com.itxinfei.im.domain.ImMessageMarker;
-import com.itxinfei.im.domain.ImUser;
+import com.itxinfei.common.core.domain.entity.SysUser;
 import com.itxinfei.im.exception.BusinessException;
 import com.itxinfei.im.mapper.ImConversationMapper;
 import com.itxinfei.im.mapper.ImMessageMarkerMapper;
 import com.itxinfei.im.mapper.ImMessageMapper;
-import com.itxinfei.im.mapper.ImUserMapper;
+import com.itxinfei.im.mapper.ImSysUserMapper;
 import com.itxinfei.im.service.ImMessageMarkerService;
 
 import java.time.LocalDateTime;
@@ -54,7 +54,7 @@ public class ImMessageMarkerServiceImpl implements ImMessageMarkerService {
     private ImConversationMapper conversationMapper;
 
     @Autowired
-    private ImUserMapper userMapper;
+    private ImSysUserMapper userMapper;
 
     @Autowired
     private ImWebSocketBroadcastService webSocketBroadcastService;
@@ -205,11 +205,11 @@ public class ImMessageMarkerServiceImpl implements ImMessageMarkerService {
 
         // 批量加载发送者信息
         List<Long> senderIds = messageMap.values().stream().map(ImMessage::getSenderId).distinct().collect(Collectors.toList());
-        Map<Long, ImUser> senderMap = new HashMap<>();
+        Map<Long, SysUser> senderMap = new HashMap<>();
         if (!senderIds.isEmpty()) {
-            List<ImUser> senders = userMapper.selectImUserListByIds(senderIds);
-            for (ImUser sender : senders) {
-                senderMap.put(sender.getId(), sender);
+            List<SysUser> senders = userMapper.selectImUserListByIds(senderIds);
+            for (SysUser sender : senders) {
+                senderMap.put(sender.getUserId(), sender);
             }
         }
 
@@ -238,9 +238,9 @@ public class ImMessageMarkerServiceImpl implements ImMessageMarkerService {
                 vo.setMessagePreview(content);
                 vo.setSenderId(message.getSenderId());
 
-                ImUser sender = senderMap.get(message.getSenderId());
+                SysUser sender = senderMap.get(message.getSenderId());
                 if (sender != null) {
-                    vo.setSenderName(sender.getNickname());
+                    vo.setSenderName(sender.getNickName());
                 }
             }
 

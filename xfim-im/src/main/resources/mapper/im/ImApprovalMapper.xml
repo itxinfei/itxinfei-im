@@ -34,12 +34,12 @@
     </select>
 
     <select id="selectImApprovalList" parameterType="com.itxinfei.im.domain.ImApproval" resultMap="ImApprovalResult">
-        select a.id, a.template_id, a.title, a.applicant_id, a.status, a.current_node_id,
+        select a.user_id, a.template_id, a.title, a.applicant_id, a.status, a.current_node_id,
                a.form_data, a.attachments, a.apply_time, a.finish_time,
                a.create_time, a.update_time, a.remark,
-               u.nickname as applicant_name
+               u.nick_name as applicant_name
         from im_approval a
-        left join im_user u on a.applicant_id = u.id
+        left join sys_user u on a.applicant_id = u.user_id
         <where>
             <if test="templateId != null">and a.template_id = #{templateId}</if>
             <if test="applicantId != null">and a.applicant_id = #{applicantId}</if>
@@ -49,34 +49,34 @@
     </select>
 
     <select id="selectPendingApprovalByApproverId" parameterType="Long" resultMap="ImApprovalResult">
-        select distinct a.id, a.template_id, a.title, a.applicant_id, a.status,
+        select distinct a.user_id, a.template_id, a.title, a.applicant_id, a.status,
                a.apply_time, a.finish_time, a.create_time,
-               u.nickname as applicant_name
+               u.nick_name as applicant_name
         from im_approval a
         inner join im_approval_node n on a.template_id = n.template_id
-        left join im_user u on a.applicant_id = u.id
+        left join sys_user u on a.applicant_id = u.user_id
         where a.status = 'PENDING'
         and find_in_set(#{approverId}, n.approvers)
         order by a.create_time desc
     </select>
 
     <select id="selectApprovalByApplicantId" parameterType="Long" resultMap="ImApprovalResult">
-        select a.id, a.template_id, a.title, a.applicant_id, a.status,
+        select a.user_id, a.template_id, a.title, a.applicant_id, a.status,
                a.apply_time, a.create_time,
-               u.nickname as applicant_name
+               u.nick_name as applicant_name
         from im_approval a
-        left join im_user u on a.applicant_id = u.id
+        left join sys_user u on a.applicant_id = u.user_id
         where a.applicant_id = #{applicantId}
         order by a.create_time desc
     </select>
 
     <select id="selectProcessedApprovalByApproverId" parameterType="Long" resultMap="ImApprovalResult">
-        select distinct a.id, a.template_id, a.title, a.applicant_id, a.status,
+        select distinct a.user_id, a.template_id, a.title, a.applicant_id, a.status,
                a.apply_time, a.finish_time, a.create_time,
-               u.nickname as applicant_name
+               u.nick_name as applicant_name
         from im_approval a
-        inner join im_approval_record r on a.id = r.approval_id
-        left join im_user u on a.applicant_id = u.id
+        inner join im_approval_record r on a.user_id = r.approval_id
+        left join sys_user u on a.applicant_id = u.user_id
         where r.approver_id = #{approverId}
         order by r.action_time desc
     </select>

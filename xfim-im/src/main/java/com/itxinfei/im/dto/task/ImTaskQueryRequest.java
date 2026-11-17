@@ -1,5 +1,7 @@
 package com.itxinfei.im.dto.task;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.itxinfei.im.common.PageRequest;
 import lombok.Data;

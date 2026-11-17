@@ -1,5 +1,7 @@
 package com.itxinfei.im.service.impl;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.itxinfei.im.constant.ImErrorCode;
 import com.itxinfei.im.constant.MessageStatusConstants;
@@ -18,7 +20,7 @@ import com.itxinfei.im.mapper.ImMessageMapper;
 import com.itxinfei.im.mapper.ImMessageMarkerMapper;
 import com.itxinfei.im.mapper.ImMessageMentionMapper;
 import com.itxinfei.im.mapper.ImUserSessionMapper;
-import com.itxinfei.im.mapper.ImUserMapper;
+import com.itxinfei.im.mapper.ImSysUserMapper;
 import com.itxinfei.im.service.ImConversationService;
 import com.itxinfei.im.util.BeanCopyUtil;
 import com.itxinfei.im.util.ImRedisUtil;
@@ -64,7 +66,7 @@ public class ImConversationServiceImpl implements ImConversationService {
     private final ImConversationMemberMapper imConversationMemberMapper;
     private final ImGroupMemberMapper imGroupMemberMapper;
     private final ImUserSessionMapper imUserSessionMapper;
-    private final ImUserMapper imUserMapper;
+    private final ImSysUserMapper imUserMapper;
     private final ImMessageMapper imMessageMapper;
     private final ImMessageMentionMapper imMessageMentionMapper;
     private final ImMessageMarkerMapper imMessageMarkerMapper;
@@ -80,7 +82,7 @@ public class ImConversationServiceImpl implements ImConversationService {
             ImConversationMemberMapper imConversationMemberMapper,
             ImGroupMemberMapper imGroupMemberMapper,
             ImUserSessionMapper imUserSessionMapper,
-            ImUserMapper imUserMapper,
+            ImSysUserMapper imUserMapper,
             ImMessageMapper imMessageMapper,
             ImMessageMentionMapper imMessageMentionMapper,
             ImMessageMarkerMapper imMessageMarkerMapper,
@@ -205,11 +207,11 @@ public class ImConversationServiceImpl implements ImConversationService {
             }
         }
 
-        java.util.Map<Long, ImUser> userMap = new java.util.HashMap<>();
+        java.util.Map<Long, SysUser> userMap = new java.util.HashMap<>();
         if (!userIds.isEmpty()) {
-            List<ImUser> users = imUserMapper.selectImUserListByIds(new java.util.ArrayList<>(userIds));
-            for (ImUser user : users) {
-                userMap.put(user.getId(), user);
+            List<SysUser> users = imUserMapper.selectImUserListByIds(new java.util.ArrayList<>(userIds));
+            for (SysUser user : users) {
+                userMap.put(user.getUserId(), user);
             }
         }
 
@@ -315,10 +317,10 @@ public class ImConversationServiceImpl implements ImConversationService {
                 // 私聊会话，从Map中获取对方用户信息（已批量查询）
                 Long peerUserId = getPeerUserId(vo.getId(), userId);
                 if (peerUserId != null) {
-                    ImUser peerUser = userMap.get(peerUserId);
+                    SysUser peerUser = userMap.get(peerUserId);
                     if (peerUser != null) {
-                        String peerName = peerUser.getNickname() != null ? peerUser.getNickname()
-                                : peerUser.getUsername();
+                        String peerName = peerUser.getNickName() != null ? peerUser.getNickName()
+                                : peerUser.getUserName();
                         String peerAvatar = peerUser.getAvatar();
                         vo.setPeerName(peerName);
                         vo.setPeerAvatar(peerAvatar);
@@ -561,9 +563,9 @@ public class ImConversationServiceImpl implements ImConversationService {
             // 私聊会话，获取对方用户信息
             Long peerUserId = getPeerUserId(conversationId, userId);
             if (peerUserId != null) {
-                ImUser peerUser = imUserMapper.selectImUserById(peerUserId);
+                SysUser peerUser = imUserMapper.selectImUserById(peerUserId);
                 if (peerUser != null) {
-                    String peerName = peerUser.getNickname() != null ? peerUser.getNickname() : peerUser.getUsername();
+                    String peerName = peerUser.getNickName() != null ? peerUser.getNickName() : peerUser.getUserName();
                     vo.setPeerName(peerName);
                     vo.setPeerAvatar(peerUser.getAvatar());
                     vo.setName(peerName);
@@ -611,7 +613,7 @@ public class ImConversationServiceImpl implements ImConversationService {
 
         return distributedLock.executeWithLock(lockKey, 10, () -> {
             // 检查对方用户是否存在
-            ImUser peerUser = imUserMapper.selectImUserById(peerUserId);
+            SysUser peerUser = imUserMapper.selectImUserById(peerUserId);
             if (peerUser == null) {
                 throw new BusinessException(ImErrorCode.USER_NOT_EXIST, "对方用户不存在");
             }
@@ -691,8 +693,8 @@ public class ImConversationServiceImpl implements ImConversationService {
                     .filter(id -> !id.equals(userId))
                     .collect(Collectors.toList());
             if (!validMemberIds.isEmpty()) {
-                List<ImUser> users = imUserMapper.selectImUserListByIds(validMemberIds);
-                Set<Long> existingIds = users.stream().map(ImUser::getId).collect(Collectors.toSet());
+                List<SysUser> users = imUserMapper.selectImUserListByIds(validMemberIds);
+                Set<Long> existingIds = users.stream().map(SysUser::getUserId).collect(Collectors.toSet());
                 validMemberIds = validMemberIds.stream().filter(existingIds::contains).collect(Collectors.toList());
             }
 
@@ -799,9 +801,9 @@ public class ImConversationServiceImpl implements ImConversationService {
             }
         }
 
-        Map<Long, ImUser> userMap = peerUserIds.isEmpty() ? new HashMap<>() :
+        Map<Long, SysUser> userMap = peerUserIds.isEmpty() ? new HashMap<>() :
                 imUserMapper.selectImUserListByIds(new ArrayList<>(peerUserIds)).stream()
-                        .collect(Collectors.toMap(ImUser::getId, u -> u, (a, b) -> a));
+                        .collect(Collectors.toMap(SysUser::getUserId, u -> u, (a, b) -> a));
         Map<Long, ImGroup> groupMap = groupIds.isEmpty() ? new HashMap<>() :
                 imGroupMapper.selectBatchIds(groupIds).stream()
                         .collect(Collectors.toMap(ImGroup::getId, g -> g, (a, b) -> a));
@@ -826,10 +828,10 @@ public class ImConversationServiceImpl implements ImConversationService {
                                 .findFirst().orElse(null);
                     }
                     if (peerUserId != null) {
-                        ImUser peerUser = userMap.get(peerUserId);
+                        SysUser peerUser = userMap.get(peerUserId);
                         if (peerUser != null) {
-                            String peerName = peerUser.getNickname() != null ? peerUser.getNickname()
-                                    : peerUser.getUsername();
+                            String peerName = peerUser.getNickName() != null ? peerUser.getNickName()
+                                    : peerUser.getUserName();
                             String peerAvatar = peerUser.getAvatar();
                             // 设置对方信息
                             vo.setPeerName(peerName);

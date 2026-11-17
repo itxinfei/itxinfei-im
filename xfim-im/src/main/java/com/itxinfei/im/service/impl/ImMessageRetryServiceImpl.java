@@ -1,5 +1,7 @@
 package com.itxinfei.im.service.impl;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import tools.jackson.databind.ObjectMapper;
 import com.itxinfei.im.dto.message.ImMessageSendRequest;
 import com.itxinfei.im.service.ImMessageRetryService;

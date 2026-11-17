@@ -5,14 +5,14 @@ import com.itxinfei.im.domain.ImAttendanceGroup;
 import com.itxinfei.im.domain.ImAttendanceGroupMember;
 import com.itxinfei.im.domain.ImAttendanceSchedule;
 import com.itxinfei.im.domain.ImAttendanceShift;
-import com.itxinfei.im.domain.ImUser;
+import com.itxinfei.common.core.domain.entity.SysUser;
 import com.itxinfei.im.dto.attendance.ImAttendanceGroupCreateRequest;
 import com.itxinfei.im.exception.BusinessException;
 import com.itxinfei.im.mapper.ImAttendanceGroupMapper;
 import com.itxinfei.im.mapper.ImAttendanceGroupMemberMapper;
 import com.itxinfei.im.mapper.ImAttendanceScheduleMapper;
 import com.itxinfei.im.mapper.ImAttendanceShiftMapper;
-import com.itxinfei.im.mapper.ImUserMapper;
+import com.itxinfei.im.mapper.ImSysUserMapper;
 import com.itxinfei.im.service.ImAttendanceGroupService;
 
 import static com.itxinfei.im.constant.SystemConstants.*;
@@ -58,7 +58,7 @@ public class ImAttendanceGroupServiceImpl implements ImAttendanceGroupService {
     private ImAttendanceScheduleMapper attendanceScheduleMapper;
 
     @Autowired
-    private ImUserMapper userMapper;
+    private ImSysUserMapper userMapper;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -102,8 +102,8 @@ public class ImAttendanceGroupServiceImpl implements ImAttendanceGroupService {
             ImAttendanceGroupMember adminMember = new ImAttendanceGroupMember();
             adminMember.setGroupId(group.getId());
             adminMember.setUserId(userId);
-            ImUser creator = userMapper.selectImUserById(userId);
-            adminMember.setUserName(creator != null ? creator.getNickname() : "");
+            SysUser creator = userMapper.selectImUserById(userId);
+            adminMember.setUserName(creator != null ? creator.getNickName() : "");
             adminMember.setRole(ROLE_ADMIN);
             adminMember.setStatus(STATUS_ACTIVE);
             adminMember.setJoinTime(LocalDateTime.now());
@@ -187,9 +187,9 @@ public class ImAttendanceGroupServiceImpl implements ImAttendanceGroupService {
         BeanUtils.copyProperties(group, vo);
 
         // 获取负责人信息
-        ImUser manager = userMapper.selectImUserById(group.getManagerId());
+        SysUser manager = userMapper.selectImUserById(group.getManagerId());
         if (manager != null) {
-            vo.setManagerName(manager.getNickname());
+            vo.setManagerName(manager.getNickName());
         }
 
         // 解析工作日
@@ -288,8 +288,8 @@ public class ImAttendanceGroupServiceImpl implements ImAttendanceGroupService {
             ImAttendanceGroupMember member = new ImAttendanceGroupMember();
             member.setGroupId(groupId);
             member.setUserId(memberId);
-            ImUser user = userMapper.selectImUserById(memberId);
-            member.setUserName(user != null ? user.getNickname() : "");
+            SysUser user = userMapper.selectImUserById(memberId);
+            member.setUserName(user != null ? user.getNickName() : "");
             member.setRole(ROLE_MEMBER);
             member.setStatus(STATUS_ACTIVE);
             member.setJoinTime(LocalDateTime.now());

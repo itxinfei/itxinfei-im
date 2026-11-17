@@ -2,14 +2,14 @@ package com.itxinfei.im.service.impl;
 
 import com.itxinfei.im.domain.ImFriend;
 import com.itxinfei.im.domain.ImFriendRequest;
-import com.itxinfei.im.domain.ImUser;
+import com.itxinfei.common.core.domain.entity.SysUser;
 import com.itxinfei.im.dto.contact.ImFriendAddRequest;
 import com.itxinfei.im.dto.contact.ImFriendUpdateRequest;
 import com.itxinfei.im.dto.conversation.ImPrivateConversationCreateRequest;
 import com.itxinfei.im.exception.BusinessException;
 import com.itxinfei.im.mapper.ImFriendMapper;
 import com.itxinfei.im.mapper.ImFriendRequestMapper;
-import com.itxinfei.im.mapper.ImUserMapper;
+import com.itxinfei.im.mapper.ImSysUserMapper;
 import com.itxinfei.im.service.ImConversationService;
 import com.itxinfei.im.service.ImFriendService;
 
@@ -47,7 +47,7 @@ public class ImFriendServiceImpl implements ImFriendService {
 
     private final ImFriendMapper imFriendMapper;
     private final ImFriendRequestMapper imFriendRequestMapper;
-    private final ImUserMapper imUserMapper;
+    private final ImSysUserMapper imUserMapper;
     private final ImConversationService imConversationService;
     private final com.itxinfei.im.util.ImDistributedLock distributedLock;
     private final com.itxinfei.im.util.ImRedisUtil imRedisUtil;
@@ -57,7 +57,7 @@ public class ImFriendServiceImpl implements ImFriendService {
      */
     public ImFriendServiceImpl(ImFriendMapper imFriendMapper,
                                 ImFriendRequestMapper imFriendRequestMapper,
-                                ImUserMapper imUserMapper,
+                                ImSysUserMapper imUserMapper,
                                 ImConversationService imConversationService,
                                 com.itxinfei.im.util.ImDistributedLock distributedLock,
                                 com.itxinfei.im.util.ImRedisUtil imRedisUtil) {
@@ -78,7 +78,7 @@ public class ImFriendServiceImpl implements ImFriendService {
         }
 
         // 查询目标用户是否存在
-        ImUser toUser = imUserMapper.selectImUserById(request.getTargetUserId());
+        SysUser toUser = imUserMapper.selectImUserById(request.getTargetUserId());
         if (toUser == null) {
             BusinessExceptionHelper.throwUserNotFound();
         }
@@ -133,18 +133,18 @@ public class ImFriendServiceImpl implements ImFriendService {
 
         // 批量加载目标用户信息
         List<Long> toUserIds = pendingList.stream().map(ImFriendRequest::getToUserId).distinct().collect(Collectors.toList());
-        Map<Long, ImUser> userMap = new HashMap<>();
+        Map<Long, SysUser> userMap = new HashMap<>();
         if (!toUserIds.isEmpty()) {
-            List<ImUser> users = imUserMapper.selectImUserListByIds(toUserIds);
-            for (ImUser user : users) {
-                userMap.put(user.getId(), user);
+            List<SysUser> users = imUserMapper.selectImUserListByIds(toUserIds);
+            for (SysUser user : users) {
+                userMap.put(user.getUserId(), user);
             }
         }
 
         for (ImFriendRequest request : pendingList) {
-            ImUser toUser = userMap.get(request.getToUserId());
+            SysUser toUser = userMap.get(request.getToUserId());
             if (toUser != null) {
-                request.setFromUserName(toUser.getNickname() != null ? toUser.getNickname() : toUser.getUsername());
+                request.setFromUserName(toUser.getNickName() != null ? toUser.getNickName() : toUser.getUserName());
                 request.setFromUserAvatar(toUser.getAvatar());
             }
         }
@@ -251,19 +251,19 @@ public class ImFriendServiceImpl implements ImFriendService {
         List<ImFriendVO> voList = new ArrayList<>();
         if (!uniqueFriendMap.isEmpty()) {
             List<Long> friendIds = new ArrayList<>(uniqueFriendMap.keySet());
-            Map<Long, ImUser> userMap = batchGetUsers(friendIds);
+            Map<Long, SysUser> userMap = batchGetUsers(friendIds);
 
             voList = uniqueFriendMap.values().stream()
                     .map(friend -> {
                         ImFriendVO vo = BeanCopyUtil.copyToObject(friend, ImFriendVO.class);
-                        ImUser friendUser = userMap.get(friend.getFriendId());
+                        SysUser friendUser = userMap.get(friend.getFriendId());
                         if (friendUser != null) {
                             vo.setFriendName(
-                                    friendUser.getNickname() != null ? friendUser.getNickname() : friendUser.getUsername());
+                                    friendUser.getNickName() != null ? friendUser.getNickName() : friendUser.getUserName());
                             vo.setFriendAvatar(friendUser.getAvatar());
-                            vo.setUsername(friendUser.getUsername());
+                            vo.setUsername(friendUser.getUserName());
                             vo.setEmail(friendUser.getEmail());
-                            vo.setPhone(friendUser.getMobile());
+                            vo.setPhone(friendUser.getPhonenumber());
                             vo.setSignature(friendUser.getSignature());
                             vo.setDepartment(friendUser.getDepartment());
                             vo.setPosition(friendUser.getPosition());
@@ -293,17 +293,17 @@ public class ImFriendServiceImpl implements ImFriendService {
      * @param userIds 用户ID列表
      * @return 用户ID -> 用户信息的映射
      */
-    private Map<Long, ImUser> batchGetUsers(List<Long> userIds) {
-        Map<Long, ImUser> userMap = new HashMap<>();
+    private Map<Long, SysUser> batchGetUsers(List<Long> userIds) {
+        Map<Long, SysUser> userMap = new HashMap<>();
         if (userIds == null || userIds.isEmpty()) {
             return userMap;
         }
 
         try {
-            List<ImUser> users = imUserMapper.selectImUserListByIds(userIds);
+            List<SysUser> users = imUserMapper.selectImUserListByIds(userIds);
             if (users != null) {
-                for (ImUser user : users) {
-                    userMap.put(user.getId(), user);
+                for (SysUser user : users) {
+                    userMap.put(user.getUserId(), user);
                 }
             }
             log.debug("批量查询用户信息: 查询{}个用户，成功获取{}个", userIds.size(), userMap.size());
@@ -311,7 +311,7 @@ public class ImFriendServiceImpl implements ImFriendService {
             log.error("批量查询用户信息失败: {}", e.getMessage(), e);
             // 本地降级：逐个查询
             for (Long userId : userIds) {
-                ImUser user = imUserMapper.selectImUserById(userId);
+                SysUser user = imUserMapper.selectImUserById(userId);
                 if (user != null) {
                     userMap.put(userId, user);
                 }
@@ -332,19 +332,19 @@ public class ImFriendServiceImpl implements ImFriendService {
                 .distinct()
                 .collect(Collectors.toList());
 
-        Map<Long, ImUser> userMap = new HashMap<>();
+        Map<Long, SysUser> userMap = new HashMap<>();
         if (!fromUserIds.isEmpty()) {
-            List<ImUser> users = imUserMapper.selectImUserListByIds(fromUserIds);
-            users.forEach(user -> userMap.put(user.getId(), user));
+            List<SysUser> users = imUserMapper.selectImUserListByIds(fromUserIds);
+            users.forEach(user -> userMap.put(user.getUserId(), user));
         }
 
         List<ImFriendRequest> pendingList = new ArrayList<>();
         for (ImFriendRequest request : requestList) {
             if (STATUS_PENDING.equals(request.getStatus())) {
-                ImUser fromUser = userMap.get(request.getFromUserId());
+                SysUser fromUser = userMap.get(request.getFromUserId());
                 if (fromUser != null) {
                     request.setFromUserName(
-                            fromUser.getNickname() != null ? fromUser.getNickname() : fromUser.getUsername());
+                            fromUser.getNickName() != null ? fromUser.getNickName() : fromUser.getUserName());
                     request.setFromUserAvatar(fromUser.getAvatar());
                 }
                 pendingList.add(request);
@@ -511,9 +511,9 @@ public class ImFriendServiceImpl implements ImFriendService {
         BeanUtils.copyProperties(friend, vo);
 
         // 查询好友用户信息
-        ImUser friendUser = imUserMapper.selectImUserById(friend.getFriendId());
+        SysUser friendUser = imUserMapper.selectImUserById(friend.getFriendId());
         if (friendUser != null) {
-            vo.setFriendName(friendUser.getNickname() != null ? friendUser.getNickname() : friendUser.getUsername());
+            vo.setFriendName(friendUser.getNickName() != null ? friendUser.getNickName() : friendUser.getUserName());
             vo.setFriendAvatar(friendUser.getAvatar());
             vo.setDepartment(friendUser.getDepartment());
             vo.setPosition(friendUser.getPosition());
@@ -558,14 +558,14 @@ public class ImFriendServiceImpl implements ImFriendService {
 
     @Override
     public List<ImUserVO> searchUsers(String keyword, Long userId) {
-        List<ImUser> userList = imUserMapper.selectImUserByKeyword(keyword);
+        List<SysUser> userList = imUserMapper.selectImUserByKeyword(keyword);
         
         if (userList.isEmpty()) {
             return new ArrayList<>();
         }
 
         List<Long> searchUserIds = userList.stream()
-                .map(ImUser::getId)
+                .map(SysUser::getUserId)
                 .filter(id -> !id.equals(userId))
                 .collect(Collectors.toList());
         
@@ -582,17 +582,15 @@ public class ImFriendServiceImpl implements ImFriendService {
                 .collect(Collectors.toSet());
 
         List<ImUserVO> result = new ArrayList<>();
-        for (ImUser user : userList) {
-            if (user.getId().equals(userId)) {
+        for (SysUser user : userList) {
+            if (user.getUserId().equals(userId)) {
                 continue;
             }
-            if (friendIds.contains(user.getId())) {
+            if (friendIds.contains(user.getUserId())) {
                 continue;
             }
 
-            ImUserVO vo = new ImUserVO();
-            BeanUtils.copyProperties(user, vo);
-            result.add(vo);
+            result.add(BeanCopyUtil.toImUserVO(user));
         }
 
         return result;

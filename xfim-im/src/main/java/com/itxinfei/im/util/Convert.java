@@ -1,5 +1,7 @@
 package com.itxinfei.im.util;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 /**
  * 类型转换工具类
  *

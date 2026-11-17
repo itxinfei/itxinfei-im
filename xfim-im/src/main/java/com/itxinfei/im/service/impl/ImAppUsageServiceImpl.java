@@ -1,5 +1,7 @@
 package com.itxinfei.im.service.impl;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.itxinfei.im.domain.ImAppUsage;
 import com.itxinfei.im.domain.ImApplication;
 import com.itxinfei.im.mapper.ImAppUsageMapper;

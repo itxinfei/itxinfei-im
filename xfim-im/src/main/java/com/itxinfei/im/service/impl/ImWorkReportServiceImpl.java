@@ -5,14 +5,14 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.itxinfei.im.constant.SystemConstants;
-import com.itxinfei.im.domain.ImUser;
+import com.itxinfei.common.core.domain.entity.SysUser;
 import com.itxinfei.im.domain.ImWorkReport;
 import com.itxinfei.im.domain.ImWorkReportComment;
 import com.itxinfei.im.domain.ImWorkReportLike;
 import com.itxinfei.im.dto.workreport.WorkReportCreateRequest;
 import com.itxinfei.im.dto.workreport.WorkReportQueryRequest;
 import com.itxinfei.im.exception.BusinessException;
-import com.itxinfei.im.mapper.ImUserMapper;
+import com.itxinfei.im.mapper.ImSysUserMapper;
 import com.itxinfei.im.mapper.ImWorkReportCommentMapper;
 import com.itxinfei.im.mapper.ImWorkReportLikeMapper;
 import com.itxinfei.im.mapper.ImWorkReportMapper;
@@ -64,7 +64,7 @@ public class ImWorkReportServiceImpl implements ImWorkReportService {
     private ImWorkReportLikeMapper likeMapper;
 
     @Autowired
-    private ImUserMapper userMapper;
+    private ImSysUserMapper userMapper;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -138,17 +138,17 @@ public class ImWorkReportServiceImpl implements ImWorkReportService {
         BeanUtils.copyProperties(report, vo);
 
         // 获取用户信息
-        ImUser user = userMapper.selectImUserById(report.getUserId());
+        SysUser user = userMapper.selectImUserById(report.getUserId());
         if (user != null) {
-            vo.setUserName(user.getNickname());
+            vo.setUserName(user.getNickName());
             vo.setUserAvatar(user.getAvatar());
         }
 
         // 获取审批人信息
         if (report.getApproverId() != null) {
-            ImUser approver = userMapper.selectImUserById(report.getApproverId());
+            SysUser approver = userMapper.selectImUserById(report.getApproverId());
             if (approver != null) {
-                vo.setApproverName(approver.getNickname());
+                vo.setApproverName(approver.getNickName());
             }
         }
 
@@ -167,19 +167,19 @@ public class ImWorkReportServiceImpl implements ImWorkReportService {
 
         // 批量加载点赞用户信息
         List<Long> likeUserIds = likes.stream().map(ImWorkReportLike::getUserId).distinct().collect(Collectors.toList());
-        Map<Long, ImUser> likeUserMap = new HashMap<>();
+        Map<Long, SysUser> likeUserMap = new HashMap<>();
         if (!likeUserIds.isEmpty()) {
-            List<ImUser> likeUsers = userMapper.selectImUserListByIds(likeUserIds);
-            for (ImUser u : likeUsers) {
-                likeUserMap.put(u.getId(), u);
+            List<SysUser> likeUsers = userMapper.selectImUserListByIds(likeUserIds);
+            for (SysUser u : likeUsers) {
+                likeUserMap.put(u.getUserId(), u);
             }
         }
         List<WorkReportLikeUserVO> likeUserVOs = likes.stream().map(like -> {
             WorkReportLikeUserVO likeUserVO = new WorkReportLikeUserVO();
             likeUserVO.setUserId(like.getUserId());
-            ImUser likeUser = likeUserMap.get(like.getUserId());
+            SysUser likeUser = likeUserMap.get(like.getUserId());
             if (likeUser != null) {
-                likeUserVO.setUserName(likeUser.getNickname());
+                likeUserVO.setUserName(likeUser.getNickName());
                 likeUserVO.setUserAvatar(likeUser.getAvatar());
             }
             return likeUserVO;
@@ -228,11 +228,11 @@ public class ImWorkReportServiceImpl implements ImWorkReportService {
 
         // 批量加载用户信息
         List<Long> userIds = reports.stream().map(ImWorkReport::getUserId).distinct().collect(Collectors.toList());
-        Map<Long, ImUser> userMap = new HashMap<>();
+        Map<Long, SysUser> userMap = new HashMap<>();
         if (!userIds.isEmpty()) {
-            List<ImUser> users = userMapper.selectImUserListByIds(userIds);
-            for (ImUser user : users) {
-                userMap.put(user.getId(), user);
+            List<SysUser> users = userMapper.selectImUserListByIds(userIds);
+            for (SysUser user : users) {
+                userMap.put(user.getUserId(), user);
             }
         }
 
@@ -249,9 +249,9 @@ public class ImWorkReportServiceImpl implements ImWorkReportService {
             WorkReportDetailVO vo = new WorkReportDetailVO();
             BeanUtils.copyProperties(report, vo);
 
-            ImUser user = userMap.get(report.getUserId());
+            SysUser user = userMap.get(report.getUserId());
             if (user != null) {
-                vo.setUserName(user.getNickname());
+                vo.setUserName(user.getNickName());
                 vo.setUserAvatar(user.getAvatar());
             }
 
@@ -341,20 +341,20 @@ public class ImWorkReportServiceImpl implements ImWorkReportService {
 
         // 批量加载用户信息
         List<Long> userIds = likes.stream().map(ImWorkReportLike::getUserId).distinct().collect(Collectors.toList());
-        Map<Long, ImUser> userMap = new HashMap<>();
+        Map<Long, SysUser> userMap = new HashMap<>();
         if (!userIds.isEmpty()) {
-            List<ImUser> users = userMapper.selectImUserListByIds(userIds);
-            for (ImUser user : users) {
-                userMap.put(user.getId(), user);
+            List<SysUser> users = userMapper.selectImUserListByIds(userIds);
+            for (SysUser user : users) {
+                userMap.put(user.getUserId(), user);
             }
         }
 
         return likes.stream().map(like -> {
             WorkReportLikeUserVO vo = new WorkReportLikeUserVO();
             vo.setUserId(like.getUserId());
-            ImUser user = userMap.get(like.getUserId());
+            SysUser user = userMap.get(like.getUserId());
             if (user != null) {
-                vo.setUserName(user.getNickname());
+                vo.setUserName(user.getNickName());
                 vo.setUserAvatar(user.getAvatar());
             }
             return vo;
@@ -410,9 +410,9 @@ public class ImWorkReportServiceImpl implements ImWorkReportService {
         WorkReportDetailVO vo = new WorkReportDetailVO();
         BeanUtils.copyProperties(report, vo);
 
-        ImUser user = userMapper.selectImUserById(report.getUserId());
+        SysUser user = userMapper.selectImUserById(report.getUserId());
         if (user != null) {
-            vo.setUserName(user.getNickname());
+            vo.setUserName(user.getNickName());
             vo.setUserAvatar(user.getAvatar());
         }
 

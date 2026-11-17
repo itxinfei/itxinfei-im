@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.itxinfei.im.domain.ImConversation;
 import com.itxinfei.im.domain.ImGroup;
 import com.itxinfei.im.domain.ImMessage;
-import com.itxinfei.im.domain.ImUser;
+import com.itxinfei.common.core.domain.entity.SysUser;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -117,7 +117,7 @@ public interface ImConversationMapper extends BaseMapper<ImConversation> {
      * @param userIds 用户ID列表
      * @return 用户列表
      */
-    List<ImUser> selectUsersByIds(@Param("userIds") List<Long> userIds);
+    List<SysUser> selectUsersByIds(@Param("userIds") List<Long> userIds);
 
     /**
      * 批量获取群组信息

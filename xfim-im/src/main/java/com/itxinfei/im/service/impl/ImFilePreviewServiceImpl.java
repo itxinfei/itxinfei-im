@@ -1,5 +1,7 @@
 package com.itxinfei.im.service.impl;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.itxinfei.im.constant.SystemConstants;
 import com.itxinfei.im.domain.ImFileAsset;
 import com.itxinfei.im.exception.BusinessException;

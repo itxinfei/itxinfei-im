@@ -1,5 +1,7 @@
 package com.itxinfei.im.util;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 /**

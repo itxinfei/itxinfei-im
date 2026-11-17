@@ -2,8 +2,8 @@ package com.itxinfei.im.websocket;
 
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
-import com.itxinfei.im.domain.ImUser;
-import com.itxinfei.im.mapper.ImUserMapper;
+import com.itxinfei.common.core.domain.entity.SysUser;
+import com.itxinfei.im.mapper.ImSysUserMapper;
 import com.itxinfei.im.service.ImMessageService;
 import com.itxinfei.im.service.IOfflineMessageService;
 import com.itxinfei.im.service.ImWebSocketBroadcastService;
@@ -61,7 +61,7 @@ public class ImWebSocketEndpoint {
 
     private static ImMessageService staticImMessageService;
     private static TokenService staticTokenService;
-    private static ImUserMapper staticImUserMapper;
+    private static ImSysUserMapper staticImUserMapper;
     private static ImRedisUtil staticImRedisUtil;
     private static ImWebSocketBroadcastService staticBroadcastService;
     private static IOfflineMessageService staticOfflineMessageService;
@@ -89,7 +89,7 @@ public class ImWebSocketEndpoint {
     }
 
     @Autowired
-    public void setImUserMapper(ImUserMapper imUserMapper) {
+    public void setImUserMapper(ImSysUserMapper imUserMapper) {
         staticImUserMapper = imUserMapper;
     }
 
@@ -108,8 +108,8 @@ public class ImWebSocketEndpoint {
             if (username == null) {
                 return null;
             }
-            ImUser user = staticImUserMapper.selectImUserByUsername(username);
-            return user != null ? user.getId() : null;
+            SysUser user = staticImUserMapper.selectImUserByUsername(username);
+            return user != null ? user.getUserId() : null;
         } catch (Exception e) {
             log.warn("从token解析用户ID失败", e);
             return null;
@@ -625,12 +625,12 @@ public class ImWebSocketEndpoint {
             // 验证userId对应的用户是否存在
             if (userId != null && staticImUserMapper != null) {
                 try {
-                    com.itxinfei.im.domain.ImUser user = staticImUserMapper.selectImUserById(userId);
+                    com.itxinfei.common.core.domain.entity.SysUser user = staticImUserMapper.selectImUserById(userId);
                     if (user == null) {
                         log.error("认证失败：用户不存在，userId={}", userId);
                         userId = null;
                     } else {
-                        log.info("用户验证通过: userId={}, username={}", userId, user.getUsername());
+                        log.info("用户验证通过: userId={}, username={}", userId, user.getUserName());
                     }
                 } catch (Exception e) {
                     log.error("验证用户存在性失败: userId={}", userId, e);
@@ -926,10 +926,10 @@ public class ImWebSocketEndpoint {
             // 获取发起者信息
             if (staticImUserMapper != null) {
                 try {
-                    com.itxinfei.im.domain.ImUser caller = staticImUserMapper.selectImUserById(callerId);
+                    com.itxinfei.common.core.domain.entity.SysUser caller = staticImUserMapper.selectImUserById(callerId);
                     if (caller != null) {
                         notification.put("callerName",
-                                caller.getNickname() != null ? caller.getNickname() : caller.getUsername());
+                                caller.getNickName() != null ? caller.getNickName() : caller.getUserName());
                         notification.put("callerAvatar", caller.getAvatar());
                     }
                 } catch (Exception e) {

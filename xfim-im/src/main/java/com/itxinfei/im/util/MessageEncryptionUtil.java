@@ -1,5 +1,7 @@
 package com.itxinfei.im.util;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.itxinfei.im.config.ImConfig;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

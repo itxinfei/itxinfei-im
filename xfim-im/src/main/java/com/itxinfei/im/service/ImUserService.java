@@ -1,6 +1,6 @@
 package com.itxinfei.im.service;
 
-import com.itxinfei.im.domain.ImUser;
+import com.itxinfei.common.core.domain.entity.SysUser;
 import com.itxinfei.im.dto.BasePageRequest;
 import com.itxinfei.im.dto.admin.ImUserBatchImportRequest;
 import com.itxinfei.im.dto.user.ImLoginRequest;
@@ -65,7 +65,7 @@ public interface ImUserService {
      * @param username 用户名
      * @return 用户信息
      */
-    ImUser findByUsername(String username);
+    SysUser findByUsername(String username);
 
     /**
      * 根据用户ID获取用户权限

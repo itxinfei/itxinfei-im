@@ -4,13 +4,13 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.itxinfei.im.domain.ImDocument;
 import com.itxinfei.im.domain.ImDocumentCollaborator;
 import com.itxinfei.im.domain.ImDocumentOperationLog;
-import com.itxinfei.im.domain.ImUser;
+import com.itxinfei.common.core.domain.entity.SysUser;
 import com.itxinfei.im.dto.document.ImDocumentCollaboratorRequest;
 import com.itxinfei.im.exception.BusinessException;
 import com.itxinfei.im.mapper.ImDocumentCollaboratorMapper;
 import com.itxinfei.im.mapper.ImDocumentMapper;
 import com.itxinfei.im.mapper.ImDocumentOperationLogMapper;
-import com.itxinfei.im.mapper.ImUserMapper;
+import com.itxinfei.im.mapper.ImSysUserMapper;
 import com.itxinfei.im.service.ImDocumentCollaborationService;
 import com.itxinfei.im.vo.document.ImDocumentCollaboratorVO;
 import com.itxinfei.im.vo.document.ImDocumentOperationLogVO;
@@ -58,7 +58,7 @@ public class ImDocumentCollaborationServiceImpl implements ImDocumentCollaborati
     private ImDocumentMapper documentMapper;
 
     @Autowired
-    private ImUserMapper userMapper;
+    private ImSysUserMapper userMapper;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -89,11 +89,11 @@ public class ImDocumentCollaborationServiceImpl implements ImDocumentCollaborati
         List<Long> newUserIds = request.getUserIds().stream()
                 .filter(id -> !existingMap.containsKey(id))
                 .collect(Collectors.toList());
-        Map<Long, ImUser> userMap = new HashMap<>();
+        Map<Long, SysUser> userMap = new HashMap<>();
         if (!newUserIds.isEmpty()) {
-            List<ImUser> users = userMapper.selectImUserListByIds(newUserIds);
-            for (ImUser user : users) {
-                userMap.put(user.getId(), user);
+            List<SysUser> users = userMapper.selectImUserListByIds(newUserIds);
+            for (SysUser user : users) {
+                userMap.put(user.getUserId(), user);
             }
         }
 
@@ -114,7 +114,7 @@ public class ImDocumentCollaborationServiceImpl implements ImDocumentCollaborati
         // 批量插入新协作者
         List<ImDocumentCollaborator> collaborators = new ArrayList<>();
         for (Long targetUserId : newUserIds) {
-            ImUser user = userMap.get(targetUserId);
+            SysUser user = userMap.get(targetUserId);
             if (user == null) {
                 continue;
             }
@@ -122,7 +122,7 @@ public class ImDocumentCollaborationServiceImpl implements ImDocumentCollaborati
             ImDocumentCollaborator collaborator = new ImDocumentCollaborator();
             collaborator.setDocumentId(request.getDocumentId());
             collaborator.setUserId(targetUserId);
-            collaborator.setUserName(user.getNickname());
+            collaborator.setUserName(user.getNickName());
             collaborator.setUserAvatar(user.getAvatar());
             collaborator.setPermission(request.getPermission());
             collaborator.setInviterId(userId);
@@ -235,11 +235,11 @@ public class ImDocumentCollaborationServiceImpl implements ImDocumentCollaborati
             }
 
             // 创建临时协作者记录
-            ImUser user = userMapper.selectImUserById(userId);
+            SysUser user = userMapper.selectImUserById(userId);
             collaborator = new ImDocumentCollaborator();
             collaborator.setDocumentId(documentId);
             collaborator.setUserId(userId);
-            collaborator.setUserName(user != null ? user.getNickname() : "");
+            collaborator.setUserName(user != null ? user.getNickName() : "");
             collaborator.setUserAvatar(user != null ? user.getAvatar() : "");
             collaborator.setPermission(document.getOwnerId().equals(userId) ? PERMISSION_EDIT : PERMISSION_VIEW);
             collaborator.setOnlineStatus(ONLINE_STATUS_ONLINE);
@@ -289,11 +289,11 @@ public class ImDocumentCollaborationServiceImpl implements ImDocumentCollaborati
     @Transactional(rollbackFor = Exception.class)
     public void logOperation(Long documentId, Long userId, String operationType,
                             Integer position, String content, Integer beforeVersion, Integer afterVersion) {
-        ImUser user = userMapper.selectImUserById(userId);
+        SysUser user = userMapper.selectImUserById(userId);
         ImDocumentOperationLog log = new ImDocumentOperationLog();
         log.setDocumentId(documentId);
         log.setUserId(userId);
-        log.setUserName(user != null ? user.getNickname() : "");
+        log.setUserName(user != null ? user.getNickName() : "");
         log.setOperationType(operationType);
         log.setPosition(position);
         log.setContent(content != null && content.length() > 500 ? content.substring(0, 500) : content);

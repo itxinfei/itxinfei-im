@@ -1,5 +1,7 @@
 package com.itxinfei.im.config;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import cn.hutool.core.util.StrUtil;
 import com.itxinfei.im.util.TraceIdUtil;
 import org.slf4j.Logger;

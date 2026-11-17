@@ -6,11 +6,11 @@ import com.itxinfei.im.exception.BusinessException;
 import com.itxinfei.im.domain.ImBackup;
 import com.itxinfei.im.domain.ImConversationMember;
 import com.itxinfei.im.domain.ImMessage;
-import com.itxinfei.im.domain.ImUser;
+import com.itxinfei.common.core.domain.entity.SysUser;
 import com.itxinfei.im.mapper.ImBackupMapper;
 import com.itxinfei.im.mapper.ImConversationMemberMapper;
 import com.itxinfei.im.mapper.ImMessageMapper;
-import com.itxinfei.im.mapper.ImUserMapper;
+import com.itxinfei.im.mapper.ImSysUserMapper;
 import com.itxinfei.im.service.ImBackupService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -57,7 +57,7 @@ public class ImBackupServiceImpl implements ImBackupService {
     private ImBackupMapper imBackupMapper;
 
     @Autowired
-    private ImUserMapper imUserMapper;
+    private ImSysUserMapper imUserMapper;
 
     @Autowired
     private ImMessageMapper imMessageMapper;
@@ -227,7 +227,7 @@ public class ImBackupServiceImpl implements ImBackupService {
 
         try {
             // 查询用户数据
-            ImUser user = imUserMapper.selectImUserById(userId);
+            SysUser user = imUserMapper.selectImUserById(userId);
             if (user == null) {
                 throw new RuntimeException("用户不存在");
             }
@@ -257,7 +257,7 @@ public class ImBackupServiceImpl implements ImBackupService {
 
             Map<String, Object> result = new HashMap<>();
             result.put("userId", userId);
-            result.put("userName", user.getNickname());
+            result.put("userName", user.getNickName());
             result.put("fileName", fileName);
             result.put("filePath", filePath);
             result.put("exportTime", LocalDateTime.now());

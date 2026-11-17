@@ -1,5 +1,7 @@
 package com.itxinfei.im.common;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import lombok.Data;
 
 /**

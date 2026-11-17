@@ -1,5 +1,7 @@
 package com.itxinfei.im.service;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.itxinfei.im.dto.search.GlobalSearchRequest;
 import com.itxinfei.im.vo.search.GlobalSearchResultVO;
 

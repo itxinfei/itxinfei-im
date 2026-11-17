@@ -1,5 +1,7 @@
 package com.itxinfei.im.service;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.itxinfei.im.dto.document.ImDocumentCommentRequest;
 import com.itxinfei.im.dto.document.ImDocumentCreateRequest;
 import com.itxinfei.im.dto.document.ImDocumentShareRequest;

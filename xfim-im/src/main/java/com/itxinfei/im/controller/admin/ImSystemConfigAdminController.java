@@ -1,5 +1,7 @@
 package com.itxinfei.im.controller.admin;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.itxinfei.im.common.Result;
 import com.itxinfei.im.service.ImSystemConfigService;
 import com.itxinfei.im.util.SecurityUtils;
@@ -39,7 +41,7 @@ public class ImSystemConfigAdminController {
      */
     
     @GetMapping
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_SUPER_ADMIN')")
+    @PreAuthorize("hasAuthority('*:*:*')")
     public Result<Map<String, Object>> getSystemConfigs() {
         Map<String, Object> configs = systemConfigService.getAllSystemConfigs();
         return Result.success(configs);
@@ -52,7 +54,7 @@ public class ImSystemConfigAdminController {
      */
     
     @GetMapping("/recall-time-limit")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_SUPER_ADMIN')")
+    @PreAuthorize("hasAuthority('*:*:*')")
     public Result<Integer> getRecallTimeLimit() {
         Integer limit = systemConfigService.getMessageRecallTimeLimit();
         return Result.success(limit);
@@ -66,7 +68,7 @@ public class ImSystemConfigAdminController {
      */
     
     @PutMapping("/recall-time-limit")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_SUPER_ADMIN')")
+    @PreAuthorize("hasAuthority('*:*:*')")
     public Result<Void> setRecallTimeLimit(@RequestParam Integer minutes) {
         Long userId = SecurityUtils.getLoginUserId();
         log.info("管理员设置消息撤回时间限制：userId={}, minutes={}", userId, minutes);
@@ -85,7 +87,7 @@ public class ImSystemConfigAdminController {
      */
     
     @PutMapping("/{configKey}")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_SUPER_ADMIN')")
+    @PreAuthorize("hasAuthority('*:*:*')")
     public Result<Void> updateConfig(
             @PathVariable String configKey,
             @RequestBody Object configValue) {

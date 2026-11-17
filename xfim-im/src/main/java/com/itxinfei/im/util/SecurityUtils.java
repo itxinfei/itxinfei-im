@@ -1,5 +1,7 @@
 package com.itxinfei.im.util;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import java.util.Set;
 import com.itxinfei.common.core.domain.model.LoginUser;
 

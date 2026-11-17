@@ -1,5 +1,7 @@
 package com.itxinfei.im.annotation;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;

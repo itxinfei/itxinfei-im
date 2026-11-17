@@ -1,9 +1,14 @@
 package com.itxinfei.im.util;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+import com.itxinfei.im.vo.user.ImUserVO;
+
 import org.springframework.beans.BeanWrapper;
 import org.springframework.beans.BeanWrapperImpl;
 
 import java.beans.PropertyDescriptor;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -120,5 +125,53 @@ public class BeanCopyUtil {
             propertySetter.accept(target);
         }
         return target;
+    }
+
+    /**
+     * SysUser 转 ImUserVO
+     *
+     * <p>SysUser 与 ImUserVO 字段名/类型不一致（userId↔id、userName↔username、
+     * nickName↔nickname、phonenumber↔mobile、sex↔gender、status 字符串↔整型），
+     * 不能依赖 BeanUtils 同名复制，必须显式映射。</p>
+     *
+     * @param user 系统用户
+     * @return 用户响应 VO，入参为 null 时返回 null
+     */
+    public static ImUserVO toImUserVO(SysUser user) {
+        if (user == null) {
+            return null;
+        }
+        ImUserVO vo = new ImUserVO();
+        vo.setId(user.getUserId());
+        vo.setUsername(user.getUserName());
+        vo.setNickname(user.getNickName());
+        vo.setAvatar(user.getAvatar());
+        vo.setEmail(user.getEmail());
+        vo.setMobile(user.getPhonenumber());
+        vo.setGender(parseInteger(user.getSex()));
+        vo.setStatus(parseInteger(user.getStatus()));
+        vo.setRole(user.getRole());
+        vo.setSignature(user.getSignature());
+        vo.setDepartment(user.getDepartment());
+        vo.setPosition(user.getPosition());
+        if (user.getLastOnlineTime() != null) {
+            vo.setLastOnlineTime(user.getLastOnlineTime().toInstant()
+                    .atZone(ZoneId.systemDefault()).toLocalDateTime());
+        }
+        return vo;
+    }
+
+    /**
+     * 字符串安全转整型（sys_user 的 sex/status 为字符串列）
+     */
+    private static Integer parseInteger(String value) {
+        if (value == null || value.trim().isEmpty()) {
+            return null;
+        }
+        try {
+            return Integer.valueOf(value.trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 }

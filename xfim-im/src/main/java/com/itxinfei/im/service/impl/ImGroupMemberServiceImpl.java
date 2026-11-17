@@ -1,5 +1,7 @@
 package com.itxinfei.im.service.impl;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.itxinfei.im.domain.ImGroupMember;
 import com.itxinfei.im.mapper.ImGroupMemberMapper;
 import com.itxinfei.im.service.ImGroupMemberService;

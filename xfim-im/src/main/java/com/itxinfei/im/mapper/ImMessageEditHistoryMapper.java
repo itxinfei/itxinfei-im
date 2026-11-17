@@ -1,5 +1,7 @@
 package com.itxinfei.im.mapper;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.itxinfei.im.domain.ImMessageEditHistory;
 import org.apache.ibatis.annotations.Param;
@@ -15,9 +17,9 @@ public interface ImMessageEditHistoryMapper extends BaseMapper<ImMessageEditHist
     /**
      * 查询消息的编辑历史列表（带用户信息）
      */
-    @Select("SELECT h.*, u.nickname as editorName, u.avatar as editorAvatar " +
+    @Select("SELECT h.*, u.nick_name as editorName, u.avatar as editorAvatar " +
             "FROM im_message_edit_history h " +
-            "LEFT JOIN im_user u ON h.editor_id = u.id " +
+            "LEFT JOIN sys_user u ON h.editor_id = u.user_id " +
             "WHERE h.message_id = #{messageId} " +
             "ORDER BY h.edit_time DESC")
     List<ImMessageEditHistory> selectByMessageId(@Param("messageId") Long messageId);

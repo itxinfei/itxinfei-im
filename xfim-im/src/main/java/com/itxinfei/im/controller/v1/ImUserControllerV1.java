@@ -2,7 +2,7 @@ package com.itxinfei.im.controller.v1;
 
 import com.itxinfei.im.annotation.ApiVersion;
 import com.itxinfei.im.common.Result;
-import com.itxinfei.im.domain.ImUser;
+import com.itxinfei.common.core.domain.entity.SysUser;
 import com.itxinfei.im.dto.user.ImRegisterRequest;
 import com.itxinfei.im.dto.user.ImUserPresenceUpdateRequest;
 import com.itxinfei.im.dto.user.ImUserStatusUpdateRequest;

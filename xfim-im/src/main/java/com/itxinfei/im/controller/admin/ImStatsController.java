@@ -5,11 +5,11 @@ import com.itxinfei.im.common.Result;
 import com.itxinfei.im.domain.ImConversation;
 import com.itxinfei.im.domain.ImGroup;
 import com.itxinfei.im.domain.ImMessage;
-import com.itxinfei.im.domain.ImUser;
+import com.itxinfei.common.core.domain.entity.SysUser;
 import com.itxinfei.im.mapper.ImConversationMapper;
 import com.itxinfei.im.mapper.ImGroupMapper;
 import com.itxinfei.im.mapper.ImMessageMapper;
-import com.itxinfei.im.mapper.ImUserMapper;
+import com.itxinfei.im.mapper.ImSysUserMapper;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -29,10 +29,10 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/admin/stats")
-@PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_SUPER_ADMIN')")
+@PreAuthorize("hasAuthority('*:*:*')")
 public class ImStatsController {
 
-    private final ImUserMapper imUserMapper;
+    private final ImSysUserMapper imUserMapper;
     private final ImGroupMapper imGroupMapper;
     private final ImMessageMapper imMessageMapper;
     private final ImConversationMapper imConversationMapper;
@@ -45,7 +45,7 @@ public class ImStatsController {
      * @param imMessageMapper 消息Mapper
      * @param imConversationMapper 会话Mapper
      */
-    public ImStatsController(ImUserMapper imUserMapper,
+    public ImStatsController(ImSysUserMapper imUserMapper,
                               ImGroupMapper imGroupMapper,
                               ImMessageMapper imMessageMapper,
                               ImConversationMapper imConversationMapper) {
@@ -88,8 +88,8 @@ public class ImStatsController {
 
         // 活跃用户（最近7天登录，使用SQL COUNT）
         LocalDateTime weekStart = LocalDateTime.now().minusDays(7);
-        ImUser queryUser = new ImUser();
-        queryUser.setLastOnlineTime(weekStart);
+        SysUser queryUser = new SysUser();
+        queryUser.setLastOnlineTime(java.util.Date.from(weekStart.atZone(java.time.ZoneId.systemDefault()).toInstant()));
         int activeUsers = imUserMapper.selectImUserCount(queryUser);
         overview.put("activeUsers", activeUsers);
 
@@ -110,13 +110,13 @@ public class ImStatsController {
         LocalDateTime since = LocalDateTime.now().minusDays(days);
 
         // 活跃用户数（使用SQL COUNT）
-        ImUser activeQuery = new ImUser();
-        activeQuery.setLastOnlineTime(since);
+        SysUser activeQuery = new SysUser();
+        activeQuery.setLastOnlineTime(java.util.Date.from(since.atZone(java.time.ZoneId.systemDefault()).toInstant()));
         long activeUsers = imUserMapper.selectImUserCount(activeQuery);
 
         // 新增用户数（使用SQL COUNT）
-        ImUser newQuery = new ImUser();
-        newQuery.setCreateTime(since);
+        SysUser newQuery = new SysUser();
+        newQuery.setCreateTime(java.util.Date.from(since.atZone(java.time.ZoneId.systemDefault()).toInstant()));
         long newUsers = imUserMapper.selectImUserCount(newQuery);
 
         Map<String, Object> stats = new HashMap<>();

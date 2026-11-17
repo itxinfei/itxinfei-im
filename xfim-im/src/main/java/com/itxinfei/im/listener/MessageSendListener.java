@@ -1,5 +1,7 @@
 package com.itxinfei.im.listener;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.itxinfei.im.vo.message.ImMessageVO;
 import com.itxinfei.im.websocket.ImWebSocketEndpoint;
 import com.itxinfei.im.websocket.WsFrame;

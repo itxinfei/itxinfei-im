@@ -7,7 +7,7 @@ import com.itxinfei.im.domain.ImConversation;
 import com.itxinfei.im.domain.ImConversationMember;
 import com.itxinfei.im.domain.ImGroup;
 import com.itxinfei.im.domain.ImGroupMember;
-import com.itxinfei.im.domain.ImUser;
+import com.itxinfei.common.core.domain.entity.SysUser;
 import com.itxinfei.im.dto.group.ImGroupCreateRequest;
 import com.itxinfei.im.dto.group.ImGroupUpdateRequest;
 import com.itxinfei.im.exception.BusinessException;
@@ -15,7 +15,7 @@ import com.itxinfei.im.mapper.ImConversationMapper;
 import com.itxinfei.im.mapper.ImConversationMemberMapper;
 import com.itxinfei.im.mapper.ImGroupMapper;
 import com.itxinfei.im.mapper.ImGroupMemberMapper;
-import com.itxinfei.im.mapper.ImUserMapper;
+import com.itxinfei.im.mapper.ImSysUserMapper;
 import com.itxinfei.im.service.ImGroupService;
 import com.itxinfei.im.util.BeanCopyUtil;
 import com.itxinfei.im.util.BusinessExceptionHelper;
@@ -52,7 +52,7 @@ public class ImGroupServiceImpl implements ImGroupService {
 
     private final ImGroupMapper imGroupMapper;
     private final ImGroupMemberMapper imGroupMemberMapper;
-    private final ImUserMapper imUserMapper;
+    private final ImSysUserMapper imUserMapper;
     private final ImConversationMapper imConversationMapper;
     private final com.itxinfei.im.util.ImRedisUtil imRedisUtil;
     private final ImConversationMemberMapper imConversationMemberMapper;
@@ -62,7 +62,7 @@ public class ImGroupServiceImpl implements ImGroupService {
      */
     public ImGroupServiceImpl(ImGroupMapper imGroupMapper,
                               ImGroupMemberMapper imGroupMemberMapper,
-                              ImUserMapper imUserMapper,
+                              ImSysUserMapper imUserMapper,
                               ImConversationMapper imConversationMapper,
                               com.itxinfei.im.util.ImRedisUtil imRedisUtil,
                               ImConversationMemberMapper imConversationMemberMapper) {
@@ -77,7 +77,7 @@ public class ImGroupServiceImpl implements ImGroupService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long createGroup(ImGroupCreateRequest request, Long userId) {
-        ImUser owner = imUserMapper.selectImUserById(userId);
+        SysUser owner = imUserMapper.selectImUserById(userId);
         if (owner == null) {
             BusinessExceptionHelper.throwUserNotFound();
         }
@@ -217,9 +217,9 @@ public class ImGroupServiceImpl implements ImGroupService {
             ImGroupVO groupVO = new ImGroupVO();
             BeanUtils.copyProperties(group, groupVO);
 
-            ImUser owner = imUserMapper.selectImUserById(group.getOwnerId());
+            SysUser owner = imUserMapper.selectImUserById(group.getOwnerId());
             if (owner != null) {
-                groupVO.setOwnerName(owner.getNickname());
+                groupVO.setOwnerName(owner.getNickName());
             }
             return groupVO;
         });
@@ -283,19 +283,19 @@ public class ImGroupServiceImpl implements ImGroupService {
                 .distinct()
                 .collect(Collectors.toList());
 
-        Map<Long, ImUser> userMap = new HashMap<>();
+        Map<Long, SysUser> userMap = new HashMap<>();
         if (!userIds.isEmpty()) {
-            List<ImUser> users = imUserMapper.selectImUserListByIds(userIds);
-            users.forEach(user -> userMap.put(user.getId(), user));
+            List<SysUser> users = imUserMapper.selectImUserListByIds(userIds);
+            users.forEach(user -> userMap.put(user.getUserId(), user));
         }
 
         return memberList.stream()
                 .map(member -> {
-                    ImUser user = userMap.get(member.getUserId());
+                    SysUser user = userMap.get(member.getUserId());
                     return BeanCopyUtil.copyAndSet(member, ImGroupMemberVO.class, vo -> {
                         // 使用Optional优化用户信息设置
                         Optional.ofNullable(user).ifPresent(u -> {
-                            vo.setUserName(u.getNickname());
+                            vo.setUserName(u.getNickName());
                             vo.setUserAvatar(u.getAvatar());
                         });
                         vo.setIsMuted(Optional.ofNullable(member.getMuteEndTime())

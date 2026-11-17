@@ -1,5 +1,7 @@
 package com.itxinfei.im.service;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.itxinfei.im.dto.contact.ExternalContactCreateRequest;
 import com.itxinfei.im.domain.ImExternalContact;
 import com.itxinfei.im.domain.ImExternalContactGroup;

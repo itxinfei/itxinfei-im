@@ -6,6 +6,7 @@ import jakarta.validation.constraints.*;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.itxinfei.common.annotation.Excel;
 import com.itxinfei.common.annotation.Excel.ColumnType;
@@ -110,6 +111,10 @@ public class SysUser extends BaseEntity
 
     /** 角色对象 */
     private List<SysRole> roles;
+
+    /** IM 单角色别名（非数据库字段，由 sys_user_role 联查填充） */
+    @TableField(exist = false)
+    private String role;
 
     /** 角色组 */
     private Long[] roleIds;
@@ -362,6 +367,16 @@ public class SysUser extends BaseEntity
     public void setDept(SysDept dept)
     {
         this.dept = dept;
+    }
+
+    public String getRole()
+    {
+        return role;
+    }
+
+    public void setRole(String role)
+    {
+        this.role = role;
     }
 
     public List<SysRole> getRoles()

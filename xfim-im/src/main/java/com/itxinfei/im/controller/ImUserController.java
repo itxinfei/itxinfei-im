@@ -1,7 +1,7 @@
 package com.itxinfei.im.controller;
 
 import com.itxinfei.im.common.Result;
-import com.itxinfei.im.domain.ImUser;
+import com.itxinfei.common.core.domain.entity.SysUser;
 import com.itxinfei.im.dto.user.ImChangePasswordRequest;
 import com.itxinfei.im.dto.user.ImRegisterRequest;
 import com.itxinfei.im.dto.user.ImUserStatusUpdateRequest;
