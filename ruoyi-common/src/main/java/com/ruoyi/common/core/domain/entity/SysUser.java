@@ -77,6 +77,30 @@ public class SysUser extends BaseEntity
     /** 密码最后更新时间 */
     private Date pwdUpdateDate;
 
+    /** 个性签名（IM 扩展） */
+    private String signature;
+
+    /** 部门（文本，IM 扩展，兼容历史数据） */
+    private String department;
+
+    /** 职位（IM 扩展） */
+    private String position;
+
+    /** 最后在线时间（IM 扩展） */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    private Date lastOnlineTime;
+
+    /** 生日（IM 扩展） */
+    @JsonFormat(pattern = "yyyy-MM-dd")
+    private Date birthday;
+
+    /** 自定义状态文案（IM 扩展） */
+    private String userStatus;
+
+    /** 状态更新时间（IM 扩展） */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    private Date statusUpdateTime;
+
     /** 部门对象 */
     @Excels({
         @Excel(name = "部门名称", targetAttr = "deptName", type = Type.EXPORT),
@@ -260,6 +284,76 @@ public class SysUser extends BaseEntity
         this.pwdUpdateDate = pwdUpdateDate;
     }
 
+    public String getSignature()
+    {
+        return signature;
+    }
+
+    public void setSignature(String signature)
+    {
+        this.signature = signature;
+    }
+
+    public String getDepartment()
+    {
+        return department;
+    }
+
+    public void setDepartment(String department)
+    {
+        this.department = department;
+    }
+
+    public String getPosition()
+    {
+        return position;
+    }
+
+    public void setPosition(String position)
+    {
+        this.position = position;
+    }
+
+    public Date getLastOnlineTime()
+    {
+        return lastOnlineTime;
+    }
+
+    public void setLastOnlineTime(Date lastOnlineTime)
+    {
+        this.lastOnlineTime = lastOnlineTime;
+    }
+
+    public Date getBirthday()
+    {
+        return birthday;
+    }
+
+    public void setBirthday(Date birthday)
+    {
+        this.birthday = birthday;
+    }
+
+    public String getUserStatus()
+    {
+        return userStatus;
+    }
+
+    public void setUserStatus(String userStatus)
+    {
+        this.userStatus = userStatus;
+    }
+
+    public Date getStatusUpdateTime()
+    {
+        return statusUpdateTime;
+    }
+
+    public void setStatusUpdateTime(Date statusUpdateTime)
+    {
+        this.statusUpdateTime = statusUpdateTime;
+    }
+
     public SysDept getDept()
     {
         return dept;
@@ -327,6 +421,13 @@ public class SysUser extends BaseEntity
             .append("loginIp", getLoginIp())
             .append("loginDate", getLoginDate())
             .append("pwdUpdateDate", getPwdUpdateDate())
+            .append("signature", getSignature())
+            .append("department", getDepartment())
+            .append("position", getPosition())
+            .append("lastOnlineTime", getLastOnlineTime())
+            .append("birthday", getBirthday())
+            .append("userStatus", getUserStatus())
+            .append("statusUpdateTime", getStatusUpdateTime())
             .append("createBy", getCreateBy())
             .append("createTime", getCreateTime())
             .append("updateBy", getUpdateBy())
