@@ -1,5 +1,7 @@
 package com.itxinfei.im.constant;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 /**
  * 消息状态常量
  * 定义消息类型、会话类型等常量

@@ -1,5 +1,7 @@
 package com.itxinfei.im.aspect;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.servlet.JakartaServletUtil;
 import com.itxinfei.im.annotation.BusinessLog;

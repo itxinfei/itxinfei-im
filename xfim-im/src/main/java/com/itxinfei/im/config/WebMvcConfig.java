@@ -1,5 +1,7 @@
 package com.itxinfei.im.config;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;

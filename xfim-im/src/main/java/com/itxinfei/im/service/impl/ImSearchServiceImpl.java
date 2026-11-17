@@ -1,5 +1,7 @@
 package com.itxinfei.im.service.impl;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.itxinfei.im.domain.*;
@@ -27,7 +29,7 @@ import java.util.stream.Collectors;
 public class ImSearchServiceImpl implements ImSearchService {
 
     @Autowired
-    private ImUserMapper userMapper;
+    private ImSysUserMapper userMapper;
 
     @Autowired
     private ImGroupMapper groupMapper;
@@ -63,12 +65,12 @@ public class ImSearchServiceImpl implements ImSearchService {
 
         // 1. 搜索联系人
         if (SEARCH_TYPE_ALL.equals(type) || SEARCH_TYPE_CONTACT.equals(type)) {
-            List<ImUser> users = userMapper.selectImUserByKeyword(request.getKeyword());
+            List<SysUser> users = userMapper.selectImUserByKeyword(request.getKeyword());
             List<GlobalSearchResultVO.ContactResult> contactResults = users.stream().map(user -> {
                 GlobalSearchResultVO.ContactResult cr = new GlobalSearchResultVO.ContactResult();
-                cr.setUserId(user.getId());
-                cr.setUserName(user.getUsername());
-                cr.setNickname(user.getNickname());
+                cr.setUserId(user.getUserId());
+                cr.setUserName(user.getUserName());
+                cr.setNickname(user.getNickName());
                 cr.setAvatar(user.getAvatar());
                 // 这里可以扩展是否为好友的逻辑
                 return cr;
@@ -122,8 +124,8 @@ public class ImSearchServiceImpl implements ImSearchService {
                 ImConversation conv = conversationMapper.selectById(m.getConversationId());
                 if (conv != null) { mr.setConversationName(conv.getName()); }
                 
-                ImUser sender = userMapper.selectImUserById(m.getSenderId());
-                if (sender != null) { mr.setSenderName(sender.getNickname()); }
+                SysUser sender = userMapper.selectImUserById(m.getSenderId());
+                if (sender != null) { mr.setSenderName(sender.getNickName()); }
                 
                 return mr;
             }).collect(Collectors.toList());

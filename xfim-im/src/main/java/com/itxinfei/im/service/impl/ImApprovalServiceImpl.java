@@ -1,5 +1,7 @@
 package com.itxinfei.im.service.impl;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import cn.hutool.json.JSONUtil;
 import com.itxinfei.im.domain.ImApproval;
 import com.itxinfei.im.domain.ImApprovalFormData;

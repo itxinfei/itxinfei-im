@@ -1,5 +1,7 @@
 package com.itxinfei.im.config;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

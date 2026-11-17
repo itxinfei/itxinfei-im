@@ -1,5 +1,7 @@
 package com.itxinfei.im.controller;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import com.itxinfei.im.common.Result;

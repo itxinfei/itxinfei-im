@@ -5,13 +5,13 @@ import tools.jackson.databind.ObjectMapper;
 import com.itxinfei.im.domain.ImDingMessage;
 import com.itxinfei.im.domain.ImDingReceipt;
 import com.itxinfei.im.domain.ImDingTemplate;
-import com.itxinfei.im.domain.ImUser;
+import com.itxinfei.common.core.domain.entity.SysUser;
 import com.itxinfei.im.dto.ding.DingSendRequest;
 import com.itxinfei.im.exception.BusinessException;
 import com.itxinfei.im.mapper.ImDingMessageMapper;
 import com.itxinfei.im.mapper.ImDingReceiptMapper;
 import com.itxinfei.im.mapper.ImDingTemplateMapper;
-import com.itxinfei.im.mapper.ImUserMapper;
+import com.itxinfei.im.mapper.ImSysUserMapper;
 import com.itxinfei.im.service.ImDingMessageService;
 import com.itxinfei.im.util.BusinessExceptionHelper;
 import com.itxinfei.im.vo.ding.DingDetailVO;
@@ -55,7 +55,7 @@ public class ImDingMessageServiceImpl implements ImDingMessageService {
     private ImDingTemplateMapper dingTemplateMapper;
 
     @Autowired
-    private ImUserMapper userMapper;
+    private ImSysUserMapper userMapper;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -67,8 +67,8 @@ public class ImDingMessageServiceImpl implements ImDingMessageService {
 
         // 批量验证接收者（1次查询替代N次）
         if (targetList != null && !targetList.isEmpty()) {
-            List<ImUser> users = userMapper.selectImUserListByIds(targetList);
-            Set<Long> validIds = users.stream().map(ImUser::getId).collect(Collectors.toSet());
+            List<SysUser> users = userMapper.selectImUserListByIds(targetList);
+            Set<Long> validIds = users.stream().map(SysUser::getUserId).collect(Collectors.toSet());
             for (Long receiverId : targetList) {
                 if (!validIds.contains(receiverId)) {
                     throw new BusinessException("接收者不存在: " + receiverId);
@@ -155,9 +155,9 @@ public class ImDingMessageServiceImpl implements ImDingMessageService {
         BeanUtils.copyProperties(ding, vo);
 
         // 获取发送者信息
-        ImUser sender = userMapper.selectImUserById(ding.getSenderId());
+        SysUser sender = userMapper.selectImUserById(ding.getSenderId());
         if (sender != null) {
-            vo.setSenderName(sender.getNickname());
+            vo.setSenderName(sender.getNickName());
             vo.setSenderAvatar(sender.getAvatar());
         }
 
@@ -227,9 +227,9 @@ public class ImDingMessageServiceImpl implements ImDingMessageService {
             DingReceiptVO vo = new DingReceiptVO();
             BeanUtils.copyProperties(receipt, vo);
 
-            ImUser receiver = userMapper.selectImUserById(receipt.getReceiverId());
+            SysUser receiver = userMapper.selectImUserById(receipt.getReceiverId());
             if (receiver != null) {
-                vo.setReceiverName(receiver.getNickname());
+                vo.setReceiverName(receiver.getNickName());
                 vo.setReceiverAvatar(receiver.getAvatar());
             }
 
@@ -310,8 +310,8 @@ public class ImDingMessageServiceImpl implements ImDingMessageService {
     private void sendDingNotification(Long receiverId, ImDingMessage ding, Long senderId) {
         try {
             // 获取发送者信息
-            ImUser sender = userMapper.selectImUserById(senderId);
-            String senderName = sender != null ? (sender.getNickname() != null ? sender.getNickname() : sender.getUsername()) : "未知用户";
+            SysUser sender = userMapper.selectImUserById(senderId);
+            String senderName = sender != null ? (sender.getNickName() != null ? sender.getNickName() : sender.getUserName()) : "未知用户";
             String senderAvatar = sender != null ? sender.getAvatar() : "";
 
             // 构建WebSocket消息

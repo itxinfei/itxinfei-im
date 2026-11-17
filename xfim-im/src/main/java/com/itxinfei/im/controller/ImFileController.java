@@ -1,5 +1,7 @@
 package com.itxinfei.im.controller;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.itxinfei.im.common.Result;
 import com.itxinfei.im.exception.BusinessException;
 import com.itxinfei.im.service.ImFileService;
@@ -295,7 +297,7 @@ public class ImFileController {
         if (fileVO != null && !userId.equals(fileVO.getUploaderId())) {
             // 管理员除外
             String role = SecurityUtils.getLoginUserRole();
-            boolean isAdmin = "ROLE_ADMIN".equals(role) || "ROLE_SUPER_ADMIN".equals(role);
+            boolean isAdmin = "ADMIN".equals(role) || "SUPER_ADMIN".equals(role);
             if (!isAdmin) {
                 throw new BusinessException(403, "无权查看此文件");
             }
@@ -375,11 +377,11 @@ public class ImFileController {
             if (username == null) {
                 throw new RuntimeException("Token解析失败或已过期");
             }
-            com.itxinfei.im.domain.ImUser user = imUserService.findByUsername(username);
+            com.itxinfei.common.core.domain.entity.SysUser user = imUserService.findByUsername(username);
             if (user == null) {
                 throw new RuntimeException("用户不存在");
             }
-            return user.getId();
+            return user.getUserId();
         } catch (Exception e) {
             LOGGER.error("解析JWT token失败", e);
             throw new RuntimeException("无效的token");

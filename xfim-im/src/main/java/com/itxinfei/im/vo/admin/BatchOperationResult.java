@@ -1,5 +1,7 @@
 package com.itxinfei.im.vo.admin;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import java.util.ArrayList;
 import java.util.List;
 

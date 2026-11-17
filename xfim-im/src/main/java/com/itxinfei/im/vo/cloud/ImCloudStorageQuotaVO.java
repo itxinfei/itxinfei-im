@@ -1,5 +1,7 @@
 package com.itxinfei.im.vo.cloud;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import lombok.Data;
 
 import java.io.Serializable;

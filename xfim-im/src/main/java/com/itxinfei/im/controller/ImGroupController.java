@@ -1,5 +1,7 @@
 package com.itxinfei.im.controller;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.EncodeHintType;
 import com.google.zxing.client.j2se.MatrixToImageWriter;

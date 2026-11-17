@@ -131,10 +131,10 @@
                gm.role,
                gm.is_muted,
                gm.create_time as joined_time,
-               u.nickname as nickname,
+               u.nick_name as nickname,
                u.avatar as avatar
         FROM im_group_member gm
-        LEFT JOIN im_user u ON gm.user_id = u.id
+        LEFT JOIN sys_user u ON gm.user_id = u.user_id
         WHERE gm.group_id = #{groupId}
           AND gm.is_deleted = 0
         ORDER BY gm.create_time ASC

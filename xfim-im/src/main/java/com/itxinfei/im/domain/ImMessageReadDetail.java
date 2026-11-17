@@ -1,5 +1,7 @@
 package com.itxinfei.im.domain;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
@@ -54,7 +56,7 @@ public class ImMessageReadDetail implements Serializable {
 
     /** 用户信息（非数据库字段） */
     @TableField(exist = false)
-    private ImUser user;
+    private SysUser user;
 
     /** 用户昵称（非数据库字段） */
     @TableField(exist = false)

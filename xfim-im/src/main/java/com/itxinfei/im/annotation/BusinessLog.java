@@ -1,5 +1,7 @@
 package com.itxinfei.im.annotation;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import java.lang.annotation.*;
 
 @Target({ElementType.METHOD, ElementType.TYPE})

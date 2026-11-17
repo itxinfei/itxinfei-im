@@ -1,5 +1,7 @@
 package com.itxinfei.im.service.impl;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import cn.hutool.core.util.StrUtil;
 import com.itxinfei.im.dto.translation.LanguageInfo;
 import com.itxinfei.im.dto.translation.TranslationRequest;

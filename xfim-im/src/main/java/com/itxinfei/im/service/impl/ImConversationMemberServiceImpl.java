@@ -1,5 +1,7 @@
 package com.itxinfei.im.service.impl;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.itxinfei.im.domain.ImConversationMember;
 import com.itxinfei.im.dto.conversation.ImConversationMemberUpdateRequest;
 import com.itxinfei.im.exception.BusinessException;

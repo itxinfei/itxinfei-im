@@ -1,5 +1,7 @@
 package com.itxinfei.im.service.impl;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.itxinfei.im.mapper.ImSensitiveWordMapper;
 import com.itxinfei.im.service.ISensitiveWordService;
 import org.slf4j.Logger;

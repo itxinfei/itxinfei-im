@@ -1,5 +1,7 @@
 package com.itxinfei.im.vo.audit;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.itxinfei.im.domain.ImAuditLog;
 import lombok.Data;
 

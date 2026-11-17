@@ -8,7 +8,7 @@ import com.itxinfei.im.domain.ImConversation;
 import com.itxinfei.im.domain.ImConversationMember;
 import com.itxinfei.im.domain.ImDingMessage;
 import com.itxinfei.im.domain.ImDingRead;
-import com.itxinfei.im.domain.ImUser;
+import com.itxinfei.common.core.domain.entity.SysUser;
 import com.itxinfei.im.dto.ding.DingQueryRequest;
 import com.itxinfei.im.dto.ding.DingSendRequest;
 import com.itxinfei.im.exception.BusinessException;
@@ -16,7 +16,7 @@ import com.itxinfei.im.mapper.ImConversationMapper;
 import com.itxinfei.im.mapper.ImConversationMemberMapper;
 import com.itxinfei.im.mapper.ImDingMapper;
 import com.itxinfei.im.mapper.ImDingReadMapper;
-import com.itxinfei.im.mapper.ImUserMapper;
+import com.itxinfei.im.mapper.ImSysUserMapper;
 import com.itxinfei.im.service.ImDingService;
 import com.itxinfei.im.service.ImWebSocketBroadcastService;
 import com.itxinfei.im.vo.ding.DingMessageVO;
@@ -61,7 +61,7 @@ public class ImDingServiceImpl implements ImDingService {
     private final ImDingReadMapper dingReadMapper;
     private final ImConversationMapper conversationMapper;
     private final ImConversationMemberMapper conversationMemberMapper;
-    private final ImUserMapper userMapper;
+    private final ImSysUserMapper userMapper;
     private final ImWebSocketBroadcastService broadcastService;
 
     /**
@@ -71,7 +71,7 @@ public class ImDingServiceImpl implements ImDingService {
                             ImDingReadMapper dingReadMapper,
                             ImConversationMapper conversationMapper,
                             ImConversationMemberMapper conversationMemberMapper,
-                            ImUserMapper userMapper,
+                            ImSysUserMapper userMapper,
                             ImWebSocketBroadcastService broadcastService) {
         this.dingMapper = dingMapper;
         this.dingReadMapper = dingReadMapper;
@@ -315,12 +315,12 @@ public class ImDingServiceImpl implements ImDingService {
     private void broadcastDingMessage(ImDingMessage ding, Set<Long> targetUserIds, Long senderId) {
         try {
             // 获取发送者信息
-            ImUser sender = userMapper.selectImUserById(senderId);
+            SysUser sender = userMapper.selectImUserById(senderId);
 
             // 构建WebSocket消息
             DingMessageVO vo = convertToVO(ding, senderId);
             if (sender != null) {
-                vo.setSenderName(sender.getNickname() != null ? sender.getNickname() : sender.getUsername());
+                vo.setSenderName(sender.getNickName() != null ? sender.getNickName() : sender.getUserName());
                 vo.setSenderAvatar(sender.getAvatar());
             }
 
@@ -364,12 +364,12 @@ public class ImDingServiceImpl implements ImDingService {
 
         // 获取发送者信息
         if (ding.getSender() != null) {
-            vo.setSenderName(ding.getSender().getNickname());
+            vo.setSenderName(ding.getSender().getNickName());
             vo.setSenderAvatar(ding.getSender().getAvatar());
         } else if (ding.getSenderId() != null) {
-            ImUser sender = userMapper.selectImUserById(ding.getSenderId());
+            SysUser sender = userMapper.selectImUserById(ding.getSenderId());
             if (sender != null) {
-                vo.setSenderName(sender.getNickname() != null ? sender.getNickname() : sender.getUsername());
+                vo.setSenderName(sender.getNickName() != null ? sender.getNickName() : sender.getUserName());
                 vo.setSenderAvatar(sender.getAvatar());
             }
         }

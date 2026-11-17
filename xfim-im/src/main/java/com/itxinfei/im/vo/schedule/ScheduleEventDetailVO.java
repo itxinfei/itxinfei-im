@@ -1,5 +1,7 @@
 package com.itxinfei.im.vo.schedule;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.itxinfei.im.vo.schedule.ScheduleParticipantVO;
 import lombok.Data;

@@ -1,5 +1,7 @@
 package com.itxinfei.im.controller.admin;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.itxinfei.im.common.Result;
@@ -25,7 +27,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/admin/groups")
-@PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_SUPER_ADMIN')")
+@PreAuthorize("hasAuthority('*:*:*')")
 public class ImGroupAdminController {
 
     private final ImGroupService imGroupService;

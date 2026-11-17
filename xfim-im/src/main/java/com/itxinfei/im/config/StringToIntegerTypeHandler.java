@@ -1,5 +1,7 @@
 package com.itxinfei.im.config;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import org.apache.ibatis.type.JdbcType;
 import org.apache.ibatis.type.MappedJdbcTypes;
 import org.apache.ibatis.type.MappedTypes;

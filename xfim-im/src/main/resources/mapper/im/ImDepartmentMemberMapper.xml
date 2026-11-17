@@ -38,11 +38,11 @@
 
     <select id="selectMembersByDepartmentId" resultMap="MemberVOResultMap">
         SELECT dm.id, dm.department_id, d.name AS department_name,
-               dm.user_id, u.username, u.nickname, u.avatar, u.email, u.mobile,
+               dm.user_id, u.user_name, u.nick_name, u.avatar, u.email, u.phonenumber,
                dm.is_primary, dm.position, dm.join_time, dm.status, dm.create_time
         FROM im_department_member dm
         LEFT JOIN im_department d ON dm.department_id = d.id
-        LEFT JOIN im_user u ON dm.user_id = u.id
+        LEFT JOIN sys_user u ON dm.user_id = u.user_id
         WHERE dm.department_id = #{departmentId} AND dm.status = 0
         ORDER BY dm.is_primary DESC, dm.create_time
     </select>

@@ -1,5 +1,7 @@
 package com.itxinfei.im.mapper;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.itxinfei.im.domain.ImMessageFavorite;
 import org.apache.ibatis.annotations.Param;
@@ -22,10 +24,10 @@ public interface ImMessageFavoriteMapper extends BaseMapper<ImMessageFavorite> {
      */
     @Select("SELECT f.*, m.content as messageContent, m.sender_id as senderId, " +
             "m.create_time as messageTime, m.message_type as messageType, " +
-            "u.nickname as senderName, u.avatar as senderAvatar " +
+            "u.nick_name as senderName, u.avatar as senderAvatar " +
             "FROM im_message_favorite f " +
             "LEFT JOIN im_message m ON f.message_id = m.id " +
-            "LEFT JOIN im_user u ON m.sender_id = u.id " +
+            "LEFT JOIN sys_user u ON m.sender_id = u.user_id " +
             "WHERE f.user_id = #{userId} " +
             "ORDER BY f.create_time DESC")
     List<ImMessageFavorite> selectFavoriteListWithMessage(@Param("userId") Long userId);

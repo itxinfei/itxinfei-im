@@ -35,14 +35,14 @@
 
     <select id="selectImGroupList" parameterType="com.itxinfei.im.domain.ImGroup" resultMap="ImGroupResult">
         select g.id, g.name, g.owner_id, g.avatar, g.description, g.max_members, g.all_muted, g.is_deleted, g.create_time, g.update_time,
-               u.nickname as owner_name
+               u.nick_name as owner_name
         from im_group g
-        left join im_user u on g.owner_id = u.id
+        left join sys_user u on g.owner_id = u.user_id
         <where>
             g.is_deleted = 0
             <if test="name != null and name != ''"> and g.name like concat('%', #{name}, '%') </if>
             <if test="ownerId != null"> and g.owner_id = #{ownerId} </if>
-            <if test="ownerName != null and ownerName != ''"> and (u.nickname like concat('%', #{ownerName}, '%') or u.username like concat('%', #{ownerName}, '%')) </if>
+            <if test="ownerName != null and ownerName != ''"> and (u.nick_name like concat('%', #{ownerName}, '%') or u.user_name like concat('%', #{ownerName}, '%')) </if>
         </where>
         order by g.create_time desc
     </select>
@@ -113,9 +113,9 @@
     <select id="selectGroupPage" resultMap="ImGroupResult">
         select g.id, g.name, g.owner_id, g.avatar, g.description, g.max_members, g.all_muted,
                g.is_deleted, g.create_time, g.update_time,
-               u.nickname as owner_name
+               u.nick_name as owner_name
         from im_group g
-        left join im_user u on g.owner_id = u.id
+        left join sys_user u on g.owner_id = u.user_id
         <where>
             g.is_deleted = 0
             <if test="keyword != null and keyword != ''">

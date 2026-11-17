@@ -1,5 +1,7 @@
 package com.itxinfei.im.dto.search;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import lombok.Data;
 
 import java.io.Serializable;

@@ -5,13 +5,13 @@ import com.itxinfei.im.domain.ImConversation;
 import com.itxinfei.im.domain.ImConversationMember;
 import com.itxinfei.im.domain.ImMessage;
 import com.itxinfei.im.domain.ImMessageRead;
-import com.itxinfei.im.domain.ImUser;
+import com.itxinfei.common.core.domain.entity.SysUser;
 import com.itxinfei.im.exception.BusinessException;
 import com.itxinfei.im.mapper.ImConversationMapper;
 import com.itxinfei.im.mapper.ImConversationMemberMapper;
 import com.itxinfei.im.mapper.ImMessageMapper;
 import com.itxinfei.im.mapper.ImMessageReadMapper;
-import com.itxinfei.im.mapper.ImUserMapper;
+import com.itxinfei.im.mapper.ImSysUserMapper;
 import com.itxinfei.im.service.ImMessageReadService;
 import com.itxinfei.im.util.BusinessExceptionHelper;
 import com.itxinfei.im.util.MessageEncryptionUtil;
@@ -62,7 +62,7 @@ public class ImMessageReadServiceImpl implements ImMessageReadService {
     private ImConversationMemberMapper conversationMemberMapper;
 
     @Autowired
-    private ImUserMapper userMapper;
+    private ImSysUserMapper userMapper;
 
     @Autowired
     private MessageEncryptionUtil encryptionUtil;
@@ -328,17 +328,17 @@ public class ImMessageReadServiceImpl implements ImMessageReadService {
         if (!readRecords.isEmpty()) {
             List<Long> readUserIds = readRecords.stream()
                     .map(ImMessageRead::getUserId).distinct().collect(Collectors.toList());
-            Map<Long, ImUser> userMap = userMapper.selectImUserListByIds(readUserIds).stream()
-                    .collect(Collectors.toMap(ImUser::getId, u -> u, (a, b) -> a));
+            Map<Long, SysUser> userMap = userMapper.selectImUserListByIds(readUserIds).stream()
+                    .collect(Collectors.toMap(SysUser::getUserId, u -> u, (a, b) -> a));
 
             StringBuilder sb = new StringBuilder();
             int count = 0;
             for (ImMessageRead read : readRecords) {
                 if (count >= 3) { break; }
-                ImUser user = userMap.get(read.getUserId());
+                SysUser user = userMap.get(read.getUserId());
                 if (user != null) {
                     if (count > 0) { sb.append("、"); }
-                    sb.append(user.getNickname() != null ? user.getNickname() : user.getUsername());
+                    sb.append(user.getNickName() != null ? user.getNickName() : user.getUserName());
                     count++;
                 }
             }
@@ -352,12 +352,12 @@ public class ImMessageReadServiceImpl implements ImMessageReadService {
             int avatarCount = Math.min(5, readRecords.size());
             for (int i = 0; i < avatarCount; i++) {
                 ImMessageRead read = readRecords.get(i);
-                ImUser user = userMap.get(read.getUserId());
+                SysUser user = userMap.get(read.getUserId());
                 if (user != null) {
                     com.itxinfei.im.vo.message.ImMessageReadStatusVO.ReadUserAvatar avatar =
                         new com.itxinfei.im.vo.message.ImMessageReadStatusVO.ReadUserAvatar();
-                    avatar.setUserId(user.getId());
-                    avatar.setUserName(user.getNickname() != null ? user.getNickname() : user.getUsername());
+                    avatar.setUserId(user.getUserId());
+                    avatar.setUserName(user.getNickName() != null ? user.getNickName() : user.getUserName());
                     avatar.setAvatar(user.getAvatar());
                     avatar.setReadTime(read.getReadTime());
                     avatars.add(avatar);
@@ -418,17 +418,17 @@ public class ImMessageReadServiceImpl implements ImMessageReadService {
         Set<Long> readUserIdSet = new HashSet<>(readUserIds);
         List<Long> allUserIds = members.stream()
                 .map(ImConversationMember::getUserId).distinct().collect(Collectors.toList());
-        Map<Long, ImUser> userMap = userMapper.selectImUserListByIds(allUserIds).stream()
-                .collect(Collectors.toMap(ImUser::getId, u -> u, (a, b) -> a));
+        Map<Long, SysUser> userMap = userMapper.selectImUserListByIds(allUserIds).stream()
+                .collect(Collectors.toMap(SysUser::getUserId, u -> u, (a, b) -> a));
 
         // 构建已读用户列表
         List<ImMessageReadDetailVO.ReadUserInfo> readUsers = new ArrayList<>();
         for (ImMessageRead read : readRecords) {
-            ImUser user = userMap.get(read.getUserId());
+            SysUser user = userMap.get(read.getUserId());
             if (user != null) {
                 ImMessageReadDetailVO.ReadUserInfo userInfo = new ImMessageReadDetailVO.ReadUserInfo();
-                userInfo.setUserId(user.getId());
-                userInfo.setUserName(user.getNickname() != null ? user.getNickname() : user.getUsername());
+                userInfo.setUserId(user.getUserId());
+                userInfo.setUserName(user.getNickName() != null ? user.getNickName() : user.getUserName());
                 userInfo.setAvatar(user.getAvatar());
                 userInfo.setReadTime(read.getReadTime());
                 readUsers.add(userInfo);
@@ -440,11 +440,11 @@ public class ImMessageReadServiceImpl implements ImMessageReadService {
         List<ImMessageReadDetailVO.UnreadUserInfo> unreadUsers = new ArrayList<>();
         for (ImConversationMember member : members) {
             if (!readUserIdSet.contains(member.getUserId())) {
-                ImUser user = userMap.get(member.getUserId());
+                SysUser user = userMap.get(member.getUserId());
                 if (user != null) {
                     ImMessageReadDetailVO.UnreadUserInfo userInfo = new ImMessageReadDetailVO.UnreadUserInfo();
-                    userInfo.setUserId(user.getId());
-                    userInfo.setUserName(user.getNickname() != null ? user.getNickname() : user.getUsername());
+                    userInfo.setUserId(user.getUserId());
+                    userInfo.setUserName(user.getNickName() != null ? user.getNickName() : user.getUserName());
                     userInfo.setAvatar(user.getAvatar());
                     unreadUsers.add(userInfo);
                 }
@@ -523,9 +523,9 @@ public class ImMessageReadServiceImpl implements ImMessageReadService {
 
             if (senderSession != null && senderSession.isOpen()) {
                 // 获取读者信息
-                ImUser reader = userMapper.selectImUserById(readerUserId);
+                SysUser reader = userMapper.selectImUserById(readerUserId);
                 String readerName = reader != null ?
-                    (reader.getNickname() != null ? reader.getNickname() : reader.getUsername()) : "未知用户";
+                    (reader.getNickName() != null ? reader.getNickName() : reader.getUserName()) : "未知用户";
 
                 Map<String, Object> readNotification = new HashMap<>();
                 readNotification.put("type", "read");

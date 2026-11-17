@@ -1,5 +1,7 @@
 package com.itxinfei.im.controller.admin;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.itxinfei.im.common.Result;
 import com.itxinfei.im.domain.ImAuditLog;
 import com.itxinfei.im.service.ImAuditService;
@@ -22,7 +24,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/admin/audit")
-@PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_SUPER_ADMIN')")
+@PreAuthorize("hasAuthority('*:*:*')")
 public class ImAuditAdminController {
 
     private final ImAuditService imAuditService;

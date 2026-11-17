@@ -1,5 +1,7 @@
 package com.itxinfei.im.config;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.cache.CacheManager;
@@ -13,8 +15,9 @@ import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.serializer.GenericJacksonJsonRedisSerializer;
 import org.springframework.data.redis.serializer.RedisSerializationContext;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
-import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.DefaultTyping;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.jsontype.BasicPolymorphicTypeValidator;
 
 import java.time.Duration;
 
@@ -33,8 +36,18 @@ public class CacheConfig {
     @Bean
     public CacheManager cacheManager(RedisConnectionFactory connectionFactory) {
         try {
-            // Jackson 3 已内置 JSR310，日期时间默认输出 ISO-8601 字符串
-            ObjectMapper mapper = JsonMapper.builder().build();
+            // 必须启用默认类型信息，否则缓存值反序列化会得到 LinkedHashMap，
+            // 在 @Cacheable 返回时触发 ClassCastException
+            JsonMapper mapper = JsonMapper.builder()
+                    .activateDefaultTyping(BasicPolymorphicTypeValidator.builder()
+                            .allowIfBaseType(Object.class)
+                            .allowIfSubType("com.itxinfei.im.")
+                            .allowIfSubType("com.itxinfei.common.")
+                            .allowIfSubType("java.util.")
+                            .allowIfSubType("java.time.")
+                            .allowIfSubType("java.lang.")
+                            .build(), DefaultTyping.NON_FINAL)
+                    .build();
 
             RedisCacheConfiguration config = RedisCacheConfiguration.defaultCacheConfig()
                     .entryTtl(Duration.ofHours(1))

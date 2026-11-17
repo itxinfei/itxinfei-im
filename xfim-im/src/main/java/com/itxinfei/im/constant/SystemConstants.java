@@ -1,5 +1,7 @@
 package com.itxinfei.im.constant;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import java.time.format.DateTimeFormatter;
 
 /**

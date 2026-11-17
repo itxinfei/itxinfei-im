@@ -1,5 +1,7 @@
 package com.itxinfei.im.service;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.itxinfei.im.dto.organization.ImDepartmentCreateRequest;
 import com.itxinfei.im.dto.organization.ImDepartmentMemberAddRequest;
 import com.itxinfei.im.dto.organization.ImDepartmentUpdateRequest;

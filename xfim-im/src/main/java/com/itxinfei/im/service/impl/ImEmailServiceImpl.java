@@ -1,9 +1,11 @@
 package com.itxinfei.im.service.impl;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.itxinfei.im.domain.ImEmail;
 import com.itxinfei.im.exception.BusinessException;
 import com.itxinfei.im.mapper.ImEmailMapper;
-import com.itxinfei.im.mapper.ImUserMapper;
+import com.itxinfei.im.mapper.ImSysUserMapper;
 import com.itxinfei.im.service.ImEmailService;
 import com.itxinfei.im.util.BusinessExceptionHelper;
 import org.slf4j.Logger;
@@ -30,7 +32,7 @@ public class ImEmailServiceImpl implements ImEmailService {
     private ImEmailMapper emailMapper;
 
     @Autowired
-    private ImUserMapper userMapper;
+    private ImSysUserMapper userMapper;
 
     @Override
     public List<ImEmail> getEmailList(Long userId, String folder) {

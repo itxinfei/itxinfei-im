@@ -5,12 +5,12 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.itxinfei.im.domain.ImFileAsset;
 import com.itxinfei.im.domain.ImGroupFile;
 import com.itxinfei.im.domain.ImGroupMember;
-import com.itxinfei.im.domain.ImUser;
+import com.itxinfei.common.core.domain.entity.SysUser;
 import com.itxinfei.im.exception.BusinessException;
 import com.itxinfei.im.mapper.ImFileAssetMapper;
 import com.itxinfei.im.mapper.ImGroupFileMapper;
 import com.itxinfei.im.mapper.ImGroupMemberMapper;
-import com.itxinfei.im.mapper.ImUserMapper;
+import com.itxinfei.im.mapper.ImSysUserMapper;
 import com.itxinfei.im.service.ImGroupFileService;
 import com.itxinfei.im.util.BusinessExceptionHelper;
 
@@ -58,7 +58,7 @@ public class ImGroupFileServiceImpl implements ImGroupFileService {
     private ImFileAssetMapper fileAssetMapper;
 
     @Autowired
-    private ImUserMapper userMapper;
+    private ImSysUserMapper userMapper;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -94,9 +94,9 @@ public class ImGroupFileServiceImpl implements ImGroupFileService {
         groupFile.setStatus(STATUS_NORMAL);
 
         // 获取用户名
-        ImUser user = userMapper.selectImUserById(userId);
+        SysUser user = userMapper.selectImUserById(userId);
         if (user != null) {
-            groupFile.setUploaderName(user.getNickname());
+            groupFile.setUploaderName(user.getNickName());
         }
 
         groupFileMapper.insert(groupFile);

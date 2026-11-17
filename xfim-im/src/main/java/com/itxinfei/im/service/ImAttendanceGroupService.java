@@ -1,5 +1,7 @@
 package com.itxinfei.im.service;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.itxinfei.im.dto.attendance.ImAttendanceGroupCreateRequest;
 import com.itxinfei.im.vo.attendance.ImAttendanceGroupVO;
 import com.itxinfei.im.vo.attendance.ImAttendanceShiftVO;

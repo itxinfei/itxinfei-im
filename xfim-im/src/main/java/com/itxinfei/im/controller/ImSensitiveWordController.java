@@ -1,5 +1,7 @@
 package com.itxinfei.im.controller;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.itxinfei.im.common.Result;
 import com.itxinfei.im.domain.ImSensitiveWord;
 import com.itxinfei.im.service.ISensitiveWordService;
@@ -85,7 +87,7 @@ public class ImSensitiveWordController {
      * @return 操作结果
      */
     
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_SUPER_ADMIN')")
+    @PreAuthorize("hasAuthority('*:*:*')")
     @PostMapping("/reload")
     public Result<Void> reload() {
         sensitiveWordService.reload();

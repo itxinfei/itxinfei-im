@@ -1,5 +1,7 @@
 package com.itxinfei.im.config;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import tools.jackson.databind.ObjectMapper;
 import com.itxinfei.im.websocket.ImWebSocketEndpoint;
 import org.slf4j.Logger;

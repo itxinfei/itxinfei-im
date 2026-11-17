@@ -1,5 +1,7 @@
 package com.itxinfei.im.constant;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 /**
  * IM 错误码常量
  *

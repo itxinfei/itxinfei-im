@@ -1,5 +1,7 @@
 package com.itxinfei.im.mapper;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.itxinfei.im.domain.ImWorkReportLike;
 import org.apache.ibatis.annotations.Param;
@@ -15,9 +17,9 @@ public interface ImWorkReportLikeMapper extends BaseMapper<ImWorkReportLike> {
     /**
      * 查询日志的点赞列表（带用户信息）
      */
-    @Select("SELECT l.*, u.nickname as userName, u.avatar as userAvatar " +
+    @Select("SELECT l.*, u.nick_name as userName, u.avatar as userAvatar " +
             "FROM im_work_report_like l " +
-            "LEFT JOIN im_user u ON l.user_id = u.id " +
+            "LEFT JOIN sys_user u ON l.user_id = u.user_id " +
             "WHERE l.report_id = #{reportId} " +
             "ORDER BY l.create_time DESC")
     List<ImWorkReportLike> selectByReportId(@Param("reportId") Long reportId);

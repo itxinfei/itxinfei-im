@@ -1,5 +1,7 @@
 package com.itxinfei.im.service;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.itxinfei.im.dto.message.ImMessageSendRequest;
 import com.itxinfei.im.vo.message.ImMessageSearchResultVO;
 import com.itxinfei.im.vo.message.ImMessageVO;

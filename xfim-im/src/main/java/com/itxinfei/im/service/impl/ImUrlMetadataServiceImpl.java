@@ -1,5 +1,7 @@
 package com.itxinfei.im.service.impl;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.itxinfei.im.domain.ImUrlMetadata;
 import com.itxinfei.im.mapper.ImUrlMetadataMapper;
 import com.itxinfei.im.service.ImUrlMetadataService;

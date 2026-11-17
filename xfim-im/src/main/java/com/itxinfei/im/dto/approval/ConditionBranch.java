@@ -1,5 +1,7 @@
 package com.itxinfei.im.dto.approval;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import lombok.Data;
 
 import java.io.Serializable;

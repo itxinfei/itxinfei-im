@@ -1,5 +1,7 @@
 package com.itxinfei.im.vo.message;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import lombok.Data;
 import java.io.Serializable;
 import java.time.LocalDateTime;

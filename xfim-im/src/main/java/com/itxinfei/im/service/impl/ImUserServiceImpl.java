@@ -1,15 +1,17 @@
 package com.itxinfei.im.service.impl;
 
+import java.util.Date;
+
 import com.itxinfei.im.constant.ImErrorCode;
 import com.itxinfei.im.constant.SystemConstants;
-import com.itxinfei.im.domain.ImUser;
+import com.itxinfei.common.core.domain.entity.SysUser;
 import com.itxinfei.im.dto.BasePageRequest;
 import com.itxinfei.im.dto.admin.ImUserBatchImportRequest;
 import com.itxinfei.im.dto.user.ImLoginRequest;
 import com.itxinfei.im.dto.user.ImRegisterRequest;
 import com.itxinfei.im.dto.user.ImUserUpdateRequest;
 import com.itxinfei.im.exception.BusinessException;
-import com.itxinfei.im.mapper.ImUserMapper;
+import com.itxinfei.im.mapper.ImSysUserMapper;
 import com.itxinfei.im.service.ImUserService;
 
 import com.itxinfei.im.util.BeanCopyUtil;
@@ -59,7 +61,7 @@ public class ImUserServiceImpl implements ImUserService {
 
     private static final Logger logger = LoggerFactory.getLogger(ImUserServiceImpl.class);
 
-    private final ImUserMapper imUserMapper;
+    private final ImSysUserMapper imUserMapper;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final TokenService tokenService;
@@ -84,7 +86,7 @@ public class ImUserServiceImpl implements ImUserService {
      * @param tokenService Token服务（若依）
      * @param imRedisUtil Redis工具类
      */
-    public ImUserServiceImpl(ImUserMapper imUserMapper,
+    public ImUserServiceImpl(ImSysUserMapper imUserMapper,
                               PasswordEncoder passwordEncoder,
                               AuthenticationManager authenticationManager,
                               TokenService tokenService,
@@ -108,7 +110,7 @@ public class ImUserServiceImpl implements ImUserService {
 
     @Override
     public ImLoginVO login(ImLoginRequest request) {
-        ImUser user = imUserMapper.selectImUserByUsername(request.getUsername());
+        SysUser user = imUserMapper.selectImUserByUsername(request.getUsername());
 
         if (user == null) {
             logger.warn("登录失败 - 用户不存在: {}", request.getUsername());
@@ -130,23 +132,23 @@ public class ImUserServiceImpl implements ImUserService {
             com.itxinfei.framework.security.context.AuthenticationContextHolder.clearContext();
         }
 
-        logger.info("密码验证成功 - 用户名: {}, 用户ID: {}", request.getUsername(), user.getId());
+        logger.info("密码验证成功 - 用户名: {}, 用户ID: {}", request.getUsername(), user.getUserId());
 
         String token = tokenService.createToken(loginUser);
 
-        user.setLastOnlineTime(LocalDateTime.now());
+        user.setLastOnlineTime(new Date());
         imUserMapper.updateImUser(user);
 
         // 清除双层缓存：Spring Cache + Redis
-        evictUserCaches(user.getId());
+        evictUserCaches(user.getUserId());
 
         ImLoginVO vo = new ImLoginVO();
         vo.setToken(token);
 
         ImLoginVO.UserInfo userInfo = new ImLoginVO.UserInfo();
-        userInfo.setId(user.getId());
-        userInfo.setUsername(user.getUsername());
-        userInfo.setNickname(user.getNickname());
+        userInfo.setId(user.getUserId());
+        userInfo.setUsername(user.getUserName());
+        userInfo.setNickname(user.getNickName());
         userInfo.setAvatar(user.getAvatar());
         vo.setUserInfo(userInfo);
 
@@ -156,38 +158,37 @@ public class ImUserServiceImpl implements ImUserService {
     @Override
     @CacheEvict(value = "user_local_cache", allEntries = true)
     public Long register(ImRegisterRequest request) {
-        ImUser existingUser = imUserMapper.selectImUserByUsername(request.getUsername());
+        SysUser existingUser = imUserMapper.selectImUserByUsername(request.getUsername());
         if (existingUser != null) {
             throw new BusinessException("USER_ALREADY_EXIST", "用户已存在");
         }
 
-        ImUser user = new ImUser();
+        SysUser user = new SysUser();
         BeanUtils.copyProperties(request, user);
         user.setPassword(passwordEncoder.encode(request.getPassword()));
-        user.setStatus(1); // 1=启用
-        user.setGender(0);
+        user.setStatus("1"); // 1=启用
+        user.setSex("0");
         user.setAvatar("/avatar/default.png");
-        user.setCreateTime(LocalDateTime.now());
-        user.setUpdateTime(LocalDateTime.now());
+        user.setCreateTime(new Date());
+        user.setUpdateTime(new Date());
 
         int result = imUserMapper.insertImUser(user);
         if (result <= 0) {
             throw new BusinessException("REGISTER_FAILED", "注册失败");
         }
 
-        return user.getId();
+        return user.getUserId();
     }
 
     @Override
     @Cacheable(value = "user_local_cache", key = "#userId", unless = "#result == null")
     public ImUserVO getUserById(Long userId) {
-        ImUser user = imUserMapper.selectImUserById(userId);
+        SysUser user = imUserMapper.selectImUserById(userId);
         if (user == null) {
             throw new BusinessException(ImErrorCode.USER_NOT_EXIST);
         }
 
-        ImUserVO vo = new ImUserVO();
-        BeanUtils.copyProperties(user, vo);
+        ImUserVO vo = BeanCopyUtil.toImUserVO(user);
         vo.setOnline(true);
         return vo;
     }
@@ -195,13 +196,13 @@ public class ImUserServiceImpl implements ImUserService {
     @Override
     @CacheEvict(value = "user_local_cache", key = "#userId")
     public void updateUser(Long userId, ImUserUpdateRequest request) {
-        ImUser user = imUserMapper.selectImUserById(userId);
+        SysUser user = imUserMapper.selectImUserById(userId);
         if (user == null) {
             throw new BusinessException(ImErrorCode.USER_NOT_EXIST);
         }
 
         BeanUtils.copyProperties(request, user);
-        user.setUpdateTime(LocalDateTime.now());
+        user.setUpdateTime(new Date());
         imUserMapper.updateImUser(user);
         evictUserCaches(userId);
     }
@@ -209,13 +210,13 @@ public class ImUserServiceImpl implements ImUserService {
     @Override
     @CacheEvict(value = "user_local_cache", key = "#userId")
     public void updateStatus(Long userId, Integer status) { // 0=禁用, 1=启用
-        ImUser user = imUserMapper.selectImUserById(userId);
+        SysUser user = imUserMapper.selectImUserById(userId);
         if (user == null) {
             throw new BusinessException(ImErrorCode.USER_NOT_EXIST);
         }
 
-        user.setStatus(status);
-        user.setUpdateTime(LocalDateTime.now());
+        user.setStatus(String.valueOf(status));
+        user.setUpdateTime(new Date());
         imUserMapper.updateImUser(user);
         evictUserCaches(userId);
     }
@@ -223,7 +224,7 @@ public class ImUserServiceImpl implements ImUserService {
     @Override
     @CacheEvict(value = "user_local_cache", key = "#userId")
     public boolean changePassword(Long userId, String oldPassword, String newPassword) {
-        ImUser user = imUserMapper.selectImUserById(userId);
+        SysUser user = imUserMapper.selectImUserById(userId);
         if (user == null) {
             throw new BusinessException(ImErrorCode.USER_NOT_EXIST);
         }
@@ -233,7 +234,7 @@ public class ImUserServiceImpl implements ImUserService {
         }
 
         user.setPassword(passwordEncoder.encode(newPassword));
-        user.setUpdateTime(LocalDateTime.now());
+        user.setUpdateTime(new Date());
         int result = imUserMapper.updateImUser(user);
         if (result > 0) {
             evictUserCaches(userId);
@@ -242,7 +243,7 @@ public class ImUserServiceImpl implements ImUserService {
     }
 
     @Override
-    public ImUser findByUsername(String username) {
+    public SysUser findByUsername(String username) {
         return imUserMapper.selectImUserByUsername(username);
     }
 
@@ -250,7 +251,7 @@ public class ImUserServiceImpl implements ImUserService {
     public Set<String> getUserPermissions(Long userId) {
         Set<String> permissions = new HashSet<>();
         try {
-            ImUser user = imUserMapper.selectImUserById(userId);
+            SysUser user = imUserMapper.selectImUserById(userId);
             if (user != null) {
                 permissions.add("im:user:view");
                 permissions.add("im:message:send");
@@ -283,43 +284,46 @@ public class ImUserServiceImpl implements ImUserService {
 
         int offset = (pageNum - 1) * pageSize;
 
-        ImUser queryUser = new ImUser();
-        List<ImUser> users = imUserMapper.selectImUserListWithPagination(queryUser, offset, pageSize);
+        SysUser queryUser = new SysUser();
+        List<SysUser> users = imUserMapper.selectImUserListWithPagination(queryUser, offset, pageSize);
         return users.stream()
-                .map(user -> BeanCopyUtil.copyAndSet(user, ImUserVO.class,
-                        vo -> vo.setOnline(imRedisUtil.isOnlineUser(user.getId()))))
+                .map(user -> {
+                    ImUserVO vo = BeanCopyUtil.toImUserVO(user);
+                    vo.setOnline(imRedisUtil.isOnlineUser(user.getUserId()));
+                    return vo;
+                })
                 .collect(Collectors.toList());
     }
 
     @Override
     public Long createUser(ImRegisterRequest request) {
-        ImUser existingUser = imUserMapper.selectImUserByUsername(request.getUsername());
+        SysUser existingUser = imUserMapper.selectImUserByUsername(request.getUsername());
         if (existingUser != null) {
             throw new BusinessException(ImErrorCode.USER_ALREADY_EXIST);
         }
 
-        ImUser user = new ImUser();
+        SysUser user = new SysUser();
         BeanUtils.copyProperties(request, user);
         user.setPassword(passwordEncoder.encode(request.getPassword()));
-        user.setStatus(1); // 1=启用
-        user.setGender(0);
+        user.setStatus("1"); // 1=启用
+        user.setSex("0");
         if (user.getAvatar() == null || user.getAvatar().isEmpty()) {
             user.setAvatar("/avatar/default.png");
         }
-        user.setCreateTime(LocalDateTime.now());
-        user.setUpdateTime(LocalDateTime.now());
+        user.setCreateTime(new Date());
+        user.setUpdateTime(new Date());
 
         int result = imUserMapper.insertImUser(user);
         if (result <= 0) {
             throw new BusinessException(ImErrorCode.REGISTER_FAILED);
         }
-        return user.getId();
+        return user.getUserId();
     }
 
     @Override
     @CacheEvict(value = "user_local_cache", key = "#userId")
     public void deleteUser(Long userId) {
-        ImUser user = imUserMapper.selectImUserById(userId);
+        SysUser user = imUserMapper.selectImUserById(userId);
         if (user == null) {
             throw new BusinessException(ImErrorCode.USER_NOT_EXIST);
         }
@@ -342,7 +346,7 @@ public class ImUserServiceImpl implements ImUserService {
     @Override
     @CacheEvict(value = "user_local_cache", key = "#userId")
     public void resetPassword(Long userId) {
-        ImUser user = imUserMapper.selectImUserById(userId);
+        SysUser user = imUserMapper.selectImUserById(userId);
         if (user == null) {
             throw new BusinessException(ImErrorCode.USER_NOT_EXIST);
         }
@@ -352,7 +356,7 @@ public class ImUserServiceImpl implements ImUserService {
                 .filter(p -> !p.isEmpty())
                 .orElseGet(() -> UUID.randomUUID().toString().substring(0, 8));
         user.setPassword(passwordEncoder.encode(pwd));
-        user.setUpdateTime(LocalDateTime.now());
+        user.setUpdateTime(new Date());
         imUserMapper.updateImUser(user);
     }
 
@@ -370,7 +374,11 @@ public class ImUserServiceImpl implements ImUserService {
                 .filter(Objects::nonNull)
                 .map(imUserMapper::selectImUserById)
                 .filter(Objects::nonNull)
-                .map(user -> BeanCopyUtil.copyAndSet(user, ImUserVO.class, vo -> vo.setOnline(true)))
+                .map(user -> {
+                    ImUserVO vo = BeanCopyUtil.toImUserVO(user);
+                    vo.setOnline(true);
+                    return vo;
+                })
                 .collect(Collectors.toList());
     }
 
@@ -419,13 +427,13 @@ public class ImUserServiceImpl implements ImUserService {
 
         String avatarUrl = urlPrefix + relativePath;
 
-        ImUser user = imUserMapper.selectImUserById(userId);
+        SysUser user = imUserMapper.selectImUserById(userId);
         if (user == null) {
             throw new BusinessException(ImErrorCode.USER_NOT_EXIST);
         }
 
         user.setAvatar(avatarUrl);
-        user.setUpdateTime(LocalDateTime.now());
+        user.setUpdateTime(new Date());
         imUserMapper.updateImUser(user);
 
         imRedisUtil.evictUserInfo(userId);
@@ -441,13 +449,12 @@ public class ImUserServiceImpl implements ImUserService {
             return new ArrayList<>();
         }
 
-        List<ImUser> users = imUserMapper.selectImUserByKeyword(keyword.trim());
+        List<SysUser> users = imUserMapper.selectImUserByKeyword(keyword.trim());
         List<ImUserVO> voList = new ArrayList<>();
 
-        for (ImUser user : users) {
-            ImUserVO vo = new ImUserVO();
-            BeanUtils.copyProperties(user, vo);
-            vo.setOnline(imRedisUtil.isOnlineUser(user.getId()));
+        for (SysUser user : users) {
+            ImUserVO vo = BeanCopyUtil.toImUserVO(user);
+            vo.setOnline(imRedisUtil.isOnlineUser(user.getUserId()));
             voList.add(vo);
         }
 
@@ -460,13 +467,12 @@ public class ImUserServiceImpl implements ImUserService {
             return new ArrayList<>();
         }
 
-        List<ImUser> users = imUserMapper.selectImUserListByIds(userIds);
+        List<SysUser> users = imUserMapper.selectImUserListByIds(userIds);
         List<ImUserVO> voList = new ArrayList<>();
 
-        for (ImUser user : users) {
-            ImUserVO vo = new ImUserVO();
-            BeanUtils.copyProperties(user, vo);
-            vo.setOnline(imRedisUtil.isOnlineUser(user.getId()));
+        for (SysUser user : users) {
+            ImUserVO vo = BeanCopyUtil.toImUserVO(user);
+            vo.setOnline(imRedisUtil.isOnlineUser(user.getUserId()));
             voList.add(vo);
         }
 
@@ -475,13 +481,13 @@ public class ImUserServiceImpl implements ImUserService {
 
     @Override
     public void updateUserPresenceStatus(Long userId, String presenceStatus) {
-        ImUser user = imUserMapper.selectImUserById(userId);
+        SysUser user = imUserMapper.selectImUserById(userId);
         if (user == null) {
             return;
         }
 
         user.setUserStatus(presenceStatus);
-        user.setStatusUpdateTime(LocalDateTime.now());
+        user.setStatusUpdateTime(new Date());
         imUserMapper.updateImUser(user);
 
         // 触发 WebSocket 广播，告知其他用户状态变更
@@ -499,7 +505,7 @@ public class ImUserServiceImpl implements ImUserService {
         for (ImUserBatchImportRequest.UserItem item : request.getUsers()) {
             try {
                 // 检查用户名是否已存在
-                ImUser existing = imUserMapper.selectImUserByUsername(item.getUsername());
+                SysUser existing = imUserMapper.selectImUserByUsername(item.getUsername());
                 if (existing != null) {
                     result.addFailedItem(null, "用户名 " + item.getUsername() + " 已存在");
                     continue;
@@ -513,7 +519,7 @@ public class ImUserServiceImpl implements ImUserService {
                 createUser(regRequest);
                 // 设置角色（如果不同默认角色）
                 if (item.getRole() != null && !"USER".equals(item.getRole())) {
-                    ImUser newUser = imUserMapper.selectImUserByUsername(item.getUsername());
+                    SysUser newUser = imUserMapper.selectImUserByUsername(item.getUsername());
                     if (newUser != null) {
                         newUser.setRole(item.getRole());
                         imUserMapper.updateImUser(newUser);

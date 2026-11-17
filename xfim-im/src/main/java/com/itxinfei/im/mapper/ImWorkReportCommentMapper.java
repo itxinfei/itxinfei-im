@@ -1,5 +1,7 @@
 package com.itxinfei.im.mapper;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.itxinfei.im.domain.ImWorkReportComment;
 import org.apache.ibatis.annotations.Param;
@@ -15,9 +17,9 @@ public interface ImWorkReportCommentMapper extends BaseMapper<ImWorkReportCommen
     /**
      * 查询日志的评论列表（带用户信息）
      */
-    @Select("SELECT c.*, u.nickname as userName, u.avatar as userAvatar " +
+    @Select("SELECT c.*, u.nick_name as userName, u.avatar as userAvatar " +
             "FROM im_work_report_comment c " +
-            "LEFT JOIN im_user u ON c.user_id = u.id " +
+            "LEFT JOIN sys_user u ON c.user_id = u.user_id " +
             "WHERE c.report_id = #{reportId} " +
             "ORDER BY c.create_time ASC")
     List<ImWorkReportComment> selectByReportId(@Param("reportId") Long reportId);

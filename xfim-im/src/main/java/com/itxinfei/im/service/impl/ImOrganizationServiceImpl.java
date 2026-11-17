@@ -4,14 +4,14 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.itxinfei.im.constant.ImErrorCode;
 import com.itxinfei.im.domain.ImDepartment;
 import com.itxinfei.im.domain.ImDepartmentMember;
-import com.itxinfei.im.domain.ImUser;
+import com.itxinfei.common.core.domain.entity.SysUser;
 import com.itxinfei.im.dto.organization.ImDepartmentCreateRequest;
 import com.itxinfei.im.dto.organization.ImDepartmentMemberAddRequest;
 import com.itxinfei.im.dto.organization.ImDepartmentUpdateRequest;
 import com.itxinfei.im.exception.BusinessException;
 import com.itxinfei.im.mapper.ImDepartmentMapper;
 import com.itxinfei.im.mapper.ImDepartmentMemberMapper;
-import com.itxinfei.im.mapper.ImUserMapper;
+import com.itxinfei.im.mapper.ImSysUserMapper;
 import com.itxinfei.im.service.ImOrganizationService;
 import com.itxinfei.im.vo.organization.ImDepartmentMemberVO;
 import com.itxinfei.im.vo.organization.ImDepartmentTreeVO;
@@ -47,7 +47,7 @@ public class ImOrganizationServiceImpl implements ImOrganizationService {
     private ImDepartmentMemberMapper imDepartmentMemberMapper;
 
     @Autowired
-    private ImUserMapper imUserMapper;
+    private ImSysUserMapper imUserMapper;
 
     @Override
     public List<ImDepartmentTreeVO> getDepartmentTree() {
@@ -72,11 +72,11 @@ public class ImOrganizationServiceImpl implements ImOrganizationService {
                 .filter(Objects::nonNull)
                 .distinct()
                 .collect(java.util.stream.Collectors.toList());
-        Map<Long, ImUser> leaderMap = new HashMap<>();
+        Map<Long, SysUser> leaderMap = new HashMap<>();
         if (!leaderIds.isEmpty()) {
-            List<ImUser> leaders = imUserMapper.selectImUserListByIds(leaderIds);
-            for (ImUser leader : leaders) {
-                leaderMap.put(leader.getId(), leader);
+            List<SysUser> leaders = imUserMapper.selectImUserListByIds(leaderIds);
+            for (SysUser leader : leaders) {
+                leaderMap.put(leader.getUserId(), leader);
             }
         }
 
@@ -84,9 +84,9 @@ public class ImOrganizationServiceImpl implements ImOrganizationService {
             ImDepartmentTreeVO treeVO = new ImDepartmentTreeVO();
             BeanUtils.copyProperties(department, treeVO);
 
-            ImUser leader = leaderMap.get(department.getLeaderId());
+            SysUser leader = leaderMap.get(department.getLeaderId());
             if (leader != null) {
-                treeVO.setLeaderName(leader.getNickname());
+                treeVO.setLeaderName(leader.getNickName());
             }
 
             treeVO.setMemberCount(memberCountMap.getOrDefault(department.getId(), 0));
@@ -101,7 +101,7 @@ public class ImOrganizationServiceImpl implements ImOrganizationService {
     }
 
     private List<ImDepartmentTreeVO> buildChildrenTree(Long parentId, List<ImDepartment> allDepartments,
-                                                        Map<Long, Integer> memberCountMap, Map<Long, ImUser> leaderMap) {
+                                                        Map<Long, Integer> memberCountMap, Map<Long, SysUser> leaderMap) {
         List<ImDepartmentTreeVO> children = new ArrayList<>();
 
         for (ImDepartment department : allDepartments) {
@@ -109,9 +109,9 @@ public class ImOrganizationServiceImpl implements ImOrganizationService {
                 ImDepartmentTreeVO treeVO = new ImDepartmentTreeVO();
                 BeanUtils.copyProperties(department, treeVO);
 
-                ImUser leader = leaderMap.get(department.getLeaderId());
+                SysUser leader = leaderMap.get(department.getLeaderId());
                 if (leader != null) {
-                    treeVO.setLeaderName(leader.getNickname());
+                    treeVO.setLeaderName(leader.getNickName());
                 }
 
                 treeVO.setMemberCount(memberCountMap.getOrDefault(department.getId(), 0));
@@ -268,7 +268,7 @@ public class ImOrganizationServiceImpl implements ImOrganizationService {
             throw new BusinessException("DEPARTMENT_NOT_EXIST", "部门不存在");
         }
 
-        ImUser user = imUserMapper.selectImUserById(request.getUserId());
+        SysUser user = imUserMapper.selectImUserById(request.getUserId());
         if (user == null) {
             throw new BusinessException("USER_NOT_EXIST", "User does not exist");
         }

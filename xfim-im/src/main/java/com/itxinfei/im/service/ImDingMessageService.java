@@ -1,5 +1,7 @@
 package com.itxinfei.im.service;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.itxinfei.im.domain.ImDingMessage;
 import com.itxinfei.im.domain.ImDingReceipt;
 import com.itxinfei.im.domain.ImDingTemplate;

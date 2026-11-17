@@ -1,5 +1,7 @@
 package com.itxinfei.im.mapper;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.itxinfei.im.domain.ImScheduleParticipant;
 import org.apache.ibatis.annotations.Param;
@@ -15,9 +17,9 @@ public interface ImScheduleParticipantMapper extends BaseMapper<ImSchedulePartic
     /**
      * 查询日程的参与人列表（带用户信息）
      */
-    @Select("SELECT p.*, u.nickname as userName, u.avatar as userAvatar " +
+    @Select("SELECT p.*, u.nick_name as userName, u.avatar as userAvatar " +
             "FROM im_schedule_participant p " +
-            "LEFT JOIN im_user u ON p.user_id = u.id " +
+            "LEFT JOIN sys_user u ON p.user_id = u.user_id " +
             "WHERE p.event_id = #{eventId} " +
             "ORDER BY p.create_time ASC")
     List<ImScheduleParticipant> selectByEventId(@Param("eventId") Long eventId);

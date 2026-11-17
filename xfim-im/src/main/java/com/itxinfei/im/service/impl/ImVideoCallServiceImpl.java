@@ -4,11 +4,11 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.itxinfei.im.constant.ImErrorCode;
 import com.itxinfei.im.constant.SystemConstants;
-import com.itxinfei.im.domain.ImUser;
+import com.itxinfei.common.core.domain.entity.SysUser;
 import com.itxinfei.im.domain.ImVideoCall;
 import com.itxinfei.im.domain.ImVideoCallParticipant;
 import com.itxinfei.im.exception.BusinessException;
-import com.itxinfei.im.mapper.ImUserMapper;
+import com.itxinfei.im.mapper.ImSysUserMapper;
 import com.itxinfei.im.mapper.ImVideoCallMapper;
 import com.itxinfei.im.mapper.ImVideoCallParticipantMapper;
 import com.itxinfei.im.service.ImVideoCallService;
@@ -61,7 +61,7 @@ public class ImVideoCallServiceImpl implements ImVideoCallService {
     private ImVideoCallParticipantMapper participantMapper;
 
     @Autowired
-    private ImUserMapper userMapper;
+    private ImSysUserMapper userMapper;
 
     @Autowired
     private @Qualifier("imRedisTemplate") RedisTemplate<String, Object> redisTemplate;
@@ -529,7 +529,7 @@ public class ImVideoCallServiceImpl implements ImVideoCallService {
      * 添加通话参与者
      */
     private void addParticipant(Long callId, Long userId, String status) {
-        ImUser user = userMapper.selectImUserById(userId);
+        SysUser user = userMapper.selectImUserById(userId);
         if (user == null) {
             return;
         }
@@ -537,7 +537,7 @@ public class ImVideoCallServiceImpl implements ImVideoCallService {
         ImVideoCallParticipant participant = new ImVideoCallParticipant();
         participant.setCallId(callId);
         participant.setUserId(userId);
-        participant.setUserName(user.getNickname() != null ? user.getNickname() : user.getUsername());
+        participant.setUserName(user.getNickName() != null ? user.getNickName() : user.getUserName());
         participant.setUserAvatar(user.getAvatar());
         participant.setStatus(status);
         participant.setIsMuted(false);

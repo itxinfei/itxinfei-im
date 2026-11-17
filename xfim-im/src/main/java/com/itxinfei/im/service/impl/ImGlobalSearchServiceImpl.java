@@ -1,5 +1,7 @@
 package com.itxinfei.im.service.impl;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.itxinfei.im.constant.SystemConstants;
 
@@ -37,7 +39,7 @@ public class ImGlobalSearchServiceImpl implements ImGlobalSearchService {
     private static final int MAX_KEYWORDS_COUNT = 10;
 
     private final ImMessageMapper messageMapper;
-    private final ImUserMapper userMapper;
+    private final ImSysUserMapper userMapper;
     private final ImFriendMapper friendMapper;
     private final ImGroupMapper groupMapper;
     private final ImGroupMemberMapper groupMemberMapper;
@@ -54,7 +56,7 @@ public class ImGlobalSearchServiceImpl implements ImGlobalSearchService {
      * 构造器注入依赖
      */
     public ImGlobalSearchServiceImpl(ImMessageMapper messageMapper,
-                                      ImUserMapper userMapper,
+                                      ImSysUserMapper userMapper,
                                       ImFriendMapper friendMapper,
                                       ImGroupMapper groupMapper,
                                       ImGroupMemberMapper groupMemberMapper,
@@ -212,11 +214,11 @@ public class ImGlobalSearchServiceImpl implements ImGlobalSearchService {
                 .filter(Objects::nonNull)
                 .collect(Collectors.toList()));
 
-            Map<Long, ImUser> userMap = new HashMap<>();
+            Map<Long, SysUser> userMap = new HashMap<>();
             if (!userIds.isEmpty()) {
-                List<ImUser> users = userMapper.selectImUserListByIds(new ArrayList<>(userIds));
+                List<SysUser> users = userMapper.selectImUserListByIds(new ArrayList<>(userIds));
                 userMap.putAll(users.stream()
-                    .collect(Collectors.toMap(ImUser::getId, u -> u)));
+                    .collect(Collectors.toMap(SysUser::getUserId, u -> u)));
             }
 
             return messages.stream()
@@ -234,9 +236,9 @@ public class ImGlobalSearchServiceImpl implements ImGlobalSearchService {
                     }
 
                     result.setSenderId(msg.getSenderId());
-                    ImUser sender = userMap.get(msg.getSenderId());
+                    SysUser sender = userMap.get(msg.getSenderId());
                     result.setSenderName(sender != null ?
-                        (sender.getNickname() != null ? sender.getNickname() : sender.getUsername()) : "未知");
+                        (sender.getNickName() != null ? sender.getNickName() : sender.getUserName()) : "未知");
 
                     // 解密并高亮消息内容
                     String content = decryptContent(msg.getContent());
@@ -258,18 +260,18 @@ public class ImGlobalSearchServiceImpl implements ImGlobalSearchService {
     private List<GlobalSearchResultVO.ContactResult> searchContactsList(String keyword, Long userId) {
         try {
             // 搜索用户（按用户名、昵称、手机号）
-            LambdaQueryWrapper<ImUser> queryWrapper = new LambdaQueryWrapper<>();
+            LambdaQueryWrapper<SysUser> queryWrapper = new LambdaQueryWrapper<>();
             queryWrapper.and(wrapper -> wrapper
-                .like(ImUser::getUsername, keyword)
+                .like(SysUser::getUserName, keyword)
                 .or()
-                .like(ImUser::getNickname, keyword)
+                .like(SysUser::getNickName, keyword)
                 .or()
-                .like(ImUser::getMobile, keyword)
+                .like(SysUser::getPhonenumber, keyword)
             )
-            .orderByDesc(ImUser::getCreateTime)
+            .orderByDesc(SysUser::getCreateTime)
             .last("LIMIT " + MAX_RESULTS_PER_TYPE);
 
-            List<ImUser> users = userMapper.selectImUserByKeyword(keyword);
+            List<SysUser> users = userMapper.selectImUserByKeyword(keyword);
 
             // 获取好友关系
             Set<Long> friendIds = new HashSet<>();
@@ -289,14 +291,14 @@ public class ImGlobalSearchServiceImpl implements ImGlobalSearchService {
                 .limit(MAX_RESULTS_PER_TYPE)
                 .map(user -> {
                     GlobalSearchResultVO.ContactResult result = new GlobalSearchResultVO.ContactResult();
-                    result.setUserId(user.getId());
-                    result.setUserName(user.getUsername());
-                    result.setNickname(user.getNickname());
+                    result.setUserId(user.getUserId());
+                    result.setUserName(user.getUserName());
+                    result.setNickname(user.getNickName());
                     result.setAvatar(user.getAvatar());
                     result.setDepartment(user.getDepartment());
                     result.setPosition(user.getPosition());
-                    result.setMobile(user.getMobile());
-                    result.setIsFriend(finalFriendIds.contains(user.getId()));
+                    result.setMobile(user.getPhonenumber());
+                    result.setIsFriend(finalFriendIds.contains(user.getUserId()));
                     return result;
                 })
                 .collect(Collectors.toList());
@@ -353,11 +355,11 @@ public class ImGlobalSearchServiceImpl implements ImGlobalSearchService {
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
 
-            Map<Long, ImUser> userMap = new HashMap<>();
+            Map<Long, SysUser> userMap = new HashMap<>();
             if (!uploaderIds.isEmpty()) {
-                List<ImUser> users = userMapper.selectImUserListByIds(new ArrayList<>(uploaderIds));
+                List<SysUser> users = userMapper.selectImUserListByIds(new ArrayList<>(uploaderIds));
                 userMap.putAll(users.stream()
-                    .collect(Collectors.toMap(ImUser::getId, u -> u)));
+                    .collect(Collectors.toMap(SysUser::getUserId, u -> u)));
             }
 
             return files.stream()
@@ -369,9 +371,9 @@ public class ImGlobalSearchServiceImpl implements ImGlobalSearchService {
                     result.setFileType(file.getFileType());
                     result.setFileSize(file.getFileSize());
                     result.setUploaderId(file.getUploaderId());
-                    ImUser uploader = userMap.get(file.getUploaderId());
+                    SysUser uploader = userMap.get(file.getUploaderId());
                     result.setUploaderName(uploader != null ?
-                        (uploader.getNickname() != null ? uploader.getNickname() : uploader.getUsername()) : "未知");
+                        (uploader.getNickName() != null ? uploader.getNickName() : uploader.getUserName()) : "未知");
                     result.setUploadTime(formatTime(file.getCreateTime()));
                     return result;
                 })
@@ -522,11 +524,11 @@ public class ImGlobalSearchServiceImpl implements ImGlobalSearchService {
     /**
      * 获取私聊会话名称
      */
-    private String getPrivateConversationName(ImConversation conv, Map<Long, ImUser> userMap) {
+    private String getPrivateConversationName(ImConversation conv, Map<Long, SysUser> userMap) {
         if (CONVERSATION_TYPE_PRIVATE.equals(conv.getType())) {
-            ImUser targetUser = userMap.get(conv.getTargetId());
+            SysUser targetUser = userMap.get(conv.getTargetId());
             if (targetUser != null) {
-                return targetUser.getNickname() != null ? targetUser.getNickname() : targetUser.getUsername();
+                return targetUser.getNickName() != null ? targetUser.getNickName() : targetUser.getUserName();
             }
         }
         return conv.getName();

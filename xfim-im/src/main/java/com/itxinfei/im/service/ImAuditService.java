@@ -1,5 +1,7 @@
 package com.itxinfei.im.service;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.itxinfei.im.domain.ImAuditLog;
 import com.itxinfei.im.vo.audit.AuditLogListVO;
 import com.itxinfei.im.vo.audit.AuditStatisticsVO;

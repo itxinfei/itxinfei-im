@@ -1,5 +1,7 @@
 package com.itxinfei.im.dto.workreport;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.itxinfei.im.dto.BasePageRequest;
 import lombok.Data;
 import lombok.EqualsAndHashCode;

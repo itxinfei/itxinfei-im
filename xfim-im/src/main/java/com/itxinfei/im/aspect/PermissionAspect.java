@@ -2,7 +2,7 @@ package com.itxinfei.im.aspect;
 
 import com.itxinfei.framework.web.service.TokenService;
 import com.itxinfei.im.annotation.RequirePermission;
-import com.itxinfei.im.domain.ImUser;
+import com.itxinfei.common.core.domain.entity.SysUser;
 import com.itxinfei.im.exception.BusinessException;
 import com.itxinfei.im.service.ImUserService;
 import org.aspectj.lang.ProceedingJoinPoint;
@@ -47,7 +47,7 @@ public class PermissionAspect {
         log.debug("开始权限检查 method={}, permission={}", method.getName(), requirePermission.value());
         
         // 获取当前用户
-        ImUser currentUser = getCurrentUser();
+        SysUser currentUser = getCurrentUser();
         if (currentUser == null) {
             log.warn("权限检查失败，当前用户未登录");
             throw new BusinessException(401, "用户未登录");
@@ -57,12 +57,12 @@ public class PermissionAspect {
         boolean hasPermission = checkPermission(currentUser, requirePermission);
         if (!hasPermission) {
             log.warn("权限检查失败， userId={}, method={}, permission={}", 
-                    currentUser.getId(), method.getName(), requirePermission.value());
+                    currentUser.getUserId(), method.getName(), requirePermission.value());
             throw new BusinessException(403, "权限不足: " + requirePermission.desc());
         }
         
         log.debug("权限检查通过: userId={}, method={}, permission={}", 
-                currentUser.getId(), method.getName(), requirePermission.value());
+                currentUser.getUserId(), method.getName(), requirePermission.value());
         
         return point.proceed();
     }
@@ -70,7 +70,7 @@ public class PermissionAspect {
     /**
      * 获取当前用户
      */
-    private ImUser getCurrentUser() {
+    private SysUser getCurrentUser() {
         try {
             HttpServletRequest request = ((ServletRequestAttributes) RequestContextHolder.getRequestAttributes()).getRequest();
             String authHeader = request.getHeader("Authorization");
@@ -91,7 +91,7 @@ public class PermissionAspect {
     /**
      * 检查用户权限
      */
-    private boolean checkPermission(ImUser user, RequirePermission requirePermission) {
+    private boolean checkPermission(SysUser user, RequirePermission requirePermission) {
         String permission = requirePermission.value();
         String[] permissions = requirePermission.permissions();
         if (permission.isEmpty() && (permissions == null || permissions.length == 0)) {
@@ -99,7 +99,7 @@ public class PermissionAspect {
         }
         
         // 获取用户所有权限
-        Set<String> userPermissions = userService.getUserPermissions(user.getId());
+        Set<String> userPermissions = userService.getUserPermissions(user.getUserId());
         
         // 检查单个权限
         if (!requirePermission.allRequired() && !permission.isEmpty()) {

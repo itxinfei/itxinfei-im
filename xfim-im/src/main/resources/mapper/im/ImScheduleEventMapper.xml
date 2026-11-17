@@ -32,10 +32,10 @@
                e.recurrence_end_date, e.recurrence_interval, e.recurrence_days,
                e.color, e.visibility, e.status, e.reminder_minutes,
                e.create_time, e.update_time,
-               u.nickname as user_name, u.avatar as user_avatar,
+               u.nick_name as user_name, u.avatar as user_avatar,
                (select count(*) from im_schedule_participant where event_id = e.id) as participant_count
         from im_schedule_event e
-        left join im_user u on e.user_id = u.id
+        left join sys_user u on e.user_id = u.user_id
     </sql>
 
     <select id="selectEventPage" resultMap="ImScheduleEventResult">

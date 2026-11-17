@@ -1,5 +1,7 @@
 package com.itxinfei.im.vo.workreport;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.Data;
 

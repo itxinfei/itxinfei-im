@@ -1,5 +1,7 @@
 package com.itxinfei.im.domain;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import lombok.Data;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;

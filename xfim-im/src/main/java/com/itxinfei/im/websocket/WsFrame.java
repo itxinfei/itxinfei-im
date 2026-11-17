@@ -1,5 +1,7 @@
 package com.itxinfei.im.websocket;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import lombok.Data;
 
 /**

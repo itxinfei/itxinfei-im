@@ -1,5 +1,7 @@
 package com.itxinfei.im.util;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import java.util.Collection;
 import java.util.Map;
 import java.util.Objects;

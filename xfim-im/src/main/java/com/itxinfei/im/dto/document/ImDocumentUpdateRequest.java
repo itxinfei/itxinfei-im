@@ -1,5 +1,7 @@
 package com.itxinfei.im.dto.document;
 
+import com.itxinfei.common.core.domain.entity.SysUser;
+
 import lombok.Data;
 
 import jakarta.validation.constraints.NotNull;
