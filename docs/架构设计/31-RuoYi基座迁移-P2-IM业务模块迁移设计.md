@@ -82,9 +82,9 @@
 将基座 ORM 从原生 `mybatis-spring-boot-starter` 切换为 `mybatis-plus-spring-boot4-starter`，IM 与若依共用一套 ORM。
 
 - 原理：MyBatis-Plus 是原生 MyBatis 的超集，`mybatis-plus-spring-boot4-starter` 内部基于 `mybatis-spring`，**原生 XML Mapper 无需改造即可继续使用**；若依 `@MapperScan("com.ruoyi.**.mapper")` 继续生效。
-- 依赖处理：`druid-spring-boot-4-starter` 会传递原生 `mybatis-spring-boot-starter`，需在引入处 `exclusion`，避免两个 starter 同时创建 `SqlSessionFactory` 造成冲突。
-- 分页：若依 `pagehelper-spring-boot-starter` 从 `ruoyi-common` 移除（Java 代码零使用），分页统一由 MP 分页插件承担。
-- 配置迁移：`mybatis` 配置项（`typeAliasesPackage`、`mapperLocations`、`configLocation`）迁移到 `mybatis-plus` 前缀下，语义不变。
+- 依赖处理：原生 `mybatis-spring-boot-starter` 由 `pagehelper-spring-boot-starter` 传递引入，需在 PageHelper 依赖上 `exclusion`，避免两个 starter 同时创建 `SqlSessionFactory` 造成冲突。
+- 分页：**PageHelper 保留与 MP 共存**。若依 `BaseController.startPage()` / `PageUtils` 依赖 `com.github.pagehelper`，不可直接移除；PageHelper 拦截器只对 `startPage()` 后的查询生效，MP 分页只对传入 `IPage` 的查询生效，二者互不干扰。
+- 配置迁移：`mybatis` 配置项（`type-aliases-package`、`mapper-locations`、`config-location`）迁移到 `mybatis-plus` 前缀下，语义不变；MP 自动配置不支持 `**` 通配，别名包显式列出。
 
 | 优点 | 缺点 / 风险 |
 |---|---|
@@ -112,7 +112,10 @@ IM 使用独立 `SqlSessionFactory` + 独立数据源，与若依原生 MyBatis 
 
 ### 3.4 定案
 
-**采用方案 A**，但先执行 POC（§9.1）验证三项：若依 XML Mapper 在 MP 下 SQL 正常、`@MapperScan` 生效、登录/用户列表接口回归通过。POC 不通过则回退方案 B（分模块渐进）。
+**采用方案 A**，POC（§9.1）已验证通过并定案。落地要点：
+1. 删除若依手动 `MyBatisConfig`（手动 `SqlSessionFactory` 会屏蔽 MP 自动配置）；
+2. 由 `ruoyi-framework` 的 `MybatisPlusConfig` 显式声明 `MybatisSqlSessionFactoryBean` + `GlobalConfig`（启用 SqlInjector）+ `MybatisPlusInterceptor`（分页），并保留若依 typeAliases/mapperLocations/configLocation 约定；
+3. PageHelper 依赖保留（排除其传递的原生 starter，避免双 `SqlSessionFactory`）。
 
 ---
 
@@ -222,14 +225,23 @@ ruoyi-im/                         # 新增业务模块
 
 ## 9. 验证方案
 
-### 9.1 ORM POC（P2.0）
+### 9.1 ORM POC（P2.0）✅ 已通过
 
-1. 根 `pom.xml` 增加 `mybatis-plus-spring-boot4-starter 3.5.18` + `mybatis-plus-jsqlparser-5.2` 版本管理。
-2. 在 `ruoyi-framework` 引入 MP starter，并在 `druid-spring-boot-4-starter` 上 exclusion 原生 `mybatis-spring-boot-starter`。
-3. `ruoyi-common` 移除 `pagehelper-spring-boot-starter`。
-4. `application.yml` 的 `mybatis` 配置迁为 `mybatis-plus`（`type-aliases-package`、`mapper-locations`、`config-location`）。
-5. 启动若依，验证：登录（`/login`）、获取用户（`/getInfo`）、用户列表（`/system/user/list`）。
-6. 通过则定案方案 A；失败则保留基座原生 MyBatis，转方案 B。
+实际执行与结果：
+
+| 步骤 | 结果 |
+|---|---|
+| 根 pom 引入 `mybatis-plus-spring-boot4-starter 3.5.18` + `jsqlparser-5.2` | ✅ |
+| `ruoyi-common` 引入 MP starter；PageHelper 保留并 exclusion 原生 starter | ✅ 依赖树仅一套 mybatis-spring |
+| 删除 `ruoyi-framework/config/MyBatisConfig.java` | ✅ 解除对 MP 自动配置的屏蔽 |
+| 新增 `ruoyi-framework/config/MybatisPlusConfig.java`（FactoryBean + GlobalConfig + 分页插件） | ✅ BaseMapper 注入启用 |
+| `application.yml`：`mybatis` → `mybatis-plus`，别名包显式化 | ✅ |
+| 编译 / 打包 | ✅ `BUILD SUCCESS` |
+| 启动（JDK 25 / Boot 4.1.2） | ✅ 10.5s 启动 |
+| 若依 XML Mapper（登录 / getInfo / 用户列表 / 多角色聚合） | ✅ |
+| MP Mapper 执行（临时测试，用后已删） | ✅ |
+
+> 注：`BaseMapper` 内置方法（如 `selectById`）要求实体带 `@TableName/@TableId`。旧 IM 实体本就带 MP 注解，P2.1 迁移后可直接使用；若依实体（无 MP 注解）继续走 XML，不受影响。
 
 ### 9.2 功能验证
 
