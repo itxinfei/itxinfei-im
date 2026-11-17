@@ -61,8 +61,8 @@
             <if test="req.departmentId != null">
                 AND a.department_id = #{req.departmentId}
             </if>
-            <if test="req.isPinned != null">
-                AND a.is_pinned = #{req.isPinned}
+            <if test="req.pinnedOnly != null and req.pinnedOnly">
+                AND a.is_pinned = 1
             </if>
             <if test="req.startDateBegin != null">
                 AND a.publish_time &gt;= #{req.startDateBegin}

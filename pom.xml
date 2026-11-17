@@ -30,6 +30,10 @@
         <velocity.version>2.4.1</velocity.version>
         <jwt.version>0.13.0</jwt.version>
         <springdoc.version>3.2.0</springdoc.version>
+        <hutool.version>5.8.48</hutool.version>
+        <jsoup.version>1.19.1</jsoup.version>
+        <sensitive-word.version>0.29.5</sensitive-word.version>
+        <zxing.version>3.5.4</zxing.version>
     </properties>
 
     <!-- 依赖声明 -->
@@ -217,6 +221,10 @@
                     <source>${java.version}</source>
                     <target>${java.version}</target>
                     <encoding>${project.build.sourceEncoding}</encoding>
+                    <!-- JDK 23+ 默认不加载注解处理器，Lombok 需显式开启 -->
+                    <proc>full</proc>
+                    <!-- JDK 25 下进程内编译可能触发 javac 内部状态异常，改用独立进程 -->
+                    <fork>true</fork>
                 </configuration>
             </plugin>
             <plugin>
