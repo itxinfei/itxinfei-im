@@ -32,6 +32,18 @@ public class ImAnnouncementQueryRequest extends PageRequest {
     
     private Long departmentId;
 
+    /** 发布日期区间-起（格式：yyyy-MM-dd HH:mm:ss） */
+    private String startDateBegin;
+
+    /** 发布日期区间-止（格式：yyyy-MM-dd HH:mm:ss） */
+    private String startDateEnd;
+
+    /** 过期日期区间-起（格式：yyyy-MM-dd HH:mm:ss） */
+    private String expiryDateBegin;
+
+    /** 过期日期区间-止（格式：yyyy-MM-dd HH:mm:ss） */
+    private String expiryDateEnd;
+
     
     private Boolean pinnedOnly = false;
 

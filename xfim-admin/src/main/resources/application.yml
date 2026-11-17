@@ -39,6 +39,8 @@ logging:
 
 # 用户配置
 user:
+  # IM 默认密码（为空则不预设）
+  default-password: ""
   password:
     # 密码最大错误次数
     maxRetryCount: 5
@@ -107,6 +109,8 @@ mybatis-plus:
   type-aliases-package: com.itxinfei.common.core.domain.entity,com.itxinfei.common.core.domain.model,com.itxinfei.system.domain,com.itxinfei.quartz.domain,com.itxinfei.generator.domain,com.itxinfei.im.domain
   # 配置mapper的扫描，找到所有的mapper.xml映射文件
   mapper-locations: classpath*:mapper/**/*Mapper.xml
+  # 类型处理器包（IM 自定义 TypeHandler）
+  type-handlers-package: com.itxinfei.im.config
   # 加载全局的配置文件
   config-location: classpath:mybatis/mybatis-config.xml
 
@@ -139,3 +143,78 @@ xss:
   excludes: /system/notice
   # 匹配链接
   urlPatterns: /system/*,/monitor/*,/tool/*
+
+# ==================== 心飞IM 业务配置 ====================
+# 文件上传
+file:
+  upload:
+    path: D:/xfim/uploadPath/im/
+    url-prefix: /profile/im/
+
+# 备份目录
+backup:
+  path: D:/xfim/backup/im
+
+# 语音转写
+voice:
+  transcript:
+    enabled: false
+    provider: ALIYUN
+
+# IM 模块
+im:
+  message:
+    maxLength: 2000
+    expireDays: 30
+    recallWindowSeconds: 120
+    encryption:
+      enabled: false
+      key: ${IM_ENCRYPTION_KEY:aW1fZW5jcnlwdGlvbl9rZXlfMjAyNF9mb3JfbWVzc2FnZV9lbmNyeXB0aW9u}
+  file:
+    maxSizeMb: 20
+    allowExt: pdf,docx,xlsx,png,jpg,txt
+    downloadExpireMinutes: 60
+  sensitive:
+    enabled: true
+    onBlock: REJECT
+  security:
+    heartbeatInterval: 30
+    maxConnections: 10000
+    file:
+      preview:
+        thumbnail-dir: thumbnails/
+
+# CORS
+cors:
+  allowed-origins: http://localhost:3000,http://localhost:3001,http://127.0.0.1:3000,http://127.0.0.1:3001,http://localhost:5173,http://127.0.0.1:5173
+
+# AI 大模型
+ai:
+  default-model: qwen
+  default-timeout: 30
+  openai:
+    api-key: ${OPENAI_API_KEY:}
+    api-url: https://api.openai.com/v1
+    model: gpt-3.5-turbo
+    timeout: 30
+  qwen:
+    api-key: ${QWEN_API_KEY:}
+    api-url: https://dashscope.aliyuncs.com/compatible-mode/v1
+    model: qwen-turbo
+    timeout: 30
+  wenxin:
+    api-key: ${WENXIN_API_KEY:}
+    secret-key: ${WENXIN_SECRET_KEY:}
+    model: ERNIE-Bot-turbo
+    timeout: 30
+  hunyuan:
+    secret-id: ${HUNYUAN_SECRET_ID:}
+    secret-key: ${HUNYUAN_SECRET_KEY:}
+    region: ap-guangzhou
+    timeout: 30
+  spark:
+    app-id: ${SPARK_APP_ID:}
+    api-secret: ${SPARK_API_SECRET:}
+    api-key: ${SPARK_API_KEY:}
+    version: v3.5
+    timeout: 30
