@@ -31,7 +31,6 @@ public class WebSocketRedisListenerConfig {
     private static final String JSON_KEY_MESSAGE_JSON = "messageJson";
     private static final String JSON_KEY_TARGET_USER_ID = "targetUserId";
     private static final String JSON_KEY_NODE_ID = "nodeId";
-    private static final String JSON_OBJECT_PREFIX = "{";
     private static final ObjectMapper JACKSON_MAPPER = new ObjectMapper();
 
     // 当前节点标识，用于过滤自身发出的 Redis 广播（static 供内部类访问）
@@ -55,6 +54,45 @@ public class WebSocketRedisListenerConfig {
     }
 
     /**
+     * 获取当前节点标识（供广播服务发布消息时标记来源节点）
+     *
+     * @return 节点标识
+     */
+    public static String getLocalNodeId() {
+        return localNodeId;
+    }
+
+    /**
+     * 解析广播消息体，兼容三种包装形式
+     * 1. 纯 JSON 对象：{"broadcastAll":true,...}
+     * 2. 类型化数组：["java.util.HashMap",{...}]
+     * 3. JSON 字符串："{\"broadcastAll\":true,...}"
+     *
+     * @param root 原始解析节点
+     * @return 业务对象节点，无法识别返回 null
+     */
+    private static tools.jackson.databind.JsonNode unwrapBroadcastNode(tools.jackson.databind.JsonNode root) {
+        if (root == null) {
+            return null;
+        }
+        if (root.isObject()) {
+            return root;
+        }
+        if (root.isArray() && root.size() >= 2 && root.get(1).isObject()) {
+            return root.get(1);
+        }
+        if (root.isTextual()) {
+            try {
+                tools.jackson.databind.JsonNode nested = JACKSON_MAPPER.readTree(root.asText());
+                return nested != null && nested.isObject() ? nested : null;
+            } catch (Exception e) {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    /**
      * Redis消息监听器
      * 接收跨节点消息并路由到本地WebSocket会话
      */
@@ -72,17 +110,21 @@ public class WebSocketRedisListenerConfig {
                 // 消息格式：
                 // 1. 全量广播: {"broadcastAll": true, "messageJson": "..."}
                 // 2. 单用户发送: {"targetUserId": Long, "messageJson": "..."}
-
-                // 确保是有效的JSON对象格式
-                if (body == null || !body.trim().startsWith(JSON_OBJECT_PREFIX)) {
+                // 兼容 Redis 序列化器产生的包装：JSON 对象 / 类型化数组 / JSON 字符串
+                tools.jackson.databind.JsonNode root = JACKSON_MAPPER.readTree(body);
+                tools.jackson.databind.JsonNode obj = unwrapBroadcastNode(root);
+                if (obj == null || !obj.isObject()) {
                     listenerLog.warn("非JSON对象格式消息，跳过处理: {}", body);
                     return;
                 }
 
-                tools.jackson.databind.JsonNode obj = JACKSON_MAPPER.readTree(body);
-
                 if (obj.has(JSON_KEY_BROADCAST_ALL)) {
-                    // 全量广播消息
+                    // 全量广播消息 — 跳过本节点发出的消息，避免重复推送
+                    String remoteNodeId = obj.has(JSON_KEY_NODE_ID) ? obj.get(JSON_KEY_NODE_ID).asText() : null;
+                    if (localNodeId.equals(remoteNodeId)) {
+                        listenerLog.debug("跳过本节点全量广播消息");
+                        return;
+                    }
                     String messageJson = obj.has(JSON_KEY_MESSAGE_JSON) ? obj.get(JSON_KEY_MESSAGE_JSON).asText() : null;
                     if (obj.get(JSON_KEY_BROADCAST_ALL).asBoolean()) {
                         // 广播给所有在线用户

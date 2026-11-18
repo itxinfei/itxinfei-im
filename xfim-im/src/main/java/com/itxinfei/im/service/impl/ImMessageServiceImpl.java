@@ -58,6 +58,7 @@ public class ImMessageServiceImpl implements ImMessageService {
     private static final String CONVERSATION_TYPE_GROUP = MessageStatusConstants.CONVERSATION_TYPE_GROUP;
     private static final String URL_FETCH_STATUS_SUCCESS = "SUCCESS";
     private static final long LOCK_EXPIRE_SECONDS = 10L;
+    private static final long LOCK_WAIT_TIMEOUT_MS = 3000L;
     private static final int ERROR_CODE_INTERNAL = 500;
     private static final int QUOTED_CONTENT_MAX_LENGTH = 50;
 
@@ -196,9 +197,11 @@ public class ImMessageServiceImpl implements ImMessageService {
         // 使用分布式锁防止并发发送消息导致的数据不一致
         final Long finalConversationId = conversationId;
         final String finalClientMsgId = clientMsgId;
-        ImMessageVO messageVO = distributedLock.executeWithLock(
+        // 等待获取锁：同一会话并发发送时短暂排队，避免后发消息直接失败
+        ImMessageVO messageVO = distributedLock.executeWithLockWait(
                 com.itxinfei.im.util.ImDistributedLock.LockKeys.sendMessageKey(finalConversationId),
                 LOCK_EXPIRE_SECONDS, // 10秒过期时间足够
+                LOCK_WAIT_TIMEOUT_MS,
                 () -> doSendMessage(request, userId, finalConversationId, sender, finalClientMsgId));
 
         return messageVO;

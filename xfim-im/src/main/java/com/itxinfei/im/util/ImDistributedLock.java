@@ -25,6 +25,7 @@ public class ImDistributedLock {
     private static final String LOCK_PREFIX = "im:lock:";
     private static final String LOCK_VALUE_PREFIX = "lock:";
     private static final long DEFAULT_EXPIRE_TIME = 30; // 默认锁过期时间30秒
+    private static final long LOCK_WAIT_INTERVAL_MS = 50; // 等待锁时的重试间隔（毫秒）
 
     @Autowired
     private StringRedisTemplate redisTemplate;
@@ -113,6 +114,38 @@ public class ImDistributedLock {
         } finally {
             if (lock != null) {
                 unlock(lock);
+            }
+        }
+    }
+
+    /**
+     * 执行带锁的操作（获取锁时等待重试，避免同会话并发发送直接失败）
+     *
+     * @param lockKey       锁的key
+     * @param expireTime    锁过期时间（秒）
+     * @param waitTimeoutMs 等待获取锁的最长时间（毫秒）
+     * @param operation     要执行的操作
+     * @return 操作结果
+     */
+    public <T> T executeWithLockWait(String lockKey, long expireTime, long waitTimeoutMs, LockOperation<T> operation) {
+        long deadline = System.currentTimeMillis() + waitTimeoutMs;
+        while (true) {
+            Lock lock = tryLock(lockKey, expireTime);
+            if (lock != null) {
+                try {
+                    return operation.execute();
+                } finally {
+                    unlock(lock);
+                }
+            }
+            if (System.currentTimeMillis() >= deadline) {
+                throw new RuntimeException("获取锁失败: " + lockKey);
+            }
+            try {
+                Thread.sleep(LOCK_WAIT_INTERVAL_MS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new RuntimeException("等待获取锁被中断: " + lockKey, e);
             }
         }
     }

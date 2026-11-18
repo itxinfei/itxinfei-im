@@ -1,7 +1,5 @@
 package com.itxinfei.im.service.impl;
 
-import com.itxinfei.common.core.domain.entity.SysUser;
-
 import org.springframework.beans.factory.annotation.Qualifier;
 import tools.jackson.databind.ObjectMapper;
 import com.itxinfei.im.domain.ImConversationMember;
@@ -16,7 +14,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashMap;
 import java.util.List;
@@ -33,9 +30,6 @@ public class ImWebSocketBroadcastServiceImpl implements ImWebSocketBroadcastServ
     private static final Logger log = LoggerFactory.getLogger(ImWebSocketBroadcastServiceImpl.class);
     private static final String IM_WS_CHANNEL = "im:ws:broadcast";
     private static final String NODE_ID_KEY = "nodeId";
-
-    // 当前节点唯一标识，用于避免接收自身发出的 Redis 广播
-    private final String nodeId;
 
     private final ImConversationMemberMapper conversationMemberMapper;
     private final ImMessageMapper messageMapper;
@@ -57,17 +51,15 @@ public class ImWebSocketBroadcastServiceImpl implements ImWebSocketBroadcastServ
         this.encryptionUtil = encryptionUtil;
         this.objectMapper = objectMapper;
         this.redisTemplate = redisTemplate;
-        // 生成节点唯一标识（IP + 随机后缀），用于区分不同应用实例
-        this.nodeId = generateNodeId();
     }
 
-    private String generateNodeId() {
-        try {
-            String host = java.net.InetAddress.getLocalHost().getHostAddress();
-            return host + "_" + System.currentTimeMillis();
-        } catch (Exception e) {
-            return "node_" + System.currentTimeMillis();
-        }
+    /**
+     * 获取当前节点标识（与 Redis 监听器共用，用于过滤自身发出的广播）
+     *
+     * @return 节点标识
+     */
+    private String getNodeId() {
+        return com.itxinfei.im.config.WebSocketRedisListenerConfig.getLocalNodeId();
     }
 
     @Override
@@ -203,7 +195,8 @@ public class ImWebSocketBroadcastServiceImpl implements ImWebSocketBroadcastServ
             Map<String, Object> redisPayload = new HashMap<>(16);
             redisPayload.put("broadcastAll", true);
             redisPayload.put("messageJson", messageJson);
-            redisTemplate.convertAndSend(IM_WS_CHANNEL, redisPayload);
+            redisPayload.put(NODE_ID_KEY, getNodeId());
+            redisTemplate.convertAndSend(IM_WS_CHANNEL, objectMapper.writeValueAsString(redisPayload));
         } catch (Exception e) {
             log.error("广播在线状态异常: userId={}", userId, e);
         }
@@ -229,7 +222,8 @@ public class ImWebSocketBroadcastServiceImpl implements ImWebSocketBroadcastServ
             Map<String, Object> redisPayload = new HashMap<>(16);
             redisPayload.put("broadcastAll", true);
             redisPayload.put("messageJson", messageJson);
-            redisTemplate.convertAndSend(IM_WS_CHANNEL, redisPayload);
+            redisPayload.put(NODE_ID_KEY, getNodeId());
+            redisTemplate.convertAndSend(IM_WS_CHANNEL, objectMapper.writeValueAsString(redisPayload));
         } catch (Exception e) {
             log.error("广播工作状态变更异常: userId={}", userId, e);
         }
@@ -256,7 +250,8 @@ public class ImWebSocketBroadcastServiceImpl implements ImWebSocketBroadcastServ
             Map<String, Object> redisPayload = new HashMap<>(16);
             redisPayload.put("targetUserId", userId);
             redisPayload.put("messageJson", messageJson);
-            redisTemplate.convertAndSend(IM_WS_CHANNEL, redisPayload);
+            redisPayload.put(NODE_ID_KEY, getNodeId());
+            redisTemplate.convertAndSend(IM_WS_CHANNEL, objectMapper.writeValueAsString(redisPayload));
             
             if (localSent) { log.debug("消息已成功在本节点发送给用户: {}", userId); }
         } catch (Exception e) {
@@ -290,8 +285,8 @@ public class ImWebSocketBroadcastServiceImpl implements ImWebSocketBroadcastServ
                 Map<String, Object> redisPayload = new HashMap<>(16);
                 redisPayload.put("targetUserId", tid);
                 redisPayload.put("messageJson", messageJson);
-                redisPayload.put(NODE_ID_KEY, nodeId);
-                redisTemplate.convertAndSend(IM_WS_CHANNEL, redisPayload);
+                redisPayload.put(NODE_ID_KEY, getNodeId());
+                redisTemplate.convertAndSend(IM_WS_CHANNEL, objectMapper.writeValueAsString(redisPayload));
             }
         } catch (Exception e) {
             log.error("Redis 消息发布失败", e);
@@ -301,12 +296,8 @@ public class ImWebSocketBroadcastServiceImpl implements ImWebSocketBroadcastServ
     private boolean sendToLocalUser(Long userId, String messageJson) {
         jakarta.websocket.Session session = ImWebSocketEndpoint.getOnlineUsers().get(userId);
         if (session != null && session.isOpen()) {
-            try {
-                session.getBasicRemote().sendText(messageJson);
-                return true;
-            } catch (Exception e) {
-                log.warn("本地 Session 发送失败: userId={}", userId);
-            }
+            ImWebSocketEndpoint.sendTextToSession(session, messageJson);
+            return true;
         }
         return false;
     }
