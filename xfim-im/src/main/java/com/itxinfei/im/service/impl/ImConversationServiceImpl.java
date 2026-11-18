@@ -286,6 +286,7 @@ public class ImConversationServiceImpl implements ImConversationService {
                 if (pinnedMsg != null) {
                     com.itxinfei.im.vo.message.ImMessageVO pinnedVO = new com.itxinfei.im.vo.message.ImMessageVO();
                     BeanUtils.copyProperties(pinnedMsg, pinnedVO);
+                    pinnedVO.setSendTime(pinnedMsg.getCreateTime());
                     // 解密
                     pinnedVO.setContent(encryptionUtil.decryptMessage(pinnedMsg.getContent()));
                     vo.setPinnedMessage(pinnedVO);
@@ -297,6 +298,7 @@ public class ImConversationServiceImpl implements ImConversationService {
             if (lastMessage != null) {
                 com.itxinfei.im.vo.message.ImMessageVO messageVO = new com.itxinfei.im.vo.message.ImMessageVO();
                 BeanUtils.copyProperties(lastMessage, messageVO);
+                messageVO.setSendTime(lastMessage.getCreateTime());
                 // 解密消息内容
                 if (lastMessage.getContent() != null) {
                     try {

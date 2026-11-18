@@ -76,19 +76,17 @@ public class ImGroup implements Serializable {
     @TableField("all_muted")
     private Integer allMuted;
 
-    // ==================== 非数据库字段 ====================
-
     /** 群公告 */
-    @TableField(exist = false)
     private String notice;
+
+    /** 成员数量 */
+    private Integer memberCount;
+
+    // ==================== 非数据库字段 ====================
 
     /** 状态 */
     @TableField(exist = false)
     private String status;
-
-    /** 成员数量 */
-    @TableField(exist = false)
-    private Integer memberCount;
 
     /** 群组类型 */
     @TableField(exist = false)

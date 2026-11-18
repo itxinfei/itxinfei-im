@@ -19,10 +19,12 @@
         <result property="createTime" column="create_time"/>
         <result property="updateTime" column="update_time"/>
         <result property="ownerName" column="owner_name"/>
+        <result property="memberCount" column="member_count"/>
+        <result property="notice" column="notice"/>
     </resultMap>
 
     <sql id="selectImGroupVo">
-        select id, name, owner_id, avatar, description, max_members, all_muted, is_deleted, deleted_time, 
+        select id, name, owner_id, avatar, description, notice, max_members, member_count, all_muted, is_deleted, deleted_time, 
                qrcode_url, qrcode_expire_time, allow_upload, show_member_list,
                create_time, update_time
         from im_group
@@ -34,7 +36,7 @@
     </select>
 
     <select id="selectImGroupList" parameterType="com.itxinfei.im.domain.ImGroup" resultMap="ImGroupResult">
-        select g.id, g.name, g.owner_id, g.avatar, g.description, g.max_members, g.all_muted, g.is_deleted, g.create_time, g.update_time,
+        select g.id, g.name, g.owner_id, g.avatar, g.description, g.max_members, g.member_count, g.all_muted, g.is_deleted, g.create_time, g.update_time,
                u.nick_name as owner_name
         from im_group g
         left join sys_user u on g.owner_id = u.user_id
@@ -54,7 +56,9 @@
             <if test="ownerId != null">owner_id,</if>
             <if test="avatar != null">avatar,</if>
             <if test="description != null">description,</if>
+            <if test="notice != null">notice,</if>
             <if test="maxMembers != null">max_members,</if>
+            <if test="memberCount != null">member_count,</if>
             <if test="allMuted != null">all_muted,</if>
             <if test="isDeleted != null">is_deleted,</if>
             <if test="qrcodeUrl != null">qrcode_url,</if>
@@ -69,7 +73,9 @@
             <if test="ownerId != null">#{ownerId},</if>
             <if test="avatar != null">#{avatar},</if>
             <if test="description != null">#{description},</if>
+            <if test="notice != null">#{notice},</if>
             <if test="maxMembers != null">#{maxMembers},</if>
+            <if test="memberCount != null">#{memberCount},</if>
             <if test="allMuted != null">#{allMuted},</if>
             <if test="isDeleted != null">#{isDeleted},</if>
             <if test="qrcodeUrl != null">#{qrcodeUrl},</if>
@@ -88,6 +94,7 @@
             <if test="ownerId != null">owner_id = #{ownerId},</if>
             <if test="avatar != null and avatar != ''">avatar = #{avatar},</if>
             <if test="description != null and description != ''">description = #{description},</if>
+            <if test="notice != null">notice = #{notice},</if>
             <if test="maxMembers != null">max_members = #{maxMembers},</if>
             <if test="allMuted != null">all_muted = #{allMuted},</if>
             <if test="qrcodeUrl != null">qrcode_url = #{qrcodeUrl},</if>
@@ -111,7 +118,7 @@
     </delete>
 
     <select id="selectGroupPage" resultMap="ImGroupResult">
-        select g.id, g.name, g.owner_id, g.avatar, g.description, g.max_members, g.all_muted,
+        select g.id, g.name, g.owner_id, g.avatar, g.description, g.max_members, g.member_count, g.all_muted,
                g.is_deleted, g.create_time, g.update_time,
                u.nick_name as owner_name
         from im_group g
@@ -127,7 +134,7 @@
 
     <!-- 批量获取群组信息 - 用于N+1查询优化 -->
     <select id="selectGroupsByIds" resultMap="ImGroupResult">
-        SELECT id, name, owner_id, avatar, description
+        SELECT id, name, owner_id, avatar, description, member_count
         FROM im_group
         WHERE id IN
         <foreach collection="groupIds" item="id" open="(" separator="," close=")">

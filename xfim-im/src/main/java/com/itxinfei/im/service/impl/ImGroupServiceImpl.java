@@ -119,7 +119,7 @@ public class ImGroupServiceImpl implements ImGroupService {
         imGroupMemberMapper.insertImGroupMember(ownerMember);
 
         // 添加群主到会话成员
-        addConversationMember(conversation.getId(), userId);
+        addConversationMember(conversation.getId(), userId, ROLE_OWNER);
 
         if (request.getMemberIds() != null && !request.getMemberIds().isEmpty()) {
             // 批量插入群组成员（1次INSERT替代N次）
@@ -139,7 +139,7 @@ public class ImGroupServiceImpl implements ImGroupService {
 
             // 逐个添加到会话（会话成员表需要单独处理）
             for (Long memberId : request.getMemberIds()) {
-                addConversationMember(conversation.getId(), memberId);
+                addConversationMember(conversation.getId(), memberId, ROLE_MEMBER);
             }
 
             // 原子更新成员数
@@ -348,7 +348,7 @@ public class ImGroupServiceImpl implements ImGroupService {
 
             // 添加成员到会话
             if (conversation != null) {
-                addConversationMember(conversation.getId(), userId);
+                addConversationMember(conversation.getId(), userId, ROLE_MEMBER);
             }
         }
 
@@ -544,8 +544,9 @@ public class ImGroupServiceImpl implements ImGroupService {
      *
      * @param conversationId 会话ID
      * @param userId         用户ID
+     * @param role           会话角色（OWNER/MEMBER）
      */
-    private void addConversationMember(Long conversationId, Long userId) {
+    private void addConversationMember(Long conversationId, Long userId, String role) {
         ImConversationMember existing = imConversationMemberMapper.selectByConversationIdAndUserId(conversationId,
                 userId);
         if (existing != null) {
@@ -560,6 +561,7 @@ public class ImGroupServiceImpl implements ImGroupService {
         ImConversationMember member = new ImConversationMember();
         member.setConversationId(conversationId);
         member.setUserId(userId);
+        member.setRole(role);
         member.setUnreadCount(0);
         member.setIsPinned(0);
         member.setIsMuted(0);
