@@ -329,7 +329,6 @@
             <if test="startTime != null"> and create_time &gt;= #{startTime} </if>
             <if test="endTime != null"> and create_time &lt;= #{endTime} </if>
             <if test="includeRevoked == null or includeRevoked == false"> and is_revoked = 0 </if>
-            <if test="includeDeleted == null or includeDeleted == false"> and is_deleted = 0 </if>
         </where>
         order by create_time desc
         <if test="limit != null">
@@ -359,7 +358,6 @@
             <if test="startTime != null"> and create_time &gt;= #{startTime} </if>
             <if test="endTime != null"> and create_time &lt;= #{endTime} </if>
             <if test="includeRevoked == null or includeRevoked == false"> and is_revoked = 0 </if>
-            <if test="includeDeleted == null or includeDeleted == false"> and is_deleted = 0 </if>
         </where>
     </select>
 
