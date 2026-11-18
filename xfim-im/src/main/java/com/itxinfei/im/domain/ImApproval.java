@@ -75,4 +75,10 @@ public class ImApproval extends BaseEntity implements Serializable {
 
     /** 备注 */
     private String remark;
+
+    // ==================== 非数据库字段 ====================
+
+    /** 申请人昵称（联查 sys_user 填充） */
+    @TableField(exist = false)
+    private String applicantName;
 }

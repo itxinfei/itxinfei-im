@@ -18,6 +18,7 @@ import com.itxinfei.im.mapper.ImApprovalTemplateMapper;
 import com.itxinfei.im.service.ImApprovalService;
 import com.itxinfei.im.util.ApprovalConditionEngine;
 import com.itxinfei.im.util.BusinessExceptionHelper;
+import com.itxinfei.system.service.ISysUserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -79,6 +80,7 @@ public class ImApprovalServiceImpl implements ImApprovalService {
     private final ImApprovalRecordMapper recordMapper;
     private final ImApprovalFormDataMapper formDataMapper;
     private final ApprovalConditionEngine conditionEngine;
+    private final ISysUserService userService;
 
     /**
      * 构造器注入依赖
@@ -88,13 +90,15 @@ public class ImApprovalServiceImpl implements ImApprovalService {
                                  ImApprovalNodeMapper nodeMapper,
                                  ImApprovalRecordMapper recordMapper,
                                  ImApprovalFormDataMapper formDataMapper,
-                                 ApprovalConditionEngine conditionEngine) {
+                                 ApprovalConditionEngine conditionEngine,
+                                 ISysUserService userService) {
         this.approvalMapper = approvalMapper;
         this.templateMapper = templateMapper;
         this.nodeMapper = nodeMapper;
         this.recordMapper = recordMapper;
         this.formDataMapper = formDataMapper;
         this.conditionEngine = conditionEngine;
+        this.userService = userService;
     }
 
     @Override
@@ -123,7 +127,7 @@ public class ImApprovalServiceImpl implements ImApprovalService {
 
         // 3. 解析流程配置并创建审批节点
         String flowConfig = template.getFlowConfig();
-        createApprovalNodesFromConfig(approvalId, flowConfig);
+        createApprovalNodesFromConfig(approvalId, templateId, flowConfig);
 
         // 4. 保存表单数据
         saveFormData(approvalId, formData);
@@ -350,10 +354,10 @@ public class ImApprovalServiceImpl implements ImApprovalService {
      * 根据流程配置创建审批节点
      * 支持条件分支配置，根据表单数据动态确定审批路径
      */
-    private void createApprovalNodesFromConfig(Long approvalId, String flowConfig) {
+    private void createApprovalNodesFromConfig(Long approvalId, Long templateId, String flowConfig) {
         if (flowConfig == null || flowConfig.isEmpty()) {
             // 使用默认配置
-            createDefaultNode(approvalId);
+            createDefaultNode(approvalId, templateId);
             return;
         }
 
@@ -362,59 +366,136 @@ public class ImApprovalServiceImpl implements ImApprovalService {
 
             // 解析条件分支（如果有）
             if (configObj.containsKey("conditionBranches")) {
-                createNodesWithConditions(approvalId, configObj);
+                createNodesWithConditions(approvalId, templateId, configObj);
             } else {
                 // 原有逻辑：解析节点数组
-                createNodesFromConfigArray(approvalId, configObj);
+                createNodesFromConfigArray(approvalId, templateId, configObj);
             }
         } catch (Exception e) {
             log.error("解析流程配置失败，使用默认配置", e);
-            createDefaultNode(approvalId);
+            createDefaultNode(approvalId, templateId);
         }
     }
 
     /**
      * 根据节点数组创建审批节点（原有逻辑）
      */
-    private void createNodesFromConfigArray(Long approvalId, cn.hutool.json.JSONObject configObj) {
+    private void createNodesFromConfigArray(Long approvalId, Long templateId, cn.hutool.json.JSONObject configObj) {
         Object nodesObj = configObj.get("nodes");
         if (!(nodesObj instanceof List)) {
-            createDefaultNode(approvalId);
+            createDefaultNode(approvalId, templateId);
             return;
         }
 
         List<cn.hutool.json.JSONObject> nodes = (List<cn.hutool.json.JSONObject>) nodesObj;
         for (int i = 0; i < nodes.size(); i++) {
-            cn.hutool.json.JSONObject nodeConfig = nodes.get(i);
             ImApprovalNode node = new ImApprovalNode();
-            node.setApprovalId(approvalId);
-            node.setNodeName(nodeConfig.getStr("nodeName"));
-            node.setNodeType(nodeConfig.getStr("nodeType"));
-
-            // 获取审批人列表
-            cn.hutool.json.JSONArray approversArray = nodeConfig.getJSONArray("approvers");
-            if (approversArray != null && !approversArray.isEmpty()) {
-                List<String> approvers = new ArrayList<>();
-                for (int j = 0; j < approversArray.size(); j++) {
-                    approvers.add(approversArray.getStr(j));
-                }
-                node.setApproverIds(String.join(",", approvers));
-            }
-
-            node.setApproveType(nodeConfig.getStr("approveType"));
-            node.setSortOrder(i + 1);
-            node.setStatus(STATUS_PENDING);
+            applyNodeConfig(node, nodes.get(i), templateId, approvalId, i + 1);
             nodeMapper.insertImApprovalNode(node);
         }
     }
 
     /**
+     * 将流程配置中的单个节点配置映射为审批节点实体
+     * 兼容字段别名：nodeName/name、nodeType/type；审批人支持用户名或用户ID
+     *
+     * @param node        待填充的审批节点
+     * @param nodeConfig  节点配置
+     * @param templateId  模板ID
+     * @param approvalId  审批实例ID
+     * @param sortOrder   排序
+     */
+    private void applyNodeConfig(ImApprovalNode node, cn.hutool.json.JSONObject nodeConfig,
+                                 Long templateId, Long approvalId, int sortOrder) {
+        node.setTemplateId(templateId);
+        node.setApprovalId(approvalId);
+
+        String nodeKey = nodeConfig.getStr("nodeKey");
+        if (nodeKey == null || nodeKey.isEmpty()) {
+            nodeKey = nodeConfig.getStr("id");
+        }
+        if (nodeKey == null || nodeKey.isEmpty()) {
+            nodeKey = "node_" + sortOrder;
+        }
+        node.setNodeKey(nodeKey);
+
+        String nodeName = nodeConfig.getStr("nodeName");
+        if (nodeName == null || nodeName.isEmpty()) {
+            nodeName = nodeConfig.getStr("name");
+        }
+        node.setNodeName(nodeName);
+
+        String nodeType = nodeConfig.getStr("nodeType");
+        if (nodeType == null || nodeType.isEmpty()) {
+            nodeType = nodeConfig.getStr("type");
+        }
+        node.setNodeType(nodeType);
+
+        String approveType = nodeConfig.getStr("approveType");
+        node.setApproveType(approveType == null || approveType.isEmpty() ? APPROVE_TYPE_ANY : approveType);
+        node.setSortOrder(sortOrder);
+        node.setStatus(STATUS_PENDING);
+
+        // 解析审批人：支持用户名数组/JSON字符串/用户ID
+        cn.hutool.json.JSONArray approversArray = nodeConfig.getJSONArray("approvers");
+        if (approversArray == null) {
+            String rawApprovers = nodeConfig.getStr("approvers");
+            if (rawApprovers != null && !rawApprovers.isEmpty()) {
+                try {
+                    approversArray = JSONUtil.parseArray(rawApprovers);
+                } catch (Exception e) {
+                    log.warn("审批人配置解析失败，使用默认审批人: {}", rawApprovers);
+                }
+            }
+        }
+
+        List<String> approverNames = new ArrayList<>();
+        List<String> approverIdList = new ArrayList<>();
+        if (approversArray != null) {
+            for (int j = 0; j < approversArray.size(); j++) {
+                String approver = approversArray.getStr(j);
+                if (approver == null || approver.trim().isEmpty()) {
+                    continue;
+                }
+                approverNames.add(approver);
+                String approverId = resolveApproverId(approver);
+                if (approverId != null && !approverId.isEmpty()) {
+                    approverIdList.add(approverId);
+                }
+            }
+        }
+
+        if (!approverNames.isEmpty()) {
+            node.setApprovers(JSONUtil.toJsonStr(approverNames));
+        }
+        node.setApproverIds(approverIdList.isEmpty() ? DEFAULT_APPROVER_ID : String.join(",", approverIdList));
+    }
+
+    /**
+     * 将审批人标识解析为用户ID：优先按用户名查询，其次兼容纯数字ID
+     *
+     * @param approver 用户名或用户ID
+     * @return 用户ID字符串
+     */
+    private String resolveApproverId(String approver) {
+        SysUser user = userService.selectUserByUserName(approver);
+        if (user != null) {
+            return String.valueOf(user.getUserId());
+        }
+        if (approver.matches("\\d+")) {
+            return approver;
+        }
+        log.warn("审批人不存在，已忽略: {}", approver);
+        return null;
+    }
+
+    /**
      * 根据条件分支创建审批节点
      */
-    private void createNodesWithConditions(Long approvalId, cn.hutool.json.JSONObject configObj) {
+    private void createNodesWithConditions(Long approvalId, Long templateId, cn.hutool.json.JSONObject configObj) {
         cn.hutool.json.JSONArray conditionBranches = configObj.getJSONArray("conditionBranches");
         if (conditionBranches == null || conditionBranches.isEmpty()) {
-            createDefaultNode(approvalId);
+            createDefaultNode(approvalId, templateId);
             return;
         }
 
@@ -426,26 +507,7 @@ public class ImApprovalServiceImpl implements ImApprovalService {
             }
 
             ImApprovalNode node = new ImApprovalNode();
-            node.setApprovalId(approvalId);
-            node.setNodeName(nodeConfig.getStr("nodeName"));
-            node.setNodeType(nodeConfig.getStr("nodeType"));
-
-            // 获取审批人列表
-            cn.hutool.json.JSONArray approversArray = nodeConfig.getJSONArray("approvers");
-            if (approversArray != null && !approversArray.isEmpty()) {
-                List<String> approvers = new ArrayList<>();
-                for (int j = 0; j < approversArray.size(); j++) {
-                    approvers.add(approversArray.getStr(j));
-                }
-                if (!approvers.isEmpty()) {
-                    node.setApproverIds(String.join(",", approvers));
-                }
-            }
-
-            node.setApproveType(nodeConfig.getStr("approveType"));
-            node.setSortOrder(i + 1);
-            node.setStatus(STATUS_PENDING);
-
+            applyNodeConfig(node, nodeConfig, templateId, approvalId, i + 1);
             // 保存节点（如果是条件分支节点，初始状态为PENDING，后续可能被跳过）
             nodeMapper.insertImApprovalNode(node);
         }
@@ -460,9 +522,11 @@ public class ImApprovalServiceImpl implements ImApprovalService {
     /**
      * 创建默认审批节点
      */
-    private void createDefaultNode(Long approvalId) {
+    private void createDefaultNode(Long approvalId, Long templateId) {
         ImApprovalNode node = new ImApprovalNode();
+        node.setTemplateId(templateId);
         node.setApprovalId(approvalId);
+        node.setNodeKey("default");
         node.setNodeName(DEFAULT_NODE_NAME);
         node.setNodeType(ACTION_APPROVE);
         node.setApproverIds(DEFAULT_APPROVER_ID);

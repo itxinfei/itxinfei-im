@@ -1,7 +1,5 @@
 package com.itxinfei.im.domain;
 
-import com.itxinfei.common.core.domain.entity.SysUser;
-
 import lombok.Data;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
@@ -71,42 +69,40 @@ public class ImApprovalNode implements Serializable {
     @TableField("create_time")
     private LocalDateTime createTime;
 
-    // ==================== 以下字段为非数据库字段 ====================
-
     /**
-     * 审批ID（非数据库字段，用于实例节点）
+     * 审批ID（实例节点关联审批实例；模板节点为空）
      */
-    @TableField(exist = false)
+    @TableField("approval_id")
     private Long approvalId;
 
     /**
-     * 审批人ID列表（非数据库字段，使用approvers）
+     * 节点状态：PENDING待处理 APPROVED已通过 REJECTED已拒绝 SKIPPED已跳过
      */
-    @TableField(exist = false)
-    private String approverIds;
-
-    /**
-     * 审批方式（非数据库字段）
-     */
-    @TableField(exist = false)
-    private String approveType;
-
-    /**
-     * 状态（非数据库字段）
-     */
-    @TableField(exist = false)
+    @TableField("status")
     private String status;
 
     /**
-     * 处理时间（非数据库字段）
+     * 审批方式：ANY任一人 ALL所有人
      */
-    @TableField(exist = false)
+    @TableField("approve_type")
+    private String approveType;
+
+    /**
+     * 审批人ID列表（逗号分隔）
+     */
+    @TableField("approver_ids")
+    private String approverIds;
+
+    /**
+     * 处理时间
+     */
+    @TableField("process_time")
     private LocalDateTime processTime;
 
     /**
-     * 处理人ID（非数据库字段）
+     * 处理人ID
      */
-    @TableField(exist = false)
+    @TableField("processor_id")
     private Long processorId;
 
 }
