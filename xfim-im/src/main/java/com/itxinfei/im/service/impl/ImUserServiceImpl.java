@@ -303,9 +303,15 @@ public class ImUserServiceImpl implements ImUserService {
         }
 
         SysUser user = new SysUser();
-        BeanUtils.copyProperties(request, user);
+        // SysUser 与注册 DTO 字段名不一致（username/nickname/mobile），需显式映射
+        user.setUserName(request.getUsername());
         user.setPassword(passwordEncoder.encode(request.getPassword()));
-        user.setStatus("1"); // 1=启用
+        user.setNickName(request.getNickname() != null ? request.getNickname() : request.getUsername());
+        user.setEmail(request.getEmail());
+        user.setPhonenumber(request.getMobile());
+        user.setDepartment(request.getDepartment());
+        user.setPosition(request.getPosition());
+        user.setStatus("0"); // sys_user.status：0=正常 1=停用
         user.setSex("0");
         if (user.getAvatar() == null || user.getAvatar().isEmpty()) {
             user.setAvatar("/avatar/default.png");

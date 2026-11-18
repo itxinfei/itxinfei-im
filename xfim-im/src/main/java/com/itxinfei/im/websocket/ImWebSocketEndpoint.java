@@ -818,14 +818,36 @@ public class ImWebSocketEndpoint {
      * @param message 消息对象
      */
     private void sendMessage(Session session, Object message) {
+        if (session == null || !session.isOpen()) {
+            return;
+        }
         try {
-            if (session != null && session.isOpen()) {
-                ObjectMapper mapper = MAPPER;
-                String messageJson = mapper.writeValueAsString(message);
-                session.getAsyncRemote().sendText(messageJson);
-            }
+            String messageJson = MAPPER.writeValueAsString(message);
+            sendTextToSession(session, messageJson);
         } catch (Exception e) {
             log.error("发送消息异常", e);
+        }
+    }
+
+    /**
+     * 向指定会话发送文本消息（串行化，避免并发写导致 TEXT_FULL_WRITING）
+     *
+     * @param session     WebSocket 会话
+     * @param messageJson JSON 格式消息
+     */
+    public static void sendTextToSession(Session session, String messageJson) {
+        if (session == null || !session.isOpen()) {
+            return;
+        }
+        synchronized (session) {
+            if (!session.isOpen()) {
+                return;
+            }
+            try {
+                session.getBasicRemote().sendText(messageJson);
+            } catch (Exception e) {
+                log.error("发送消息失败: sessionId={}", session.getId(), e);
+            }
         }
     }
 
@@ -838,17 +860,7 @@ public class ImWebSocketEndpoint {
     public static void broadcastToAllOnline(String messageJson) {
         List<Session> sessions = new ArrayList<>(onlineUsers.values());
         for (Session session : sessions) {
-            if (session.isOpen()) {
-                try {
-                    session.getAsyncRemote().sendText(messageJson, result -> {
-                        if (!result.isOK()) {
-                            log.error("发送消息失败: sessionId={}", session.getId(), result.getException());
-                        }
-                    });
-                } catch (Exception e) {
-                    log.error("发送消息失败: sessionId={}", session.getId(), e);
-                }
-            }
+            sendTextToSession(session, messageJson);
         }
     }
 
@@ -894,11 +906,10 @@ public class ImWebSocketEndpoint {
         Session session = onlineUsers.get(userId);
         if (session != null && session.isOpen()) {
             try {
-                ObjectMapper mapper = MAPPER;
-                String messageJson = mapper.writeValueAsString(message);
-                session.getAsyncRemote().sendText(messageJson);
+                String messageJson = MAPPER.writeValueAsString(message);
+                sendTextToSession(session, messageJson);
             } catch (Exception e) {
-                LoggerFactory.getLogger(ImWebSocketEndpoint.class).error("发送消息给用户失败: userId={}", userId, e);
+                log.error("发送消息给用户失败: userId={}", userId, e);
             }
         }
     }
