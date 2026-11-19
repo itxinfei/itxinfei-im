@@ -1,0 +1,39 @@
+# 变更记录
+
+格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/)，版本号遵循语义化版本。
+
+## 未发布
+
+### 新增
+
+- feat(P2.3): 用户域切换若依 SysUser 并下线 im_user
+- feat(P2.2): 迁移 IM controller/service/config 并切换若依认证
+- feat(P2.1): 新建 xfim-im 模块并迁移 IM 数据层（domain/dto/vo/mapper/XML）
+- feat(P2.0): ORM 统一到 MyBatis-Plus（POC 定案）
+- 用户体系打通 - sys_user 扩展 IM 字段并迁移 im_user 数据
+
+### 修复
+
+- fix(P2.6): 修复审批域结构缺陷并完成辅助域冒烟验证
+- fix(P2.5): WebSocket 握手鉴权放行与双端收发可靠性修复
+- fix(P2.4): 修复核心域（消息/会话/群组）迁移缺陷并补全群管理
+- 迁移用户重名自动加 _legacy 后缀
+
+### 文档
+
+- 补充常见问题、贡献指南、安全策略与 Issue 模板
+- README 重写为产品级说明，去除模板化表述
+- 固化静态原型保护红线 + 忽略原型会话痕迹
+- IM 业务模块迁移设计 + 总需求与实施计划
+- P1 用户体系打通设计（im_user 并入 sys_user）
+
+### 其他
+
+- 品牌统一，README 改为心飞 IM
+- 许可协议由 MIT 调整为 BUSL-1.1，补 NOTICE 保留 RuoYi 归属
+- 静态原型页面纳入版本控制（禁止删除）
+- 项目改名 心飞IM(xfim) — 包名 com.itxinfei / 模块 xfim-* / 类名 Xfim*
+- 若依基座 JDK 升级到 25
+- 迁移到 RuoYi-Vue 基座（Spring Boot 4.1.2）
+
+> 本文件由此前的提交历史整理，共 20 次提交。后续版本按实际发布节点追加。
