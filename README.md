@@ -1,5 +1,7 @@
 # 心飞 IM（xfim）
 
+[![star](https://gitee.com/itxinfei/xfim/badge/star.svg?theme=dark)](https://gitee.com/itxinfei/xfim/stargazers) [![fork](https://gitee.com/itxinfei/xfim/badge/fork.svg?theme=dark)](https://gitee.com/itxinfei/xfim/members)
+
 **简体中文** · [English](README.en.md)
 
 一套 IM 加协同办公的服务端。消息、群组是底子，上面长着审批、考勤、云盘、视频会议、工作汇报这些日常要用的东西。
