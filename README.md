@@ -9,7 +9,7 @@
   <img src="https://img.shields.io/badge/Spring%20Boot-4.1.2-6DB33F.svg?logo=springboot&logoColor=white" alt="spring">
   <img src="https://img.shields.io/badge/WebSocket-realtime-4A90D9.svg?logo=websocket&logoColor=white" alt="ws">
   <img src="https://img.shields.io/badge/Redis-broadcast-DC382D.svg?logo=redis&logoColor=white" alt="redis">
-  <img src="https://img.shields.io/badge/license-BUSL--1.1-blue.svg" alt="license">
+  <img src="https://img.shields.io/badge/%E4%B8%9A%E5%8A%A1-IM%20%7C%20%E5%8D%8F%E5%90%8C%E5%8A%9E%E5%85%AC-important.svg" alt="business">
 </p>
 
 <p align="center">
@@ -17,17 +17,17 @@
 </p>
 
 <p align="center">
-  <a href="#-这是什么">这是什么</a> ·
-  <a href="#-能力矩阵">能力</a> ·
-  <a href="#-技术架构">架构</a> ·
-  <a href="#-快速开始">快速开始</a> ·
-  <a href="#-常见问题">常见问题</a> ·
+  <a href="#一这是什么">这是什么</a> ·
+  <a href="#二能力矩阵">能力</a> ·
+  <a href="#三技术架构">架构</a> ·
+  <a href="#四快速开始">快速开始</a> ·
+  <a href="#七常见问题">常见问题</a> ·
   <a href="https://gitee.com/itxinfei/xfim/releases">版本发布</a>
 </p>
 
 ---
 
-## 📖 这是什么
+## 一、这是什么
 
 一套 IM 加协同办公的服务端。消息、群组是底子，上面长着审批、考勤、云盘、视频会议、工作汇报这些日常要用的东西。
 
@@ -35,9 +35,9 @@
 
 xfim 的出发点就是把它们塞进同一个上下文。后端目前铺开 66 个控制器。
 
-## ✨ 能力矩阵
+## 二、能力矩阵
 
-### 沟通
+### 1、沟通
 
 - **单聊 / 群聊** —— 一对一会话与多人群聊，成员可增删
 - **已读回执** —— 消息发出后能看到谁读了
@@ -50,7 +50,7 @@ xfim 的出发点就是把它们塞进同一个上下文。后端目前铺开 66
 - **全局搜索** —— 跨会话检索历史消息
 - **会话置顶** —— 高频会话钉在列表顶部
 
-### 群组
+### 2、群组
 
 - **建群与成员管理** —— 创建、邀请、移除、退群
 - **群公告** —— 全员可见的固定信息
@@ -59,7 +59,7 @@ xfim 的出发点就是把它们塞进同一个上下文。后端目前铺开 66
 - **群机器人** —— Webhook 接入，外部系统往群里推消息
 - **外部联系人** —— 跨组织沟通，不要求对方是同事
 
-### 办公
+### 3、办公
 
 - **审批** —— 模板、节点、表单数据、审批记录，流程可配
 - **考勤** —— 班次、排班、打卡组、节假日、统计
@@ -68,7 +68,7 @@ xfim 的出发点就是把它们塞进同一个上下文。后端目前铺开 66
 - **日程** —— 个人与团队日程
 - **公告** —— 全员通知，带评论与点赞
 
-### 协作
+### 4、协作
 
 - **云盘** —— 个人与团队文件空间
 - **文档与协作** —— 在线文档，支持多人协作
@@ -76,7 +76,7 @@ xfim 的出发点就是把它们塞进同一个上下文。后端目前铺开 66
 - **会议室预定** —— 按时间段占用
 - **视频会议 / 视频通话** —— 会议与一对一通话
 
-### 文件与辅助
+### 5、文件与辅助
 
 - **分片上传** —— 大文件切片上传
 - **文件预览** —— 常见格式直接查看
@@ -85,11 +85,11 @@ xfim 的出发点就是把它们塞进同一个上下文。后端目前铺开 66
 - **审计日志 / 操作统计 / 数据备份** —— 运维与合规面
 - **AI 能力** —— 预留接入点
 
-### 底座
+### 6、底座
 
 用户、角色、菜单、字典、部门、定时任务、代码生成，来自 RuoYi-Vue，沿用不动。
 
-## 🏗️ 技术架构
+## 三、技术架构
 
 ```
 xfim/
@@ -115,7 +115,7 @@ xfim/
 | 调度 | Quartz |
 | 实时通道 | WebSocket |
 
-## 🚀 快速开始
+## 四、快速开始
 
 1. 准备 JDK 25、MySQL 8、Redis
 2. 执行 `sql/` 下的建库脚本
@@ -128,7 +128,7 @@ java -jar xfim-admin/target/xfim-admin.jar
 
 数据库和 Redis 在 `xfim-admin/src/main/resources/application.yml`，数据源细节在 `application-druid.yml`，建库脚本在 `sql/`。
 
-## 📂 目录说明
+## 五、目录说明
 
 | 路径 | 内容 |
 |---|---|
@@ -137,13 +137,13 @@ java -jar xfim-admin/target/xfim-admin.jar
 | `archive/legacy-src/` | 改造前旧源码，仅作对照，不参与构建 |
 | `bin/` | 启动脚本 |
 
-## 📌 现状
+## 六、现状
 
 后端接口和领域模型已经铺开，前端还停在原型阶段——设计稿在 `prototype/` 和 `design-artifacts/` 里，界面正在按稿推进。
 
 说清楚这一点，是因为仓库里能看到大量表和接口，容易误以为整套已经能上线。能用的是后端，界面还在做。
 
-## ❓ 常见问题
+## 七、常见问题
 
 **1、启动就退出，日志提示数据源初始化失败**
 
@@ -165,7 +165,7 @@ Redis 广播没生效。`WebSocketRedisListenerConfig` 依赖 Redis 的发布订
 
 必须 25。低版本会在编译期就失败，报的是 class file version 不匹配。
 
-## 🗺️ 路线图
+## 八、路线图
 
 - **M1（当前）**：后端能力铺开，领域模型与接口成型
 - **M2**：前端原型转正式界面，跑通单聊、群聊、审批、考勤四条主链路
@@ -174,11 +174,11 @@ Redis 广播没生效。`WebSocketRedisListenerConfig` 依赖 Redis 的发布订
 
 没有具体日期。这是个副业项目，排期按空闲时间走，写死时间只会变成空头承诺。
 
-## 🤝 参与贡献
+## 九、参与贡献
 
 欢迎提 Issue 和 PR，规则见 [CONTRIBUTING.md](CONTRIBUTING.md)，安全策略见 [SECURITY.md](SECURITY.md)，版本变更见 [CHANGELOG.md](CHANGELOG.md)。
 
-## 📄 开源协议
+## 十、开源协议
 
 自有代码采用 **Business Source License 1.1**（SPDX `BUSL-1.1`），源码可见，**不属于 OSI 认证的开源许可证**。
 
@@ -189,11 +189,11 @@ Redis 广播没生效。`WebSocketRedisListenerConfig` 依赖 Redis 的发布订
 | 商用前提 | 须事先取得作者书面商业授权并购买商业许可 |
 | 变更许可 | Change Date 2030-12-31 或该版本首次发布满四年（取较早），届时转 GPL-2.0 |
 
-## 📦 来源与归属
+## 十一、来源与归属
 
 基于 RuoYi-Vue（MIT，Copyright (c) 2018 RuoYi）二次开发，包名由 `com.ruoyi` 迁至 `com.itxinfei`，模块统一 `xfim-` 前缀。RuoYi 原始代码继续适用其 MIT 许可，归属声明见 [NOTICE](NOTICE)。即时通讯与协同办公模块为原创开发。
 
-## 💬 交流
+## 十二、交流
 
 作者：心飞为你飞（itxinfei）
 
