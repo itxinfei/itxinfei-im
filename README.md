@@ -1,57 +1,105 @@
-# 心飞 IM（xfim）
+<h1 align="center">心飞 IM · xfim</h1>
 
-[![star](https://gitee.com/itxinfei/xfim/badge/star.svg?theme=dark)](https://gitee.com/itxinfei/xfim/stargazers) [![fork](https://gitee.com/itxinfei/xfim/badge/fork.svg?theme=dark)](https://gitee.com/itxinfei/xfim/members)
+<h4 align="center">一套 IM 加协同办公的服务端 —— 消息、审批、考勤、云盘、会议，在同一个上下文里</h4>
 
-**简体中文** · [English](README.en.md)
+<p align="center">
+  <a href="https://gitee.com/itxinfei/xfim/stargazers"><img src="https://gitee.com/itxinfei/xfim/badge/star.svg?theme=gvp" alt="star"></a>
+  <a href="https://gitee.com/itxinfei/xfim/members"><img src="https://gitee.com/itxinfei/xfim/badge/fork.svg?theme=gvp" alt="fork"></a>
+  <img src="https://img.shields.io/badge/JDK-25-orange.svg" alt="jdk">
+  <img src="https://img.shields.io/badge/Spring%20Boot-4.1.2-6DB33F.svg?logo=springboot&logoColor=white" alt="spring">
+  <img src="https://img.shields.io/badge/WebSocket-realtime-4A90D9.svg?logo=websocket&logoColor=white" alt="ws">
+  <img src="https://img.shields.io/badge/Redis-broadcast-DC382D.svg?logo=redis&logoColor=white" alt="redis">
+  <img src="https://img.shields.io/badge/license-BUSL--1.1-blue.svg" alt="license">
+</p>
+
+<p align="center">
+  <b>简体中文</b> · <a href="README.en.md">English</a>
+</p>
+
+<p align="center">
+  <a href="#-这是什么">这是什么</a> ·
+  <a href="#-能力矩阵">能力</a> ·
+  <a href="#-技术架构">架构</a> ·
+  <a href="#-快速开始">快速开始</a> ·
+  <a href="#-常见问题">常见问题</a> ·
+  <a href="https://gitee.com/itxinfei/xfim/releases">版本发布</a>
+</p>
+
+---
+
+## 📖 这是什么
 
 一套 IM 加协同办公的服务端。消息、群组是底子，上面长着审批、考勤、云盘、视频会议、工作汇报这些日常要用的东西。
 
 市面上做 IM 的开源方案不少，多数停在"能发消息"就收工了。真实的企业沟通不是这样的：一条消息经常要把人拉进一个审批、约一个会议室、扔一个文件进去、再补一句语音说明。这些动作散在五个系统里，最后所有人都回到微信群里发 Excel。
 
-xfim 的出发点就是把它们塞进同一个上下文。
+xfim 的出发点就是把它们塞进同一个上下文。后端目前铺开 66 个控制器。
 
-## 能力
+## ✨ 能力矩阵
 
-后端目前铺开 66 个控制器，按使用场景分组：
+### 沟通
 
-**沟通**
+- **单聊 / 群聊** —— 一对一会话与多人群聊，成员可增删
+- **已读回执** —— 消息发出后能看到谁读了
+- **消息引用** —— 回复时带上原文片段，不在时间线里断章
+- **编辑历史** —— 消息改过什么，前后版本可查
+- **收藏与标记** —— 重要消息打标，稍后统一看
+- **表情回应** —— 不占消息流的轻量回应
+- **@提醒** —— 群里定向提醒到人
+- **敏感词过滤** —— 入库前拦截，词表可配置
+- **全局搜索** —— 跨会话检索历史消息
+- **会话置顶** —— 高频会话钉在列表顶部
 
-单聊、群聊、会话成员管理、消息已读回执、消息引用、消息编辑历史、收藏与标记、表情回应、@提醒、敏感词过滤、全局搜索、会话置顶
+### 群组
 
-**群**
+- **建群与成员管理** —— 创建、邀请、移除、退群
+- **群公告** —— 全员可见的固定信息
+- **群文件** —— 群内共享文件区
+- **群禁言** —— 全员或指定成员静音
+- **群机器人** —— Webhook 接入，外部系统往群里推消息
+- **外部联系人** —— 跨组织沟通，不要求对方是同事
 
-建群、群公告、群文件、群禁言、群机器人（含 Webhook 接入）、外部联系人
+### 办公
 
-**办公**
+- **审批** —— 模板、节点、表单数据、审批记录，流程可配
+- **考勤** —— 班次、排班、打卡组、节假日、统计
+- **任务与待办** —— 分派、跟踪、闭环
+- **工作汇报** —— 日报周报，可抄送
+- **日程** —— 个人与团队日程
+- **公告** —— 全员通知，带评论与点赞
 
-审批（模板、节点、表单数据、审批记录）、考勤（班次、排班、打卡组、节假日、统计）、任务、待办、工作汇报、日程、公告、公告评论与点赞
+### 协作
 
-**协作**
+- **云盘** —— 个人与团队文件空间
+- **文档与协作** —— 在线文档，支持多人协作
+- **邮件** —— 站内邮件
+- **会议室预定** —— 按时间段占用
+- **视频会议 / 视频通话** —— 会议与一对一通话
 
-云盘、文档、文档协作、邮件、会议室预定、视频会议、视频通话
+### 文件与辅助
 
-**文件**
+- **分片上传** —— 大文件切片上传
+- **文件预览** —— 常见格式直接查看
+- **URL 元数据抓取** —— 粘贴链接自动带出标题与摘要
+- **语音转写 / 消息翻译** —— 语音转文字，跨语言会话
+- **审计日志 / 操作统计 / 数据备份** —— 运维与合规面
+- **AI 能力** —— 预留接入点
 
-分片上传、文件预览、URL 元数据抓取
+### 底座
 
-**辅助**
+用户、角色、菜单、字典、部门、定时任务、代码生成，来自 RuoYi-Vue，沿用不动。
 
-AI 能力、语音转写、消息翻译、健康检查、审计日志、操作统计、数据备份、系统配置
-
-**底座**
-
-RuoYi-Vue 提供的用户、角色、菜单、字典、部门、定时任务、代码生成
-
-## 技术架构
+## 🏗️ 技术架构
 
 ```
-xfim-admin        启动入口、Web 层
-xfim-im           业务核心：66 个控制器 + 领域模型 + WebSocket
-xfim-framework    安全、拦截器、全局配置
-xfim-system       系统管理
-xfim-common       通用能力
-xfim-quartz       定时任务
-xfim-generator    代码生成
+xfim/
+├── xfim-admin          启动入口、Web 层
+├── xfim-im             业务核心：66 个控制器 + 领域模型 + WebSocket
+├── xfim-framework      安全、拦截器、全局配置
+├── xfim-system         系统管理
+├── xfim-common         通用能力
+├── xfim-quartz         定时任务
+└── xfim-generator      代码生成
 ```
 
 实时消息走 WebSocket（`ImWebSocketEndpoint`），多实例之间用 Redis 订阅广播（`WebSocketRedisListenerConfig`）——单机扛得住小团队，要横向扩就加节点，不需要改代码。
@@ -67,7 +115,11 @@ xfim-generator    代码生成
 | 调度 | Quartz |
 | 实时通道 | WebSocket |
 
-## 跑起来
+## 🚀 快速开始
+
+1. 准备 JDK 25、MySQL 8、Redis
+2. 执行 `sql/` 下的建库脚本
+3. 改配置，打包启动
 
 ```bash
 mvn clean package -DskipTests
@@ -76,7 +128,7 @@ java -jar xfim-admin/target/xfim-admin.jar
 
 数据库和 Redis 在 `xfim-admin/src/main/resources/application.yml`，数据源细节在 `application-druid.yml`，建库脚本在 `sql/`。
 
-## 目录
+## 📂 目录说明
 
 | 路径 | 内容 |
 |---|---|
@@ -85,35 +137,35 @@ java -jar xfim-admin/target/xfim-admin.jar
 | `archive/legacy-src/` | 改造前旧源码，仅作对照，不参与构建 |
 | `bin/` | 启动脚本 |
 
-## 现状
+## 📌 现状
 
 后端接口和领域模型已经铺开，前端还停在原型阶段——设计稿在 `prototype/` 和 `design-artifacts/` 里，界面正在按稿推进。
 
 说清楚这一点，是因为仓库里能看到大量表和接口，容易误以为整套已经能上线。能用的是后端，界面还在做。
 
-## 常见问题
+## ❓ 常见问题
 
-**启动就退出，日志提示数据源初始化失败**
+**1、启动就退出，日志提示数据源初始化失败**
 
 十有八九是库还没建。先执行 `sql/` 下的脚本，再确认 `application-druid.yml` 里的地址、库名、账号对得上。MySQL 8 连接串记得带时区参数，不然启动时会因为 serverTimezone 报错。
 
-**登录拿不到 token**
+**2、登录拿不到 token**
 
 Redis 没起来。认证信息落在 Redis 里，缓存不可用时会静默失败，表现就是登录接口返回 200 但没 token。
 
-**WebSocket 连不上，或者连上就断**
+**3、WebSocket 连不上，或者连上就断**
 
 两个方向查：一是反向代理没转发升级头（`Upgrade` / `Connection`），二是跨域配置没放行。本地直连后端端口能通、过 Nginx 就不通，基本是前者。
 
-**多实例部署后，A 节点发的消息 B 节点收不到**
+**4、多实例部署后，A 节点发的消息 B 节点收不到**
 
 Redis 广播没生效。`WebSocketRedisListenerConfig` 依赖 Redis 的发布订阅，几个实例必须连同一个 Redis，且频道名一致。
 
-**JDK 版本要求**
+**5、JDK 版本要求**
 
 必须 25。低版本会在编译期就失败，报的是 class file version 不匹配。
 
-## 路线图
+## 🗺️ 路线图
 
 - **M1（当前）**：后端能力铺开，领域模型与接口成型
 - **M2**：前端原型转正式界面，跑通单聊、群聊、审批、考勤四条主链路
@@ -122,7 +174,11 @@ Redis 广播没生效。`WebSocketRedisListenerConfig` 依赖 Redis 的发布订
 
 没有具体日期。这是个副业项目，排期按空闲时间走，写死时间只会变成空头承诺。
 
-## 许可
+## 🤝 参与贡献
+
+欢迎提 Issue 和 PR，规则见 [CONTRIBUTING.md](CONTRIBUTING.md)，安全策略见 [SECURITY.md](SECURITY.md)，版本变更见 [CHANGELOG.md](CHANGELOG.md)。
+
+## 📄 开源协议
 
 自有代码采用 **Business Source License 1.1**（SPDX `BUSL-1.1`），源码可见，**不属于 OSI 认证的开源许可证**。
 
@@ -133,10 +189,15 @@ Redis 广播没生效。`WebSocketRedisListenerConfig` 依赖 Redis 的发布订
 | 商用前提 | 须事先取得作者书面商业授权并购买商业许可 |
 | 变更许可 | Change Date 2030-12-31 或该版本首次发布满四年（取较早），届时转 GPL-2.0 |
 
-## 来源与归属
+## 📦 来源与归属
 
 基于 RuoYi-Vue（MIT，Copyright (c) 2018 RuoYi）二次开发，包名由 `com.ruoyi` 迁至 `com.itxinfei`，模块统一 `xfim-` 前缀。RuoYi 原始代码继续适用其 MIT 许可，归属声明见 [NOTICE](NOTICE)。即时通讯与协同办公模块为原创开发。
 
-## 联系
+## 💬 交流
 
-QQ 747011882 ｜ 邮箱 747011882@qq.com
+作者：心飞为你飞（itxinfei）
+
+<p align="center">
+  <a href="https://qm.qq.com/cgi-bin/qm/qr?k=0&group_code=661543188"><img src="https://img.shields.io/badge/QQ%E7%BE%A4-661543188-blue.svg?logo=tencentqq&logoColor=white" alt="QQ群"></a>
+  <a href="mailto:747011882@qq.com"><img src="https://img.shields.io/badge/email-747011882%40qq.com-orange.svg" alt="email"></a>
+</p>
