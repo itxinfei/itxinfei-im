@@ -10,6 +10,7 @@
   <img src="https://img.shields.io/badge/WebSocket-realtime-4A90D9.svg?logo=websocket&logoColor=white" alt="ws">
   <img src="https://img.shields.io/badge/Redis-broadcast-DC382D.svg?logo=redis&logoColor=white" alt="redis">
   <img src="https://img.shields.io/badge/%E4%B8%9A%E5%8A%A1-IM%20%7C%20%E5%8D%8F%E5%90%8C%E5%8A%9E%E5%85%AC-important.svg" alt="business">
+  <img src="https://img.shields.io/badge/license-BUSL--1.1-blue.svg" alt="license">
 </p>
 
 <p align="center">
