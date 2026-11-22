@@ -19,7 +19,7 @@ const routes: RouteRecordRaw[] = [
       // 其余菜单统一走占位页，页面内展示对接的接口前缀
       { path: 'messages', name: 'messages', component: () => import('@/pages/Messages.vue'), meta: { title: '消息审计', group: 'IM 管理' } },
       { path: 'ding', name: 'ding', component: () => import('@/pages/Ding.vue'), meta: { title: 'DING 管理', group: 'IM 管理' } },
-      { path: 'groups', name: 'groups', component: () => import('@/pages/Placeholder.vue'), meta: { title: '群组与公告', group: 'IM 管理', key: 'groups' } },
+      { path: 'groups', name: 'groups', component: () => import('@/pages/Groups.vue'), meta: { title: '群组与公告', group: 'IM 管理' } },
       { path: 'files', name: 'files', component: () => import('@/pages/Placeholder.vue'), meta: { title: '云盘与文件', group: 'IM 管理', key: 'files' } },
       { path: 'mail', name: 'mail', component: () => import('@/pages/Placeholder.vue'), meta: { title: '邮件服务', group: 'IM 管理', key: 'mail' } },
       { path: 'org', name: 'org', component: () => import('@/pages/Placeholder.vue'), meta: { title: '组织架构', group: '系统管理', key: 'org' } },

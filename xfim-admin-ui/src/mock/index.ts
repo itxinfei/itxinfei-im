@@ -115,6 +115,48 @@ export const msgStats = [
   { label: '审计留存', value: '180 天', note: '合规基线', icon: 'shield', tone: 'success' },
 ]
 
+/** 群组：type = all | dept | project | external */
+export const groups = [
+  { id: 'G1001', name: '心飞科技 · 全员群', owner: '张启明', members: 268, type: 'all', announcements: 6, policy: '未禁言', bots: 2, createdAt: '2023-06-12', desc: '公司全员通知、制度发布与月度同步会资料归档。' },
+  { id: 'G1002', name: '技术中心 · 架构组', owner: '张启明', members: 24, type: 'dept', announcements: 3, policy: '未禁言', bots: 1, createdAt: '2023-08-30', desc: '架构评审、技术方案沉淀与线上问题复盘。' },
+  { id: 'G1003', name: '项目 Alpha 攻坚群', owner: '李雯', members: 46, type: 'project', announcements: 2, policy: '全员禁言', bots: 3, createdAt: '2024-02-18', desc: 'Alpha 项目交付攻坚，日报与风险同步。' },
+  { id: 'G1004', name: '华东区 · 销售一部', owner: '何雨', members: 31, type: 'dept', announcements: 1, policy: '未禁言', bots: 0, createdAt: '2023-11-05', desc: '区域目标、客户跟进与合同进展同步。' },
+  { id: 'G1005', name: '外部 · 供应商协作', owner: '林深', members: 12, type: 'external', announcements: 0, policy: '仅管理员发言', bots: 0, createdAt: '2025-04-22', desc: '与外部供应商的对接群，含 4 位外部联系人。' },
+  { id: 'G1006', name: '法务支持群', owner: '王琳', members: 18, type: 'dept', announcements: 2, policy: '未禁言', bots: 1, createdAt: '2023-09-14', desc: '合同审核、用印申请与合规咨询。' },
+  { id: 'G1007', name: '财务月结协作群', owner: '周瑾', members: 15, type: 'dept', announcements: 4, policy: '未禁言', bots: 1, createdAt: '2023-10-08', desc: '月结数据核对、异常单据处理。' },
+  { id: 'G1008', name: '交付中心 · 排班群', owner: '孙皓', members: 38, type: 'dept', announcements: 1, policy: '未禁言', bots: 0, createdAt: '2024-05-27', desc: '排班表发布、临时调班与值班交接。' },
+  { id: 'G1009', name: '门店运营 · 华东', owner: '何雨', members: 52, type: 'project', announcements: 3, policy: '未禁言', bots: 2, createdAt: '2024-01-16', desc: '门店巡检、陈列整改与活动执行。' },
+  { id: 'G1010', name: '预算评审组', owner: '赵敏', members: 11, type: 'project', announcements: 2, policy: '仅管理员发言', bots: 0, createdAt: '2025-08-11', desc: '2026 年度预算评审与部门口径对齐。' },
+  { id: 'G1011', name: '客户服务 · 一线', owner: '何雨', members: 64, type: 'dept', announcements: 5, policy: '未禁言', bots: 3, createdAt: '2023-07-03', desc: '工单流转、客户投诉响应与话术更新。' },
+  { id: 'G1012', name: '测试验收群', owner: '郭启', members: 22, type: 'project', announcements: 1, policy: '未禁言', bots: 2, createdAt: '2024-11-19', desc: '版本验收、缺陷回归与发布确认。' },
+]
+
+export const groupStats = [
+  { label: '群总数', value: '326', note: '较上月 +18', icon: 'users', tone: 'brand' },
+  { label: '7 日活跃', value: '218', note: '占比 66.9%', icon: 'chat', tone: 'success' },
+  { label: '公告待读', value: '1,284', note: '3 条超 24h', icon: 'bell', tone: 'warn' },
+  { label: '禁言中', value: '7', note: '全员禁言 2 个', icon: 'lock', tone: 'danger' },
+]
+
+/** 群公告：抽屉里展示最近 3 条 */
+export const announcements: Record<string, { title: string; by: string; at: string; read: number; total: number }[]> = {
+  G1001: [
+    { title: '2026 年 Q4 全员目标与考核口径', by: '张启明', at: '11-20 09:12', read: 231, total: 268 },
+    { title: '办公区网络改造通知（本周六 22:00）', by: '孙皓', at: '11-18 16:40', read: 264, total: 268 },
+    { title: '新版报销流程上线说明', by: '周瑾', at: '11-15 10:05', read: 258, total: 268 },
+  ],
+  G1003: [
+    { title: 'Alpha 里程碑 M3 延期至 11-28', by: '李雯', at: '11-21 18:30', read: 41, total: 46 },
+    { title: '本周联调窗口与回归排期', by: '陈亦然', at: '11-19 14:20', read: 44, total: 46 },
+    { title: '线上问题复盘会（周五 16:00）', by: '张启明', at: '11-17 11:00', read: 46, total: 46 },
+  ],
+  G1011: [
+    { title: '客户投诉响应时效调整为 30 分钟', by: '何雨', at: '11-22 08:45', read: 52, total: 64 },
+    { title: '双十一话术库更新 v3', by: '何雨', at: '11-19 20:10', read: 61, total: 64 },
+    { title: '工单系统升级期间临时操作指引', by: '郭启', at: '11-16 09:30', read: 64, total: 64 },
+  ],
+}
+
 /** 未实现页面的占位说明：写清该页对接的接口前缀，方便后端起好后直接接 */
 export const PLACEHOLDER_META: Record<string, { title: string; desc: string; apis: string[] }> = {
   messages: {
