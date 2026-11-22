@@ -37,8 +37,8 @@ function back() {
 }
 
 .nav__side {
-  width: 68rpx;
-  height: 68rpx;
+  width: 88rpx;
+  height: 88rpx;
   display: flex;
   align-items: center;
   justify-content: center;

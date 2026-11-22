@@ -85,6 +85,39 @@ npm run build:app   # 打 App 包（需 HBuilderX 云打包或本地原生 SDK�
 
 回归验收标准：逐条量 `头像.getBoundingClientRect().top` 与 `气泡.getBoundingClientRect().top`，差值必须为 0（实测 7 条全 0px）。
 
+## 自动化测试（Playwright Test）
+
+选型理由：要跑真浏览器、要模拟真机尺寸、要断言像素级真实值（`getBoundingClientRect` / `getComputedStyle`），还要能挂 CI。Playwright Test 三样都给，且本机已有 Chrome，用 `channel: 'chrome'` 免下载内核。Selenium 的驱动与等待不稳，一次性 Puppeteer 脚本没有断言、报告与失败回放。
+
+```bash
+npm run test:e2e           # 跑 dev 源码（自动起 5175，已有则复用）
+npm run test:e2e:dist      # 先 build，再对 dist 产物跑同一套用例
+npm run test:e2e:report    # 打开 HTML 报告（playwright-report/）
+npm run test:e2e:ui        # 交互式调试
+```
+
+结构：
+
+```
+playwright.config.ts      390×844 / DPR2 / touch 的设备模拟；失败留截图与 trace
+e2e/fixtures.ts           共享 fixture：open/tab/overflowX helper + 自动断言"零 console error"
+e2e/01-shell.spec.ts      首屏、五 tab 切换、无横向溢出、tab 栏贴底
+e2e/02-messages.spec.ts   筛选四档精确条数、未读/@我、行信息、进聊天、入口跳转
+e2e/03-chat.spec.ts       消息行对齐、昵称行、系统消息、气泡圆角、发送、加号面板
+e2e/04-contacts-work.spec.ts  通讯录折叠/成员/资料、工作台打卡、DING 切换
+e2e/05-search.spec.ts     历史、三组命中、空态、结果跳转、清历史、取消
+e2e/06-settings-profile.spec.ts 聊天设置开关/弹窗、资料字段、设置页
+e2e/07-a11y.spec.ts       44pt 触控底线、输入栏不遮挡、品牌色对比度
+scripts/serve-dist.mjs    dist 静态服务（不要用 file:// 直开，module script 会被 CORS 拦）
+scripts/e2e-dist.mjs      build + 对 dist 跑全套
+```
+
+断言原则（别退回弱测试）：条数写真实值（9/1/5/2）、尺寸写真实值（发送按钮 45.76px ≥ 44）、颜色写计算值（`rgb(27, 125, 255)`）、对齐写差值（≤ 0.5px）。每个用例结束都会断言本轮无任何 `pageerror` / `console error`。
+
+当前基线：dev 45/45 通过、dist 产物 45/45 通过，单轮约 2 分钟。
+
+已知项：`uni.showModal` 关闭时是宿主 `display:none`、DOM 保留，断言必须用"不可见"而不是"数量 0"。
+
 ## 未做
 
 - 消息未接真实后端，全部走 `src/mock`

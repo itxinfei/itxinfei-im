@@ -231,8 +231,8 @@ function toast(t: string) {
 
 .nav__back,
 .nav__acts .ibtn {
-  width: 68rpx;
-  height: 68rpx;
+  width: 88rpx;
+  height: 88rpx;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -251,6 +251,8 @@ function toast(t: string) {
   flex-direction: column;
   align-items: center;
   gap: 2rpx;
+  /* 左侧 1 个 88rpx 按钮、右侧 2 个，补偿 (176-88)/2 = 44rpx，保证标题真正居中 */
+  margin-right: -88rpx;
 }
 
 .nav__title {
@@ -541,8 +543,8 @@ function toast(t: string) {
 
 .composer__plus {
   flex: none;
-  width: 64rpx;
-  height: 72rpx;
+  width: 88rpx;
+  height: 88rpx;
   display: flex;
   align-items: center;
   justify-content: center;
