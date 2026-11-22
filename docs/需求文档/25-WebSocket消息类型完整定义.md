@@ -1,7 +1,9 @@
 # 25 WebSocket 消息类型完整定义
 
-> **规范对齐**: 11 种消息类型与 `08-IM 核心需求明细.md §2.1` 完全一致
-> `TEXT` / `IMAGE` / `FILE` / `VOICE` / `VIDEO` / `LINK` / `LOCATION` / `GEOTAG` / `DING` / `SYSTEM` / `RECALL`
+> **规范对齐**: 11 种类型 = **10 种消息体**（与 `08-IM 核心需求明细.md §2.1` 完全一致）+ `RECALL` 撤回事件类型（仅用于 `MSG_RECALL` 帧，不占消息体枚举）
+> `TEXT` / `IMAGE` / `FILE` / `VOICE` / `VIDEO` / `LOCATION` / `GEOTAG` / `CARD` / `DING` / `SYSTEM` / `RECALL`
+>
+> **注**：`LINK` 不是独立消息类型，链接消息按 `TEXT` + 卡片渲染（见 08 §2.1、§17.1）。
 >
 > **定位**：WsFrame 协议中所有 `type` × `action` 组合 + payload schema。
 > **前置**：`06-WebSocket 实时协议.md`、`23-共享子模块架构设计.md`
@@ -124,7 +126,7 @@
 ```typescript
 {
   conversationId: number
-  messageType: 'TEXT' | 'IMAGE' | 'FILE' | 'VOICE' | 'VIDEO' | 'LINK' | 'LOCATION' | 'GEOTAG' | 'DING' | 'SYSTEM' | 'RECALL'
+  messageType: 'TEXT' | 'IMAGE' | 'FILE' | 'VOICE' | 'VIDEO' | 'LOCATION' | 'GEOTAG' | 'CARD' | 'DING' | 'SYSTEM' | 'RECALL'
   content: string            // TEXT=文本内容，其他=JSON序列化的文件元信息
   clientMsgId: string        // 客户端 UUID，幂等去重 key
   replyToMessageId?: number  // 回复哪条消息
@@ -155,7 +157,7 @@
   messageId: number
   conversationId: number
   senderId: number
-  messageType: 'TEXT' | 'IMAGE' | 'FILE' | 'VOICE' | 'VIDEO' | 'LINK' | 'LOCATION' | 'GEOTAG' | 'DING' | 'SYSTEM' | 'RECALL'
+  messageType: 'TEXT' | 'IMAGE' | 'FILE' | 'VOICE' | 'VIDEO' | 'LOCATION' | 'GEOTAG' | 'CARD' | 'DING' | 'SYSTEM' | 'RECALL'
   content: string
   serverSequence: number
   sendTime: string           // ISO 8601

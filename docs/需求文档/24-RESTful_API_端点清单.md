@@ -1,8 +1,10 @@
 # 24 RESTful API 端点清单
 
-> **定位**：后端 62 个 Controller 全部 API 端点的完整目录。
-> **数据来源**：backend controller + frontend api/ 目录交叉统计
+> **定位**：**本期覆盖 18 个核心 Controller / 256 端点**（v1.0 目录）。完整端点以运行中的 Swagger 为准。
+> **数据来源**：backend controller + frontend api/ 目录交叉统计（2026-11-22 复核）
 > **实现状态**：每个端点标注前端是否已封装
+>
+> **口径修正**：旧版"62 个 Controller / 350+ 端点"为迁移前全量口径，与本文实际列出的 18 个 Controller 不符，已废止；`33` 记录的旧后端 Controller 数（65）需以代码扫描结果为准。
 
 ---
 
@@ -247,10 +249,10 @@
 | `ImGroupsController` | 7 | 群组 (旧版) |
 | `ImSessionController` | 8 | 会话 (旧版) |
 | admin/* | 5 Controller | 管理后台 |
-| 合计 | **约 350+ 端点** | 62 个 Controller |
+| 合计 | **256 端点（本期已列）** | 18 个 Controller（本期覆盖） |
 
 ## 十八、变更记录
 
 | 日期 | 变更 |
 |------|------|
-| 2026-10-28 | 输出全量端点清单：62 Controller、350+ 端点按模块归类，标注前端封装情况 |
+| 2026-10-28 | 输出端点清单（当时口径 62 Controller / 350+ 端点，2026-11-22 复核修正为 18 Controller / 256 端点） |
