@@ -75,7 +75,7 @@
             <Transition name="cmd">
               <div v-if="cmdOpen" class="cmd__panel">
                 <div class="cmd__hint">
-                  <span>{{ kw ? (hits.length ? `${hits.length} 个页面` : '没有匹配的页面') : '全部页面' }}</span>
+                  <span>{{ kw ? (hits.length ? `${hits.length} 个结果` : '没有匹配的结果') : '全部页面' }}</span>
                   <span class="cmd__keys">
                     <kbd>↑↓</kbd> 选择 <kbd>↵</kbd> 进入 <kbd>esc</kbd> 关闭
                   </span>
@@ -84,7 +84,7 @@
                 <ul v-if="hits.length" class="cmd__list">
                   <li
                     v-for="(h, i) in hits"
-                    :key="h.path"
+                    :key="h.key"
                     :class="{ 'is-on': i === cmdIdx }"
                     @mouseenter="cmdIdx = i"
                     @click="go(h.path)"
@@ -92,7 +92,10 @@
                     <span class="cmd__ic"><XIcon :name="h.icon" :size="16" /></span>
                     <div class="cmd__t">
                       <b>{{ h.label }}</b>
-                      <span>{{ h.group }}</span>
+                      <span>
+                        <em v-if="h.tag" class="cmd__tag">{{ h.tag }}</em>
+                        {{ h.group }}
+                      </span>
                     </div>
                     <span class="cmd__key">↵</span>
                   </li>
@@ -100,7 +103,7 @@
 
                 <div v-else class="cmd__empty">
                   <XIcon name="search" :size="22" color="var(--t-4)" />
-                  <p>换个词试试，比如「会话」「日志」「online」</p>
+                  <p>换个词试试，比如「张启明」「周会」「设计稿」</p>
                 </div>
               </div>
             </Transition>
@@ -131,6 +134,9 @@ import { useRoute, useRouter } from 'vue-router'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
 import { toast } from '@/components/toast'
+import { userApi, groupApi, fileApi, conversationApi } from '@/api'
+
+type Hit = { key: string; icon: string; label: string; group: string; path: string; tag?: string }
 
 type Item = { path: string; label: string; icon: string; badge?: string; kw?: string[] }
 type Group = { key: string; label: string; children: Item[] }
@@ -219,21 +225,84 @@ const cmdOpen = ref(false)
 const cmdIdx = ref(0)
 const kw = ref('')
 
-const hits = computed(() => {
+const hits = computed<Hit[]>(() => {
   const q = kw.value.trim().toLowerCase()
-  const all = menu.flatMap((g) => g.children.map((it) => ({ ...it, group: g.label })))
+  const all = menu.flatMap((g) =>
+    g.children.map((it) => ({
+      key: it.path,
+      icon: it.icon,
+      label: it.label,
+      group: g.label,
+      path: it.path,
+      kw: it.kw ?? [],
+    })),
+  )
   if (!q) return all
-  return all.filter(
+  const pages = all.filter(
     (it) =>
       it.label.toLowerCase().includes(q) ||
       it.path.slice(1).toLowerCase().includes(q) ||
       it.group.toLowerCase().includes(q) ||
-      (it.kw ?? []).some((k) => k.includes(q)),
+      it.kw.some((k) => k.includes(q)),
   )
+  return [...pages, ...ents.value]
 })
 
-watch(kw, () => {
+/* ---------- 命令面板里的实体搜索：用户 / 会话 / 群组 / 文件 ---------- */
+const ents = ref<Hit[]>([])
+let entSeq = 0
+let entTimer: number | undefined
+
+type Row = Record<string, unknown>
+
+function pickRows(rows: Row[], q: string, base: string, tag: string, icon: string, group: string) {
+  return rows
+    .filter((r) => String(r.name ?? '').toLowerCase().includes(q))
+    .slice(0, 4)
+    .map((r) => {
+      const name = String(r.name ?? '')
+      return {
+        key: `${base}-${tag}-${String(r.id ?? name)}`,
+        icon,
+        label: name,
+        group,
+        path: `${base}?q=${encodeURIComponent(name)}`,
+        tag,
+      } satisfies Hit
+    })
+}
+
+async function searchEnts(q: string) {
+  const seq = ++entSeq
+  try {
+    const [users, convs, groups, files] = await Promise.all([
+      userApi.list(),
+      conversationApi.list(),
+      groupApi.list(),
+      fileApi.list(),
+    ])
+    if (seq !== entSeq) return
+    ents.value = [
+      ...pickRows(users as Row[], q, '/users', '用户', 'user', '用户管理'),
+      ...pickRows(convs as Row[], q, '/conversations', '会话', 'chat', '会话管理'),
+      ...pickRows(groups as Row[], q, '/groups', '群组', 'users', '群组与公告'),
+      ...pickRows(files as Row[], q, '/files', '文件', 'file', '云盘与文件'),
+    ]
+  } catch {
+    // 搜索失败就当没有实体结果，不打断页面
+  }
+}
+
+watch(kw, (v) => {
   cmdIdx.value = 0
+  clearTimeout(entTimer)
+  const q = v.trim().toLowerCase()
+  if (!q) {
+    entSeq++
+    ents.value = []
+    return
+  }
+  entTimer = window.setTimeout(() => void searchEnts(q), 180)
 })
 
 function onKey(e: KeyboardEvent) {
@@ -782,6 +851,17 @@ onUnmounted(() => {
 .cmd__t span {
   font-size: 11px;
   color: var(--t-4);
+}
+
+.cmd__tag {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--c-brand-50);
+  color: var(--c-brand-600);
+  font-style: normal;
+  line-height: 15px;
 }
 
 .cmd__key {
