@@ -1,0 +1,208 @@
+<script setup lang="ts">
+import { computed, nextTick, ref } from 'vue'
+import DButton from '@/components/base/DButton.vue'
+
+const emit = defineEmits<{ send: [text: string] }>()
+
+const draft = ref('')
+const focused = ref(false)
+const area = ref<HTMLTextAreaElement | null>(null)
+
+const canSend = computed(() => draft.value.trim().length > 0)
+const count = computed(() => draft.value.length)
+
+const tools = [
+  { key: 'bold', label: '加粗', icon: 'M6 4h8a4 4 0 0 1 0 8H6zM6 12h9a4 4 0 0 1 0 8H6z' },
+  { key: 'italic', label: '斜体', icon: 'M19 4h-9M14 20H5M15 4L9 20' },
+  { key: 'code', label: '代码块', icon: 'M16 18l6-6-6-6M8 6L2 12l6 6' },
+  { key: 'emoji', label: '表情', icon: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 1 0-20zM8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01' },
+  { key: 'mention', label: '提及', icon: 'M12 2a10 10 0 1 0 10 10M12 2a10 10 0 0 1 10 10M12 8v4M8 12h8' },
+  { key: 'image', label: '图片', icon: 'M3 3h18v18H3zM8.5 8.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zM21 15l-5-5-9 9' },
+  { key: 'attach', label: '附件', icon: 'M21.4 11l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5' },
+  { key: 'voice', label: '语音', icon: 'M12 2a3 3 0 0 1 3 3v6a3 3 0 1 1-6 0V5a3 3 0 0 1 3-3zM19 10v1a7 7 0 0 1-14 0v-1M12 19v3' },
+  { key: 'video', label: '视频', icon: 'M23 7l-7 5 7 5V7zM3 5h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z' },
+  { key: 'ai', label: 'AI 妙记', icon: 'M12 3l2.4 6.2L21 11l-6.6 1.8L12 19l-2.4-6.2L3 11l6.6-1.8z' },
+  { key: 'calendar', label: '日程', icon: 'M3 4h18v18H3zM16 2v4M8 2v4M3 10h18' },
+  { key: 'todo', label: '待办', icon: 'M9 11l3 3 8-8M4 4h16v16H4z' },
+]
+
+function autoGrow() {
+  const el = area.value
+  if (!el) return
+  el.style.height = 'auto'
+  el.style.height = `${Math.min(el.scrollHeight, 160)}px`
+}
+
+function insert(placeholder: string) {
+  draft.value += placeholder
+  nextTick(() => {
+    area.value?.focus()
+    autoGrow()
+  })
+}
+
+function onTool(key: string) {
+  if (key === 'mention') insert('@')
+  else if (key === 'emoji') insert('🙂')
+  else if (key === 'code') insert('```\n\n```')
+  else area.value?.focus()
+}
+
+function submit() {
+  if (!canSend.value) return
+  emit('send', draft.value.trim())
+  draft.value = ''
+  nextTick(autoGrow)
+}
+
+function onKeydown(e: KeyboardEvent) {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+    e.preventDefault()
+    submit()
+  }
+}
+</script>
+
+<template>
+  <div class="composer" :class="{ focused }">
+    <div class="tools">
+      <button
+        v-for="t in tools"
+        :key="t.key"
+        class="tool"
+        type="button"
+        :title="t.label"
+        :aria-label="t.label"
+        @click="onTool(t.key)"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path :d="t.icon" />
+        </svg>
+      </button>
+      <span class="tool-sep" />
+      <button class="tool ding" type="button" title="发起 DING" aria-label="发起 DING">钉</button>
+    </div>
+
+    <div class="editor-wrap">
+      <div v-if="draft && !focused" class="draft-tag">草稿</div>
+      <textarea
+        ref="area"
+        v-model="draft"
+        class="editor"
+        rows="1"
+        placeholder="输入消息…（Enter 发送，Shift+Enter 换行）"
+        aria-label="消息输入框"
+        @focus="focused = true"
+        @blur="focused = false"
+        @input="autoGrow"
+        @keydown="onKeydown"
+      />
+      <div class="foot">
+        <span class="tip">{{ count }} / 5000</span>
+        <DButton variant="primary" size="sm" :disabled="!canSend" @click="submit">发送</DButton>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.composer {
+  border-top: 1px solid var(--dt-border-light);
+  background: var(--dt-bg-card);
+  padding: var(--dt-space-2) var(--dt-space-5) var(--dt-space-3);
+}
+
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-bottom: var(--dt-space-1);
+}
+
+.tool {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--dt-radius-sm);
+  color: var(--dt-text-secondary);
+}
+
+.tool:hover {
+  background: var(--dt-bg-hover);
+  color: var(--dt-text-primary);
+}
+
+.tool svg {
+  width: 17px;
+  height: 17px;
+}
+
+.tool.ding {
+  font-size: var(--dt-fs-sm);
+  font-weight: var(--dt-fw-semibold);
+  color: var(--dt-warning);
+}
+
+.tool-sep {
+  width: 1px;
+  height: 16px;
+  background: var(--dt-border);
+  margin: 0 var(--dt-space-1);
+}
+
+.editor-wrap {
+  position: relative;
+  border: 1px solid transparent;
+  border-radius: var(--dt-radius-lg);
+  padding: var(--dt-space-2) var(--dt-space-3) 0;
+  transition: border-color var(--dt-duration-fast) var(--dt-ease),
+    background var(--dt-duration-fast) var(--dt-ease);
+}
+
+.focused .editor-wrap {
+  border-color: var(--dt-brand);
+  background: var(--dt-bg-card);
+}
+
+.draft-tag {
+  position: absolute;
+  top: -10px;
+  left: var(--dt-space-3);
+  padding: 1px 6px;
+  border-radius: var(--dt-radius-sm);
+  background: var(--dt-warning-light);
+  color: var(--dt-warning);
+  font-size: 11px;
+}
+
+.editor {
+  width: 100%;
+  border: none;
+  outline: none;
+  resize: none;
+  background: transparent;
+  font-size: var(--dt-fs-base);
+  line-height: var(--dt-lh-loose);
+  color: var(--dt-text-primary);
+  min-height: 40px;
+  max-height: 160px;
+}
+
+.editor::placeholder {
+  color: var(--dt-text-tertiary);
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--dt-space-3);
+  padding: 0 0 var(--dt-space-1);
+}
+
+.tip {
+  font-size: 11px;
+  color: var(--dt-text-tertiary);
+}
+</style>

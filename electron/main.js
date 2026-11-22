@@ -1,5 +1,15 @@
-const { app, BrowserWindow, Menu, ipcMain, dialog, Notification, Tray } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, dialog, Notification, Tray, protocol, net } = require('electron');
 const path = require('path');
+const fs = require('fs');
+const { pathToFileURL } = require('url');
+
+// Electron 用 file:// 直接打开 Vite 产物时，<script type="module" crossorigin> 会被 CORS 拦成白屏。
+// 因此注册自定义 app:// 协议，从 xfim-web/dist 提供资源。
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }
+]);
+
+const DIST_DIR = path.join(__dirname, '..', 'xfim-web', 'dist');
 
 let mainWindow;
 let tray = null;
@@ -25,8 +35,17 @@ function createWindow() {
     }
   });
 
-  // 加载 prototype 主页面
-  mainWindow.loadFile(path.join(__dirname, '..', 'prototype', 'index.html'));
+  // 优先加载 Vue 工程：开发态走 Vite dev server，生产态走 app:// 协议读 dist
+  const devUrl = process.env.VITE_DEV_SERVER_URL;
+  const distIndex = path.join(DIST_DIR, 'index.html');
+  if (devUrl) {
+    mainWindow.loadURL(devUrl);
+  } else if (fs.existsSync(distIndex)) {
+    mainWindow.loadURL('app://xfim/index.html#/chat');
+  } else {
+    // 兜底：Vue 尚未构建时仍可打开静态原型，避免壳打不开
+    mainWindow.loadFile(path.join(__dirname, '..', 'prototype', 'index.html'));
+  }
 
   // 最小化到托盘
   mainWindow.on('close', (event) => {
@@ -41,6 +60,15 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  // app:// 协议：把请求映射到 xfim-web/dist 下的文件
+  protocol.handle('app', (request) => {
+    const { pathname } = new URL(request.url);
+    const rel = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
+    const filePath = path.join(DIST_DIR, decodeURIComponent(rel));
+    if (!fs.existsSync(filePath)) return new Response('Not Found', { status: 404 });
+    return net.fetch(pathToFileURL(filePath).toString());
+  });
+
   createWindow();
 
   // 创建托盘

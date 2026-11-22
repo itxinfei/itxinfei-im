@@ -1,0 +1,101 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+
+const props = withDefaults(
+  defineProps<{
+    name: string
+    /** 尺寸：预设名或像素值 */
+    size?: 'sm' | 'md' | 'lg' | 'xl' | number
+    /** 群/组织用方形 */
+    square?: boolean
+    /** 覆盖自动配色 */
+    color?: string
+    /** 右下角在线点 */
+    online?: boolean
+  }>(),
+  { size: 'md', square: false, online: false },
+)
+
+/** 8 色板：同名固定色，避免同列表五颜六色 */
+const PALETTE = [
+  'var(--dt-av-1)',
+  'var(--dt-av-2)',
+  'var(--dt-av-3)',
+  'var(--dt-av-4)',
+  'var(--dt-av-5)',
+  'var(--dt-av-6)',
+  'var(--dt-av-7)',
+  'var(--dt-av-8)',
+]
+
+function hashColor(seed: string): string {
+  let sum = 0
+  for (let i = 0; i < seed.length; i++) sum += seed.charCodeAt(i) * (i + 1)
+  return PALETTE[sum % PALETTE.length]
+}
+
+const bg = computed(() => props.color ?? hashColor(props.name))
+
+const initial = computed(() => {
+  const trimmed = props.name.trim()
+  const latin = /[a-zA-Z]/.exec(trimmed)
+  if (latin) return latin[0].toUpperCase()
+  return trimmed.charAt(0) || '?'
+})
+
+const sizePx = computed(() => {
+  if (typeof props.size === 'number') return `${props.size}px`
+  return {
+    sm: 'var(--dt-avatar-sm)',
+    md: 'var(--dt-avatar-md)',
+    lg: 'var(--dt-avatar-lg)',
+    xl: 'var(--dt-avatar-xl)',
+  }[props.size]
+})
+
+const fontSize = computed(() => {
+  const n = typeof props.size === 'number' ? props.size : { sm: 24, md: 32, lg: 40, xl: 56 }[props.size]
+  return `${Math.round(n * 0.42)}px`
+})
+</script>
+
+<template>
+  <span
+    class="d-avatar"
+    :class="{ square }"
+    :style="{ width: sizePx, height: sizePx, background: bg, fontSize }"
+    :title="name"
+  >
+    {{ initial }}
+    <span v-if="online" class="online-dot" aria-label="在线" />
+  </span>
+</template>
+
+<style scoped>
+.d-avatar {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: var(--dt-radius-md);
+  color: #fff;
+  font-weight: var(--dt-fw-medium);
+  line-height: 1;
+  user-select: none;
+}
+
+.d-avatar.square {
+  border-radius: var(--dt-radius-lg);
+}
+
+.online-dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--dt-radius-full);
+  background: var(--dt-success);
+  box-shadow: 0 0 0 1.5px var(--dt-bg-card);
+}
+</style>

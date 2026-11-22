@@ -1,0 +1,139 @@
+/**
+ * 心飞 IM 设计 Token（唯一来源）
+ * 规则：页面与组件只允许引用这里的变量，禁止写死颜色/字号/间距。
+ * 间距主节奏：12px（组件内）、36px（区块之间）；次级 4/8/16/24/48。
+ */
+
+:root {
+  /* ===== 品牌色 ===== */
+  --dt-brand: #1b7dff;
+  --dt-brand-hover: #0f6ae0;
+  --dt-brand-active: #0a57ba;
+  --dt-brand-light: #eaf3ff;
+  --dt-brand-glow: rgba(27, 125, 255, 0.16);
+
+  /* ===== 中性色 ===== */
+  --dt-text-primary: #1f2329;
+  --dt-text-regular: #4e5969;
+  --dt-text-secondary: #86909c;
+  --dt-text-tertiary: #c9cdd4;
+  --dt-text-inverse: #ffffff;
+
+  --dt-bg-body: #f5f6f7;
+  --dt-bg-panel: #f7f8fa;
+  --dt-bg-card: #ffffff;
+  --dt-bg-hover: #f2f3f5;
+  --dt-bg-active: #eaf3ff;
+  --dt-bg-mask: rgba(15, 23, 42, 0.45);
+
+  --dt-border: #e5e6eb;
+  --dt-border-light: #f2f3f5;
+
+  /* ===== 状态色 ===== */
+  --dt-success: #00b42a;
+  --dt-success-light: #e8ffea;
+  --dt-warning: #ff7d00;
+  --dt-warning-light: #fff7e8;
+  --dt-danger: #f53f3f;
+  --dt-danger-light: #ffece8;
+  --dt-unread: #f53f3f;
+
+  /* ===== 应用强调色（工作台/日历等彩色图标底色） ===== */
+  --dt-purple: #7e5bff;
+  --dt-purple-light: #f2eeff;
+  --dt-brown: #b17d28;
+  --dt-brown-light: #fdf4e6;
+  --dt-pink: #f0497a;
+  --dt-pink-light: #ffeef3;
+
+  /* ===== 头像色板（8 色，同名固定） ===== */
+  --dt-av-1: #3370ff;
+  --dt-av-2: #7e5bff;
+  --dt-av-3: #00a870;
+  --dt-av-4: #ff8800;
+  --dt-av-5: #14c0d8;
+  --dt-av-6: #f0497a;
+  --dt-av-7: #8f959e;
+  --dt-av-8: #b17d28;
+
+  /* ===== 字号（五级，禁止半像素） ===== */
+  --dt-fs-xs: 12px;
+  --dt-fs-sm: 13px;
+  --dt-fs-base: 14px;
+  --dt-fs-md: 16px;
+  --dt-fs-lg: 18px;
+  --dt-fs-xl: 24px;
+
+  /* 行高 */
+  --dt-lh-tight: 1.25;
+  --dt-lh-normal: 1.5;
+  --dt-lh-loose: 1.7;
+
+  /* ===== 字重 ===== */
+  --dt-fw-regular: 400;
+  --dt-fw-medium: 500;
+  --dt-fw-semibold: 600;
+
+  /* ===== 间距 ===== */
+  --dt-space-1: 4px;
+  --dt-space-2: 8px;
+  --dt-space-3: 12px;
+  --dt-space-4: 16px;
+  --dt-space-5: 24px;
+  --dt-space-6: 32px;
+  --dt-space-7: 40px;
+  --dt-space-8: 48px;
+
+  /* ===== 圆角 ===== */
+  --dt-radius-sm: 4px;
+  --dt-radius-md: 6px;
+  --dt-radius-lg: 8px;
+  --dt-radius-xl: 12px;
+  --dt-radius-2xl: 16px;
+  --dt-radius-full: 9999px;
+
+  /* ===== 阴影 ===== */
+  --dt-shadow-1: 0 1px 2px rgba(31, 35, 41, 0.06);
+  --dt-shadow-2: 0 4px 16px rgba(31, 35, 41, 0.1);
+  --dt-shadow-3: 0 12px 32px rgba(31, 35, 41, 0.16);
+
+  /* ===== 尺寸 ===== */
+  --dt-rail-w: 56px;
+  --dt-panel-w: 260px;
+  --dt-header-h: 56px;
+  --dt-row-h: 48px;
+  --dt-control-h: 36px;
+  --dt-control-h-sm: 32px;
+  --dt-toolbar-h: 44px;
+  --dt-avatar-sm: 24px;
+  --dt-avatar-md: 32px;
+  --dt-avatar-lg: 40px;
+  --dt-avatar-xl: 56px;
+
+  /* ===== 动效 ===== */
+  --dt-ease: cubic-bezier(0.2, 0, 0.2, 1);
+  --dt-duration-fast: 120ms;
+  --dt-duration-base: 200ms;
+
+  /* ===== 字体 ===== */
+  --dt-font: 'AlibabaPuHuiTi', 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue',
+    Arial, sans-serif;
+  --dt-font-mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
+
+  /* ===== 层级 ===== */
+  --dt-z-panel: 10;
+  --dt-z-sticky: 100;
+  --dt-z-modal: 1000;
+  --dt-z-toast: 2000;
+}
+
+/* Element Plus 主题对齐（后续按需覆盖更多） */
+:root {
+  --el-color-primary: var(--dt-brand);
+  --el-border-radius-base: var(--dt-radius-md);
+  --el-font-size-base: var(--dt-fs-base);
+  --el-text-color-primary: var(--dt-text-primary);
+  --el-text-color-regular: var(--dt-text-regular);
+  --el-border-color: var(--dt-border);
+  --el-fill-color-blank: var(--dt-bg-card);
+}

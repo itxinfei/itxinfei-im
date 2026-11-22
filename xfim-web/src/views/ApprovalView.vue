@@ -1,0 +1,903 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import DAvatar from '@/components/base/DAvatar.vue'
+import DButton from '@/components/base/DButton.vue'
+import DIcon from '@/components/base/DIcon.vue'
+import DModal from '@/components/base/DModal.vue'
+import { APPROVAL_ITEMS, APPROVAL_TYPE, TEMPLATES, type ApprovalItem } from '@/mock/approval'
+
+type Scope = 'pending' | 'mine' | 'done'
+
+const scope = ref<Scope>('pending')
+const keyword = ref('')
+const items = ref<ApprovalItem[]>([...APPROVAL_ITEMS])
+
+const SCOPES: { key: Scope; label: string; icon: 'checkCircle' | 'edit' | 'check' }[] = [
+  { key: 'pending', label: '待我审批', icon: 'checkCircle' },
+  { key: 'mine', label: '我发起的', icon: 'edit' },
+  { key: 'done', label: '已处理', icon: 'check' },
+]
+
+const pendingCount = computed(() => items.value.filter((i) => i.status === 'pending').length)
+
+const visible = computed<ApprovalItem[]>(() => {
+  let list = items.value
+  if (scope.value === 'pending') list = list.filter((i) => i.status === 'pending')
+  else if (scope.value === 'mine') list = list.filter((i) => i.applicant === '张三')
+  else list = list.filter((i) => i.status !== 'pending')
+
+  const k = keyword.value.trim().toLowerCase()
+  if (k) list = list.filter((i) => i.title.toLowerCase().includes(k) || i.applicant.toLowerCase().includes(k))
+  return list
+})
+
+const scopeLabel = computed(() => SCOPES.find((s) => s.key === scope.value)?.label ?? '审批')
+
+const active = ref<ApprovalItem | null>(null)
+
+function open(item: ApprovalItem) {
+  active.value = item
+}
+
+/** 同意 / 拒绝：直接改状态并关掉详情，列表随之刷新 */
+function decide(result: 'approved' | 'rejected') {
+  const target = active.value
+  if (!target) return
+  target.status = result
+  target.flow = target.flow.map((n, i) => {
+    if (i === 1) return { ...n, action: result === 'approved' ? '同意' : '拒绝', time: '刚刚', state: 'done' as const }
+    if (i === 2) return { ...n, action: result === 'approved' ? '待审批' : '流程终止', time: '—', state: 'wait' as const }
+    return n
+  })
+  active.value = null
+}
+
+/* 新建审批 */
+const createOpen = ref(false)
+const form = ref({ type: 'leave', reason: '' })
+
+function submitCreate() {
+  const reason = form.value.reason.trim()
+  if (!reason) return
+  const meta = APPROVAL_TYPE[form.value.type as ApprovalItem['type']]
+  items.value.unshift({
+    id: `local-ap-${items.value.length + 10}`,
+    type: form.value.type as ApprovalItem['type'],
+    title: `${meta.label}申请 · ${reason.slice(0, 12)}`,
+    applicant: '张三',
+    dept: '产品设计部',
+    submittedAt: '刚刚',
+    status: 'pending',
+    fields: [
+      { label: '申请类型', value: meta.label },
+      { label: '申请事由', value: reason },
+    ],
+    flow: [
+      { name: '张三', role: '发起人', action: '提交申请', time: '刚刚', state: 'done' },
+      { name: '徐静', role: '部门负责人', action: '审批中', time: '待处理', state: 'current' },
+    ],
+  })
+  createOpen.value = false
+  scope.value = 'pending'
+}
+
+function statusText(s: ApprovalItem['status']) {
+  return s === 'pending' ? '待处理' : s === 'approved' ? '已通过' : '已拒绝'
+}
+</script>
+
+<template>
+  <div class="approval">
+    <aside class="l2-panel">
+      <div class="l2-head">
+        <h2>审批</h2>
+        <button class="new-btn" type="button" aria-label="发起审批" @click="createOpen = true">
+          <DIcon name="plus" :size="16" />
+        </button>
+      </div>
+
+      <div class="search">
+        <DIcon name="search" :size="14" />
+        <input v-model="keyword" type="text" placeholder="搜索审批标题、申请人" aria-label="搜索审批" />
+      </div>
+
+      <div class="tree">
+        <button
+          v-for="s in SCOPES"
+          :key="s.key"
+          class="scope-row"
+          :class="{ active: scope === s.key }"
+          type="button"
+          @click="scope = s.key"
+        >
+          <DIcon :name="s.icon" :size="15" />
+          <span class="scope-label">{{ s.label }}</span>
+          <span v-if="s.key === 'pending'" class="scope-count">{{ pendingCount }}</span>
+        </button>
+
+        <div class="group-title">发起审批</div>
+        <div class="tpl-grid">
+          <button
+            v-for="t in TEMPLATES"
+            :key="t.key"
+            class="tpl-item"
+            type="button"
+            @click="form.type = t.key; form.reason = ''; createOpen = true"
+          >
+            <span class="tpl-icon"><DIcon :name="t.icon" :size="16" /></span>
+            <span>{{ t.label }}</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="l2-foot">本月已处理 12 条 · 平均耗时 3.2 小时</div>
+    </aside>
+
+    <main class="l3">
+      <header class="view-head">
+        <div class="head-main">
+          <h1>{{ scopeLabel }}</h1>
+          <span class="head-sub">{{ visible.length }} 条</span>
+        </div>
+        <div class="head-actions">
+          <DButton variant="primary" size="sm" @click="createOpen = true">
+            <DIcon name="plus" :size="14" />
+            发起审批
+          </DButton>
+        </div>
+      </header>
+
+      <div class="list-scroll">
+        <div
+          v-for="i in visible"
+          :key="i.id"
+          class="ap-row"
+          role="button"
+          tabindex="0"
+          @click="open(i)"
+          @keydown.enter="open(i)"
+        >
+          <span class="type-icon" :class="`tone-${APPROVAL_TYPE[i.type].tone}`">
+            <DIcon :name="i.type === 'leave' ? 'clock' : i.type === 'expense' ? 'file' : i.type === 'travel' ? 'briefcase' : 'grid'" :size="16" />
+          </span>
+
+          <span class="ap-main">
+            <span class="ap-title">
+              {{ i.title }}
+              <span v-if="i.urgent" class="urgent">加急</span>
+            </span>
+            <span class="ap-meta">{{ i.applicant }} · {{ i.dept }} · {{ i.submittedAt }}</span>
+          </span>
+
+          <span class="ap-amount">{{ i.fields.find((f) => f.label === '金额' || f.label === '预算')?.value ?? '' }}</span>
+
+          <span class="status-chip" :class="`st-${i.status}`">{{ statusText(i.status) }}</span>
+
+          <span class="ap-actions">
+            <template v-if="i.status === 'pending'">
+              <DButton size="sm" variant="secondary" @click.stop="active = i">查看</DButton>
+              <DButton size="sm" variant="primary" @click.stop="active = i">审批</DButton>
+            </template>
+            <DButton v-else size="sm" variant="text" @click.stop="open(i)">详情</DButton>
+          </span>
+        </div>
+
+        <div v-if="!visible.length" class="empty">
+          <div class="empty-icon"><DIcon name="checkCircle" :size="28" /></div>
+          <p>没有待处理的审批，先歇会儿</p>
+        </div>
+      </div>
+    </main>
+
+    <!-- 详情：选中才占位，避免空态白占 340px -->
+    <aside v-if="active" class="detail">
+      <template v-if="active">
+        <div class="detail-head">
+          <span class="type-icon lg" :class="`tone-${APPROVAL_TYPE[active.type].tone}`">
+            <DIcon :name="active.type === 'leave' ? 'clock' : active.type === 'expense' ? 'file' : active.type === 'travel' ? 'briefcase' : 'grid'" :size="20" />
+          </span>
+          <div class="dh-main">
+            <h2>{{ active.title }}</h2>
+            <p>{{ APPROVAL_TYPE[active.type].label }} · {{ active.submittedAt }}</p>
+          </div>
+          <button class="icon-close" type="button" aria-label="关闭详情" @click="active = null">
+            <DIcon name="close" :size="14" />
+          </button>
+        </div>
+
+        <div class="detail-body">
+          <div class="applicant">
+            <DAvatar :name="active.applicant" size="md" />
+            <div>
+              <div class="ap-name">{{ active.applicant }}</div>
+              <div class="ap-dept">{{ active.dept }}</div>
+            </div>
+          </div>
+
+          <dl class="fields">
+            <div v-for="f in active.fields" :key="f.label" class="field">
+              <dt>{{ f.label }}</dt>
+              <dd>{{ f.value }}</dd>
+            </div>
+          </dl>
+
+          <div class="flow-title">审批流程</div>
+          <ol class="flow">
+            <li v-for="n in active.flow" :key="n.name + n.action" class="flow-node" :class="`ns-${n.state}`">
+              <span class="node-dot" />
+              <div class="node-main">
+                <div class="node-head">
+                  <span class="node-name">{{ n.name }}</span>
+                  <span class="node-role">{{ n.role }}</span>
+                  <span class="node-time">{{ n.time }}</span>
+                </div>
+                <div class="node-action">{{ n.action }}</div>
+              </div>
+            </li>
+          </ol>
+        </div>
+
+        <div v-if="active.status === 'pending'" class="detail-foot">
+          <DButton variant="secondary" block @click="decide('rejected')">拒绝</DButton>
+          <DButton variant="primary" block @click="decide('approved')">同意</DButton>
+        </div>
+        <div v-else class="detail-foot">
+          <DButton variant="text" block @click="active = null">关闭</DButton>
+        </div>
+      </template>
+
+      <div v-else class="detail-empty">
+        <div class="empty-icon"><DIcon name="checkCircle" :size="28" /></div>
+        <p>选择一条审批查看详情</p>
+      </div>
+    </aside>
+
+    <!-- 发起审批 -->
+    <DModal v-model="createOpen" title="发起审批" :width="480">
+      <div class="form">
+        <label class="field">
+          <span class="label">审批类型</span>
+          <select v-model="form.type" class="input">
+            <option v-for="t in TEMPLATES" :key="t.key" :value="t.key">{{ t.label }}</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="label">申请事由</span>
+          <textarea v-model="form.reason" class="input area" rows="4" placeholder="说明申请原因、时间范围等关键信息" />
+        </label>
+      </div>
+      <template #footer>
+        <DButton variant="secondary" @click="createOpen = false">取消</DButton>
+        <DButton variant="primary" :disabled="!form.reason.trim()" @click="submitCreate">提交审批</DButton>
+      </template>
+    </DModal>
+  </div>
+</template>
+
+<style scoped>
+.approval {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  height: 100%;
+  overflow: hidden;
+  background: var(--dt-bg-body);
+}
+
+/* ---------- L2 ---------- */
+.l2-panel {
+  width: var(--dt-panel-w);
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--dt-bg-panel);
+  border-right: 1px solid var(--dt-border-light);
+}
+
+.l2-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--dt-space-4) var(--dt-space-4) var(--dt-space-2);
+}
+
+.l2-head h2 {
+  font-size: var(--dt-fs-md);
+  font-weight: var(--dt-fw-semibold);
+}
+
+.new-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--dt-radius-md);
+  color: var(--dt-brand);
+  background: var(--dt-bg-card);
+  border: 1px solid var(--dt-border);
+}
+
+.new-btn:hover {
+  border-color: var(--dt-brand);
+  background: var(--dt-brand-light);
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: var(--dt-space-2);
+  height: var(--dt-control-h);
+  margin: 0 var(--dt-space-3) var(--dt-space-3);
+  padding: 0 var(--dt-space-3);
+  border-radius: var(--dt-radius-md);
+  background: var(--dt-bg-card);
+  border: 1px solid var(--dt-border);
+  color: var(--dt-text-secondary);
+}
+
+.search:focus-within {
+  border-color: var(--dt-brand);
+  box-shadow: 0 0 0 2px var(--dt-brand-glow);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: var(--dt-fs-xs);
+}
+
+.tree {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 var(--dt-space-2);
+}
+
+.scope-row {
+  display: flex;
+  align-items: center;
+  gap: var(--dt-space-2);
+  width: 100%;
+  height: 36px;
+  padding: 0 var(--dt-space-2);
+  border-radius: var(--dt-radius-md);
+  font-size: var(--dt-fs-sm);
+  color: var(--dt-text-regular);
+  text-align: left;
+}
+
+.scope-row svg {
+  color: var(--dt-text-secondary);
+  flex-shrink: 0;
+}
+
+.scope-row:hover {
+  background: var(--dt-bg-hover);
+}
+
+.scope-row.active {
+  background: var(--dt-bg-active);
+  color: var(--dt-brand);
+  font-weight: var(--dt-fw-medium);
+}
+
+.scope-row.active svg {
+  color: var(--dt-brand);
+}
+
+.scope-label {
+  flex: 1;
+}
+
+.scope-count {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--dt-radius-full);
+  background: var(--dt-danger);
+  color: #fff;
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+}
+
+.group-title {
+  padding: var(--dt-space-3) var(--dt-space-2) var(--dt-space-1);
+  font-size: 11px;
+  color: var(--dt-text-secondary);
+}
+
+.tpl-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--dt-space-2);
+  padding: 0 var(--dt-space-1);
+}
+
+.tpl-item {
+  display: flex;
+  align-items: center;
+  gap: var(--dt-space-2);
+  height: 40px;
+  padding: 0 var(--dt-space-2);
+  border-radius: var(--dt-radius-md);
+  background: var(--dt-bg-card);
+  border: 1px solid var(--dt-border-light);
+  font-size: var(--dt-fs-xs);
+  color: var(--dt-text-regular);
+  text-align: left;
+}
+
+.tpl-item:hover {
+  border-color: var(--dt-brand);
+  color: var(--dt-brand);
+}
+
+.tpl-icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--dt-radius-sm);
+  background: var(--dt-brand-light);
+  color: var(--dt-brand);
+}
+
+.l2-foot {
+  flex-shrink: 0;
+  padding: var(--dt-space-3) var(--dt-space-4);
+  border-top: 1px solid var(--dt-border-light);
+  font-size: 11px;
+  color: var(--dt-text-secondary);
+  line-height: var(--dt-lh-normal);
+}
+
+/* ---------- L3 ---------- */
+.l3 {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--dt-bg-card);
+}
+
+.view-head {
+  height: var(--dt-header-h);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dt-space-4);
+  padding: 0 var(--dt-space-5);
+  border-bottom: 1px solid var(--dt-border-light);
+}
+
+.head-main {
+  display: flex;
+  align-items: baseline;
+  gap: var(--dt-space-2);
+}
+
+.head-main h1 {
+  font-size: var(--dt-fs-md);
+  font-weight: var(--dt-fw-semibold);
+}
+
+.head-sub {
+  font-size: var(--dt-fs-xs);
+  color: var(--dt-text-secondary);
+}
+
+.head-actions :deep(.d-button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.list-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 var(--dt-space-5);
+}
+
+.ap-row {
+  display: grid;
+  grid-template-columns: 40px minmax(200px, 1fr) 120px 72px 132px;
+  align-items: center;
+  gap: var(--dt-space-3);
+  width: 100%;
+  min-height: 68px;
+  padding: var(--dt-space-3) var(--dt-space-2);
+  margin: 0 calc(var(--dt-space-2) * -1);
+  border-bottom: 1px solid var(--dt-border-light);
+  border-radius: var(--dt-radius-md);
+  cursor: pointer;
+}
+
+.ap-row:hover {
+  background: var(--dt-bg-hover);
+}
+
+.type-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--dt-radius-lg);
+}
+
+.type-icon.lg {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--dt-radius-xl);
+}
+
+.ap-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.ap-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--dt-fs-sm);
+  font-weight: var(--dt-fw-medium);
+  color: var(--dt-text-primary);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.urgent {
+  flex-shrink: 0;
+  padding: 0 4px;
+  border-radius: var(--dt-radius-sm);
+  background: var(--dt-danger-light);
+  color: var(--dt-danger);
+  font-size: 10px;
+  font-weight: var(--dt-fw-regular);
+}
+
+.ap-meta {
+  font-size: 11px;
+  color: var(--dt-text-secondary);
+}
+
+.ap-amount {
+  font-size: var(--dt-fs-sm);
+  color: var(--dt-text-regular);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.status-chip {
+  justify-self: start;
+  padding: 2px 8px;
+  border-radius: var(--dt-radius-full);
+  font-size: 11px;
+}
+
+.st-pending {
+  background: var(--dt-warning-light);
+  color: var(--dt-warning);
+}
+.st-approved {
+  background: var(--dt-success-light);
+  color: var(--dt-success);
+}
+.st-rejected {
+  background: var(--dt-danger-light);
+  color: var(--dt-danger);
+}
+
+.ap-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--dt-space-2);
+}
+
+.ap-actions :deep(.d-button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 56px;
+}
+
+.empty {
+  padding: var(--dt-space-8) 0;
+  text-align: center;
+  font-size: var(--dt-fs-sm);
+  color: var(--dt-text-secondary);
+}
+
+.empty-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto var(--dt-space-3);
+  border-radius: var(--dt-radius-2xl);
+  background: var(--dt-bg-panel);
+  color: var(--dt-text-tertiary);
+}
+
+/* ---------- 详情 ---------- */
+.detail {
+  width: 340px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--dt-bg-card);
+  border-left: 1px solid var(--dt-border-light);
+}
+
+.detail-head {
+  display: flex;
+  gap: var(--dt-space-3);
+  padding: var(--dt-space-4) var(--dt-space-4) var(--dt-space-3);
+  border-bottom: 1px solid var(--dt-border-light);
+}
+
+.dh-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.dh-main h2 {
+  font-size: var(--dt-fs-base);
+  font-weight: var(--dt-fw-semibold);
+  color: var(--dt-text-primary);
+  line-height: var(--dt-lh-tight);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dh-main p {
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--dt-text-secondary);
+}
+
+.icon-close {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--dt-radius-sm);
+  color: var(--dt-text-secondary);
+  flex-shrink: 0;
+}
+
+.icon-close:hover {
+  background: var(--dt-bg-hover);
+}
+
+.detail-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--dt-space-4);
+}
+
+.applicant {
+  display: flex;
+  align-items: center;
+  gap: var(--dt-space-2);
+  padding-bottom: var(--dt-space-3);
+}
+
+.ap-name {
+  font-size: var(--dt-fs-sm);
+  font-weight: var(--dt-fw-medium);
+  color: var(--dt-text-primary);
+}
+
+.ap-dept {
+  font-size: 11px;
+  color: var(--dt-text-secondary);
+}
+
+.fields {
+  padding: var(--dt-space-2) var(--dt-space-3);
+  border-radius: var(--dt-radius-lg);
+  background: var(--dt-bg-panel);
+}
+
+.field {
+  display: flex;
+  gap: var(--dt-space-3);
+  padding: var(--dt-space-2) 0;
+  font-size: var(--dt-fs-xs);
+  border-bottom: 1px dashed var(--dt-border-light);
+}
+
+.field:last-child {
+  border-bottom: none;
+}
+
+.field dt {
+  width: 64px;
+  flex-shrink: 0;
+  color: var(--dt-text-secondary);
+}
+
+.field dd {
+  margin: 0;
+  flex: 1;
+  color: var(--dt-text-primary);
+  word-break: break-word;
+}
+
+.flow-title {
+  margin: var(--dt-space-4) 0 var(--dt-space-2);
+  font-size: 11px;
+  color: var(--dt-text-secondary);
+}
+
+.flow {
+  position: relative;
+  padding-left: var(--dt-space-4);
+}
+
+.flow::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 6px;
+  bottom: 10px;
+  width: 1px;
+  background: var(--dt-border);
+}
+
+.flow-node {
+  position: relative;
+  padding-bottom: var(--dt-space-3);
+}
+
+.node-dot {
+  position: absolute;
+  left: calc(var(--dt-space-4) * -1 + 1px);
+  top: 4px;
+  width: 9px;
+  height: 9px;
+  border-radius: var(--dt-radius-full);
+  background: var(--dt-border);
+  border: 2px solid var(--dt-bg-card);
+  box-sizing: content-box;
+}
+
+.ns-done .node-dot {
+  background: var(--dt-success);
+}
+.ns-current .node-dot {
+  background: var(--dt-brand);
+  box-shadow: 0 0 0 3px var(--dt-brand-glow);
+}
+.ns-wait .node-dot {
+  background: var(--dt-text-tertiary);
+}
+
+.node-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--dt-space-2);
+}
+
+.node-name {
+  font-size: var(--dt-fs-xs);
+  color: var(--dt-text-primary);
+  font-weight: var(--dt-fw-medium);
+}
+
+.node-role {
+  font-size: 10px;
+  color: var(--dt-text-secondary);
+}
+
+.node-time {
+  margin-left: auto;
+  font-size: 10px;
+  color: var(--dt-text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.node-action {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--dt-text-secondary);
+}
+
+.detail-foot {
+  display: flex;
+  gap: var(--dt-space-3);
+  padding: var(--dt-space-3) var(--dt-space-4);
+  border-top: 1px solid var(--dt-border-light);
+}
+
+.detail-foot > * {
+  flex: 1;
+}
+
+.detail-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--dt-space-2);
+  color: var(--dt-text-secondary);
+  font-size: var(--dt-fs-xs);
+}
+
+/* ---------- 表单 ---------- */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dt-space-4);
+}
+
+.form .field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form .label {
+  font-size: var(--dt-fs-xs);
+  color: var(--dt-text-secondary);
+}
+
+.input {
+  height: var(--dt-control-h);
+  padding: 0 var(--dt-space-3);
+  border-radius: var(--dt-radius-md);
+  border: 1px solid var(--dt-border);
+  background: var(--dt-bg-card);
+  font-size: var(--dt-fs-base);
+  outline: none;
+}
+
+.input:focus {
+  border-color: var(--dt-brand);
+  box-shadow: 0 0 0 2px var(--dt-brand-glow);
+}
+
+.input.area {
+  height: auto;
+  padding: var(--dt-space-2) var(--dt-space-3);
+  resize: vertical;
+  line-height: var(--dt-lh-normal);
+}
+
+/* ---------- 色调 ---------- */
+.tone-brand {
+  background: var(--dt-brand-light);
+  color: var(--dt-brand);
+}
+.tone-success {
+  background: var(--dt-success-light);
+  color: var(--dt-success);
+}
+.tone-warning {
+  background: var(--dt-warning-light);
+  color: var(--dt-warning);
+}
+.tone-purple {
+  background: var(--dt-purple-light);
+  color: var(--dt-purple);
+}
+
+/* 窄窗：详情面板不占位 */
+@media (max-width: 1180px) {
+  .detail {
+    display: none;
+  }
+}
+</style>
