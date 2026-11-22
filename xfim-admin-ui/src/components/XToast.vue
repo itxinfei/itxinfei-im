@@ -26,7 +26,7 @@ function colorOf(t: ToastTone) {
 <style scoped>
 .ts {
   position: fixed;
-  top: 20px;
+  top: 76px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 90;

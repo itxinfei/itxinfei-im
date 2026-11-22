@@ -1,0 +1,722 @@
+<template>
+  <div class="wrap">
+    <header class="pg-head">
+      <div>
+        <h1>邮件服务</h1>
+        <p>系统通知邮件按触发来源汇总，跟踪送达、已读与退信，失败件可重发或查看投递链路。</p>
+      </div>
+      <div class="pg-head__act">
+        <button class="btn btn--ghost" @click="toast('投递队列已刷新', 'success')"><XIcon name="refresh" :size="15" /> 刷新队列</button>
+      </div>
+    </header>
+
+    <section class="stats">
+      <div v-for="s in mailStats" :key="s.label" class="mini" :class="`is-${s.tone}`">
+        <span class="mini__ic"><XIcon :name="s.icon" :size="16" color="#fff" /></span>
+        <div class="mini__body">
+          <span class="mini__label">{{ s.label }}</span>
+          <b class="mini__val">{{ s.value }}</b>
+          <span class="mini__note">{{ s.note }}</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="card toolbar">
+      <label class="search">
+        <XIcon name="search" :size="16" color="var(--t-4)" />
+        <input v-model="kw" placeholder="搜索主题 / 收件人 / 邮件 ID" />
+      </label>
+
+      <div class="tabs">
+        <button v-for="t in statusTabs" :key="t.key" :class="{ 'is-on': st === t.key }" @click="st = t.key">
+          {{ t.label }}
+          <span class="tabs__n">{{ countStatus(t.key) }}</span>
+        </button>
+      </div>
+
+      <span class="grow" />
+
+      <div class="chips">
+        <button v-for="c in triggerChips" :key="c.key" :class="{ 'is-on': tg === c.key }" @click="tg = c.key">
+          {{ c.label }}
+        </button>
+      </div>
+    </div>
+
+    <div class="card">
+      <table class="table">
+        <thead>
+          <tr>
+            <th class="w-id">邮件 ID</th>
+            <th class="w-subj">主题</th>
+            <th class="w-to">收件人</th>
+            <th class="w-tg">触发来源</th>
+            <th class="w-rd">送达</th>
+            <th class="w-st">状态</th>
+            <th class="w-at">发送时间</th>
+            <th class="w-act">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="m in paged" :key="m.id" @click="open(m)">
+            <td class="mono muted">{{ m.id }}</td>
+            <td>
+              <div class="mname">
+                <span class="mic" :class="`is-${m.trigger}`">
+                  <XIcon :name="triggerIcon(m.trigger)" :size="15" :color="triggerColor(m.trigger)" />
+                </span>
+                <span class="mname__t">{{ m.subject }}</span>
+                <XIcon v-if="m.attach" name="file" :size="13" color="var(--t-4)" />
+              </div>
+            </td>
+            <td class="muted"><span class="ell">{{ m.to }}</span></td>
+            <td><span class="tag" :class="`tag--${triggerTag(m.trigger)}`">{{ triggerText(m.trigger) }}</span></td>
+            <td>
+              <div class="rd">
+                <span class="rd__bar"><i :style="{ width: pct(m) + '%' }" /></span>
+                <span class="mono">{{ m.read }}/{{ m.total }}</span>
+              </div>
+            </td>
+            <td><span class="status" :class="`is-${statusTone(m.status)}`"><i />{{ statusText(m.status) }}</span></td>
+            <td class="mono muted">{{ m.at.slice(5, 16) }}</td>
+            <td>
+              <div class="acts">
+                <button class="linkbtn" @click.stop="open(m)">详情</button>
+                <button class="linkbtn is-muted" @click.stop><XIcon name="more" :size="14" /></button>
+              </div>
+            </td>
+          </tr>
+          <tr v-if="!paged.length">
+            <td colspan="8">
+              <div class="empty">
+                <XIcon name="mail" :size="30" color="var(--t-4)" />
+                <p>没有匹配的邮件</p>
+                <button class="btn btn--sm btn--ghost" @click="reset">清空筛选</button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <footer class="pager">
+        <span class="muted">共 {{ filtered.length }} 条 · 每页 {{ size }} 条</span>
+        <span class="grow" />
+        <button class="ibtn" :disabled="page === 1" @click="page--"><XIcon name="chevronLeft" :size="15" /></button>
+        <button v-for="p in pages" :key="p" class="pg" :class="{ 'is-on': p === page }" @click="page = p">{{ p }}</button>
+        <button class="ibtn" :disabled="page === pages" @click="page++"><XIcon name="chevronRight" :size="15" /></button>
+      </footer>
+    </div>
+
+    <XDrawer v-model="drawer" title="邮件详情" :subtitle="cur ? cur.id : ''" :width="520">
+      <div v-if="cur" class="det">
+        <div class="mcard">
+          <span class="mic mic--lg" :class="`is-${cur.trigger}`">
+            <XIcon :name="triggerIcon(cur.trigger)" :size="24" :color="triggerColor(cur.trigger)" />
+          </span>
+          <div class="mcard__meta">
+            <b>{{ cur.subject }}</b>
+            <div class="mcard__tags">
+              <span class="tag" :class="`tag--${triggerTag(cur.trigger)}`">{{ triggerText(cur.trigger) }}</span>
+              <span class="tag tag--neutral">{{ cur.size }}</span>
+              <span class="status" :class="`is-${statusTone(cur.status)}`"><i />{{ statusText(cur.status) }}</span>
+            </div>
+          </div>
+        </div>
+
+        <ul class="kv">
+          <li><span>发件人</span><b>{{ cur.from }}</b></li>
+          <li><span>发送时间</span><b class="mono">{{ cur.at }}</b></li>
+          <li class="kv__wide"><span>收件人</span><b>{{ cur.to }}</b></li>
+          <li><span>触发来源</span><b>{{ triggerLong(cur.trigger) }}</b></li>
+          <li><span>阅读回执</span><b>{{ cur.read }} / {{ cur.total }} 人</b></li>
+          <li class="kv__wide"><span>附件</span>
+            <b v-if="cur.attach" class="attach"><XIcon name="file" :size="13" color="var(--c-brand)" />{{ cur.attach }}</b>
+            <b v-else class="muted">无附件</b>
+          </li>
+        </ul>
+
+        <section class="blk">
+          <div class="blk__head">
+            <h4>正文预览</h4>
+            <span class="blk__sub">原文 {{ cur.size }}</span>
+          </div>
+          <div class="view">
+            <p class="view__subj">{{ cur.subject }}</p>
+            <p class="view__body">{{ cur.body }}</p>
+            <div class="view__sign">
+              <span>心飞 IM · 系统通知</span>
+              <i>本邮件由系统自动发送，请勿直接回复</i>
+            </div>
+            <div v-if="cur.attach" class="view__file">
+              <XIcon name="file" :size="14" color="var(--c-brand)" />
+              <span>{{ cur.attach }}</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="blk">
+          <div class="blk__head">
+            <h4>收件人送达</h4>
+            <span class="blk__sub">{{ cur.read }} 已读 · {{ cur.total - cur.read }} 未读</span>
+          </div>
+          <ul class="rcpt">
+            <li v-for="(r, i) in recipients" :key="i">
+              <XAvatar :name="r.name" :size="26" :seed="r.name" />
+              <span class="rcpt__name">{{ r.name }}</span>
+              <span class="tag" :class="`tag--${r.tone}`">{{ r.state }}</span>
+            </li>
+          </ul>
+          <p v-if="cur.total > recipients.length" class="more">另有 {{ cur.total - recipients.length }} 位收件人未展开</p>
+        </section>
+
+        <section class="blk">
+          <div class="blk__head">
+            <h4>投递链路</h4>
+          </div>
+          <ol class="flow">
+            <li v-for="(f, i) in flow" :key="i" :class="`is-${f.tone}`">
+              <span class="flow__dot"><XIcon :name="f.icon" :size="12" color="#fff" /></span>
+              <div class="flow__body">
+                <div class="flow__row">
+                  <b>{{ f.title }}</b>
+                  <i class="mono">{{ f.at }}</i>
+                </div>
+                <p>{{ f.desc }}</p>
+              </div>
+            </li>
+          </ol>
+        </section>
+      </div>
+
+      <template #footer>
+        <button class="btn btn--ghost" @click="toast('已生成 .eml 文件', 'success')"><XIcon name="download" :size="14" /> 下载 .eml</button>
+        <span class="grow" />
+        <button
+          class="btn"
+          :class="cur?.status === 'failed' ? 'btn--primary' : 'btn--ghost'"
+          @click="resend"
+        >
+          <XIcon name="refresh" :size="14" /> {{ cur?.status === 'failed' ? '重新发送' : '再次投递' }}
+        </button>
+      </template>
+    </XDrawer>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import XIcon from '@/components/XIcon.vue'
+import XAvatar from '@/components/XAvatar.vue'
+import XDrawer from '@/components/XDrawer.vue'
+import { toast } from '@/components/toast'
+import { mails, mailStats } from '@/mock'
+
+const kw = ref('')
+const st = ref('all')
+const tg = ref('all')
+const page = ref(1)
+const size = 8
+
+const list = ref(mails.map((m) => ({ ...m })))
+
+const statusTabs = [
+  { key: 'all', label: '全部' },
+  { key: 'delivered', label: '已送达' },
+  { key: 'read', label: '已读' },
+  { key: 'failed', label: '退信' },
+]
+
+const triggerChips = [
+  { key: 'all', label: '全部来源' },
+  { key: 'meeting', label: '会议邀请' },
+  { key: 'approval', label: '审批提醒' },
+  { key: 'ding', label: 'DING 抄送' },
+  { key: 'weekly', label: '周报' },
+  { key: 'alert', label: '告警' },
+]
+
+const TRIGGER: Record<string, { text: string; long: string; tag: string; color: string; icon: string }> = {
+  meeting: { text: '会议邀请', long: '日程事件触发的会议通知', tag: 'brand', color: '#1b7dff', icon: 'clock' },
+  approval: { text: '审批提醒', long: '审批流节点变更通知', tag: 'violet', color: '#7e5bff', icon: 'checkCircle' },
+  ding: { text: 'DING 抄送', long: 'DING 消息同步抄送至邮箱', tag: 'warn', color: '#ff8800', icon: 'bell' },
+  weekly: { text: '周报', long: '定时任务生成的周期汇总', tag: 'neutral', color: '#14c0d8', icon: 'chart' },
+  alert: { text: '告警', long: '监控告警实时外发', tag: 'danger', color: '#f53f3f', icon: 'alert' },
+}
+
+const triggerText = (k: string) => TRIGGER[k]?.text ?? k
+const triggerLong = (k: string) => TRIGGER[k]?.long ?? k
+const triggerTag = (k: string) => TRIGGER[k]?.tag ?? 'neutral'
+const triggerColor = (k: string) => TRIGGER[k]?.color ?? 'var(--t-3)'
+const triggerIcon = (k: string) => TRIGGER[k]?.icon ?? 'mail'
+
+const statusText = (s: string) => (s === 'read' ? '已读' : s === 'failed' ? '退信' : '已送达')
+const statusTone = (s: string) => (s === 'read' ? 'brand' : s === 'failed' ? 'danger' : 'success')
+
+function countStatus(key: string) {
+  return key === 'all' ? list.value.length : list.value.filter((m) => m.status === key).length
+}
+
+const filtered = computed(() => {
+  const q = kw.value.trim().toLowerCase()
+  return list.value.filter((m) => {
+    if (st.value !== 'all' && m.status !== st.value) return false
+    if (tg.value !== 'all' && m.trigger !== tg.value) return false
+    if (!q) return true
+    return m.subject.toLowerCase().includes(q) || m.to.toLowerCase().includes(q) || m.id.toLowerCase().includes(q)
+  })
+})
+
+const pages = computed(() => Math.max(1, Math.ceil(filtered.value.length / size)))
+const paged = computed(() => filtered.value.slice((page.value - 1) * size, page.value * size))
+
+watch([kw, st, tg], () => {
+  page.value = 1
+})
+watch(pages, (n) => {
+  if (page.value > n) page.value = n
+})
+
+const pct = (m: { read: number; total: number }) => Math.round((m.read / Math.max(1, m.total)) * 100)
+
+const reset = () => {
+  kw.value = ''
+  st.value = 'all'
+  tg.value = 'all'
+}
+
+const drawer = ref(false)
+const cur = ref<(typeof list.value)[number] | null>(null)
+
+function open(m: (typeof list.value)[number]) {
+  cur.value = m
+  drawer.value = true
+}
+
+/** 收件人姓名：能从 to 字段解析出人名就用，否则用姓名池补齐（最多展示 5 位） */
+const ORG = /中心|运营|值班|技术|法务|审批|告警|门店|架构|组|群|人|·/
+function namePool(seed: string) {
+  const pool = ['李雯', '何雨', '王琳', '孙皓', '赵敏', '林深', '郭启', '周扬', '陈曦']
+  const h = seed.split('').reduce((a, c) => a + c.charCodeAt(0), 0)
+  return pool.map((_, i) => pool[(i + h) % pool.length])
+}
+
+const recipients = computed(() => {
+  const m = cur.value
+  if (!m) return []
+  const raw = m.to
+    .replace(/\s*\d+\s*人\s*$/, '')
+    .split('、')
+    .map((s) => s.trim())
+    .filter(Boolean)
+  const names = raw.filter((s) => !ORG.test(s) && s.length <= 3)
+  const out = names.slice(0, 5)
+  const pool = namePool(m.id)
+  let i = 0
+  while (out.length < Math.min(m.total, 5) && i < pool.length) {
+    if (!out.includes(pool[i])) out.push(pool[i])
+    i++
+  }
+  const shown = out.length
+  const readN = Math.round((m.read / Math.max(1, m.total)) * shown)
+  return out.map((name, idx) => {
+    if (m.status === 'failed') return { name, state: '退信', tone: 'danger' }
+    return idx < readN ? { name, state: '已读', tone: 'brand' } : { name, state: '已送达', tone: 'success' }
+  })
+})
+
+function addMin(at: string, n: number) {
+  const d = new Date(at.replace(' ', 'T'))
+  d.setMinutes(d.getMinutes() + n)
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+
+const flow = computed(() => {
+  const m = cur.value
+  if (!m) return []
+  const t0 = m.at.slice(11, 16)
+  if (m.status === 'failed') {
+    return [
+      { at: t0, title: 'SMTP 收信', desc: `接收来自「${m.from}」的报文，大小 ${m.size}`, tone: 'idle', icon: 'mail' },
+      { at: addMin(m.at, 1), title: '入队投递', desc: `目标 ${m.total} 个邮箱，并发窗口 8`, tone: 'idle', icon: 'layers' },
+      { at: addMin(m.at, 2), title: '重试 3 次失败', desc: '550 mailbox unavailable，退避 60s 后放弃', tone: 'warn', icon: 'refresh' },
+      { at: addMin(m.at, 3), title: '进入退信队列', desc: '已标记退信，可手动重发或联系运维排查', tone: 'danger', icon: 'alert' },
+    ]
+  }
+  const steps = [
+    { at: t0, title: 'SMTP 收信', desc: `接收来自「${m.from}」的报文，大小 ${m.size}`, tone: 'idle', icon: 'mail' },
+    { at: addMin(m.at, 1), title: '入队投递', desc: `目标 ${m.total} 个邮箱，并发窗口 8`, tone: 'idle', icon: 'layers' },
+    { at: addMin(m.at, 2), title: '全部送达', desc: `${m.total} 个邮箱校验通过，无退信`, tone: 'success', icon: 'check' },
+  ]
+  steps.push(
+    m.read > 0
+      ? { at: addMin(m.at, 26), title: `已读 ${m.read} 人`, desc: `阅读回执回传，覆盖率 ${pct(m)}%`, tone: 'brand', icon: 'eye' }
+      : { at: '待回执', title: '等待阅读', desc: '暂无阅读回执，24 小时后自动归档', tone: 'idle', icon: 'clock' }
+  )
+  return steps
+})
+
+function resend() {
+  const m = cur.value
+  if (!m) return
+  if (m.status === 'failed') {
+    m.status = 'delivered'
+    m.read = 0
+    toast(`「${m.subject}」已重新入队，预计 1 分钟内送达`, 'success')
+  } else {
+    toast('已再次投递，收件人将收到新的副本', 'info')
+  }
+}
+</script>
+
+<style scoped>
+/* ---------- 表格 ---------- */
+.mname {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.mname__t {
+  min-width: 0;
+  max-width: 236px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--t-1);
+  font-weight: 550;
+}
+
+.mic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+}
+
+.mic--lg {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+}
+
+.mic.is-meeting { background: var(--c-brand-50); }
+.mic.is-approval { background: #f1edff; }
+.mic.is-ding { background: var(--c-warn-50); }
+.mic.is-weekly { background: #e6f8fb; }
+.mic.is-alert { background: var(--c-danger-50); }
+
+.rd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rd__bar {
+  display: block;
+  width: 56px;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--bg-soft);
+  overflow: hidden;
+}
+
+.rd__bar i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--c-brand-300), var(--c-brand));
+  transition: width 0.3s;
+}
+
+.rd span {
+  font-size: var(--fs-1);
+  color: var(--t-3);
+}
+
+.w-id { width: 118px; }
+.w-subj { width: 300px; }
+.w-to { width: 150px; }
+.w-tg { width: 92px; }
+.w-rd { width: 112px; }
+.w-st { width: 88px; }
+.w-at { width: 100px; }
+.w-act { width: 84px; }
+
+tr {
+  cursor: pointer;
+}
+
+.table th,
+.table td {
+  white-space: nowrap;
+}
+
+/* ---------- 抽屉 ---------- */
+.mcard {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: var(--sp-3);
+  border-radius: var(--r-3);
+  background: var(--bg-soft);
+  border: 1px solid var(--bd-2);
+}
+
+.mcard__meta {
+  min-width: 0;
+}
+
+.mcard__meta b {
+  display: block;
+  font-size: var(--fs-4);
+  font-weight: 650;
+  line-height: 1.4;
+  color: var(--t-1);
+}
+
+.mcard__tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.kv {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  margin-top: var(--sp-4);
+  background: var(--bd-2);
+  border: 1px solid var(--bd-2);
+  border-radius: var(--r-2);
+  overflow: hidden;
+}
+
+.kv li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+  background: #fff;
+  font-size: var(--fs-2);
+}
+
+.kv li span {
+  color: var(--t-3);
+  flex: none;
+}
+
+.kv li b {
+  color: var(--t-1);
+  font-weight: 550;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kv__wide {
+  grid-column: 1 / -1;
+}
+
+.attach {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--c-brand) !important;
+}
+
+.blk {
+  margin-top: var(--sp-4);
+}
+
+.blk__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.blk__head h4 {
+  font-size: var(--fs-3);
+  font-weight: 600;
+  color: var(--t-1);
+}
+
+.blk__sub {
+  font-size: var(--fs-1);
+  color: var(--t-4);
+}
+
+.view {
+  padding: 16px 18px;
+  border-radius: var(--r-2);
+  border: 1px solid var(--bd-1);
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(31, 35, 41, 0.04);
+}
+
+.view__subj {
+  font-size: var(--fs-3);
+  font-weight: 650;
+  color: var(--t-1);
+}
+
+.view__body {
+  margin-top: 10px;
+  font-size: var(--fs-2);
+  line-height: 1.85;
+  color: var(--t-2);
+}
+
+.view__sign {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--bd-1);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.view__sign span {
+  font-size: var(--fs-1);
+  color: var(--t-3);
+  font-weight: 600;
+}
+
+.view__sign i {
+  font-size: var(--fs-1);
+  color: var(--t-4);
+  font-style: normal;
+}
+
+.view__file {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: var(--c-brand-50);
+  border: 1px solid #d8e8ff;
+  font-size: var(--fs-1);
+  color: var(--c-brand-600);
+}
+
+.rcpt {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  background: var(--bd-2);
+  border: 1px solid var(--bd-2);
+  border-radius: var(--r-2);
+  overflow: hidden;
+}
+
+.rcpt li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  background: #fff;
+}
+
+.rcpt__name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-2);
+  color: var(--t-1);
+  font-weight: 550;
+}
+
+.more {
+  margin-top: 8px;
+  font-size: var(--fs-1);
+  color: var(--t-4);
+}
+
+.flow {
+  display: flex;
+  flex-direction: column;
+}
+
+.flow li {
+  display: flex;
+  gap: 12px;
+  position: relative;
+  padding-bottom: 18px;
+}
+
+.flow li:last-child {
+  padding-bottom: 0;
+}
+
+.flow li::before {
+  content: '';
+  position: absolute;
+  top: 20px;
+  bottom: 2px;
+  left: 9px;
+  width: 2px;
+  background: var(--bd-1);
+}
+
+.flow li:last-child::before {
+  display: none;
+}
+
+.flow__dot {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--t-4);
+}
+
+.flow li.is-success .flow__dot { background: var(--c-success); }
+.flow li.is-warn .flow__dot { background: var(--c-warn); }
+.flow li.is-danger .flow__dot { background: var(--c-danger); }
+.flow li.is-brand .flow__dot { background: var(--c-brand); }
+
+.flow__body {
+  min-width: 0;
+  padding-top: 1px;
+}
+
+.flow__row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.flow__row b {
+  font-size: var(--fs-2);
+  font-weight: 600;
+  color: var(--t-1);
+}
+
+.flow__row i {
+  font-size: var(--fs-1);
+  color: var(--t-4);
+  font-style: normal;
+}
+
+.flow__body p {
+  margin-top: 3px;
+  font-size: var(--fs-1);
+  line-height: 1.6;
+  color: var(--t-3);
+}
+</style>
