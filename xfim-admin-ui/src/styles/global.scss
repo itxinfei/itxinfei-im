@@ -191,6 +191,19 @@ svg {
   border-radius: var(--r-1);
 }
 
+/* 禁用态：降透明度、去阴影、光标禁止，避免「看着能点其实点不动」 */
+.btn:disabled,
+.btn[disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
+.btn:disabled:hover {
+  box-shadow: none;
+}
+
 .field {
   height: 36px;
   padding: 0 var(--sp-2);

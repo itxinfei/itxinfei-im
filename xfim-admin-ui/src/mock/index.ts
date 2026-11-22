@@ -359,17 +359,96 @@ export const mailStats = [
   { label: '退信', value: '47', note: '较昨日 +9', icon: 'alert', tone: 'danger' },
 ]
 
+export interface DeptNode {
+  id: string
+  name: string
+  head: string
+  staff: number
+  children?: DeptNode[]
+}
+
+/** 组织架构树：staff 为该部门（含下级）在职人数 */
+export const deptTree: DeptNode[] = [
+  {
+    id: 'D1',
+    name: '心飞科技',
+    head: '张启明',
+    staff: 1286,
+    children: [
+      {
+        id: 'D11',
+        name: '技术中心',
+        head: '徐立',
+        staff: 436,
+        children: [
+          { id: 'D111', name: '架构组', head: '张启明', staff: 36 },
+          { id: 'D112', name: 'IM 平台组', head: '孙皓', staff: 188 },
+          { id: 'D113', name: '移动端组', head: '李雯', staff: 92 },
+          { id: 'D114', name: '质量与运维', head: '何雨', staff: 120 },
+        ],
+      },
+      {
+        id: 'D12',
+        name: '产品与设计',
+        head: '赵敏',
+        staff: 126,
+        children: [
+          { id: 'D121', name: '产品组', head: '赵敏', staff: 48 },
+          { id: 'D122', name: '设计组', head: '陈曦', staff: 32 },
+          { id: 'D123', name: '用研组', head: '周扬', staff: 18 },
+        ],
+      },
+      {
+        id: 'D13',
+        name: '运营中心',
+        head: '王琳',
+        staff: 352,
+        children: [
+          { id: 'D131', name: '门店运营 · 华东', head: '何雨', staff: 260 },
+          { id: 'D132', name: '客户服务 · 一线', head: '郭启', staff: 62 },
+          { id: 'D133', name: '内容运营', head: '林深', staff: 30 },
+        ],
+      },
+      {
+        id: 'D14',
+        name: '交付中心',
+        head: '郭启',
+        staff: 218,
+        children: [
+          { id: 'D141', name: '实施组', head: '孙皓', staff: 96 },
+          { id: 'D142', name: '培训组', head: '周扬', staff: 24 },
+        ],
+      },
+      {
+        id: 'D15',
+        name: '职能中心',
+        head: '周扬',
+        staff: 154,
+        children: [
+          { id: 'D151', name: '人力行政', head: '王琳', staff: 52 },
+          { id: 'D152', name: '财务', head: '陈曦', staff: 26 },
+          { id: 'D153', name: '法务合规', head: '林深', staff: 18 },
+        ],
+      },
+    ],
+  },
+]
+
+export const orgStats = [
+  { label: '部门总数', value: '42', note: '较上月 +3', icon: 'building', tone: 'brand' },
+  { label: '在职人数', value: '1,286', note: '含试用 96 人', icon: 'users', tone: 'success' },
+  { label: '本月新增', value: '18', note: '入职待办 4 项', icon: 'plus', tone: 'warn' },
+  { label: '待分配', value: '7', note: '未挂部门', icon: 'alert', tone: 'danger' },
+]
+
+export const orgPosts = ['部门负责人', '技术专家', '高级工程师', '工程师', '产品经理', '设计师', '运营专员', '实施顾问', '专员']
+
 /** 未实现页面的占位说明：写清该页对接的接口前缀，方便后端起好后直接接 */
 export const PLACEHOLDER_META: Record<string, { title: string; desc: string; apis: string[] }> = {
   mail: {
     title: '邮件服务',
     desc: '企业邮箱账号、收发记录与反垃圾策略配置。',
     apis: ['/im/email/list', '/im/email/{id}', '/im/email/config'],
-  },
-  org: {
-    title: '组织架构',
-    desc: '部门树维护、岗位与人员归属，支持批量导入与停用。',
-    apis: ['/system/dept/list', '/system/dept/treeselect', '/system/post/list'],
   },
   roles: {
     title: '角色权限',
