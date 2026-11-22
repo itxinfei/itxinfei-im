@@ -312,6 +312,7 @@
 </template>
 
 <script setup lang="ts">
+import { useFilterQuery } from '@/composables/useFilterQuery'
 import { useTable } from '@/composables/useTable'
 import Pager from '@/components/Pager.vue'
 import SortTh from '@/components/SortTh.vue'
@@ -368,6 +369,9 @@ function countType(k: string) {
   if (k === 'allgroup') return list.value.filter((g) => g.type === 'all').length
   return list.value.filter((g) => g.type === k).length
 }
+
+/** 筛选条件同步到 URL，刷新和分享都不丢 */
+useFilterQuery({ q: kw, type, policy })
 
 const filtered = computed(() =>
   list.value.filter((g) => {

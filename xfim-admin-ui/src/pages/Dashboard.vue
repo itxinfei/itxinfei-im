@@ -140,6 +140,7 @@
 </template>
 
 <script setup lang="ts">
+import { useFilterQuery } from '@/composables/useFilterQuery'
 import { computed, onMounted, ref } from 'vue'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
@@ -164,6 +165,8 @@ onMounted(async () => {
 
 const ranges = ['近 7 天', '近 30 天', '本季度']
 const range = ref('近 7 天')
+
+useFilterQuery({ range }, { defaults: { range: '近 7 天' } })
 
 /** 切范围就换一组数据，不是只换按钮高亮 */
 const trend = computed(() => {

@@ -165,8 +165,8 @@
 </template>
 
 <script setup lang="ts">
+import { useFilterQuery } from '@/composables/useFilterQuery'
 import { computed, onMounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
 import XDrawer from '@/components/XDrawer.vue'
@@ -177,9 +177,8 @@ import { useTable } from '@/composables/useTable'
 import Pager from '@/components/Pager.vue'
 import SortTh from '@/components/SortTh.vue'
 
-const route = useRoute()
 /** 从会话页「进入管理」带过来的会话名，直接当搜索词用 */
-const kw = ref(typeof route.query.q === 'string' ? route.query.q : '')
+const kw = ref('')
 const type = ref('all')
 const status = ref('all')
 
@@ -221,6 +220,9 @@ const statusChips = [
 function countType(k: string) {
   return k === 'all' ? list.value.length : list.value.filter((m) => m.type === k).length
 }
+
+/** 筛选条件同步到 URL，刷新和分享都不丢 */
+useFilterQuery({ q: kw, type, status })
 
 const filtered = computed(() =>
   list.value.filter((m) => {

@@ -183,6 +183,7 @@
 </template>
 
 <script setup lang="ts">
+import { useFilterQuery } from '@/composables/useFilterQuery'
 import { useTable, sizeToMB } from '@/composables/useTable'
 import Pager from '@/components/Pager.vue'
 import SortTh from '@/components/SortTh.vue'
@@ -250,6 +251,9 @@ const placeChips = [
 function countType(k: string) {
   return k === 'all' ? list.value.length : list.value.filter((f) => f.type === k).length
 }
+
+/** 筛选条件同步到 URL，刷新和分享都不丢 */
+useFilterQuery({ q: kw, type, place })
 
 const filtered = computed(() =>
   list.value.filter((f) => {

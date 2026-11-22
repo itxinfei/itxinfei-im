@@ -216,6 +216,7 @@
 </template>
 
 <script setup lang="ts">
+import { useFilterQuery } from '@/composables/useFilterQuery'
 import { useTable } from '@/composables/useTable'
 import SortTh from '@/components/SortTh.vue'
 import { computed, onMounted, ref, watch } from 'vue'
@@ -241,6 +242,8 @@ const tkw = ref('')
 const selId = ref('D11')
 const expanded = ref<string[]>(['D1', 'D11'])
 const tab = ref<'members' | 'sub'>('members')
+
+useFilterQuery({ dept: selId }, { defaults: { dept: 'D11' } })
 
 const allNodes = computed(() => {
   const list: DeptNode[] = []
