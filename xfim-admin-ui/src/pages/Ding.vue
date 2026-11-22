@@ -42,9 +42,23 @@
     </div>
 
     <div class="card">
+      <div v-if="sel.count.value" class="bulk">
+        <span class="bulk__n">已选 <b>{{ sel.count.value }}</b> 条</span>
+        <button class="btn btn--sm btn--primary" :disabled="bulkBusy || !urgableCount" @click="bulkUrge">
+          <XIcon name="bell" :size="13" /> {{ bulkBusy ? '催办中…' : `催办 ${urgableCount} 条` }}
+        </button>
+        <button class="btn btn--sm btn--ghost" @click="sel.clear()">取消选择</button>
+        <span v-if="urgableCount < sel.count.value" class="bulk__tip">
+          已确认和已撤回的不会重复催办
+        </span>
+      </div>
+
       <table class="table">
         <thead>
           <tr>
+            <th class="w-check">
+              <XCheck :checked="sel.allOn.value" :mixed="sel.partOn.value" @toggle="sel.toggleAll()" />
+            </th>
             <th class="w-id">编号</th>
             <th>事项</th>
             <th class="w-from">发起方</th>
@@ -59,21 +73,24 @@
         </thead>
         <tbody>
                     <tr v-if="loading">
-            <td colspan="10">
+            <td colspan="11">
               <div class="empty"><p>加载中…</p></div>
             </td>
           </tr>
           <tr v-else-if="failed">
-            <td colspan="10">
+            <td colspan="11">
               <div class="empty">
                 <XIcon name="alert" :size="30" color="var(--t-4)" />
                 <p>没取到数据</p>
                 <button class="btn btn--sm btn--ghost" @click="load">重试</button>
               </div>
             </td>
-          </tr><tr v-for="d in paged" :key="d.id" @click="open(d)">
+          </tr><tr v-for="d in paged" :key="d.id" :class="{ 'is-picked': sel.has(d.id) }" @click="open(d)">
+            <td class="w-check">
+              <XCheck :checked="sel.has(d.id)" @toggle="sel.toggle(d.id)" />
+            </td>
             <td class="mono muted">{{ d.id }}</td>
-            <td class="strong">{{ d.title }}</td>
+            <td class="strong ell">{{ d.title }}</td>
             <td class="muted">{{ d.from }}</td>
             <td class="muted">{{ d.to }}</td>
             <td><span class="tag" :class="`tag--${levelTone(d.level)}`">{{ d.level }}</span></td>
@@ -94,7 +111,7 @@
             </td>
           </tr>
           <tr v-if="!loading && !failed && !paged.length">
-            <td colspan="10">
+            <td colspan="11">
               <div class="empty">
                 <XIcon name="bell" :size="30" color="var(--t-4)" />
                 <p>该筛选条件下没有 DING</p>
@@ -127,8 +144,13 @@
           <li><span>确认进度</span><b class="mono">{{ cur.confirmed }} / {{ cur.receivers }}</b></li>
           <li><span>发送时间</span><b class="mono">{{ cur.sentAt }}</b></li>
           <li><span>已催办</span><b>{{ cur.nudges }} 次</b></li>
-          <li><span>升级策略</span><b>{{ cur.escalate }}</b></li>
+          <li><span>升到</span><b>{{ escalateTarget(cur.escalate) }}</b></li>
         </ul>
+
+        <p class="rule">
+          <XIcon name="clock" :size="14" color="var(--c-brand-600)" />
+          <span>{{ levelRule(cur.level) }}</span>
+        </p>
 
         <section class="blk">
           <div class="blk__head">
@@ -264,8 +286,10 @@
 <script setup lang="ts">
 import { useFilterQuery } from '@/composables/useFilterQuery'
 import { useTable } from '@/composables/useTable'
+import { useSelection } from '@/composables/useSelection'
 import Pager from '@/components/Pager.vue'
 import SortTh from '@/components/SortTh.vue'
+import XCheck from '@/components/XCheck.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
@@ -335,11 +359,66 @@ function reset() {
   page.value = 1
 }
 
+/* ---------- 多选与批量催办 ---------- */
+const sel = useSelection(paged)
+const bulkBusy = ref(false)
+
+watch([kw, status, level], () => sel.clear())
+
+/** 已确认、已撤回的催不动，只有还在等回复的才发 */
+function canUrge(d: { status: string }) {
+  return d.status !== 'confirmed' && d.status !== 'revoked'
+}
+
+const urgableCount = computed(() => list.value.filter((d) => sel.picked.value.includes(d.id) && canUrge(d)).length)
+
+async function bulkUrge() {
+  const ids = sel.picked.value
+  if (!ids.length || bulkBusy.value) return
+  const todo = list.value.filter((d) => ids.includes(d.id) && canUrge(d))
+  const skipped = ids.length - todo.length
+  if (!todo.length) {
+    toast('选中的 DING 都已确认或已撤回，没有可催办的', 'info')
+    return
+  }
+  bulkBusy.value = true
+  try {
+    const results = await Promise.all(todo.map((d) => dingApi.nudge(d.id)))
+    todo.forEach((d, i) => {
+      d.nudges = results[i].nudgeCount
+    })
+    sel.clear()
+    toast(
+      `已催办 ${todo.length} 条 DING${skipped ? `，跳过 ${skipped} 条已确认或已撤回的` : ''}`,
+      'success',
+    )
+  } catch (e) {
+    toast((e as Error).message || '批量催办失败，稍后再试', 'danger')
+  } finally {
+    bulkBusy.value = false
+  }
+}
+
 function statusText(s: string) {
   return ({ pending: '待确认', confirmed: '已确认', timeout: '已超时', revoked: '已撤回' } as Record<string, string>)[s] ?? s
 }
 function levelTone(l: string) {
   return l === 'P0' ? 'danger' : l === 'P1' ? 'warn' : 'neutral'
+}
+
+/** 抽屉里要能一眼看懂这条 DING 到点后会发生什么 */
+function levelRule(l: string) {
+  const map: Record<string, string> = {
+    P0: 'P0 要求 5 分钟内确认，未确认自动电话升级到值班主管；再过 5 分钟仍无响应，通知部门负责人。',
+    P1: 'P1 要求 30 分钟内确认，超时升级到部门负责人，同时给未确认的人再发一次应用内提醒。',
+    P2: 'P2 只发应用内提醒，不升级，也不会拨电话。',
+  }
+  return map[l] ?? '按默认升级策略处理'
+}
+
+/** 详情里只放升级对象，完整时间点交给下面的规则说明 */
+function escalateTarget(s: string) {
+  return s.includes('→') ? s.replace(/^.*→ /, '') : s
 }
 function barColor(d: { status: string }) {
   return d.status === 'timeout'
@@ -546,6 +625,46 @@ async function createDing() {
   max-width: var(--w-page);
   width: 100%;
   margin: 0 auto;
+}
+
+/* 加了勾选列后列宽变紧，事项列吃剩余宽度并出省略号 */
+.card {
+  overflow: hidden;
+}
+
+.table {
+  table-layout: fixed;
+}
+
+.table td.ell {
+  display: table-cell;
+  max-width: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bulk__tip {
+  font-size: var(--fs-1);
+  color: var(--t-3);
+}
+
+.rule {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: var(--sp-3) 0 var(--sp-4);
+  padding: 10px 12px;
+  border-radius: var(--r-1);
+  background: var(--c-brand-50);
+  font-size: var(--fs-1);
+  line-height: 1.7;
+  color: var(--t-2);
+}
+
+.rule :deep(.x-icon) {
+  flex: none;
+  margin-top: 3px;
 }
 
 .pg-head {
@@ -845,13 +964,13 @@ tr {
 
 .w-id { width: 84px; }
 .w-from { width: 116px; }
-.w-to { width: 132px; }
+.w-to { width: 120px; }
 .w-lv { width: 70px; }
-.w-ch { width: 108px; }
+.w-ch { width: 100px; }
 .w-cf { width: 112px; }
 .w-st { width: 100px; }
 .w-tm { width: 108px; }
-.w-act { width: 96px; }
+.w-act { width: 88px; }
 
 /* ---------- 抽屉 ---------- */
 .det__hero {
