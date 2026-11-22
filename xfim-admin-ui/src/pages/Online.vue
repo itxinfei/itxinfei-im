@@ -1,0 +1,428 @@
+<template>
+  <div class="wrap">
+    <header class="pg-head">
+      <div>
+        <h1>在线用户</h1>
+      </div>
+      <div class="pg-head__act">
+        <button class="btn btn--ghost"><XIcon name="refresh" :size="15" /> 刷新</button>
+        <button class="btn btn--ghost is-danger" :disabled="!list.length" @click="allDialog = true">全部下线</button>
+      </div>
+    </header>
+
+    <section class="stats">
+      <div v-for="s in stats" :key="s.label" class="mini" :class="`is-${s.tone}`">
+        <span class="mini__ic"><XIcon :name="s.icon" :size="16" color="#fff" /></span>
+        <div class="mini__body">
+          <span class="mini__label">{{ s.label }}</span>
+          <b class="mini__val">{{ s.value }}</b>
+          <span class="mini__note">{{ s.note }}</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="card toolbar">
+      <label class="search">
+        <XIcon name="search" :size="16" color="var(--t-4)" />
+        <input v-model="kw" placeholder="搜索姓名 / 部门 / IP" />
+      </label>
+
+      <div class="tabs">
+        <button v-for="t in clientTabs" :key="t.key" :class="{ 'is-on': client === t.key }" @click="client = t.key">
+          {{ t.label }}
+          <span class="tabs__n">{{ countClient(t.key) }}</span>
+        </button>
+      </div>
+
+      <span class="grow" />
+
+      <div class="chips">
+        <button v-for="c in riskChips" :key="c.key" :class="{ 'is-on': risk === c.key }" @click="risk = c.key">{{ c.label }}</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <table class="table">
+        <thead>
+          <tr>
+            <th class="w-user">用户</th>
+            <th class="w-ip">IP 地址</th>
+            <th class="w-place">登录地</th>
+            <th class="w-client">终端</th>
+            <th class="w-at">登录时间</th>
+            <th class="w-last">最后活跃</th>
+            <th class="w-act">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="u in paged" :key="u.id" @click="open(u)">
+            <td>
+              <div class="who">
+                <XAvatar :name="u.name" :size="30" />
+                <div class="who__t">
+                  <b>{{ u.name }}</b>
+                  <span>{{ u.dept }}</span>
+                </div>
+                <span v-if="u.abnormal" class="tag tag--danger">异地</span>
+              </div>
+            </td>
+            <td class="mono muted">{{ u.ip }}</td>
+            <td class="muted">{{ u.place }}</td>
+            <td><span class="tag tag--neutral">{{ u.ver }}</span></td>
+            <td class="mono muted">{{ u.at.slice(5, 16) }}</td>
+            <td class="mono muted">{{ u.last }}</td>
+            <td>
+              <div class="acts">
+                <button class="linkbtn" @click.stop="open(u)">详情</button>
+                <button class="linkbtn is-muted" @click.stop="askKick(u)">下线</button>
+              </div>
+            </td>
+          </tr>
+          <tr v-if="!paged.length">
+            <td colspan="7">
+              <div class="empty">
+                <XIcon name="globe" :size="30" color="var(--t-4)" />
+                <p>{{ list.length ? '没有匹配的在线用户' : '当前没有在线用户' }}</p>
+                <button v-if="list.length" class="btn btn--sm btn--ghost" @click="reset">清空筛选</button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <footer class="pager">
+        <span class="muted">共 {{ filtered.length }} 条 · 每页 {{ size }} 条</span>
+        <span class="grow" />
+        <button class="ibtn" :disabled="page === 1" @click="page--"><XIcon name="chevronLeft" :size="15" /></button>
+        <button v-for="p in pages" :key="p" class="pg" :class="{ 'is-on': p === page }" @click="page = p">{{ p }}</button>
+        <button class="ibtn" :disabled="page === pages" @click="page++"><XIcon name="chevronRight" :size="15" /></button>
+      </footer>
+    </div>
+
+    <XDrawer v-model="drawer" title="会话详情" :subtitle="cur ? cur.id : ''" :width="480">
+      <div v-if="cur" class="det">
+        <div class="hero">
+          <XAvatar :name="cur.name" :size="46" />
+          <div class="hero__meta">
+            <b>{{ cur.name }}</b>
+            <div class="hero__tags">
+              <span class="tag tag--neutral">{{ cur.dept }}</span>
+              <span class="status is-success"><i />在线</span>
+            </div>
+          </div>
+        </div>
+
+        <div v-if="cur.abnormal" class="warn">
+          <XIcon name="alert" :size="16" />
+          <p>{{ cur.why }}。先电话确认是本人，再决定是否放行。</p>
+        </div>
+
+        <ul class="kv">
+          <li><span>会话标识</span><b class="mono">{{ cur.id }}</b></li>
+          <li><span>IP 地址</span><b class="mono">{{ cur.ip }}</b></li>
+          <li><span>登录地</span><b>{{ cur.place }}</b></li>
+          <li><span>终端版本</span><b>{{ cur.ver }}</b></li>
+          <li><span>登录方式</span><b>{{ cur.client === 'web' ? '扫码登录' : '账号密码' }}</b></li>
+          <li><span>最后活跃</span><b class="mono">{{ cur.last }}</b></li>
+          <li class="kv__wide"><span>登录时间</span><b class="mono">{{ cur.at }}</b></li>
+        </ul>
+
+        <section class="blk">
+          <div class="blk__head">
+            <h4>最近操作</h4>
+            <span class="blk__sub">本次会话内 3 条</span>
+          </div>
+          <ul class="log">
+            <li v-for="(l, i) in recent" :key="i">
+              <span class="log__t">{{ l.what }}</span>
+              <i class="mono">{{ l.at }}</i>
+            </li>
+          </ul>
+        </section>
+      </div>
+
+      <template #footer>
+        <button class="btn btn--ghost" @click="toast('已发送提醒消息')">发消息提醒</button>
+        <span class="grow" />
+        <button class="btn btn--ghost is-danger" @click="askKick(cur!)">强制下线</button>
+      </template>
+    </XDrawer>
+
+    <XDialog
+      v-model="kickDialog"
+      tone="danger"
+      :title="pending ? `让「${pending.name}」下线？` : '让该用户下线？'"
+      desc="下线后该用户需要重新登录，未发出的消息会保留在草稿里。"
+      confirm-text="确认下线"
+      @confirm="doKick"
+    />
+
+    <XDialog
+      v-model="allDialog"
+      tone="danger"
+      title="让全部在线用户下线？"
+      desc="所有会话立即失效，用户需重新登录。通常只在系统维护时使用。"
+      confirm-text="全部下线"
+      @confirm="doKickAll"
+    />
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import XIcon from '@/components/XIcon.vue'
+import XAvatar from '@/components/XAvatar.vue'
+import XDrawer from '@/components/XDrawer.vue'
+import XDialog from '@/components/XDialog.vue'
+import { toast } from '@/components/toast'
+import { onlineUsers, onlineStats } from '@/mock'
+
+const kw = ref('')
+const client = ref('all')
+const risk = ref('all')
+const page = ref(1)
+const size = 8
+
+type Session = (typeof onlineUsers)[number]
+const list = ref<Session[]>(onlineUsers.map((u) => ({ ...u })))
+const removed = ref(0)
+
+const clientTabs = [
+  { key: 'all', label: '全部' },
+  { key: 'pc', label: 'PC 端' },
+  { key: 'mobile', label: '移动端' },
+  { key: 'web', label: 'Web 端' },
+]
+
+const riskChips = [
+  { key: 'all', label: '全部会话' },
+  { key: 'abnormal', label: '异地登录' },
+]
+
+const stats = computed(() =>
+  onlineStats.map((s) => {
+    if (s.label === '当前在线') {
+      const n = 1286 - removed.value
+      return { ...s, value: n.toLocaleString('en-US') }
+    }
+    if (s.label === '异地登录') {
+      return { ...s, value: String(list.value.filter((u) => u.abnormal).length) }
+    }
+    return s
+  }),
+)
+
+function countClient(k: string) {
+  return k === 'all' ? list.value.length : list.value.filter((u) => u.client === k).length
+}
+
+const filtered = computed(() =>
+  list.value.filter((u) => {
+    const okC = client.value === 'all' || u.client === client.value
+    const okR = risk.value === 'all' || u.abnormal
+    const q = kw.value.trim().toLowerCase()
+    const okQ = !q || u.name.includes(q) || u.dept.toLowerCase().includes(q) || u.ip.includes(q)
+    return okC && okR && okQ
+  }),
+)
+
+const pages = computed(() => Math.max(1, Math.ceil(filtered.value.length / size)))
+const paged = computed(() => filtered.value.slice((page.value - 1) * size, page.value * size))
+
+watch([kw, client, risk], () => {
+  page.value = 1
+})
+
+function reset() {
+  kw.value = ''
+  client.value = 'all'
+  risk.value = 'all'
+  page.value = 1
+}
+
+/* ---------- 抽屉 ---------- */
+const drawer = ref(false)
+const curId = ref('')
+const cur = computed(() => list.value.find((u) => u.id === curId.value) ?? null)
+
+function open(u: Session) {
+  curId.value = u.id
+  drawer.value = true
+}
+
+const recent = computed(() => {
+  const u = cur.value
+  if (!u) return []
+  const hm = u.at.slice(11, 16)
+  const t = (i: number) => {
+    const [h, m] = hm.split(':').map(Number)
+    const d = h * 60 + m + i * 9
+    return `${String(Math.floor(d / 60) % 24).padStart(2, '0')}:${String(d % 60).padStart(2, '0')}`
+  }
+  return [
+    { what: '登录成功，加载会话列表', at: t(0) },
+    { what: `打开「${u.dept}」相关 3 个会话`, at: t(1) },
+    { what: '发送 4 条消息，查看 1 个文件', at: t(2) },
+  ]
+})
+
+/* ---------- 下线 ---------- */
+const kickDialog = ref(false)
+const allDialog = ref(false)
+const pendingId = ref('')
+const pending = computed(() => list.value.find((u) => u.id === pendingId.value) ?? null)
+
+function askKick(u: Session) {
+  pendingId.value = u.id
+  kickDialog.value = true
+}
+
+function doKick() {
+  const u = pending.value
+  if (!u) return
+  list.value = list.value.filter((x) => x.id !== u.id)
+  removed.value++
+  kickDialog.value = false
+  drawer.value = false
+  toast(`「${u.name}」已强制下线`, 'warn')
+}
+
+function doKickAll() {
+  const n = list.value.length
+  list.value = []
+  removed.value += n
+  allDialog.value = false
+  drawer.value = false
+  page.value = 1
+  toast(`${n} 个会话已全部下线`, 'warn')
+}
+</script>
+
+<style scoped>
+.w-user { width: 232px; }
+.w-ip { width: 136px; }
+.w-place { width: 90px; }
+.w-client { width: 128px; }
+.w-at { width: 124px; }
+.w-last { width: 104px; }
+.w-act { width: 104px; }
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.who__t {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.who__t b {
+  font-size: var(--fs-2);
+  font-weight: 550;
+  color: var(--t-1);
+  white-space: nowrap;
+}
+
+.who__t span {
+  font-size: 11px;
+  color: var(--t-4);
+  white-space: nowrap;
+}
+
+.hero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: var(--sp-3);
+  border-bottom: 1px dashed var(--bd-1);
+}
+
+.hero__meta b {
+  display: block;
+  font-size: var(--fs-4);
+  font-weight: 650;
+  color: var(--t-1);
+}
+
+.hero__tags {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 7px;
+}
+
+.warn {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: var(--sp-3);
+  padding: 12px 14px;
+  border-radius: var(--r-2);
+  background: var(--c-danger-50);
+  color: #b02a2a;
+  font-size: var(--fs-2);
+  line-height: 1.6;
+  box-shadow: inset 3px 0 0 var(--c-danger);
+}
+
+.warn :deep(svg) {
+  flex: none;
+  margin-top: 2px;
+}
+
+.warn p {
+  flex: 1;
+}
+
+.log {
+  display: flex;
+  flex-direction: column;
+}
+
+.log li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: var(--r-1);
+  font-size: var(--fs-2);
+  color: var(--t-2);
+}
+
+.log li:nth-child(odd) {
+  background: #fbfcfe;
+}
+
+.log__t {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.log li i {
+  flex: none;
+  font-style: normal;
+  font-size: var(--fs-1);
+  color: var(--t-4);
+}
+
+.btn.is-danger {
+  color: var(--c-danger);
+  border-color: #fbd4d4;
+  background: #fff;
+}
+
+.btn.is-danger:hover {
+  background: var(--c-danger-50);
+}
+
+.btn:disabled.is-danger {
+  color: var(--c-danger);
+}
+</style>

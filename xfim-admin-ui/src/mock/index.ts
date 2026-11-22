@@ -442,28 +442,80 @@ export const orgStats = [
 
 export const orgPosts = ['部门负责人', '技术专家', '高级工程师', '工程师', '产品经理', '设计师', '运营专员', '实施顾问', '专员']
 
-/** 未实现页面的占位说明：写清该页对接的接口前缀，方便后端起好后直接接 */
-export const PLACEHOLDER_META: Record<string, { title: string; desc: string; apis: string[] }> = {
-  mail: {
-    title: '邮件服务',
-    desc: '企业邮箱账号、收发记录与反垃圾策略配置。',
-    apis: ['/im/email/list', '/im/email/{id}', '/im/email/config'],
-  },
-  roles: {
-    title: '角色权限',
-    desc: '角色定义、菜单权限分配与数据范围控制。',
-    apis: ['/system/role/list', '/system/role/{id}', '/system/menu/treeselect'],
-  },
-  online: {
-    title: '在线用户',
-    desc: '实时会话列表，支持强制下线与登录地追踪。',
-    apis: ['/monitor/online/list', '/monitor/online/{tokenId}'],
-  },
-  logs: {
-    title: '操作日志',
-    desc: '按模块、操作人、结果检索后台操作留痕，支持导出。',
-    apis: ['/monitor/operlog/list', '/monitor/logininfor/list'],
-  },
-}
+/** 角色：scope 决定能看多少数据，perms 为已授权权限项数 */
+export const roles = [
+  { id: 'R001', name: '超级管理员', code: 'super_admin', members: 3, scope: 'all', perms: 40, status: 'on', builtin: true, at: '2026-11-18 14:20', by: '系统内置', note: '内置角色，拥有全部菜单与数据权限，不可编辑或删除' },
+  { id: 'R002', name: '系统运维', code: 'ops_admin', members: 4, scope: 'all', perms: 34, status: 'on', builtin: false, at: '2026-11-21 09:36', by: '张启明', note: '负责在线用户、操作日志与服务健康度，不接触消息正文' },
+  { id: 'R003', name: '部门管理员', code: 'dept_admin', members: 9, scope: 'dept_child', perms: 22, status: 'on', builtin: false, at: '2026-11-20 16:04', by: '张启明', note: '管理本部门及下级部门的用户、群组与 DING' },
+  { id: 'R004', name: '审计员', code: 'auditor', members: 2, scope: 'read_all', perms: 12, status: 'on', builtin: false, at: '2026-11-19 11:42', by: '李雯', note: '全部数据只读，可导出审计包，不能改写任何记录' },
+  { id: 'R005', name: '消息巡查', code: 'msg_auditor', members: 5, scope: 'dept', perms: 9, status: 'on', builtin: false, at: '2026-11-19 10:18', by: '王琳', note: '只看本部门消息与敏感词命中，无删除权限' },
+  { id: 'R006', name: '客服主管', code: 'cs_lead', members: 6, scope: 'dept', perms: 14, status: 'on', builtin: false, at: '2026-11-17 15:22', by: '何雨', note: '处理外部群会话与客户文件，可解散本部门外部群' },
+  { id: 'R007', name: '交付项目经理', code: 'delivery_pm', members: 8, scope: 'dept', perms: 11, status: 'on', builtin: false, at: '2026-11-16 09:50', by: '孙皓', note: '发起 DING、查看项目群文件，不能看其他部门数据' },
+  { id: 'R008', name: '外部协作（临时）', code: 'ext_guest', members: 12, scope: 'self', perms: 4, status: 'off', builtin: false, at: '2026-11-12 18:07', by: '林深', note: '供应商与顾问用，仅本人会话，到期自动回收，当前已停用' },
+  { id: 'R009', name: '新手引导', code: 'onboarding', members: 0, scope: 'self', perms: 3, status: 'off', builtin: false, at: '2026-11-08 10:30', by: '赵敏', note: '新员工入职首月使用，只保留基础查看权限' },
+]
 
+export const roleStats = [
+  { label: '角色总数', value: '9', note: '含 1 个内置角色', icon: 'shield', tone: 'brand' },
+  { label: '已分配账号', value: '49', note: '覆盖 9 个部门', icon: 'users', tone: 'success' },
+  { label: '权限项', value: '40', note: '按 8 组划分', icon: 'key', tone: 'warn' },
+  { label: '停用角色', value: '2', note: '仍有 12 人挂靠', icon: 'alert', tone: 'danger' },
+]
 
+/** 权限项按模块分组，抽屉里按角色实际授权情况逐项勾选 */
+export const permGroups: { group: string; icon: string; items: string[] }[] = [
+  { group: '会话与消息', icon: 'chat', items: ['查看会话列表', '查看消息正文', '导出聊天记录', '撤回他人消息', '删除会话记录'] },
+  { group: '群组管理', icon: 'users', items: ['查看群列表', '解散群聊', '修改群公告', '设置发言策略', '移除群成员'] },
+  { group: 'DING 管理', icon: 'bell', items: ['查看 DING 记录', '新建 DING', '撤回 DING', '导出确认记录', '修改升级策略'] },
+  { group: '云盘与文件', icon: 'folder', items: ['查看文件列表', '下载文件', '删除文件', '清理过期文件', '生成分享链接'] },
+  { group: '邮件服务', icon: 'mail', items: ['查看发信记录', '重发失败邮件', '配置发信通道', '修改邮件模板', '导出送达报表'] },
+  { group: '用户与组织', icon: 'building', items: ['查看用户档案', '编辑用户信息', '调整所属部门', '设置部门主管', '导入导出花名册'] },
+  { group: '角色与权限', icon: 'key', items: ['查看角色列表', '新建角色', '分配权限项', '停用角色', '查看授权变更记录'] },
+  { group: '监控中心', icon: 'activity', items: ['查看在线用户', '强制下线', '查看操作日志', '导出操作日志', '查看服务健康度'] },
+]
+
+/** 在线会话：client = pc | mobile | web，abnormal 标记异地或新设备登录 */
+export const onlineUsers = [
+  { id: 'T-8f3c21', name: '张启明', dept: '技术中心', ip: '10.12.3.48', place: '杭州', client: 'pc', ver: 'PC 3.8.2', at: '2026-11-22 08:12', last: '2 分钟前', abnormal: false, why: '' },
+  { id: 'T-4b1902', name: '李雯', dept: '产品中心', ip: '10.12.8.21', place: '杭州', client: 'pc', ver: 'PC 3.8.2', at: '2026-11-22 08:40', last: '5 分钟前', abnormal: false, why: '' },
+  { id: 'T-7c55ae', name: '王琳', dept: '法务中心', ip: '10.12.9.14', place: '杭州', client: 'web', ver: 'Web 3.8.2', at: '2026-11-22 09:03', last: '8 分钟前', abnormal: false, why: '' },
+  { id: 'T-2d77f0', name: '陈亦然', dept: '技术中心', ip: '10.12.3.66', place: '杭州', client: 'mobile', ver: 'iOS 3.8.1', at: '2026-11-22 09:15', last: '1 分钟前', abnormal: false, why: '' },
+  { id: 'T-9e0184', name: '孙皓', dept: '交付中心', ip: '172.20.4.11', place: '武汉', client: 'pc', ver: 'PC 3.8.2', at: '2026-11-22 09:22', last: '12 分钟前', abnormal: true, why: '首次在武汉登录，常用地为杭州' },
+  { id: 'T-6a3b8d', name: '周瑾', dept: '客户服务', ip: '10.12.6.3', place: '杭州', client: 'mobile', ver: 'Android 3.8.1', at: '2026-11-22 09:48', last: '3 分钟前', abnormal: false, why: '' },
+  { id: 'T-1f92c5', name: '何雨', dept: '门店运营 · 华东', ip: '10.20.1.77', place: '上海', client: 'pc', ver: 'PC 3.8.2', at: '2026-11-22 10:06', last: '6 分钟前', abnormal: false, why: '' },
+  { id: 'T-5b6043', name: '郭启', dept: '技术中心', ip: '10.12.3.90', place: '杭州', client: 'web', ver: 'Web 3.8.2', at: '2026-11-22 10:19', last: '9 分钟前', abnormal: false, why: '' },
+  { id: 'T-3c881e', name: '赵敏', dept: '产品中心', ip: '10.12.8.33', place: '深圳', client: 'mobile', ver: 'iOS 3.8.1', at: '2026-11-22 10:31', last: '4 分钟前', abnormal: true, why: '异地登录，常用地为杭州' },
+  { id: 'T-0b4779', name: '林深', dept: '交付中心', ip: '172.20.4.28', place: '武汉', client: 'pc', ver: 'PC 3.8.1', at: '2026-11-22 10:44', last: '15 分钟前', abnormal: false, why: '' },
+  { id: 'T-2a7106', name: '唐棠', dept: '组织发展', ip: '10.12.5.12', place: '杭州', client: 'pc', ver: 'PC 3.8.2', at: '2026-11-22 11:02', last: '7 分钟前', abnormal: false, why: '' },
+  { id: 'T-8d3057', name: '许扬', dept: '门店运营 · 华东', ip: '10.20.1.90', place: '上海', client: 'mobile', ver: 'Android 3.8.1', at: '2026-11-22 11:18', last: '11 分钟前', abnormal: false, why: '' },
+]
+
+export const onlineStats = [
+  { label: '当前在线', value: '1,286', note: '峰值 1,842', icon: 'globe', tone: 'brand' },
+  { label: '今日登录', value: '2,140', note: '较昨日 +6%', icon: 'key', tone: 'success' },
+  { label: '移动端占比', value: '58%', note: 'iOS 与 Android', icon: 'activity', tone: 'warn' },
+  { label: '异地登录', value: '2', note: '需人工确认', icon: 'alert', tone: 'danger' },
+]
+
+/** 操作日志：mod 为模块，result = success | fail，err 只在失败时出现 */
+export const logs = [
+  { id: 'L-9241', at: '2026-11-22 11:42', who: '张启明', dept: '技术中心', mod: '角色', act: '新建角色「华东运营主管」', result: 'success', ip: '10.12.3.48', ms: 38, method: 'PUT', path: '/system/role', req: '{"name":"华东运营主管","code":"east_ops_lead","scope":"dept"}', res: '{"code":200,"data":{"roleId":"R010"}}', err: '' },
+  { id: 'L-9238', at: '2026-11-22 11:31', who: '何雨', dept: '门店运营 · 华东', mod: '群组', act: '解散群「门店巡检临时群」', result: 'success', ip: '10.20.1.77', ms: 62, method: 'DELETE', path: '/im/group/G1012', req: '{"groupId":"G1012","reason":"巡检已结束"}', res: '{"code":200,"data":true}', err: '' },
+  { id: 'L-9235', at: '2026-11-22 11:18', who: '孙皓', dept: '交付中心', mod: '文件', act: '删除过期文件「旧版客户端安装包.exe」', result: 'success', ip: '172.20.4.11', ms: 45, method: 'DELETE', path: '/im/file/F-20261015-002', req: '{"keepDays":0}', res: '{"code":200,"data":{"recycled":true}}', err: '' },
+  { id: 'L-9231', at: '2026-11-22 10:56', who: '赵敏', dept: '产品中心', mod: '消息', act: '导出聊天记录（12 条）', result: 'success', ip: '10.12.8.33', ms: 128, method: 'POST', path: '/im/message/export', req: '{"conversationId":"C-20261122-004","limit":12}', res: '{"code":200,"data":{"fileId":"F-20261122-020"}}', err: '' },
+  { id: 'L-9229', at: '2026-11-22 10:41', who: '王琳', dept: '法务中心', mod: '消息', act: '标记敏感消息风险', result: 'success', ip: '10.12.9.14', ms: 33, method: 'PATCH', path: '/im/message/M-20261122-011/risk', req: '{"risk":true,"words":["转账","私下"]}', res: '{"code":200,"data":true}', err: '' },
+  { id: 'L-9226', at: '2026-11-22 10:22', who: '李雯', dept: '产品中心', mod: '会话', act: '查看会话「产品中心 · 需求评审」详情', result: 'success', ip: '10.12.8.21', ms: 21, method: 'GET', path: '/im/conversation/C-20261122-006', req: '', res: '{"code":200,"data":{"members":24}}', err: '' },
+  { id: 'L-9221', at: '2026-11-22 09:58', who: '周瑾', dept: '客户服务', mod: '组织', act: '导入花名册 18 人', result: 'fail', ip: '10.12.6.3', ms: 2140, method: 'POST', path: '/system/user/import', req: '{"file":"花名册-1122.xlsx","deptSync":true}', res: '{"code":500,"msg":"部门「客户服务 · 二线」不存在"}', err: '第 7 行部门「客户服务 · 二线」在组织架构里找不到，整批回滚，未导入任何人。' },
+  { id: 'L-9218', at: '2026-11-22 09:44', who: '郭启', dept: '技术中心', mod: '系统', act: '手动清理过期文件', result: 'success', ip: '10.12.3.90', ms: 302, method: 'POST', path: '/im/file/clean', req: '{"olderThan":90}', res: '{"code":200,"data":{"cleaned":24,"size":"1.8 GB"}}', err: '' },
+  { id: 'L-9214', at: '2026-11-22 09:30', who: '唐棠', dept: '组织发展', mod: '组织', act: '调整部门主管为「唐棠」', result: 'success', ip: '10.12.5.12', ms: 51, method: 'PATCH', path: '/system/dept/head', req: '{"deptId":"D0203","headUserId":"U0011"}', res: '{"code":200,"data":true}', err: '' },
+  { id: 'L-9211', at: '2026-11-22 09:12', who: '林深', dept: '交付中心', mod: 'DING', act: '新建 DING「P0 支付网关超时」', result: 'success', ip: '172.20.4.28', ms: 44, method: 'POST', path: '/im/ding', req: '{"level":"P0","receivers":"运维值班 · 9 人"}', res: '{"code":200,"data":{"dingId":"D2412"}}', err: '' },
+  { id: 'L-9208', at: '2026-11-22 08:47', who: '许扬', dept: '门店运营 · 华东', mod: '邮件', act: '重发失败邮件 M-20261121-052', result: 'fail', ip: '10.20.1.90', ms: 890, method: 'POST', path: '/im/email/resend/M-20261121-052', req: '{"mailId":"M-20261121-052"}', res: '{"code":502,"msg":"收件地址不存在"}', err: '收件人「lin.shen@wrong-domain.cn」域名不存在，重发没有成功。' },
+  { id: 'L-9203', at: '2026-11-22 08:20', who: '张启明', dept: '技术中心', mod: '系统', act: '登录管理后台', result: 'success', ip: '10.12.3.48', ms: 12, method: 'POST', path: '/auth/login', req: '{"username":"zhangqm","captcha":true}', res: '{"code":200,"data":{"token":"eyJhbGciOi..."}}', err: '' },
+]
+
+export const logStats = [
+  { label: '今日操作', value: '2,431', note: '较昨日 +12%', icon: 'list', tone: 'brand' },
+  { label: '失败操作', value: '2', note: '均已定位原因', icon: 'alert', tone: 'danger' },
+  { label: '平均耗时', value: '86ms', note: '最慢 2.1s', icon: 'clock', tone: 'warn' },
+  { label: '高风险操作', value: '5', note: '删除、解散、清理', icon: 'shield', tone: 'success' },
+]

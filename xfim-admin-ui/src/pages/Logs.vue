@@ -1,0 +1,399 @@
+<template>
+  <div class="wrap">
+    <header class="pg-head">
+      <div>
+        <h1>操作日志</h1>
+      </div>
+      <div class="pg-head__act">
+        <button class="btn btn--ghost"><XIcon name="refresh" :size="15" /> 刷新</button>
+        <button class="btn btn--primary" @click="toast('日志已导出为 CSV', 'success')">
+          <XIcon name="download" :size="15" color="#fff" /> 导出日志
+        </button>
+      </div>
+    </header>
+
+    <section class="stats">
+      <div v-for="s in stats" :key="s.label" class="mini" :class="`is-${s.tone}`">
+        <span class="mini__ic"><XIcon :name="s.icon" :size="16" color="#fff" /></span>
+        <div class="mini__body">
+          <span class="mini__label">{{ s.label }}</span>
+          <b class="mini__val">{{ s.value }}</b>
+          <span class="mini__note">{{ s.note }}</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="card toolbar">
+      <label class="search">
+        <XIcon name="search" :size="16" color="var(--t-4)" />
+        <input v-model="kw" placeholder="搜索操作人 / 操作内容 / 接口路径" />
+      </label>
+
+      <div class="tabs">
+        <button v-for="t in resultTabs" :key="t.key" :class="{ 'is-on': result === t.key }" @click="result = t.key">
+          {{ t.label }}
+          <span class="tabs__n">{{ countResult(t.key) }}</span>
+        </button>
+      </div>
+
+      <span class="grow" />
+
+      <div class="chips">
+        <button v-for="m in modChips" :key="m.key" :class="{ 'is-on': mod === m.key }" @click="mod = m.key">{{ m.label }}</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <table class="table">
+        <thead>
+          <tr>
+            <th class="w-at">时间</th>
+            <th class="w-who">操作人</th>
+            <th class="w-mod">模块</th>
+            <th>操作内容</th>
+            <th class="w-res">结果</th>
+            <th class="w-ip">IP 地址</th>
+            <th class="w-ms">耗时</th>
+            <th class="w-act">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="l in paged" :key="l.id" @click="open(l)">
+            <td class="mono muted">{{ l.at.slice(5, 16) }}</td>
+            <td>
+              <div class="who">
+                <b>{{ l.who }}</b>
+                <span>{{ l.dept }}</span>
+              </div>
+            </td>
+            <td><span class="tag" :class="`tag--${modTone(l.mod)}`">{{ l.mod }}</span></td>
+            <td class="act">{{ l.act }}</td>
+            <td><span class="status" :class="l.result === 'success' ? 'is-success' : 'is-danger'"><i />{{ l.result === 'success' ? '成功' : '失败' }}</span></td>
+            <td class="mono muted">{{ l.ip }}</td>
+            <td class="mono" :class="{ 'is-slow': l.ms > 500 }">{{ l.ms }} ms</td>
+            <td>
+              <div class="acts">
+                <button class="linkbtn" @click.stop="open(l)">详情</button>
+              </div>
+            </td>
+          </tr>
+          <tr v-if="!paged.length">
+            <td colspan="8">
+              <div class="empty">
+                <XIcon name="list" :size="30" color="var(--t-4)" />
+                <p>没有匹配的操作记录</p>
+                <button class="btn btn--sm btn--ghost" @click="reset">清空筛选</button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <footer class="pager">
+        <span class="muted">共 {{ filtered.length }} 条 · 每页 {{ size }} 条</span>
+        <span class="grow" />
+        <button class="ibtn" :disabled="page === 1" @click="page--"><XIcon name="chevronLeft" :size="15" /></button>
+        <button v-for="p in pages" :key="p" class="pg" :class="{ 'is-on': p === page }" @click="page = p">{{ p }}</button>
+        <button class="ibtn" :disabled="page === pages" @click="page++"><XIcon name="chevronRight" :size="15" /></button>
+      </footer>
+    </div>
+
+    <XDrawer v-model="drawer" title="操作详情" :subtitle="cur ? cur.id : ''" :width="520">
+      <div v-if="cur" class="det">
+        <div class="hero" :class="{ 'is-fail': cur.result === 'fail' }">
+          <span class="hero__ic">
+            <XIcon :name="cur.result === 'success' ? 'checkCircle' : 'alert'" :size="20" color="#fff" />
+          </span>
+          <div class="hero__meta">
+            <b>{{ cur.act }}</b>
+            <div class="hero__tags">
+              <span class="status" :class="cur.result === 'success' ? 'is-success' : 'is-danger'"><i />{{ cur.result === 'success' ? '执行成功' : '执行失败' }}</span>
+              <span class="tag" :class="`tag--${modTone(cur.mod)}`">{{ cur.mod }}</span>
+            </div>
+          </div>
+        </div>
+
+        <ul class="kv">
+          <li><span>操作人</span><b>{{ cur.who }} · {{ cur.dept }}</b></li>
+          <li><span>操作时间</span><b class="mono">{{ cur.at }}</b></li>
+          <li><span>来源 IP</span><b class="mono">{{ cur.ip }}</b></li>
+          <li><span>耗时</span><b class="mono" :class="{ 'is-slow': cur.ms > 500 }">{{ cur.ms }} ms</b></li>
+          <li><span>日志编号</span><b class="mono">{{ cur.id }}</b></li>
+          <li><span>请求方法</span><b class="mono">{{ cur.method }}</b></li>
+          <li class="kv__wide"><span>接口路径</span><b class="mono">{{ cur.path }}</b></li>
+        </ul>
+
+        <div v-if="cur.err" class="errbox">
+          <XIcon name="alert" :size="16" />
+          <div>
+            <b>失败原因</b>
+            <p>{{ cur.err }}</p>
+          </div>
+        </div>
+
+        <section class="blk">
+          <div class="blk__head">
+            <h4>请求参数</h4>
+            <span class="blk__sub">{{ cur.method }} {{ cur.path }}</span>
+          </div>
+          <pre class="code">{{ cur.req ? pretty(cur.req) : '（无参数）' }}</pre>
+        </section>
+
+        <section class="blk">
+          <div class="blk__head">
+            <h4>返回结果</h4>
+            <span class="blk__sub">HTTP 200 · JSON</span>
+          </div>
+          <pre class="code" :class="{ 'is-bad': cur.result === 'fail' }">{{ pretty(cur.res) }}</pre>
+        </section>
+      </div>
+
+      <template #footer>
+        <button class="btn btn--ghost" @click="toast('请求已复制')">复制请求</button>
+        <span class="grow" />
+        <button class="btn btn--ghost">查看该用户的操作</button>
+      </template>
+    </XDrawer>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import XIcon from '@/components/XIcon.vue'
+import XDrawer from '@/components/XDrawer.vue'
+import { toast } from '@/components/toast'
+import { logs, logStats } from '@/mock'
+
+const kw = ref('')
+const result = ref('all')
+const mod = ref('all')
+const page = ref(1)
+const size = 8
+
+type Log = (typeof logs)[number]
+
+const resultTabs = [
+  { key: 'all', label: '全部' },
+  { key: 'success', label: '成功' },
+  { key: 'fail', label: '失败' },
+]
+
+const modChips = [
+  { key: 'all', label: '全部模块' },
+  { key: '会话', label: '会话' },
+  { key: '消息', label: '消息' },
+  { key: '群组', label: '群组' },
+  { key: '文件', label: '文件' },
+  { key: '组织', label: '组织' },
+  { key: '系统', label: '系统' },
+  { key: 'other', label: '其他' },
+]
+
+const OTHER = ['角色', '邮件', 'DING']
+
+const stats = computed(() =>
+  logStats.map((s) => {
+    if (s.label === '失败操作') return { ...s, value: String(logs.filter((l) => l.result === 'fail').length) }
+    if (s.label === '平均耗时') {
+      const avg = Math.round(logs.reduce((n, l) => n + l.ms, 0) / logs.length)
+      return { ...s, value: `${avg}ms` }
+    }
+    if (s.label === '高风险操作') {
+      const n = logs.filter((l) => /删除|解散|清理|下线/.test(l.act)).length
+      return { ...s, value: String(n) }
+    }
+    return s
+  }),
+)
+
+function countResult(k: string) {
+  return k === 'all' ? logs.length : logs.filter((l) => l.result === k).length
+}
+
+const filtered = computed(() =>
+  logs.filter((l) => {
+    const okR = result.value === 'all' || l.result === result.value
+    const okM = mod.value === 'all' || (mod.value === 'other' ? OTHER.includes(l.mod) : l.mod === mod.value)
+    const q = kw.value.trim().toLowerCase()
+    const okQ = !q || l.who.includes(q) || l.act.toLowerCase().includes(q) || l.path.toLowerCase().includes(q)
+    return okR && okM && okQ
+  }),
+)
+
+const pages = computed(() => Math.max(1, Math.ceil(filtered.value.length / size)))
+const paged = computed(() => filtered.value.slice((page.value - 1) * size, page.value * size))
+
+watch([kw, result, mod], () => {
+  page.value = 1
+})
+
+function reset() {
+  kw.value = ''
+  result.value = 'all'
+  mod.value = 'all'
+  page.value = 1
+}
+
+function modTone(m: string) {
+  return { 会话: 'brand', 消息: 'violet', 群组: 'success', 文件: 'neutral', 组织: 'warn', 角色: 'brand', 邮件: 'neutral', DING: 'danger', 系统: 'neutral' }[m] ?? 'neutral'
+}
+
+/* ---------- 抽屉 ---------- */
+const drawer = ref(false)
+const curId = ref('')
+const cur = computed(() => logs.find((l) => l.id === curId.value) ?? null)
+
+function open(l: Log) {
+  curId.value = l.id
+  drawer.value = true
+}
+
+/** 参数和返回值按 JSON 缩进展示，解析失败就原样输出 */
+function pretty(s: string) {
+  try {
+    return JSON.stringify(JSON.parse(s), null, 2)
+  } catch {
+    return s
+  }
+}
+</script>
+
+<style scoped>
+.w-at { width: 116px; }
+.w-who { width: 148px; }
+.w-mod { width: 78px; }
+.w-res { width: 92px; }
+.w-ip { width: 126px; }
+.w-ms { width: 96px; }
+.w-act { width: 84px; }
+
+.who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.who b {
+  font-size: var(--fs-2);
+  font-weight: 550;
+  color: var(--t-1);
+}
+
+.who span {
+  font-size: 11px;
+  color: var(--t-4);
+  white-space: nowrap;
+}
+
+.act {
+  max-width: 340px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--t-1);
+}
+
+.table td,
+.table th {
+  white-space: nowrap;
+}
+
+.is-slow {
+  color: var(--c-warn);
+  font-weight: 600;
+}
+
+.hero {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding-bottom: var(--sp-3);
+  border-bottom: 1px dashed var(--bd-1);
+}
+
+.hero__ic {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #34c08a, #00a870);
+  box-shadow: 0 8px 20px -8px rgba(0, 168, 112, 0.8);
+}
+
+.hero.is-fail .hero__ic {
+  background: linear-gradient(135deg, #ff6a6a, #f53f3f);
+  box-shadow: 0 8px 20px -8px rgba(245, 63, 63, 0.8);
+}
+
+.hero__meta {
+  min-width: 0;
+  padding-top: 2px;
+}
+
+.hero__meta b {
+  display: block;
+  font-size: var(--fs-4);
+  font-weight: 650;
+  line-height: 1.45;
+  color: var(--t-1);
+}
+
+.hero__tags {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.errbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: var(--sp-3);
+  padding: 12px 14px;
+  border-radius: var(--r-2);
+  background: var(--c-danger-50);
+  box-shadow: inset 3px 0 0 var(--c-danger);
+  font-size: var(--fs-2);
+  line-height: 1.6;
+  color: #b02a2a;
+}
+
+.errbox :deep(svg) {
+  flex: none;
+  margin-top: 2px;
+}
+
+.errbox b {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.errbox p {
+  color: #94312f;
+}
+
+.code {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--r-2);
+  border: 1px solid var(--bd-2);
+  background: #f8fafc;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.75;
+  color: var(--t-2);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.code.is-bad {
+  border-color: #f4d3d3;
+  background: #fff7f7;
+  color: #a33230;
+}
+</style>
