@@ -1,0 +1,69 @@
+/* 设计令牌：唯一来源，页面里禁止写死颜色/间距/圆角 */
+:root {
+  /* 品牌 */
+  --c-brand: #1b7dff;
+  --c-brand-600: #0f6ae0;
+  --c-brand-300: #66aaff;
+  --c-brand-50: #eaf3ff;
+  --c-violet: #7e5bff;
+  --c-cyan: #14c0d8;
+
+  /* 语义 */
+  --c-success: #00a870;
+  --c-success-50: #e8f8f2;
+  --c-warn: #ff8800;
+  --c-warn-50: #fff4e6;
+  --c-danger: #f53f3f;
+  --c-danger-50: #fdecec;
+
+  /* 文本 */
+  --t-1: #1f2329;
+  --t-2: #4e5969;
+  --t-3: #86909c;
+  --t-4: #a9b1bd;
+
+  /* 背景与描边 */
+  --bg-app: #f4f6fb;
+  --bg-card: #ffffff;
+  --bg-soft: #f2f4f8;
+  --bd-1: #e5e8ef;
+  --bd-2: #eef1f6;
+
+  /* 间距：只用 6/12/18/24/36/48 */
+  --sp-1: 6px;
+  --sp-2: 12px;
+  --sp-3: 18px;
+  --sp-4: 24px;
+  --sp-5: 36px;
+  --sp-6: 48px;
+
+  /* 圆角：8/12/16/24/full */
+  --r-1: 8px;
+  --r-2: 12px;
+  --r-3: 16px;
+  --r-4: 24px;
+  --r-full: 999px;
+
+  /* 字号：12/13/14/16/20/24/32 */
+  --fs-1: 12px;
+  --fs-2: 13px;
+  --fs-3: 14px;
+  --fs-4: 16px;
+  --fs-5: 20px;
+  --fs-6: 24px;
+  --fs-7: 32px;
+
+  /* 多层阴影 */
+  --sd-1: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.06);
+  --sd-2: 0 2px 6px rgba(16, 24, 40, 0.05), 0 12px 32px -12px rgba(16, 24, 40, 0.14);
+  --sd-3: 0 24px 64px -24px rgba(16, 24, 40, 0.28);
+  --sd-brand: 0 8px 24px -8px rgba(27, 125, 255, 0.5);
+
+  /* 结构 */
+  --h-top: 64px;
+  --w-side: 248px;
+  --w-page: 1440px;
+
+  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+}
