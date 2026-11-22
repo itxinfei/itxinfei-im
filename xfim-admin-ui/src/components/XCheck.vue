@@ -1,0 +1,84 @@
+<template>
+  <label class="xcheck" :class="{ 'is-disabled': disabled }" title="选择">
+    <input
+      type="checkbox"
+      :checked="checked"
+      :indeterminate.prop="mixed"
+      :disabled="disabled"
+      @click.stop
+      @change="$emit('toggle')"
+    />
+    <span class="xcheck__box">
+      <XIcon v-if="checked" name="check" :size="11" />
+      <i v-else-if="mixed" class="xcheck__dash" />
+    </span>
+  </label>
+</template>
+
+<script setup lang="ts">
+import XIcon from '@/components/XIcon.vue'
+
+defineProps<{ checked?: boolean; mixed?: boolean; disabled?: boolean }>()
+defineEmits<{ (e: 'toggle'): void }>()
+</script>
+
+<style scoped>
+.xcheck {
+  position: relative;
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+.xcheck input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.xcheck__box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--bd-1);
+  border-radius: 4px;
+  background: #fff;
+  color: #fff;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.xcheck:hover .xcheck__box {
+  border-color: var(--c-brand);
+}
+
+.xcheck input:checked + .xcheck__box,
+.xcheck input:indeterminate + .xcheck__box {
+  border-color: var(--c-brand);
+  background: var(--c-brand);
+}
+
+.xcheck input:focus-visible + .xcheck__box {
+  box-shadow: 0 0 0 3px var(--c-brand-50);
+}
+
+.xcheck__dash {
+  width: 8px;
+  height: 1.5px;
+  border-radius: 1px;
+  background: #fff;
+}
+
+.xcheck.is-disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+</style>

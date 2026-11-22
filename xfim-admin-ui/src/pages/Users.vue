@@ -54,9 +54,21 @@
           <span class="grow" />
         </div>
 
+        <div v-if="sel.count.value" class="bulk">
+          <span class="bulk__n">已选 <b>{{ sel.count.value }}</b> 位</span>
+          <button class="btn btn--sm btn--ghost is-danger" :disabled="bulkBusy" @click="bulkSetStatus('disabled')">
+            停用
+          </button>
+          <button class="btn btn--sm btn--ghost" :disabled="bulkBusy" @click="bulkSetStatus('active')">启用</button>
+          <button class="btn btn--sm btn--ghost" @click="sel.clear()">取消选择</button>
+        </div>
+
         <table class="table">
           <thead>
             <tr>
+              <th class="w-check">
+                <XCheck :checked="sel.allOn.value" :mixed="sel.partOn.value" @toggle="sel.toggleAll()" />
+              </th>
               <th>用户</th>
               <th>部门</th>
               <th>角色</th>
@@ -68,19 +80,22 @@
           </thead>
           <tbody>
                       <tr v-if="loading">
-            <td colspan="7">
+            <td colspan="8">
               <div class="empty"><p>加载中…</p></div>
             </td>
           </tr>
           <tr v-else-if="failed">
-            <td colspan="7">
+            <td colspan="8">
               <div class="empty">
                 <XIcon name="alert" :size="30" color="var(--t-4)" />
                 <p>没取到数据</p>
                 <button class="btn btn--sm btn--ghost" @click="load">重试</button>
               </div>
             </td>
-          </tr><tr v-for="u in sorted" :key="u.id" @click="openDrawer(u)">
+          </tr><tr v-for="u in sorted" :key="u.id" :class="{ 'is-picked': sel.has(u.id) }" @click="openDrawer(u)">
+              <td class="w-check">
+                <XCheck :checked="sel.has(u.id)" @toggle="sel.toggle(u.id)" />
+              </td>
               <td>
                 <div class="usr">
                   <XAvatar :name="u.name" :seed="u.id" :size="34" />
@@ -103,7 +118,7 @@
               </td>
             </tr>
             <tr v-if="!loading && !failed && !sorted.length">
-              <td colspan="7">
+              <td colspan="8">
                 <div class="empty">
                   <XIcon name="users" :size="30" color="var(--t-4)" />
                   <p>该筛选条件下没有用户</p>
@@ -354,11 +369,13 @@
 <script setup lang="ts">
 import { useFilterQuery } from '@/composables/useFilterQuery'
 import { useTable } from '@/composables/useTable'
+import { useSelection } from '@/composables/useSelection'
 import SortTh from '@/components/SortTh.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
+import XCheck from '@/components/XCheck.vue'
 import XDrawer from '@/components/XDrawer.vue'
 import XDialog from '@/components/XDialog.vue'
 import { toast } from '@/components/toast'
@@ -676,6 +693,39 @@ const { sorted, total, sortKey, sortDir, sortBy } = useTable(filtered, {
   paging: false,
   sorters: { joined: (u) => u.joined },
 })
+
+/* ---------- 多选与批量启停 ---------- */
+const sel = useSelection(sorted)
+const bulkBusy = ref(false)
+
+watch([kw, status, dept], () => sel.clear())
+
+async function bulkSetStatus(to: 'active' | 'disabled') {
+  const ids = sel.picked.value
+  if (!ids.length || bulkBusy.value) return
+  const todo = list.value.filter((u) => ids.includes(u.id) && u.status !== to)
+  const skipped = ids.length - todo.length
+  if (!todo.length) {
+    toast(`选中的用户都已是「${statusText(to)}」状态`, 'info')
+    return
+  }
+  bulkBusy.value = true
+  try {
+    await Promise.all(todo.map((u) => userApi.setStatus(u.id, to)))
+    todo.forEach((u) => {
+      u.status = to
+    })
+    sel.clear()
+    toast(
+      `已${statusText(to)} ${todo.length} 位用户${skipped ? `，另有 ${skipped} 位状态未变` : ''}`,
+      to === 'active' ? 'success' : 'warn',
+    )
+  } catch (e) {
+    toast((e as Error).message || '批量修改失败，稍后再试', 'danger')
+  } finally {
+    bulkBusy.value = false
+  }
+}
 </script>
 
 <style scoped>
@@ -684,6 +734,14 @@ const { sorted, total, sortKey, sortDir, sortBy } = useTable(filtered, {
   max-width: var(--w-page);
   width: 100%;
   margin: 0 auto;
+}
+
+.card {
+  overflow: hidden;
+}
+
+.table {
+  table-layout: fixed;
 }
 
 .pg-head {
