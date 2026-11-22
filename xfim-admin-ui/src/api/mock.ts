@@ -1,5 +1,21 @@
-import { messages } from '@/mock'
+import {
+  conversations,
+  deptTree,
+  dings,
+  files,
+  groups,
+  logs,
+  mails,
+  messages,
+  onlineUsers,
+  overview,
+  permGroups,
+  roles,
+  users,
+} from '@/mock'
 import type { LoginResult, MessageRow } from './types'
+
+const clone = <T>(rows: T[]): T[] => rows.map((r) => ({ ...(r as object) })) as T[]
 
 /**
  * 默认走 mock，方便后端没起时也能点。
@@ -34,5 +50,60 @@ export const mockApi = {
   async markMessageRisk(): Promise<boolean> {
     await wait(120)
     return true
+  },
+
+  async conversationList() {
+    await wait()
+    return clone(conversations)
+  },
+
+  async userList() {
+    await wait()
+    return clone(users)
+  },
+
+  async dingList() {
+    await wait()
+    return clone(dings).map((d) => ({ ...d, nudges: 0 }))
+  },
+
+  async groupList() {
+    await wait()
+    return clone(groups)
+  },
+
+  async fileList() {
+    await wait()
+    return clone(files)
+  },
+
+  async mailList() {
+    await wait()
+    return clone(mails)
+  },
+
+  async roleList() {
+    await wait()
+    return { roles: clone(roles), groups: permGroups }
+  },
+
+  async onlineList() {
+    await wait()
+    return clone(onlineUsers)
+  },
+
+  async logList() {
+    await wait()
+    return clone(logs)
+  },
+
+  async orgTree() {
+    await wait()
+    return JSON.parse(JSON.stringify(deptTree))
+  },
+
+  async dashboardOverview() {
+    await wait(220)
+    return overview
   },
 }

@@ -58,7 +58,20 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="d in paged" :key="d.id" @click="open(d)">
+                    <tr v-if="loading">
+            <td colspan="10">
+              <div class="empty"><p>加载中…</p></div>
+            </td>
+          </tr>
+          <tr v-else-if="failed">
+            <td colspan="10">
+              <div class="empty">
+                <XIcon name="alert" :size="30" color="var(--t-4)" />
+                <p>没取到数据</p>
+                <button class="btn btn--sm btn--ghost" @click="load">重试</button>
+              </div>
+            </td>
+          </tr><tr v-for="d in paged" :key="d.id" @click="open(d)">
             <td class="mono muted">{{ d.id }}</td>
             <td class="strong">{{ d.title }}</td>
             <td class="muted">{{ d.from }}</td>
@@ -80,7 +93,7 @@
               </div>
             </td>
           </tr>
-          <tr v-if="!paged.length">
+          <tr v-if="!loading && !failed && !paged.length">
             <td colspan="10">
               <div class="empty">
                 <XIcon name="bell" :size="30" color="var(--t-4)" />
@@ -255,7 +268,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
 import XDrawer from '@/components/XDrawer.vue'
@@ -263,6 +276,7 @@ import XDialog from '@/components/XDialog.vue'
 import { toast } from '@/components/toast'
 import { exportCsv } from '@/components/download'
 import { dings, dingStats } from '@/mock'
+import { dingApi } from '@/api'
 
 const kw = ref('')
 const status = ref('all')
@@ -271,7 +285,23 @@ const page = ref(1)
 const size = 8
 
 /** 本地副本：撤回、催办都改这里；接后端时改为接口成功后回拉 */
-const list = ref(dings.map((d) => ({ ...d, nudges: 0 })))
+const list = ref<((typeof dings)[number] & { nudges: number })[]>([])
+const loading = ref(true)
+const failed = ref(false)
+
+async function load() {
+  loading.value = true
+  failed.value = false
+  try {
+    list.value = (await dingApi.list()) as ((typeof dings)[number] & { nudges: number })[]
+  } catch {
+    failed.value = true
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(load)
 
 const statusTabs = [
   { key: 'all', label: '全部' },

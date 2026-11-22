@@ -59,7 +59,20 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="g in paged" :key="g.id" @click="open(g)">
+                    <tr v-if="loading">
+            <td colspan="9">
+              <div class="empty"><p>加载中…</p></div>
+            </td>
+          </tr>
+          <tr v-else-if="failed">
+            <td colspan="9">
+              <div class="empty">
+                <XIcon name="alert" :size="30" color="var(--t-4)" />
+                <p>没取到数据</p>
+                <button class="btn btn--sm btn--ghost" @click="load">重试</button>
+              </div>
+            </td>
+          </tr><tr v-for="g in paged" :key="g.id" @click="open(g)">
             <td class="mono muted">{{ g.id }}</td>
             <td>
               <div class="gname">
@@ -80,7 +93,7 @@
               </div>
             </td>
           </tr>
-          <tr v-if="!paged.length">
+          <tr v-if="!loading && !failed && !paged.length">
             <td colspan="9">
               <div class="empty">
                 <XIcon name="users" :size="30" color="var(--t-4)" />
@@ -305,7 +318,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
 import XDrawer from '@/components/XDrawer.vue'
@@ -313,6 +326,7 @@ import XDialog from '@/components/XDialog.vue'
 import { toast } from '@/components/toast'
 import { exportCsv } from '@/components/download'
 import { groups, groupStats, announcements } from '@/mock'
+import { groupApi } from '@/api'
 
 const kw = ref('')
 const type = ref('all')
@@ -321,7 +335,23 @@ const page = ref(1)
 const size = 8
 
 /** 本地副本：解散后即时移除；接后端时改为重新拉取 */
-const list = ref(groups.map((g) => ({ ...g })))
+const list = ref<(typeof groups)[number][]>([])
+const loading = ref(true)
+const failed = ref(false)
+
+async function load() {
+  loading.value = true
+  failed.value = false
+  try {
+    list.value = (await groupApi.list()) as (typeof groups)[number][]
+  } catch {
+    failed.value = true
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(load)
 
 const typeTabs = [
   { key: 'all', label: '全部' },

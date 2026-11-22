@@ -77,7 +77,20 @@
               </div>
             </td>
           </tr>
-          <tr v-if="!paged.length">
+                    <tr v-if="loading">
+            <td colspan="12">
+              <div class="empty"><p>加载中…</p></div>
+            </td>
+          </tr>
+          <tr v-else-if="failed">
+            <td colspan="12">
+              <div class="empty">
+                <XIcon name="alert" :size="30" color="var(--t-4)" />
+                <p>没取到数据</p>
+                <button class="btn btn--sm btn--ghost" @click="load">重试</button>
+              </div>
+            </td>
+          </tr><tr v-if="!loading && !failed && !paged.length">
             <td colspan="8">
               <div class="empty">
                 <XIcon name="list" :size="30" color="var(--t-4)" />
@@ -158,11 +171,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import XIcon from '@/components/XIcon.vue'
 import XDrawer from '@/components/XDrawer.vue'
 import { toast } from '@/components/toast'
-import { logs, logStats } from '@/mock'
+import { logs as logSeed, logStats } from '@/mock'
+import { logApi } from '@/api'
 
 const kw = ref('')
 const result = ref('all')
@@ -170,7 +184,25 @@ const mod = ref('all')
 const page = ref(1)
 const size = 8
 
-type Log = (typeof logs)[number]
+type Log = (typeof logSeed)[number]
+
+const list = ref<Log[]>([])
+const loading = ref(true)
+const failed = ref(false)
+
+async function load() {
+  loading.value = true
+  failed.value = false
+  try {
+    list.value = (await logApi.list()) as unknown as Log[]
+  } catch {
+    failed.value = true
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(load)
 
 const resultTabs = [
   { key: 'all', label: '全部' },
@@ -193,13 +225,13 @@ const OTHER = ['角色', '邮件', 'DING']
 
 const stats = computed(() =>
   logStats.map((s) => {
-    if (s.label === '失败操作') return { ...s, value: String(logs.filter((l) => l.result === 'fail').length) }
+    if (s.label === '失败操作') return { ...s, value: String(list.value.filter((l) => l.result === 'fail').length) }
     if (s.label === '平均耗时') {
-      const avg = Math.round(logs.reduce((n, l) => n + l.ms, 0) / logs.length)
+      const avg = Math.round(list.value.reduce((n, l) => n + l.ms, 0) / list.value.length)
       return { ...s, value: `${avg}ms` }
     }
     if (s.label === '高风险操作') {
-      const n = logs.filter((l) => /删除|解散|清理|下线/.test(l.act)).length
+      const n = list.value.filter((l) => /删除|解散|清理|下线/.test(l.act)).length
       return { ...s, value: String(n) }
     }
     return s
@@ -207,11 +239,11 @@ const stats = computed(() =>
 )
 
 function countResult(k: string) {
-  return k === 'all' ? logs.length : logs.filter((l) => l.result === k).length
+  return k === 'all' ? list.value.length : list.value.filter((l) => l.result === k).length
 }
 
 const filtered = computed(() =>
-  logs.filter((l) => {
+  list.value.filter((l) => {
     const okR = result.value === 'all' || l.result === result.value
     const okM = mod.value === 'all' || (mod.value === 'other' ? OTHER.includes(l.mod) : l.mod === mod.value)
     const q = kw.value.trim().toLowerCase()
@@ -241,7 +273,7 @@ function modTone(m: string) {
 /* ---------- 抽屉 ---------- */
 const drawer = ref(false)
 const curId = ref('')
-const cur = computed(() => logs.find((l) => l.id === curId.value) ?? null)
+const cur = computed(() => list.value.find((l) => l.id === curId.value) ?? null)
 
 function open(l: Log) {
   curId.value = l.id

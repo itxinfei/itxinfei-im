@@ -92,7 +92,20 @@
               </div>
             </td>
           </tr>
-          <tr v-if="!paged.length">
+                    <tr v-if="loading">
+            <td colspan="12">
+              <div class="empty"><p>加载中…</p></div>
+            </td>
+          </tr>
+          <tr v-else-if="failed">
+            <td colspan="12">
+              <div class="empty">
+                <XIcon name="alert" :size="30" color="var(--t-4)" />
+                <p>没取到数据</p>
+                <button class="btn btn--sm btn--ghost" @click="load">重试</button>
+              </div>
+            </td>
+          </tr><tr v-if="!loading && !failed && !paged.length">
             <td colspan="8">
               <div class="empty">
                 <XIcon name="shield" :size="30" color="var(--t-4)" />
@@ -243,12 +256,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
 import XDrawer from '@/components/XDrawer.vue'
 import { toast } from '@/components/toast'
-import { roles, roleStats, permGroups } from '@/mock'
+import { roles as roleSeed, roleStats, permGroups } from '@/mock'
+import { roleApi } from '@/api'
 
 const kw = ref('')
 const status = ref('all')
@@ -256,9 +270,26 @@ const scope = ref('all')
 const page = ref(1)
 const size = 8
 
-type Role = (typeof roles)[number]
+type Role = (typeof roleSeed)[number]
 /** 本地副本：启停和新角色即时生效；接后端后改为重新拉取 */
-const list = ref<Role[]>(roles.map((r) => ({ ...r })))
+const list = ref<Role[]>([])
+const loading = ref(true)
+const failed = ref(false)
+
+async function load() {
+  loading.value = true
+  failed.value = false
+  try {
+    const res = await roleApi.list()
+    list.value = res.roles as unknown as Role[]
+  } catch {
+    failed.value = true
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(load)
 
 const statusTabs = [
   { key: 'all', label: '全部' },

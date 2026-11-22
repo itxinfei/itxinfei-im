@@ -144,6 +144,7 @@ src/
 - 补充回归 16 项全通过：公告标题框高 36 且铺满容器 / 新增用户抽屉空表单 3 条错误 / 填写后标红清空 / 新增后列表 10→11 且首行为新人（手机号打码）/ 批量导入模板下载 CSV / 刷新部门提示 / 日报导出 CSV / 概览卡片无多余「更多」按钮 / 会话构成提示为实数无建议句 / 忘记密码与 SSO 提示 / 无 console error
 - 消息审计精简后回归 6 项全通过：统计条已删除 / 页头整块删除（无 h1） / 筛选条顶部留白 24px / 操作列只剩「详情」/ 抽屉可开 / 无 console error
 - 接口层回归 11 项全通过：空账号拦（走表单校验）/ 5 位密码由接口层拒绝（`密码至少 6 位`）/ 登录成功跳概览 / token 写进 localStorage / 列表异步取到首页 8 条 / 分页总数来自接口数据 / 抽屉打开 / 标记风险走接口后状态转「命中风险」/ 按钮随即禁用 / 刷新回到初始数据（mock 不写库）/ 无 console error
+- 异步渲染回归 9 项全通过：角色权限 8 行 / 在线用户 8 行 / 操作日志 8 行 / 组织架构成员 12 行都能在 12s 内出结果，无 console error（列表改为接口异步后没有出现空白卡住）
 
 回归脚本在 `scripts/`，`.cjs` 后缀（工程是 ESM），用 Playwright 真点真填，先确保 `npm run dev` 起着：
 
@@ -153,6 +154,8 @@ node scripts/regress-actions.cjs        # 42 项：各页按钮动作与数据�
 node scripts/regress-new-entries.cjs    # 16 项：新增用户、导出下载、登录页按钮
 node scripts/regress-messages.cjs       # 6 项：消息审计精简后的布局
 node scripts/regress-api.cjs            # 11 项：接口层（登录 token、异步列表、标记风险）
+node scripts/regress-dashboard.cjs      # 7 项：概览时间范围真切数据
+node scripts/shot-async-pages.cjs       # 9 项：四个异步页能出数据不白屏
 ```
 
 截图默认落到 `scripts/shots/`，可用 `$env:SHOTS` 改目录。
