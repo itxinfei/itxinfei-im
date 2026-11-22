@@ -172,6 +172,18 @@ svg {
   background: var(--bg-soft);
 }
 
+.btn--danger {
+  border-color: transparent;
+  background: linear-gradient(135deg, #ff5f5f, var(--c-danger));
+  color: #fff;
+  box-shadow: 0 8px 20px -8px rgba(245, 63, 63, 0.62);
+}
+
+.btn--danger:hover {
+  color: #fff;
+  background: linear-gradient(135deg, #ff7272, #e63535);
+}
+
 .btn--sm {
   height: 30px;
   padding: 0 var(--sp-2);
