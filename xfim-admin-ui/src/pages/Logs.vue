@@ -165,6 +165,7 @@
 </template>
 
 <script setup lang="ts">
+import { useFilterQuery } from '@/composables/useFilterQuery'
 import { useTable } from '@/composables/useTable'
 import Pager from '@/components/Pager.vue'
 import SortTh from '@/components/SortTh.vue'
@@ -236,6 +237,9 @@ const stats = computed(() =>
 function countResult(k: string) {
   return k === 'all' ? list.value.length : list.value.filter((l) => l.result === k).length
 }
+
+/** 筛选条件同步到 URL，刷新和分享都不丢 */
+useFilterQuery({ q: kw, result, mod })
 
 const filtered = computed(() =>
   list.value.filter((l) => {

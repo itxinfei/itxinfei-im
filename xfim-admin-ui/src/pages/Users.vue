@@ -352,6 +352,7 @@
 </template>
 
 <script setup lang="ts">
+import { useFilterQuery } from '@/composables/useFilterQuery'
 import { useTable } from '@/composables/useTable'
 import SortTh from '@/components/SortTh.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
@@ -467,6 +468,9 @@ async function load() {
 }
 
 onMounted(load)
+
+/** 筛选条件同步到 URL，刷新和分享都不丢 */
+useFilterQuery({ q: kw, status, dept }, { defaults: { dept: 'root' } })
 
 const filtered = computed(() =>
   list.value.filter((u) => {

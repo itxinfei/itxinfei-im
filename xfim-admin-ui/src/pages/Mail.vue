@@ -210,6 +210,7 @@
 </template>
 
 <script setup lang="ts">
+import { useFilterQuery } from '@/composables/useFilterQuery'
 import { useTable } from '@/composables/useTable'
 import Pager from '@/components/Pager.vue'
 import SortTh from '@/components/SortTh.vue'
@@ -279,6 +280,9 @@ const statusTone = (s: string) => (s === 'read' ? 'brand' : s === 'failed' ? 'da
 function countStatus(key: string) {
   return key === 'all' ? list.value.length : list.value.filter((m) => m.status === key).length
 }
+
+/** 筛选条件同步到 URL，刷新和分享都不丢 */
+useFilterQuery({ q: kw, st, tg })
 
 const filtered = computed(() => {
   const q = kw.value.trim().toLowerCase()

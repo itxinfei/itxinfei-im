@@ -176,6 +176,7 @@
 </template>
 
 <script setup lang="ts">
+import { useFilterQuery } from '@/composables/useFilterQuery'
 import { useTable, relMinutes } from '@/composables/useTable'
 import Pager from '@/components/Pager.vue'
 import SortTh from '@/components/SortTh.vue'
@@ -240,6 +241,9 @@ const stats = computed(() =>
 function countClient(k: string) {
   return k === 'all' ? list.value.length : list.value.filter((u) => u.client === k).length
 }
+
+/** 筛选条件同步到 URL，刷新和分享都不丢 */
+useFilterQuery({ q: kw, client, risk })
 
 const filtered = computed(() =>
   list.value.filter((u) => {
