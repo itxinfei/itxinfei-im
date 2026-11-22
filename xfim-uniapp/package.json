@@ -1,0 +1,28 @@
+{
+  "name": "xfim-uniapp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "心飞IM 移动端 App（uni-app + Vue3 + TS）",
+  "scripts": {
+    "dev:h5": "uni",
+    "dev:app": "uni -p app",
+    "build:h5": "uni build",
+    "build:app": "uni build -p app"
+  },
+  "dependencies": {
+    "@dcloudio/uni-app": "3.0.0-alpha-5030720261117001",
+    "@dcloudio/uni-app-plus": "3.0.0-alpha-5030720261117001",
+    "@dcloudio/uni-components": "3.0.0-alpha-5030720261117001",
+    "@dcloudio/uni-h5": "3.0.0-alpha-5030720261117001",
+    "vue": "3.4.21"
+  },
+  "devDependencies": {
+    "@dcloudio/types": "^3.4.8",
+    "@dcloudio/uni-cli-shared": "3.0.0-alpha-5030720261117001",
+    "@dcloudio/uni-stacktracey": "3.0.0-alpha-5030720261117001",
+    "@dcloudio/vite-plugin-uni": "3.0.0-alpha-5030720261117001",
+    "sass": "^1.77.8",
+    "typescript": "^5.6.3",
+    "vite": "5.2.8"
+  }
+}

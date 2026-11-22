@@ -1,0 +1,224 @@
+/* ==========================================================================
+   设计变量（唯一源）。基准：750rpx 设计稿 = 375pt，1pt = 2rpx
+   ========================================================================== */
+page,
+.xf-app {
+  /* 品牌 */
+  --c-brand: #1b7dff;
+  --c-brand-hover: #0f6ae0;
+  --c-brand-active: #0a57ba;
+  --c-brand-light: #eaf3ff;
+  --c-brand-glow: rgba(27, 125, 255, 0.16);
+
+  /* 文本 */
+  --t-1: #1f2329;
+  --t-2: #4e5969;
+  --t-3: #86909c;
+  --t-4: #c9cdd4;
+
+  /* 背景 / 描边 */
+  --bg-body: #f5f6f7;
+  --bg-soft: #f7f8fa;
+  --bg-card: #ffffff;
+  --bd-1: #e5e6eb;
+  --bd-2: #f2f3f5;
+
+  /* 状态 */
+  --c-success: #00b42a;
+  --c-success-light: #e8ffea;
+  --c-warning: #ff7d00;
+  --c-warning-light: #fff3e8;
+  --c-danger: #f53f3f;
+  --c-danger-light: #ffece8;
+  --c-purple: #7e5bff;
+  --c-purple-light: #f0edff;
+  --c-cyan: #14c0d8;
+  --c-cyan-light: #e6f8fb;
+
+  /* 字号 */
+  --fs-11: 22rpx;
+  --fs-12: 24rpx;
+  --fs-13: 26rpx;
+  --fs-14: 28rpx;
+  --fs-15: 30rpx;
+  --fs-17: 34rpx;
+  --fs-20: 40rpx;
+
+  /* 间距 */
+  --sp-1: 8rpx;
+  --sp-2: 16rpx;
+  --sp-3: 24rpx;
+  --sp-4: 32rpx;
+  --sp-5: 40rpx;
+  --sp-6: 48rpx;
+  --sp-7: 64rpx;
+
+  /* 圆角 */
+  --r-1: 8rpx;
+  --r-2: 12rpx;
+  --r-3: 16rpx;
+  --r-4: 24rpx;
+  --r-5: 32rpx;
+  --r-full: 999rpx;
+
+  /* 结构高度 */
+  --h-status: 40rpx;
+  --h-nav: 88rpx;
+  --h-tab: 108rpx;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* ==========================================================================
+   全局基线
+   ========================================================================== */
+
+page {
+  background: var(--bg-body);
+  color: var(--t-1);
+  font-size: var(--fs-14);
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue',
+    'Microsoft YaHei', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+view,
+text,
+scroll-view,
+button,
+input,
+textarea {
+  box-sizing: border-box;
+}
+
+button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: inherit;
+  line-height: normal;
+
+  &::after {
+    border: none;
+  }
+}
+
+.xf-app {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100vh;
+  background: var(--bg-body);
+  overflow: hidden;
+}
+
+/* 顶部安全区 + 导航条 */
+.xf-status {
+  flex: none;
+  height: var(--h-status);
+  background: var(--bg-card);
+}
+
+.xf-nav {
+  flex: none;
+  height: var(--h-nav);
+  padding: 0 var(--sp-2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg-card);
+}
+
+.xf-nav__title {
+  font-size: var(--fs-17);
+  font-weight: 600;
+  color: var(--t-1);
+  letter-spacing: 0.2rpx;
+}
+
+.xf-nav__acts {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.xf-ibtn {
+  width: 72rpx;
+  height: 72rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-2);
+
+  &:active {
+    background: var(--bg-soft);
+  }
+}
+
+.xf-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 卡片 */
+.xf-card {
+  background: var(--bg-card);
+  border-radius: var(--r-3);
+  overflow: hidden;
+}
+
+.xf-card--flush {
+  border-radius: 0;
+}
+
+/* 分区标题 */
+.xf-sec-title {
+  padding: var(--sp-3) var(--sp-4) var(--sp-2);
+  font-size: var(--fs-12);
+  font-weight: 600;
+  color: var(--t-3);
+  letter-spacing: 0.4rpx;
+}
+
+/* 分隔线（左缩进） */
+.xf-divider {
+  height: 1rpx;
+  background: var(--bd-2);
+  margin-left: var(--sp-4);
+}
+
+/* 空态 */
+.xf-empty {
+  padding: var(--sp-7) 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+
+  &__text {
+    font-size: var(--fs-13);
+    color: var(--t-3);
+  }
+}
+
+/* 徽标 */
+.xf-badge {
+  min-width: 32rpx;
+  height: 32rpx;
+  padding: 0 8rpx;
+  border-radius: var(--r-full);
+  background: var(--c-danger);
+  color: #fff;
+  font-size: var(--fs-11);
+  font-weight: 600;
+  line-height: 32rpx;
+  text-align: center;
+  flex: none;
+
+  &--soft {
+    background: var(--c-danger-light);
+    color: var(--c-danger);
+  }
+}

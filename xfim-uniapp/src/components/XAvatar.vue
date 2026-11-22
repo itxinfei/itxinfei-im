@@ -1,0 +1,105 @@
+<template>
+  <view class="x-av" :style="{ width: size + 'px', height: size + 'px' }">
+    <view class="x-av__box" :style="{ background: bg }">
+      <text class="x-av__txt" :style="{ fontSize: size * 0.42 + 'px' }">{{ initial }}</text>
+    </view>
+    <view v-if="online" class="x-av__dot" />
+  </view>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue'
+
+const props = withDefaults(
+  defineProps<{
+    name: string
+    size?: number
+    group?: boolean
+    online?: boolean
+  }>(),
+  { size: 44, group: false, online: false }
+)
+
+const PALETTE = [
+  '#3370ff',
+  '#7e5bff',
+  '#00a870',
+  '#ff8800',
+  '#14c0d8',
+  '#f0497a',
+  '#a25ddc',
+  '#c19635',
+]
+
+// FNV-1a：同一个人永远同一个颜色，且 8 桶分布均匀（旧版乘 31 取模会扎堆到同一桶）
+const bg = computed(() => {
+  let h = 2166136261
+  const s = props.name || ''
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i)
+    h = (h * 16777619) >>> 0
+  }
+  return PALETTE[h % PALETTE.length]
+})
+
+const initial = computed(() => {
+  const s = (props.name || '?').trim()
+  if (!s) return '?'
+  // 英文名取首字母，中文取第一个字
+  return /^[A-Za-z]/.test(s) ? s[0].toUpperCase() : s[0]
+})
+</script>
+
+<style scoped>
+.x-av {
+  position: relative;
+  flex: none;
+}
+
+.x-av__box {
+  width: 100%;
+  height: 100%;
+  border-radius: 8rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.x-av__txt {
+  color: #fff;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.x-av__dot {
+  position: absolute;
+  right: -2rpx;
+  bottom: -2rpx;
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  background: #00b42a;
+  border: 2rpx solid #fff;
+}
+
+.x-av__group {
+  position: absolute;
+  right: -4rpx;
+  bottom: -4rpx;
+  width: 32rpx;
+  height: 32rpx;
+  border-radius: 50%;
+  background: #fff;
+  border: 1rpx solid #e5e6eb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.x-av__group-txt {
+  color: #86909c;
+  font-weight: 500;
+  line-height: 1;
+}
+</style>

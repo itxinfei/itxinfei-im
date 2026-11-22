@@ -1,0 +1,321 @@
+<template>
+  <view class="pane">
+    <view class="head">
+      <text class="head__title">通讯录</text>
+      <view class="ibtn" @tap="toast('发起新会话')">
+        <XIcon name="plus" :size="20" color="#1f2329" :stroke-width="2" />
+      </view>
+    </view>
+
+    <view class="searchwrap">
+      <view class="search" @tap="toast('搜索联系人')">
+        <XIcon name="search" :size="16" color="#86909c" />
+        <text class="search__ph">搜索联系人、部门、群组</text>
+      </view>
+    </view>
+
+    <scroll-view scroll-y class="list" :show-scrollbar="false">
+      <view class="card">
+        <view class="row" @tap="toast('新的好友')">
+          <view class="row__ico" style="background: #eaf3ff">
+            <XIcon name="user" :size="19" color="#1b7dff" />
+          </view>
+          <text class="row__label">新的好友</text>
+          <view class="row__badge"><text class="row__badge-txt">4</text></view>
+          <XIcon name="chevronRight" :size="14" color="#c9cdd4" />
+        </view>
+        <view class="row" @tap="toast('我的群组')">
+          <view class="row__ico" style="background: #e8ffea">
+            <XIcon name="users" :size="19" color="#00b42a" />
+          </view>
+          <text class="row__label">我的群组</text>
+          <text class="row__value">5</text>
+          <XIcon name="chevronRight" :size="14" color="#c9cdd4" />
+        </view>
+        <view class="row" @tap="toast('通讯录')">
+          <view class="row__ico" style="background: #fff3e8">
+            <XIcon name="building" :size="19" color="#ff7d00" />
+          </view>
+          <text class="row__label">组织通讯录</text>
+          <text class="row__value">32 位</text>
+          <XIcon name="chevronRight" :size="14" color="#c9cdd4" />
+        </view>
+      </view>
+
+      <view class="sechead">
+        <text class="sechead__txt">组织架构</text>
+        <text class="sechead__sub">32 人 · 5 个部门</text>
+      </view>
+
+      <view class="card">
+        <view v-for="d in DEPTS" :key="d.name" class="dept">
+          <view class="row row--dept" @tap="toggle(d.name)">
+            <view class="row__ico row__ico--dept">
+              <XIcon name="folder" :size="19" color="#4e5969" />
+            </view>
+            <text class="row__label">{{ d.name }}</text>
+            <text class="row__value">{{ d.count }} 人</text>
+            <XIcon :name="open === d.name ? 'chevronDown' : 'chevronRight'" :size="14" color="#c9cdd4" />
+          </view>
+          <view v-if="open === d.name" class="members">
+            <view v-for="m in d.members" :key="m.name" class="member" @tap="pick(m)">
+              <XAvatar :name="m.name" :size="34" />
+              <view class="member__info">
+                <text class="member__name">{{ m.name }}</text>
+                <text class="member__title">{{ m.title }}</text>
+              </view>
+              <text class="member__phone">{{ m.phone }}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view class="foot">
+        <text class="foot__txt">已显示 5 个部门，点击部门展开成员</text>
+      </view>
+    </scroll-view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+import XIcon from '@/components/XIcon.vue'
+import XAvatar from '@/components/XAvatar.vue'
+import { DEPTS, type OrgMember } from '@/mock'
+
+const open = ref('产品设计部')
+
+function toggle(name: string) {
+  open.value = open.value === name ? '' : name
+}
+
+function pick(m: OrgMember) {
+  uni.showToast({ title: `${m.name} · ${m.title}`, icon: 'none' })
+}
+
+function toast(t: string) {
+  uni.showToast({ title: `${t}（原型占位）`, icon: 'none' })
+}
+</script>
+
+<style scoped>
+.pane {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-body);
+}
+
+.head {
+  flex: none;
+  height: var(--h-nav);
+  padding: 0 var(--sp-3) 0 var(--sp-4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg-card);
+}
+
+.head__title {
+  font-size: var(--fs-20);
+  font-weight: 600;
+  color: var(--t-1);
+}
+
+.ibtn {
+  width: 72rpx;
+  height: 72rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+}
+
+.ibtn:active {
+  background: var(--bg-soft);
+}
+
+.searchwrap {
+  flex: none;
+  padding: 0 var(--sp-4) var(--sp-3);
+  background: var(--bg-card);
+}
+
+.search {
+  height: 68rpx;
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-full);
+  background: var(--bg-soft);
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+
+.search__ph {
+  font-size: var(--fs-13);
+  color: var(--t-3);
+}
+
+.list {
+  flex: 1;
+  min-height: 0;
+  padding: var(--sp-3) var(--sp-4) 0;
+}
+
+.list__pad {
+  height: 40rpx;
+}
+
+.card {
+  background: var(--bg-card);
+  border-radius: var(--r-3);
+  overflow: hidden;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-3);
+  position: relative;
+  min-height: 104rpx;
+}
+
+.row:active {
+  background: var(--bg-soft);
+}
+
+.row::after {
+  content: '';
+  position: absolute;
+  left: 92rpx;
+  right: 0;
+  bottom: 0;
+  height: 1rpx;
+  background: var(--bd-2);
+}
+
+.row:last-child::after {
+  display: none;
+}
+
+.row__ico {
+  flex: none;
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: var(--r-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.row__ico--dept {
+  background: var(--bg-soft);
+}
+
+.row__label {
+  flex: 1;
+  font-size: var(--fs-14);
+  color: var(--t-1);
+}
+
+.row__value {
+  font-size: var(--fs-12);
+  color: var(--t-3);
+}
+
+.row__badge {
+  min-width: 32rpx;
+  height: 32rpx;
+  padding: 0 8rpx;
+  border-radius: var(--r-full);
+  background: var(--c-danger-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.row__badge-txt {
+  font-size: var(--fs-11);
+  font-weight: 600;
+  color: var(--c-danger);
+  line-height: 1;
+}
+
+.sechead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--sp-4) 4rpx var(--sp-2);
+}
+
+.sechead__txt {
+  font-size: var(--fs-13);
+  font-weight: 600;
+  color: var(--t-1);
+}
+
+.sechead__sub {
+  font-size: var(--fs-11);
+  color: var(--t-3);
+}
+
+.dept:not(:last-child) {
+  border-bottom: 1rpx solid var(--bd-2);
+}
+
+.row--dept::after {
+  display: none;
+}
+
+.members {
+  padding: 0 0 var(--sp-1);
+}
+
+.member {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 12rpx var(--sp-3) 12rpx var(--sp-6);
+}
+
+.member:active {
+  background: var(--bg-soft);
+}
+
+.member__info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+}
+
+.member__name {
+  font-size: var(--fs-13);
+  color: var(--t-1);
+  font-weight: 500;
+}
+
+.member__title {
+  font-size: var(--fs-11);
+  color: var(--t-3);
+}
+
+.member__phone {
+  font-size: var(--fs-11);
+  color: var(--t-3);
+}
+
+.foot {
+  padding: var(--sp-3) 0 var(--sp-5);
+  display: flex;
+  justify-content: center;
+}
+
+.foot__txt {
+  font-size: var(--fs-11);
+  color: var(--t-4);
+}
+</style>

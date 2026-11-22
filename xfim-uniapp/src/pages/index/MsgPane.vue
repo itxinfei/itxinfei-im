@@ -1,0 +1,318 @@
+<template>
+  <view class="pane">
+    <view class="head">
+      <text class="head__title">消息</text>
+      <view class="head__acts">
+        <view class="ibtn" @tap="toast('搜索')">
+          <XIcon name="search" :size="20" color="#1f2329" />
+        </view>
+        <view class="ibtn" @tap="toast('发起新会话')">
+          <XIcon name="plus" :size="20" color="#1f2329" :stroke-width="2" />
+        </view>
+      </view>
+    </view>
+
+    <view class="filter">
+      <view
+        v-for="f in filters"
+        :key="f.key"
+        class="fchip"
+        :class="{ 'fchip--on': f.key === cur }"
+        @tap="cur = f.key"
+      >
+        <text class="fchip__txt">{{ f.label }}</text>
+        <text v-if="f.badge" class="fchip__badge">{{ f.badge }}</text>
+      </view>
+    </view>
+
+    <scroll-view scroll-y class="list" :show-scrollbar="false">
+      <view v-for="s in filtered" :key="s.id" class="sess" @tap="openChat(s)">
+        <XAvatar :name="s.avatar" :size="40" :group="s.group" :online="s.online" />
+        <view class="sess__main">
+          <view class="sess__r1">
+            <text class="sess__name">{{ s.name }}</text>
+            <text class="sess__time">{{ s.time }}</text>
+          </view>
+          <view class="sess__r2">
+            <view class="sess__sum-wrap">
+              <text v-if="s.atMe" class="sess__at">[有人@你] </text>
+              <text class="sess__sum">{{ s.summary }}</text>
+            </view>
+            <view v-if="s.unread" class="sess__unread" :class="{ 'sess__unread--mute': s.mute }">
+              <text class="sess__unread-txt">{{ s.unread > 99 ? '99+' : s.unread }}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view v-if="!filtered.length" class="empty">
+        <XIcon name="search" :size="40" color="#c9cdd4" />
+        <text class="empty__txt">该筛选下暂无会话</text>
+      </view>
+
+      <view class="list__foot" />
+    </scroll-view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import XIcon from '@/components/XIcon.vue'
+import XAvatar from '@/components/XAvatar.vue'
+import { SESSIONS, type Session } from '@/mock'
+
+const cur = ref('all')
+
+const filters = [
+  { key: 'all', label: '全部', badge: 9 },
+  { key: 'at', label: '@我', badge: 1 },
+  { key: 'unread', label: '未读', badge: 0 },
+  { key: 'file', label: '文件', badge: 0 },
+]
+
+const filtered = computed<Session[]>(() => {
+  if (cur.value === 'all') return SESSIONS
+  if (cur.value === 'at') return SESSIONS.filter((s) => s.atMe)
+  if (cur.value === 'unread') return SESSIONS.filter((s) => (s.unread || 0) > 0)
+  return SESSIONS.filter((s) => /\.(mp4|docx|pdf|zip)|图片|文件/.test(s.summary))
+})
+
+function openChat(s: Session) {
+  uni.navigateTo({ url: `/pages/chat/chat?id=${s.id}` })
+}
+
+function toast(t: string) {
+  uni.showToast({ title: `${t}（原型占位）`, icon: 'none' })
+}
+</script>
+
+<style scoped>
+.pane {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-card);
+}
+
+.head {
+  flex: none;
+  height: var(--h-nav);
+  padding: 0 var(--sp-3) 0 var(--sp-4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.head__title {
+  font-size: var(--fs-20);
+  font-weight: 600;
+  color: var(--t-1);
+  letter-spacing: 0.3rpx;
+}
+
+.head__acts {
+  display: flex;
+  align-items: center;
+  gap: 4rpx;
+}
+
+.ibtn {
+  width: 72rpx;
+  height: 72rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+}
+
+.ibtn:active {
+  background: var(--bg-soft);
+}
+
+/* 筛选胶囊 */
+.filter {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-4) var(--sp-3);
+}
+
+.fchip {
+  height: 56rpx;
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-full);
+  background: var(--bg-soft);
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  transition: background 0.15s;
+}
+
+.fchip--on {
+  background: var(--c-brand-light);
+}
+
+.fchip__txt {
+  font-size: var(--fs-12);
+  color: var(--t-2);
+  line-height: 1;
+}
+
+.fchip--on .fchip__txt {
+  color: var(--c-brand);
+  font-weight: 600;
+}
+
+.fchip__badge {
+  font-size: var(--fs-11);
+  color: var(--t-3);
+  line-height: 1;
+}
+
+.fchip--on .fchip__badge {
+  color: var(--c-brand);
+}
+
+/* 会话列表 */
+.list {
+  flex: 1;
+  min-height: 0;
+}
+
+.sess {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  position: relative;
+}
+
+.sess:active {
+  background: #f2f3f5;
+}
+
+.sess__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.sess__r1,
+.sess__r2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.sess__name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-15);
+  font-weight: 500;
+  color: var(--t-1);
+  line-height: 1.2;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sess__time {
+  flex: none;
+  font-size: var(--fs-11);
+  color: var(--t-3);
+}
+
+.sess__sum-wrap {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 4rpx;
+  overflow: hidden;
+}
+
+.sess__at {
+  flex: none;
+  font-size: var(--fs-12);
+  font-weight: 600;
+  color: var(--c-danger);
+}
+
+.sess__sum {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-13);
+  color: var(--t-3);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sess__mute {
+  flex: none;
+}
+
+.sess__unread {
+  flex: none;
+  min-width: 32rpx;
+  height: 32rpx;
+  padding: 0 6rpx;
+  border-radius: var(--r-full);
+  background: var(--c-danger);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sess__unread--mute {
+  background: transparent;
+}
+
+.sess__unread-txt {
+  font-size: 18rpx;
+  font-weight: 600;
+  color: #fff;
+  line-height: 1;
+}
+
+.sess__unread--mute .sess__unread-txt {
+  color: var(--t-3);
+}
+
+/* 分隔线：缩进对齐文字，钉钉做法 */
+.sess::after {
+  content: '';
+  position: absolute;
+  left: 148rpx;
+  right: 0;
+  bottom: 0;
+  height: 1rpx;
+  background: var(--bd-2);
+}
+
+.sess:last-child::after {
+  display: none;
+}
+
+.empty {
+  padding: 160rpx 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.empty__txt {
+  font-size: var(--fs-13);
+  color: var(--t-3);
+}
+
+.list__foot {
+  height: 40rpx;
+}
+</style>
