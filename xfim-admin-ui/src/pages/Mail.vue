@@ -52,7 +52,7 @@
             <th class="w-tg">触发来源</th>
             <th class="w-rd">送达</th>
             <th class="w-st">状态</th>
-            <th class="w-at">发送时间</th>
+            <SortTh cls="w-at" label="发送时间" k="at" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('at')" />
             <th class="w-act">操作</th>
           </tr>
         </thead>
@@ -110,13 +110,7 @@
         </tbody>
       </table>
 
-      <footer class="pager">
-        <span class="muted">共 {{ filtered.length }} 条 · 每页 {{ size }} 条</span>
-        <span class="grow" />
-        <button class="ibtn" :disabled="page === 1" @click="page--"><XIcon name="chevronLeft" :size="15" /></button>
-        <button v-for="p in pages" :key="p" class="pg" :class="{ 'is-on': p === page }" @click="page = p">{{ p }}</button>
-        <button class="ibtn" :disabled="page === pages" @click="page++"><XIcon name="chevronRight" :size="15" /></button>
-      </footer>
+      <Pager :total="total" :page="page" :pages="pages" :size="size" @size="setSize" @page="setPage" />
     </div>
 
     <XDrawer v-model="drawer" title="邮件详情" :subtitle="cur ? cur.id : ''" :width="520">
@@ -216,6 +210,9 @@
 </template>
 
 <script setup lang="ts">
+import { useTable } from '@/composables/useTable'
+import Pager from '@/components/Pager.vue'
+import SortTh from '@/components/SortTh.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
@@ -227,8 +224,6 @@ import { mailApi } from '@/api'
 const kw = ref('')
 const st = ref('all')
 const tg = ref('all')
-const page = ref(1)
-const size = 8
 
 const list = ref<(typeof mails)[number][]>([])
 const loading = ref(true)
@@ -295,14 +290,9 @@ const filtered = computed(() => {
   })
 })
 
-const pages = computed(() => Math.max(1, Math.ceil(filtered.value.length / size)))
-const paged = computed(() => filtered.value.slice((page.value - 1) * size, page.value * size))
-
-watch([kw, st, tg], () => {
-  page.value = 1
-})
-watch(pages, (n) => {
-  if (page.value > n) page.value = n
+/** 分页与排序交给 useTable，筛选条件变化自动回第 1 页 */
+const { page, size, sizeOptions, paged, pages, total, sortKey, sortDir, sortBy, setSize, setPage } = useTable(filtered, {
+  sorters: { at: (m) => m.at },
 })
 
 const pct = (m: { read: number; total: number }) => Math.round((m.read / Math.max(1, m.total)) * 100)

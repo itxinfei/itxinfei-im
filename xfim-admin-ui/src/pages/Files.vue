@@ -50,9 +50,9 @@
             <th>文件名</th>
             <th class="w-where">所属</th>
             <th class="w-by">上传人</th>
-            <th class="w-size">大小</th>
+            <SortTh cls="w-size" label="大小" k="size" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('size')" />
             <th class="w-type">类型</th>
-            <th class="w-at">上传时间</th>
+            <SortTh cls="w-at" label="上传时间" k="at" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('at')" />
             <th class="w-st">状态</th>
             <th class="w-act">操作</th>
           </tr>
@@ -106,13 +106,7 @@
         </tbody>
       </table>
 
-      <footer class="pager">
-        <span class="muted">共 {{ filtered.length }} 条 · 每页 {{ size }} 条</span>
-        <span class="grow" />
-        <button class="ibtn" :disabled="page === 1" @click="page--"><XIcon name="chevronLeft" :size="15" /></button>
-        <button v-for="p in pages" :key="p" class="pg" :class="{ 'is-on': p === page }" @click="page = p">{{ p }}</button>
-        <button class="ibtn" :disabled="page === pages" @click="page++"><XIcon name="chevronRight" :size="15" /></button>
-      </footer>
+      <Pager :total="total" :page="page" :pages="pages" :size="size" @size="setSize" @page="setPage" />
     </div>
 
     <XDrawer v-model="drawer" title="文件详情" :subtitle="cur ? cur.id : ''" :width="500">
@@ -189,6 +183,9 @@
 </template>
 
 <script setup lang="ts">
+import { useTable, sizeToMB } from '@/composables/useTable'
+import Pager from '@/components/Pager.vue'
+import SortTh from '@/components/SortTh.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import XIcon from '@/components/XIcon.vue'
 import XDrawer from '@/components/XDrawer.vue'
@@ -201,8 +198,6 @@ import { fileApi } from '@/api'
 const kw = ref('')
 const type = ref('all')
 const place = ref('all')
-const page = ref(1)
-const size = 8
 
 /** 本地副本：删除后状态即时变更；接后端时改为重新拉取 */
 const list = ref<(typeof files)[number][]>([])
@@ -268,13 +263,10 @@ const filtered = computed(() =>
   }),
 )
 
-const pages = computed(() => Math.max(1, Math.ceil(filtered.value.length / size)))
-const paged = computed(() => filtered.value.slice((page.value - 1) * size, page.value * size))
-
-watch([kw, type, place], () => {
-  page.value = 1
+/** 分页与排序交给 useTable，筛选条件变化自动回第 1 页 */
+const { page, size, sizeOptions, paged, pages, total, sortKey, sortDir, sortBy, setSize, setPage } = useTable(filtered, {
+  sorters: { at: (f) => f.at, size: (f) => sizeToMB(f.size) },
 })
-
 function reset() {
   kw.value = ''
   type.value = 'all'

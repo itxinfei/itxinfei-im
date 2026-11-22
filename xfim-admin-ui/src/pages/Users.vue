@@ -61,7 +61,7 @@
               <th>部门</th>
               <th>角色</th>
               <th>手机号</th>
-              <th>入职日期</th>
+              <SortTh label="入职日期" k="joined" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('joined')" />
               <th class="w-status">状态</th>
               <th class="w-act">操作</th>
             </tr>
@@ -80,7 +80,7 @@
                 <button class="btn btn--sm btn--ghost" @click="load">重试</button>
               </div>
             </td>
-          </tr><tr v-for="u in filtered" :key="u.id" @click="openDrawer(u)">
+          </tr><tr v-for="u in sorted" :key="u.id" @click="openDrawer(u)">
               <td>
                 <div class="usr">
                   <XAvatar :name="u.name" :seed="u.id" :size="34" />
@@ -102,7 +102,7 @@
                 </div>
               </td>
             </tr>
-            <tr v-if="!loading && !failed && !filtered.length">
+            <tr v-if="!loading && !failed && !sorted.length">
               <td colspan="7">
                 <div class="empty">
                   <XIcon name="users" :size="30" color="var(--t-4)" />
@@ -114,7 +114,7 @@
         </table>
 
         <footer class="pager">
-          <span class="muted">共 {{ filtered.length }} 位用户</span>
+          <span class="muted">共 {{ total }} 位用户</span>
         </footer>
       </section>
     </div>
@@ -352,6 +352,8 @@
 </template>
 
 <script setup lang="ts">
+import { useTable } from '@/composables/useTable'
+import SortTh from '@/components/SortTh.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import XIcon from '@/components/XIcon.vue'
@@ -639,6 +641,11 @@ function saveEdit() {
 
 watch(drawer, (v) => {
   if (!v) editing.value = false
+})
+/** 不分页，只接排序 */
+const { sorted, total, sortKey, sortDir, sortBy } = useTable(filtered, {
+  paging: false,
+  sorters: { joined: (u) => u.joined },
 })
 </script>
 

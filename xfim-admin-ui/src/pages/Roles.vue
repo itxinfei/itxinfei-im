@@ -53,11 +53,11 @@
           <tr>
             <th class="w-name">角色</th>
             <th class="w-code">编码</th>
-            <th class="w-mem">成员</th>
+            <SortTh cls="w-mem" label="成员" k="members" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('members')" />
             <th class="w-scope">数据范围</th>
             <th class="w-perm">权限项</th>
             <th class="w-st">状态</th>
-            <th class="w-at">最近修改</th>
+            <SortTh cls="w-at" label="最近修改" k="at" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('at')" />
             <th class="w-act">操作</th>
           </tr>
         </thead>
@@ -117,13 +117,7 @@
         </tbody>
       </table>
 
-      <footer class="pager">
-        <span class="muted">共 {{ filtered.length }} 个角色 · 每页 {{ size }} 个</span>
-        <span class="grow" />
-        <button class="ibtn" :disabled="page === 1" @click="page--"><XIcon name="chevronLeft" :size="15" /></button>
-        <button v-for="p in pages" :key="p" class="pg" :class="{ 'is-on': p === page }" @click="page = p">{{ p }}</button>
-        <button class="ibtn" :disabled="page === pages" @click="page++"><XIcon name="chevronRight" :size="15" /></button>
-      </footer>
+      <Pager :total="total" :page="page" :pages="pages" :size="size" unit="个" @size="setSize" @page="setPage" />
     </div>
 
     <!-- 角色详情 -->
@@ -256,6 +250,9 @@
 </template>
 
 <script setup lang="ts">
+import { useTable } from '@/composables/useTable'
+import Pager from '@/components/Pager.vue'
+import SortTh from '@/components/SortTh.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
@@ -267,8 +264,6 @@ import { roleApi } from '@/api'
 const kw = ref('')
 const status = ref('all')
 const scope = ref('all')
-const page = ref(1)
-const size = 8
 
 type Role = (typeof roleSeed)[number]
 /** 本地副本：启停和新角色即时生效；接后端后改为重新拉取 */
@@ -330,13 +325,10 @@ const filtered = computed(() =>
   }),
 )
 
-const pages = computed(() => Math.max(1, Math.ceil(filtered.value.length / size)))
-const paged = computed(() => filtered.value.slice((page.value - 1) * size, page.value * size))
-
-watch([kw, status, scope], () => {
-  page.value = 1
+/** 分页与排序交给 useTable，筛选条件变化自动回第 1 页 */
+const { page, size, sizeOptions, paged, pages, total, sortKey, sortDir, sortBy, setSize, setPage } = useTable(filtered, {
+  sorters: { at: (r) => r.at, members: (r) => r.members },
 })
-
 function reset() {
   kw.value = ''
   status.value = 'all'

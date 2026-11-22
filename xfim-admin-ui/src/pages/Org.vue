@@ -88,13 +88,13 @@
               <th>成员</th>
               <th class="w-post">岗位</th>
               <th class="w-phone">手机号</th>
-              <th class="w-at">入职时间</th>
+              <SortTh cls="w-at" label="入职时间" k="at" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('at')" />
               <th class="w-st">状态</th>
               <th class="w-act">操作</th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="m in members" :key="m.id" @click="openMem(m)">
+            <tr v-for="m in sortedMem" :key="m.id" @click="openMem(m)">
               <td>
                 <div class="mem">
                   <XAvatar :name="m.name" :size="30" :seed="m.id" />
@@ -138,7 +138,7 @@
         <footer class="pager">
           <span class="muted">
             {{ tab === 'members'
-              ? `共 ${members.length} 位直属成员`
+              ? `共 ${totalMem} 位直属成员`
               : `共 ${sel.children ? sel.children.length : 0} 个下级部门` }}
           </span>
         </footer>
@@ -216,6 +216,8 @@
 </template>
 
 <script setup lang="ts">
+import { useTable } from '@/composables/useTable'
+import SortTh from '@/components/SortTh.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
@@ -347,6 +349,12 @@ const fnv = (s: string) => {
 }
 
 const members = ref<Mem[]>([])
+
+/** 成员表不分页，只接排序 */
+const { sorted: sortedMem, total: totalMem, sortKey, sortDir, sortBy } = useTable(members, {
+  paging: false,
+  sorters: { at: (m) => m.at },
+})
 
 function build(dept: DeptNode) {
   const h = fnv(dept.id)

@@ -53,7 +53,7 @@
             <th class="w-ch">触达</th>
             <th class="w-cf">确认</th>
             <th class="w-st">状态</th>
-            <th class="w-tm">发送时间</th>
+            <SortTh cls="w-tm" label="发送时间" k="sentAt" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('sentAt')" />
             <th class="w-act">操作</th>
           </tr>
         </thead>
@@ -105,13 +105,7 @@
         </tbody>
       </table>
 
-      <footer class="pager">
-        <span class="muted">共 {{ filtered.length }} 条 · 每页 {{ size }} 条</span>
-        <span class="grow" />
-        <button class="ibtn" :disabled="page === 1" @click="page--"><XIcon name="chevronLeft" :size="15" /></button>
-        <button v-for="p in pages" :key="p" class="pg" :class="{ 'is-on': p === page }" @click="page = p">{{ p }}</button>
-        <button class="ibtn" :disabled="page === pages" @click="page++"><XIcon name="chevronRight" :size="15" /></button>
-      </footer>
+      <Pager :total="total" :page="page" :pages="pages" :size="size" @size="setSize" @page="setPage" />
     </div>
 
     <XDrawer v-model="drawer" title="DING 详情" :subtitle="cur ? `${cur.id} · 发送于 ${cur.sentAt.replace('今日 ', '').replace('昨日 ', '')}` : ''" :width="480">
@@ -268,6 +262,9 @@
 </template>
 
 <script setup lang="ts">
+import { useTable } from '@/composables/useTable'
+import Pager from '@/components/Pager.vue'
+import SortTh from '@/components/SortTh.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
@@ -281,8 +278,6 @@ import { dingApi } from '@/api'
 const kw = ref('')
 const status = ref('all')
 const level = ref('all')
-const page = ref(1)
-const size = 8
 
 /** 本地副本：撤回、催办都改这里；接后端时改为接口成功后回拉 */
 const list = ref<((typeof dings)[number] & { nudges: number })[]>([])
@@ -325,13 +320,10 @@ const filtered = computed(() =>
   }),
 )
 
-const pages = computed(() => Math.max(1, Math.ceil(filtered.value.length / size)))
-const paged = computed(() => filtered.value.slice((page.value - 1) * size, page.value * size))
-
-watch([kw, status, level], () => {
-  page.value = 1
+/** 分页与排序交给 useTable，筛选条件变化自动回第 1 页 */
+const { page, size, sizeOptions, paged, pages, total, sortKey, sortDir, sortBy, setSize, setPage } = useTable(filtered, {
+  sorters: { sentAt: (d) => d.sentAt.replace('今日 ', '') },
 })
-
 function reset() {
   kw.value = ''
   status.value = 'all'
