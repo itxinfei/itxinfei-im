@@ -30,15 +30,24 @@
         <text class="tips__txt">今天 14:35</text>
       </view>
 
-      <view v-for="(m, i) in msgs" :key="m.id" :id="'m' + i" class="mrow" :class="{ 'mrow--mine': m.mine }">
-        <XAvatar v-if="!m.mine" :name="m.name || '系统'" :size="36" />
+      <view
+        v-for="(m, i) in msgs"
+        :key="m.id"
+        :id="'m' + i"
+        class="mrow"
+        :class="{ 'mrow--mine': m.mine, 'mrow--sys': m.type === 'system' }"
+      >
+        <XAvatar v-if="!m.mine && m.type !== 'system'" class="mrow__av" :name="m.name || ''" :size="36" />
 
         <view v-if="m.type === 'system'" class="sys">
           <text class="sys__txt">{{ m.text }}</text>
         </view>
 
         <view v-else class="mbody">
-          <text v-if="!m.mine && m.name" class="mbody__name">{{ m.name }}</text>
+          <view v-if="!m.mine && m.name" class="mbody__srow">
+            <text class="mbody__name">{{ m.name }}</text>
+            <text class="mbody__stime">{{ m.time }}</text>
+          </view>
 
           <view class="bubble" :class="{ 'bubble--mine': m.mine, 'bubble--image': m.type === 'image' }">
             <text v-if="m.type === 'text' || m.type === 'todo'" class="bubble__txt" :class="{ 'bubble__txt--mine': m.mine }">
@@ -64,13 +73,13 @@
             </view>
           </view>
 
-          <view class="mbody__meta">
+          <view v-if="m.mine" class="mbody__meta">
             <text class="mbody__time">{{ m.time }}</text>
-            <text v-if="m.mine && m.readCount" class="mbody__read">✓✓ {{ m.readCount }}</text>
+            <text v-if="m.readCount" class="mbody__read">✓✓ {{ m.readCount }}</text>
           </view>
         </view>
 
-        <XAvatar v-if="m.mine" :name="ME.avatar" :size="36" />
+        <XAvatar v-if="m.mine" class="mrow__av-self" :name="ME.avatar" :size="36" />
       </view>
 
       <view id="mEnd" class="msgs__end" />
@@ -283,6 +292,15 @@ function toast(t: string) {
   justify-content: flex-end;
 }
 
+/* 他人消息：头像下移 46rpx 跳过昵称行，使头像顶部与气泡顶部齐平（原型基准 18+4=22px） */
+.mrow__av {
+  margin-top: 46rpx;
+}
+
+.mrow--sys {
+  justify-content: center;
+}
+
 .sys {
   flex: 1;
   display: flex;
@@ -299,31 +317,47 @@ function toast(t: string) {
 }
 
 .mbody {
-  max-width: 470rpx;
+  max-width: 520rpx;
   display: flex;
   flex-direction: column;
-  gap: 6rpx;
 }
 
 .mrow--mine .mbody {
   align-items: flex-end;
 }
 
+/* 昵称+时间行：固定 40rpx 高，头像偏移量按这一行算 */
+.mbody__srow {
+  height: 40rpx;
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin-bottom: 6rpx;
+}
+
 .mbody__name {
   font-size: var(--fs-11);
-  color: var(--t-3);
+  color: var(--t-2);
+  line-height: 1;
   padding-left: 4rpx;
 }
 
+.mbody__stime {
+  font-size: var(--fs-11);
+  color: var(--t-4);
+  line-height: 1;
+}
+
 .bubble {
-  padding: var(--sp-2) var(--sp-3);
-  border-radius: var(--r-2);
+  padding: 18rpx var(--sp-3);
+  border-radius: 8rpx var(--r-2) var(--r-2) var(--r-2);
   background: var(--bg-card);
   box-shadow: 0 1rpx 4rpx rgba(31, 35, 41, 0.04);
 }
 
 .bubble--mine {
   background: var(--c-brand);
+  border-radius: var(--r-2) 8rpx var(--r-2) var(--r-2);
 }
 
 .bubble--image {
@@ -366,6 +400,7 @@ function toast(t: string) {
   align-items: center;
   gap: 8rpx;
   padding: 0 4rpx;
+  margin-top: 6rpx;
 }
 
 .mbody__time {
