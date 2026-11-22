@@ -2,13 +2,13 @@
   <view class="pane">
     <view class="head">
       <text class="head__title">我的</text>
-      <view class="ibtn" @tap="toast('设置')">
+      <view class="ibtn" @tap="toPrefs">
         <XIcon name="settings" :size="20" color="#1f2329" />
       </view>
     </view>
 
     <scroll-view scroll-y class="list" :show-scrollbar="false">
-      <view class="profile" @tap="toast('个人资料')">
+      <view class="profile" @tap="toProfile">
         <XAvatar :name="ME.avatar" :size="56" />
         <view class="profile__info">
           <view class="profile__name-row">
@@ -25,7 +25,7 @@
       </view>
 
       <view class="card">
-        <view v-for="it in list1" :key="it.label" class="row" @tap="toast(it.label)">
+        <view v-for="it in list1" :key="it.label" class="row" @tap="onRow(it)">
           <view class="row__ico" :style="{ background: it.bg }">
             <XIcon :name="it.icon" :size="19" :color="it.color" />
           </view>
@@ -78,6 +78,20 @@ const list2 = [
 
 function toast(t: string) {
   uni.showToast({ title: `${t}（原型占位）`, icon: 'none' })
+}
+
+function onRow(it: { label: string }) {
+  if (it.label === '个人资料') return toProfile()
+  if (it.label === '消息通知' || it.label === '主题与外观' || it.label === '通用设置') return toPrefs()
+  toast(it.label)
+}
+
+function toPrefs() {
+  uni.navigateTo({ url: '/pages/preferences/preferences' })
+}
+
+function toProfile() {
+  uni.navigateTo({ url: `/pages/profile/profile?name=${ME.name}` })
 }
 </script>
 

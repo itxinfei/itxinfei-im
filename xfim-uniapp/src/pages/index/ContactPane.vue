@@ -90,7 +90,7 @@ function toggle(name: string) {
 }
 
 function pick(m: OrgMember) {
-  uni.showToast({ title: `${m.name} · ${m.title}`, icon: 'none' })
+  uni.navigateTo({ url: `/pages/profile/profile?name=${m.name}` })
 }
 
 function toast(t: string) {
