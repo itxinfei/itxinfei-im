@@ -397,10 +397,16 @@ function membersOf(r: Role) {
   return Array.from({ length: Math.min(r.members, 5) }, (_, i) => NAMES[(seed + i * 2) % NAMES.length])
 }
 
-function toggle(r: Role) {
+async function toggle(r: Role) {
   if (r.builtin) return
-  r.status = r.status === 'on' ? 'off' : 'on'
-  toast(`「${r.name}」已${r.status === 'on' ? '启用' : '停用'}`, r.status === 'on' ? 'success' : 'warn')
+  const next = r.status === 'on' ? 'off' : 'on'
+  try {
+    await roleApi.setStatus(r.id, next)
+    r.status = next
+    toast(`「${r.name}」已${next === 'on' ? '启用' : '停用'}`, next === 'on' ? 'success' : 'warn')
+  } catch (e) {
+    toast((e as Error).message || '操作失败，稍后再试', 'danger')
+  }
 }
 
 /* ---------- 新建角色 ---------- */
@@ -440,7 +446,7 @@ function toggleGroup(g: string) {
   else form.groups.push(g)
 }
 
-function submitCreate() {
+async function submitCreate() {
   touched.name = true
   touched.code = true
   checkName()
@@ -448,24 +454,23 @@ function submitCreate() {
   if (err.name || err.code) return
 
   const code = form.code.trim()
-
-  const id = `R${String(list.value.length + 1).padStart(3, '0')}`
-  list.value.unshift({
-    id,
-    name: form.name.trim(),
-    code,
-    members: 0,
-    scope: form.scope,
-    perms: form.groups.length * 5,
-    status: 'on',
-    builtin: false,
-    at: '2026-11-22 ' + new Date().toTimeString().slice(0, 5),
-    by: '张启明',
-    note: form.note.trim() || '新建角色，尚未分配成员',
-  })
-  createDrawer.value = false
-  page.value = 1
-  toast(`角色「${form.name.trim()}」已创建`, 'success')
+  try {
+    const created = (await roleApi.create({
+      name: form.name.trim(),
+      code,
+      members: 0,
+      scope: form.scope,
+      perms: form.groups.length * 5,
+      status: 'on',
+      note: form.note.trim() || '新建角色，尚未分配成员',
+    })) as (typeof list.value)[number]
+    list.value.unshift(created)
+    createDrawer.value = false
+    page.value = 1
+    toast(`角色「${form.name.trim()}」已创建`, 'success')
+  } catch (e) {
+    toast((e as Error).message || '创建失败，稍后再试', 'danger')
+  }
 }
 </script>
 

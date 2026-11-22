@@ -378,15 +378,20 @@ const flow = computed(() => {
   return steps
 })
 
-function resend() {
+async function resend() {
   const m = cur.value
   if (!m) return
-  if (m.status === 'failed') {
-    m.status = 'delivered'
-    m.read = 0
-    toast(`「${m.subject}」已重新入队，预计 1 分钟内送达`, 'success')
-  } else {
-    toast('已再次投递，收件人将收到新的副本', 'info')
+  try {
+    await mailApi.resend(m.id)
+    if (m.status === 'failed') {
+      m.status = 'delivered'
+      m.read = 0
+      toast(`「${m.subject}」已重新入队，预计 1 分钟内送达`, 'success')
+    } else {
+      toast('已再次投递，收件人将收到新的副本', 'info')
+    }
+  } catch (e) {
+    toast((e as Error).message || '重发失败，稍后再试', 'danger')
   }
 }
 </script>

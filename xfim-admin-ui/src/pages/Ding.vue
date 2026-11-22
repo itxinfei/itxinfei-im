@@ -442,19 +442,29 @@ function copyDing() {
     .catch(() => toast('浏览器没给剪贴板权限，手动选一下文本', 'danger'))
 }
 
-function revoke() {
+async function revoke() {
   const d = cur.value
   if (!d) return
-  d.status = 'revoked'
-  revokeDialog.value = false
-  toast('已撤回，接收人那边的待办已经清掉', 'danger')
+  try {
+    await dingApi.revoke(d.id)
+    d.status = 'revoked'
+    revokeDialog.value = false
+    toast('已撤回，接收人那边的待办已经清掉', 'danger')
+  } catch (e) {
+    toast((e as Error).message || '撤回失败，稍后再试', 'danger')
+  }
 }
 
-function urge() {
+async function urge() {
   const d = cur.value
   if (!d) return
-  d.nudges += 1
-  toast(`第 ${d.nudges} 次催办已发出，仍未确认会按策略升级`, 'success')
+  try {
+    const { nudgeCount } = await dingApi.nudge(d.id)
+    d.nudges = nudgeCount
+    toast(`第 ${nudgeCount} 次催办已发出，仍未确认会按策略升级`, 'success')
+  } catch (e) {
+    toast((e as Error).message || '催办失败，稍后再试', 'danger')
+  }
 }
 
 /* ---------- 页头：导出 / 新建 ---------- */
@@ -482,7 +492,6 @@ const channels = ['应用内', '短信', '电话', '电话 + 短信']
 const newDrawer = ref(false)
 const df = reactive({ title: '', level: 'P1', to: '', channel: '应用内' })
 const dfErr = ref('')
-let dseq = 2413
 
 const levelTip = computed(() => {
   const map: Record<string, string> = {
@@ -493,7 +502,7 @@ const levelTip = computed(() => {
   return map[df.level]
 })
 
-function createDing() {
+async function createDing() {
   const t = df.title.trim()
   const to = df.to.trim()
   if (t.length < 4) {
@@ -505,25 +514,29 @@ function createDing() {
     return
   }
   const receivers = Math.max(1, to.split('、').filter((s) => s.trim()).length)
-  list.value.unshift({
-    id: `D${++dseq}`,
-    title: t,
-    from: '张启明',
-    to,
-    receivers,
-    level: df.level,
-    channel: df.channel,
-    status: 'pending',
-    sentAt: '刚刚',
-    confirmed: 0,
-    escalate: { P0: '5 分钟未确认 → 值班主管', P1: '30 分钟未确认 → 部门负责人', P2: '无需升级' }[df.level] ?? '无需升级',
-    nudges: 0,
-  })
-  newDrawer.value = false
-  df.title = ''
-  df.to = ''
-  dfErr.value = ''
-  toast(`DING 已发给 ${to}`, 'success')
+  const escalate = { P0: '5 分钟未确认 → 值班主管', P1: '30 分钟未确认 → 部门负责人', P2: '无需升级' }[df.level] ?? '无需升级'
+  try {
+    const created = (await dingApi.create({
+      title: t,
+      from: '张启明',
+      to,
+      receivers,
+      level: df.level,
+      channel: df.channel,
+      status: 'pending',
+      sentAt: '刚刚',
+      confirmed: 0,
+      escalate,
+    })) as (typeof list.value)[number]
+    list.value.unshift({ ...created, nudges: created.nudges ?? 0 })
+    newDrawer.value = false
+    df.title = ''
+    df.to = ''
+    dfErr.value = ''
+    toast(`DING 已发给 ${to}`, 'success')
+  } catch (e) {
+    dfErr.value = (e as Error).message || '发送失败，稍后再试'
+  }
 }
 </script>
 

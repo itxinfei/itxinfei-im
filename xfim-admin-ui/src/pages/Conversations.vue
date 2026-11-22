@@ -362,7 +362,7 @@ const nf = reactive({ name: '', members: 10, external: false })
 const nfErr = ref('')
 let seq = 10260
 
-function createConv() {
+async function createConv() {
   const n = nf.name.trim()
   if (n.length < 2) {
     nfErr.value = '群名称至少 2 个字'
@@ -372,22 +372,22 @@ function createConv() {
     nfErr.value = '成员数写 2 到 500 之间'
     return
   }
-  list.value.unshift({
-    id: `C${++seq}`,
-    name: n,
-    type: nf.external ? 'external' : 'group',
-    members: nf.members,
-    messages: 0,
-    owner: '张启明',
-    last: '刚刚',
-    status: 'active',
-  })
-  newDrawer.value = false
-  nf.name = ''
-  nf.members = 10
-  nf.external = false
-  nfErr.value = ''
-  toast(`「${n}」已创建，成员会在客户端自动入群`, 'success')
+  try {
+    const created = (await conversationApi.create({
+      name: n,
+      type: nf.external ? 'external' : 'group',
+      members: nf.members,
+    })) as (typeof list.value)[number]
+    list.value.unshift(created)
+    newDrawer.value = false
+    nf.name = ''
+    nf.members = 10
+    nf.external = false
+    nfErr.value = ''
+    toast(`「${n}」已创建，成员会在客户端自动入群`, 'success')
+  } catch (e) {
+    nfErr.value = (e as Error).message || '创建失败，稍后再试'
+  }
 }
 
 /* ---------- 详情抽屉 ---------- */
@@ -441,17 +441,22 @@ function askDissolve(target: 'one' | 'batch') {
   dialog.value = true
 }
 
-function dissolve() {
-  if (dialogTarget.value === 'one') {
-    list.value = list.value.filter((c) => c.id !== curId.value)
-    drawer.value = false
-  } else {
-    const keep = new Set(selected.value)
-    list.value = list.value.filter((c) => !keep.has(c.id))
+async function dissolve() {
+  const ids = dialogTarget.value === 'one' ? [curId.value] : [...selected.value]
+  if (!ids.length) return
+  try {
+    await Promise.all(ids.map((id) => conversationApi.dissolve(id)))
+    const gone = new Set(ids)
+    list.value = list.value.filter((c) => !gone.has(c.id))
     selected.value = new Set()
+    page.value = Math.min(page.value, Math.max(1, Math.ceil(filtered.value.length / size.value)))
+    drawer.value = false
     dialog.value = false
+    toast(`已解散 ${ids.length} 个会话`, 'danger')
+  } catch (e) {
+    dialog.value = false
+    toast((e as Error).message || '解散失败，稍后再试', 'danger')
   }
-  page.value = Math.min(page.value, Math.max(1, Math.ceil(filtered.value.length / size.value)))
 }
 </script>
 

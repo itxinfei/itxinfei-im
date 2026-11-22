@@ -452,13 +452,19 @@ const memberPreview = computed(() => {
   return Array.from({ length: n }, (_, i) => MEMBERS[(seed + i) % MEMBERS.length])
 })
 
-function dissolve() {
+async function dissolve() {
   const g = cur.value
   if (!g) return
-  list.value = list.value.filter((x) => x.id !== g.id)
-  dialog.value = false
-  drawer.value = false
-  toast(`已解散「${g.name}」`, 'danger')
+  try {
+    await groupApi.remove(g.id)
+    list.value = list.value.filter((x) => x.id !== g.id)
+    dialog.value = false
+    drawer.value = false
+    toast(`已解散「${g.name}」`, 'danger')
+  } catch (e) {
+    dialog.value = false
+    toast((e as Error).message || '解散失败，稍后再试', 'danger')
+  }
 }
 
 /* ---------- 页头：导出群清单 ---------- */
@@ -482,7 +488,7 @@ const newGroupDrawer = ref(false)
 const gf = reactive({ name: '', type: 'dept', members: 20, muted: false })
 const gfErr = ref('')
 
-function createGroup() {
+async function createGroup() {
   const n = gf.name.trim()
   if (n.length < 2) {
     gfErr.value = '群名称至少 2 个字'
@@ -492,24 +498,25 @@ function createGroup() {
     gfErr.value = '成员数写 3 到 500 之间'
     return
   }
-  list.value.unshift({
-    id: `G${1100 + list.value.length + 1}`,
-    name: n,
-    owner: '张启明',
-    members: gf.members,
-    type: gf.type,
-    announcements: 0,
-    policy: gf.muted ? '全员禁言' : '未禁言',
-    bots: 0,
-    createdAt: '2026-11-22',
-    desc: '刚建好的群，等成员进来',
-  })
-  newGroupDrawer.value = false
-  gf.name = ''
-  gf.members = 20
-  gf.muted = false
-  gfErr.value = ''
-  toast(`「${n}」已创建，去客户端拉人进群`, 'success')
+  try {
+    const created = (await groupApi.create({
+      name: n,
+      owner: '张启明',
+      members: gf.members,
+      type: gf.type,
+      policy: gf.muted ? '全员禁言' : '未禁言',
+      desc: '刚建好的群，等成员进来',
+    })) as (typeof list.value)[number]
+    list.value.unshift(created)
+    newGroupDrawer.value = false
+    gf.name = ''
+    gf.members = 20
+    gf.muted = false
+    gfErr.value = ''
+    toast(`「${n}」已创建，去客户端拉人进群`, 'success')
+  } catch (e) {
+    gfErr.value = (e as Error).message || '创建失败，稍后再试'
+  }
 }
 
 /* ---------- 发布公告 ---------- */
@@ -527,7 +534,7 @@ function openPub() {
   pubDrawer.value = true
 }
 
-function publish() {
+async function publish() {
   const g = cur.value
   if (!g) return
   const t = pubTitle.value.trim()
@@ -540,10 +547,15 @@ function publish() {
     pubErr.value = `正文还差 ${10 - b.length} 个字，写清楚要谁做什么`
     return
   }
-  annsLocal.value[g.id] = [{ title: t, by: '张启明', at: '刚刚', read: 0, total: g.members }, ...curAnns.value.map((a) => ({ ...a }))]
-  g.announcements += 1
-  pubDrawer.value = false
-  toast(pubDing.value ? `公告已发布，DING 已推给 ${g.members} 位成员` : '公告已发布', 'success')
+  try {
+    const { notified } = await groupApi.announce({ groupId: g.id, title: t, content: b })
+    annsLocal.value[g.id] = [{ title: t, by: '张启明', at: '刚刚', read: 0, total: g.members }, ...curAnns.value.map((a) => ({ ...a }))]
+    g.announcements += 1
+    pubDrawer.value = false
+    toast(pubDing.value ? `公告已发布，DING 已推给 ${notified} 位成员` : '公告已发布', 'success')
+  } catch (e) {
+    pubErr.value = (e as Error).message || '发布失败，稍后再试'
+  }
 }
 
 /* ---------- 成员管理 ---------- */

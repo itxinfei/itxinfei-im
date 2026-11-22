@@ -221,16 +221,21 @@ onMounted(load)
 
 const expiredCount = computed(() => list.value.filter((f) => f.status === 'expired').length)
 
-function cleanExpired() {
+async function cleanExpired() {
   const n = expiredCount.value
   if (!n) {
     toast('当前没有过期文件', 'info')
     return
   }
-  list.value.forEach((f) => {
-    if (f.status === 'expired') f.status = 'deleted'
-  })
-  toast(`已清理 ${n} 个过期文件，可在回收站恢复`, 'success')
+  try {
+    const { cleaned } = await fileApi.cleanExpired()
+    list.value.forEach((f) => {
+      if (f.status === 'expired') f.status = 'deleted'
+    })
+    toast(`已清理 ${cleaned} 个过期文件，可在回收站恢复`, 'success')
+  } catch (e) {
+    toast((e as Error).message || '清理失败，稍后再试', 'danger')
+  }
 }
 
 const typeTabs = [
@@ -317,20 +322,34 @@ const accessLog = computed(() => {
   return LOGS.map((l, i) => ({ ...l, who: pool[(seed + i) % pool.length] }))
 })
 
-function removeFile() {
+async function removeFile() {
   const f = cur.value
   if (!f) return
-  f.status = 'deleted'
-  dialog.value = false
-  toast(`已删除「${f.name}」，可在回收站恢复`, 'danger')
+  try {
+    await fileApi.remove(f.id)
+    f.status = 'deleted'
+    dialog.value = false
+    toast(`已删除「${f.name}」，可在回收站恢复`, 'danger')
+  } catch (e) {
+    dialog.value = false
+    toast((e as Error).message || '删除失败，稍后再试', 'danger')
+  }
 }
 
 async function shareFile() {
   const f = cur.value
   if (!f) return
-  const code = f.id.replace(/[^a-z0-9]/gi, '').toLowerCase()
-  const ok = await copy(`https://im.xinfei.cn/s/${code}`)
-  toast(ok ? `分享链接已复制，7 天后自动失效：/s/${code}` : '浏览器没给剪贴板权限，链接见下方路径', ok ? 'success' : 'warn')
+  try {
+    const { url, expireAt } = await fileApi.share(f.id)
+    const code = url.split('/').pop() ?? ''
+    const ok = await copy(url)
+    toast(
+      ok ? `分享链接已复制，${expireAt} 失效：/s/${code}` : `浏览器没给剪贴板权限，手动复制：${url}`,
+      ok ? 'success' : 'warn',
+    )
+  } catch (e) {
+    toast((e as Error).message || '生成链接失败，稍后再试', 'danger')
+  }
 }
 </script>
 

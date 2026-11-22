@@ -490,11 +490,17 @@ const dialog = ref(false)
 const pwdDialog = ref(false)
 const newUserDrawer = ref(false)
 
-function resetPwd() {
+async function resetPwd() {
   const u = cur.value
   if (!u) return
-  pwdDialog.value = false
-  toast(`重置链接已发给 ${u.name}，24 小时内有效`, 'success')
+  try {
+    const { expireHours } = await userApi.resetPwd(u.id)
+    pwdDialog.value = false
+    toast(`重置链接已发给 ${u.name}，${expireHours} 小时内有效`, 'success')
+  } catch (e) {
+    pwdDialog.value = false
+    toast((e as Error).message || '重置失败，稍后再试', 'danger')
+  }
 }
 
 /* ---------- 页头：批量导入模板 / 新增用户 ---------- */
@@ -517,7 +523,7 @@ function openNew() {
   newUserDrawer.value = true
 }
 
-function createUser() {
+async function createUser() {
   checkOne('name')
   checkOne('dept')
   checkOne('phone')
@@ -526,17 +532,21 @@ function createUser() {
     return
   }
   const name = form.name.trim()
-  list.value.unshift({
-    id: `U${String(11 + list.value.length).padStart(4, '0')}`,
-    name,
-    dept: form.dept,
-    role: form.role,
-    phone: `${form.phone.slice(0, 3)}****${form.phone.slice(7)}`,
-    joined: '2026-11-22',
-    status: 'pending',
-  })
-  newUserDrawer.value = false
-  toast(`已新增 ${name}，激活短信已发出`, 'success')
+  try {
+    const created = (await userApi.save({
+      name,
+      dept: form.dept,
+      role: form.role,
+      phone: `${form.phone.slice(0, 3)}****${form.phone.slice(7)}`,
+      joined: '2026-11-22',
+      status: 'pending',
+    })) as (typeof list.value)[number]
+    list.value.unshift(created)
+    newUserDrawer.value = false
+    toast(`已新增 ${name}，激活短信已发出`, 'success')
+  } catch (e) {
+    toast((e as Error).message || '新增失败，稍后再试', 'danger')
+  }
 }
 
 function openDrawer(u: { id: string }) {
@@ -568,11 +578,18 @@ const loginIp = computed(() => {
   return `10.20.${seed % 9}.${40 + seed}`
 })
 
-function toggleStatus() {
+async function toggleStatus() {
   const u = cur.value
   if (!u) return
-  u.status = u.status === 'active' ? 'disabled' : 'active'
-  dialog.value = false
+  const next = u.status === 'active' ? 'disabled' : 'active'
+  try {
+    await userApi.setStatus(u.id, next)
+    u.status = next
+  } catch (e) {
+    toast((e as Error).message || '状态修改失败，稍后再试', 'danger')
+  } finally {
+    dialog.value = false
+  }
 }
 
 function statusText(s: string) {
@@ -625,7 +642,7 @@ function checkOne(k: 'name' | 'dept' | 'phone') {
   if (k === 'phone') errors.phone = /^1[3-9]\d{9}$/.test(form.phone) ? '' : '请输入 11 位有效手机号'
 }
 
-function saveEdit() {
+async function saveEdit() {
   const u = cur.value
   if (!u) return
   checkOne('name')
@@ -635,12 +652,20 @@ function saveEdit() {
     toast('有字段未通过校验，请检查标红项', 'danger')
     return
   }
-  u.name = form.name.trim()
-  u.dept = form.dept
-  u.role = form.role
-  u.phone = `${form.phone.slice(0, 3)}****${form.phone.slice(7)}`
-  editing.value = false
-  toast(`已保存 ${u.name} 的资料`)
+  const patch = {
+    name: form.name.trim(),
+    dept: form.dept,
+    role: form.role,
+    phone: `${form.phone.slice(0, 3)}****${form.phone.slice(7)}`,
+  }
+  try {
+    await userApi.save({ id: u.id, ...patch })
+    Object.assign(u, patch)
+    editing.value = false
+    toast(`已保存 ${u.name} 的资料`)
+  } catch (e) {
+    toast((e as Error).message || '保存失败，稍后再试', 'danger')
+  }
 }
 
 watch(drawer, (v) => {

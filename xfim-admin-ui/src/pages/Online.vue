@@ -308,24 +308,37 @@ function askKick(u: Session) {
   kickDialog.value = true
 }
 
-function doKick() {
+async function doKick() {
   const u = pending.value
   if (!u) return
-  list.value = list.value.filter((x) => x.id !== u.id)
-  removed.value++
-  kickDialog.value = false
-  drawer.value = false
-  toast(`「${u.name}」已强制下线`, 'warn')
+  try {
+    await onlineApi.kick(u.id)
+    list.value = list.value.filter((x) => x.id !== u.id)
+    removed.value++
+    toast(`「${u.name}」已强制下线`, 'warn')
+  } catch (e) {
+    toast((e as Error).message || '下线失败，稍后再试', 'danger')
+  } finally {
+    kickDialog.value = false
+    drawer.value = false
+  }
 }
 
-function doKickAll() {
-  const n = list.value.length
-  list.value = []
-  removed.value += n
-  allDialog.value = false
-  drawer.value = false
-  page.value = 1
-  toast(`${n} 个会话已全部下线`, 'warn')
+async function doKickAll() {
+  const before = list.value.length
+  try {
+    const res = (await onlineApi.kickAll()) as { kicked?: number } | void
+    const kicked = (res && res.kicked) || before
+    list.value = []
+    removed.value += kicked
+    page.value = 1
+    allDialog.value = false
+    drawer.value = false
+    toast(`${kicked} 个会话已全部下线`, 'warn')
+  } catch (e) {
+    allDialog.value = false
+    toast((e as Error).message || '操作失败，稍后再试', 'danger')
+  }
 }
 </script>
 
