@@ -1,0 +1,815 @@
+<template>
+  <div class="wrap">
+    <header class="pg-head">
+      <div>
+        <h1>消息审计</h1>
+        <p>按内容 / 发送人 / 类型检索历史消息，可回溯命中上下文与撤回记录，留存 180 天。</p>
+      </div>
+      <div class="pg-head__act">
+        <button class="btn btn--ghost" @click="toast('审计包已生成，正在下载', 'success')">
+          <XIcon name="download" :size="15" /> 导出审计包
+        </button>
+      </div>
+    </header>
+
+    <section class="stats">
+      <div v-for="s in msgStats" :key="s.label" class="mini" :class="`is-${s.tone}`">
+        <span class="mini__ic"><XIcon :name="s.icon" :size="16" color="#fff" /></span>
+        <div class="mini__body">
+          <span class="mini__label">{{ s.label }}</span>
+          <b class="mini__val">{{ s.value }}</b>
+          <span class="mini__note">{{ s.note }}</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="card toolbar">
+      <label class="search">
+        <XIcon name="search" :size="16" color="var(--t-4)" />
+        <input v-model="kw" placeholder="搜索消息内容 / 发送人 / 消息 ID" />
+      </label>
+
+      <div class="tabs">
+        <button v-for="t in typeTabs" :key="t.key" :class="{ 'is-on': type === t.key }" @click="type = t.key">
+          {{ t.label }}
+          <span class="tabs__n">{{ countType(t.key) }}</span>
+        </button>
+      </div>
+
+      <span class="grow" />
+
+      <div class="chips">
+        <button v-for="s in statusChips" :key="s.key" :class="{ 'is-on': status === s.key }" @click="status = s.key">
+          {{ s.label }}
+        </button>
+      </div>
+    </div>
+
+    <div class="card">
+      <table class="table">
+        <thead>
+          <tr>
+            <th class="w-id">消息 ID</th>
+            <th>内容</th>
+            <th class="w-from">发送人</th>
+            <th class="w-conv">会话</th>
+            <th class="w-type">类型</th>
+            <th class="w-at">时间</th>
+            <th class="w-st">状态</th>
+            <th class="w-act">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="m in paged" :key="m.id" @click="open(m)">
+            <td class="mono muted">{{ m.id }}</td>
+            <td>
+              <div class="cell">
+                <span class="cell__txt">{{ m.text }}</span>
+                <span v-if="m.status === 'risk'" class="hit">敏感词命中</span>
+              </div>
+            </td>
+            <td class="strong">{{ m.from }}</td>
+            <td class="w-conv"><span class="ell">{{ m.conv }}</span></td>
+            <td>
+              <span class="kind">
+                <XIcon :name="typeIcon(m.type)" :size="13" color="var(--t-3)" />
+                {{ typeText(m.type) }}
+              </span>
+            </td>
+            <td class="mono muted">{{ m.at.slice(5, 16) }}</td>
+            <td><span class="status" :class="`is-${m.status}`"><i />{{ statusText(m.status) }}</span></td>
+            <td>
+              <div class="acts">
+                <button class="linkbtn" @click.stop="open(m)">详情</button>
+                <button class="linkbtn is-muted" @click.stop><XIcon name="more" :size="14" /></button>
+              </div>
+            </td>
+          </tr>
+          <tr v-if="!paged.length">
+            <td colspan="8">
+              <div class="empty">
+                <XIcon name="search" :size="30" color="var(--t-4)" />
+                <p>没有匹配的消息</p>
+                <button class="btn btn--sm btn--ghost" @click="reset">清空筛选</button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <footer class="pager">
+        <span class="muted">共 {{ filtered.length }} 条 · 每页 {{ size }} 条</span>
+        <span class="grow" />
+        <button class="ibtn" :disabled="page === 1" @click="page--"><XIcon name="chevronLeft" :size="15" /></button>
+        <button v-for="p in pages" :key="p" class="pg" :class="{ 'is-on': p === page }" @click="page = p">{{ p }}</button>
+        <button class="ibtn" :disabled="page === pages" @click="page++"><XIcon name="chevronRight" :size="15" /></button>
+      </footer>
+    </div>
+
+    <XDrawer v-model="drawer" title="消息详情" :subtitle="cur ? `${cur.id} · ${cur.conv}` : ''" :width="520">
+      <div v-if="cur" class="det">
+        <div class="det__hero">
+          <XAvatar :name="cur.from" :seed="cur.from" :size="46" />
+          <div class="det__meta">
+            <b>{{ cur.from }}</b>
+            <div class="det__tags">
+              <span class="status" :class="`is-${cur.status}`"><i />{{ statusText(cur.status) }}</span>
+              <span class="tag tag--neutral">{{ typeText(cur.type) }}</span>
+              <span class="mono sub">{{ cur.at }}</span>
+            </div>
+          </div>
+        </div>
+
+        <section class="blk">
+          <div class="blk__head">
+            <h4>消息正文</h4>
+            <span class="blk__sub">{{ cur.size }}</span>
+          </div>
+          <div class="quote" :class="{ 'is-risk': cur.status === 'risk' }">{{ cur.text }}</div>
+        </section>
+
+        <section class="blk">
+          <div class="blk__head">
+            <h4>上下文回溯</h4>
+            <span class="blk__sub">同会话前后各 2 条</span>
+          </div>
+          <ul class="bub">
+            <li
+              v-for="(m, i) in ctx"
+              :key="i"
+              class="bub__row"
+              :class="{ 'is-self': m.self, 'is-cur': m.cur }"
+            >
+              <XAvatar :name="m.who" :seed="m.who" :size="28" />
+              <div class="bub__body">
+                <span class="bub__who">
+                  {{ m.who }}
+                  <i>{{ m.time }}</i>
+                  <em v-if="m.cur">本条</em>
+                </span>
+                <div class="bub__txt">{{ m.text }}</div>
+              </div>
+            </li>
+          </ul>
+        </section>
+
+        <section class="blk">
+          <div class="blk__head">
+            <h4>元信息</h4>
+          </div>
+          <ul class="kv">
+            <li><span>消息 ID</span><b class="mono">{{ cur.id }}</b></li>
+            <li><span>所属会话</span><b>{{ cur.conv }}</b></li>
+            <li><span>消息类型</span><b>{{ typeText(cur.type) }}</b></li>
+            <li><span>数据大小</span><b class="mono">{{ cur.size }}</b></li>
+            <li><span>客户端</span><b>{{ cur.client }}</b></li>
+            <li><span>来源 IP</span><b class="mono">{{ cur.ip }}</b></li>
+          </ul>
+        </section>
+      </div>
+
+      <template #footer>
+        <button class="btn btn--ghost" @click="copyText">复制原文</button>
+        <span class="grow" />
+        <button class="btn btn--ghost is-danger" :disabled="cur?.status === 'risk'" @click="markRisk">
+          {{ cur?.status === 'risk' ? '已标记风险' : '标记风险' }}
+        </button>
+        <button class="btn btn--primary">导出该条</button>
+      </template>
+    </XDrawer>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import XIcon from '@/components/XIcon.vue'
+import XAvatar from '@/components/XAvatar.vue'
+import XDrawer from '@/components/XDrawer.vue'
+import { toast } from '@/components/toast'
+import { messages, msgStats } from '@/mock'
+
+const kw = ref('')
+const type = ref('all')
+const status = ref('all')
+const page = ref(1)
+const size = 8
+
+/** 本地副本：标记风险后列表与抽屉即时同步；接后端时改为重新拉取 */
+const list = ref(messages.map((m) => ({ ...m })))
+
+const typeTabs = [
+  { key: 'all', label: '全部' },
+  { key: 'text', label: '文本' },
+  { key: 'image', label: '图片' },
+  { key: 'file', label: '文件' },
+  { key: 'voice', label: '语音' },
+  { key: 'recalled', label: '撤回' },
+]
+
+const statusChips = [
+  { key: 'all', label: '全部状态' },
+  { key: 'normal', label: '正常' },
+  { key: 'risk', label: '命中风险' },
+  { key: 'recalled', label: '已撤回' },
+]
+
+function countType(k: string) {
+  return k === 'all' ? list.value.length : list.value.filter((m) => m.type === k).length
+}
+
+const filtered = computed(() =>
+  list.value.filter((m) => {
+    const okT = type.value === 'all' || m.type === type.value
+    const okS = status.value === 'all' || m.status === status.value
+    const q = kw.value.trim().toLowerCase()
+    const okQ = !q || m.text.toLowerCase().includes(q) || m.from.toLowerCase().includes(q) || m.id.toLowerCase().includes(q)
+    return okT && okS && okQ
+  }),
+)
+
+const pages = computed(() => Math.max(1, Math.ceil(filtered.value.length / size)))
+const paged = computed(() => filtered.value.slice((page.value - 1) * size, page.value * size))
+
+watch([kw, type, status], () => {
+  page.value = 1
+})
+
+function reset() {
+  kw.value = ''
+  type.value = 'all'
+  status.value = 'all'
+  page.value = 1
+}
+
+function typeText(t: string) {
+  return { text: '文本', image: '图片', file: '文件', voice: '语音', recalled: '撤回' }[t] ?? t
+}
+function typeIcon(t: string) {
+  return { text: 'chat', image: 'eye', file: 'file', voice: 'activity', recalled: 'close' }[t] ?? 'chat'
+}
+function statusText(s: string) {
+  return { normal: '正常', risk: '命中风险', recalled: '已撤回' }[s] ?? s
+}
+
+/* ---------- 详情抽屉 ---------- */
+const drawer = ref(false)
+const curId = ref('')
+const cur = computed(() => list.value.find((m) => m.id === curId.value) ?? null)
+
+function open(m: { id: string }) {
+  curId.value = m.id
+  drawer.value = true
+}
+
+const PEERS = ['李雯', '王琳', '陈亦然', '孙皓', '何雨', '周瑾', '赵敏']
+
+const ctx = computed(() => {
+  const m = cur.value
+  if (!m) return []
+  const peer = PEERS.find((n) => n !== m.from) ?? '李雯'
+  return [
+    { who: peer, self: false, text: '关于这次的目标拆分，我这边有个地方想确认一下。', time: '14:56' },
+    { who: m.from, self: true, text: '在，你说，我正好在整理数据。', time: '14:58' },
+    { who: m.from, self: true, text: m.text, time: m.at.slice(-5), cur: true },
+    { who: peer, self: false, text: '明白了，我安排人跟进，有结果同步给你。', time: '15:06' },
+    { who: m.from, self: true, text: '好，辛苦了。', time: '15:07' },
+  ]
+})
+
+function copyText() {
+  toast('原文已复制到剪贴板', 'success')
+}
+
+function markRisk() {
+  const m = cur.value
+  if (!m) return
+  m.status = 'risk'
+  toast(`已将 ${m.id} 标记为风险消息`, 'warn')
+}
+</script>
+
+<style scoped>
+.wrap {
+  padding: var(--sp-4) var(--sp-4) var(--sp-6);
+  max-width: var(--w-page);
+  width: 100%;
+  margin: 0 auto;
+}
+
+.pg-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: var(--sp-2) 0 var(--sp-4);
+}
+
+.pg-head h1 {
+  font-size: var(--fs-6);
+  font-weight: 650;
+  letter-spacing: -0.4px;
+  color: var(--t-1);
+}
+
+.pg-head p {
+  margin-top: 6px;
+  font-size: var(--fs-2);
+  color: var(--t-3);
+}
+
+.pg-head__act {
+  display: flex;
+  gap: 10px;
+  flex: none;
+}
+
+/* ---------- 工具栏 ---------- */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px var(--sp-3);
+  margin-bottom: var(--sp-3);
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  width: 288px;
+  flex: none;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: var(--bg-soft);
+  border: 1px solid transparent;
+  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+
+.search:focus-within {
+  background: #fff;
+  border-color: rgba(27, 125, 255, 0.4);
+  box-shadow: 0 0 0 3px rgba(27, 125, 255, 0.1);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-2);
+  color: var(--t-1);
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--bg-soft);
+}
+
+.tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: var(--fs-2);
+  color: var(--t-3);
+  cursor: pointer;
+  transition: background 0.18s, color 0.18s, box-shadow 0.18s;
+}
+
+.tabs button:hover {
+  color: var(--t-1);
+}
+
+.tabs button.is-on {
+  background: #fff;
+  color: var(--t-1);
+  font-weight: 600;
+  box-shadow: var(--sd-1);
+}
+
+.tabs__n {
+  font-size: 11px;
+  color: var(--t-4);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabs button.is-on .tabs__n {
+  color: var(--c-brand);
+}
+
+.grow {
+  flex: 1;
+}
+
+.chips {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+
+.chips button {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--bd-1);
+  font-size: var(--fs-1);
+  color: var(--t-3);
+  background: #fff;
+  cursor: pointer;
+  transition: color 0.16s, border-color 0.16s, background 0.16s;
+}
+
+.chips button:hover {
+  color: var(--t-1);
+}
+
+.chips button.is-on {
+  color: var(--c-brand-600);
+  border-color: #cfe1ff;
+  background: var(--c-brand-50);
+  font-weight: 600;
+}
+
+/* ---------- 表格 ---------- */
+.mono {
+  font-variant-numeric: tabular-nums;
+}
+
+.muted {
+  color: var(--t-3);
+}
+
+.strong {
+  color: var(--t-1);
+  font-weight: 550;
+}
+
+.ell {
+  display: block;
+  max-width: 168px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--t-3);
+}
+
+.cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 360px;
+}
+
+.cell__txt {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--t-1);
+}
+
+.hit {
+  flex: none;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  line-height: 20px;
+  color: #c62f2f;
+  background: var(--c-danger-50);
+}
+
+.kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-1);
+  color: var(--t-2);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-2);
+  color: var(--t-2);
+}
+
+.status i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.status.is-normal i { background: var(--c-success); box-shadow: 0 0 0 3px rgba(0, 168, 112, 0.12); }
+.status.is-risk i { background: var(--c-danger); box-shadow: 0 0 0 3px rgba(245, 63, 63, 0.12); }
+.status.is-recalled i { background: var(--t-4); box-shadow: 0 0 0 3px rgba(134, 144, 156, 0.12); }
+
+.acts {
+  display: flex;
+  gap: 2px;
+}
+
+.linkbtn {
+  font-size: var(--fs-2);
+  color: var(--c-brand);
+  cursor: pointer;
+  padding: 2px 5px;
+  border-radius: 6px;
+  background: none;
+}
+
+.linkbtn:hover {
+  background: rgba(27, 125, 255, 0.08);
+}
+
+.linkbtn.is-muted {
+  color: var(--t-3);
+}
+
+.linkbtn.is-muted:hover {
+  background: var(--bg-soft);
+  color: var(--t-1);
+}
+
+.ibtn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--t-3);
+  cursor: pointer;
+}
+
+.ibtn:hover:not(:disabled) {
+  background: var(--bg-soft);
+}
+
+.ibtn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px var(--sp-3);
+  border-top: 1px solid var(--bd-2);
+  font-size: var(--fs-2);
+}
+
+.pg {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 6px;
+  border-radius: 8px;
+  font-size: var(--fs-2);
+  color: var(--t-2);
+  cursor: pointer;
+}
+
+.pg:hover {
+  background: var(--bg-soft);
+}
+
+.pg.is-on {
+  background: var(--c-brand);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: var(--sd-brand);
+}
+
+tr {
+  cursor: pointer;
+}
+
+.table th,
+.table td {
+  white-space: nowrap;
+}
+
+.w-id { width: 108px; }
+.w-from { width: 92px; }
+.w-conv { width: 172px; }
+.w-type { width: 84px; }
+.w-at { width: 108px; }
+.w-st { width: 104px; }
+.w-act { width: 92px; }
+
+/* ---------- 抽屉 ---------- */
+.det__hero {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding-bottom: var(--sp-3);
+  border-bottom: 1px dashed var(--bd-1);
+}
+
+.det__meta {
+  min-width: 0;
+  padding-top: 2px;
+}
+
+.det__meta b {
+  display: block;
+  font-size: var(--fs-4);
+  font-weight: 650;
+  color: var(--t-1);
+}
+
+.det__tags {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 7px;
+}
+
+.sub {
+  font-size: var(--fs-1);
+  color: var(--t-4);
+}
+
+.blk {
+  margin-top: var(--sp-4);
+}
+
+.blk__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.blk__head h4 {
+  font-size: var(--fs-3);
+  font-weight: 600;
+  color: var(--t-1);
+}
+
+.blk__sub {
+  font-size: var(--fs-1);
+  color: var(--t-4);
+}
+
+.quote {
+  padding: 14px 16px;
+  border-radius: var(--r-2);
+  background: var(--bg-soft);
+  border-left: 3px solid var(--bd-1);
+  font-size: var(--fs-2);
+  line-height: 1.75;
+  color: var(--t-1);
+  word-break: break-word;
+}
+
+.quote.is-risk {
+  background: var(--c-danger-50);
+  border-left-color: var(--c-danger);
+  color: #a92f2f;
+}
+
+/* 气泡 */
+.bub {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.bub__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.bub__row.is-self {
+  flex-direction: row-reverse;
+}
+
+.bub__body {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-width: 76%;
+  min-width: 0;
+}
+
+.bub__row.is-self .bub__body {
+  align-items: flex-end;
+}
+
+.bub__who {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--t-4);
+  line-height: 1;
+}
+
+.bub__who i {
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.bub__who em {
+  font-style: normal;
+  height: 16px;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: rgba(27, 125, 255, 0.12);
+  color: var(--c-brand-600);
+  font-size: 10px;
+  line-height: 16px;
+}
+
+.bub__txt {
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid var(--bd-1);
+  font-size: var(--fs-2);
+  line-height: 1.65;
+  color: var(--t-1);
+  word-break: break-word;
+}
+
+.bub__row.is-self .bub__txt {
+  background: linear-gradient(135deg, #3b93ff, #1b7dff);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 6px 16px -8px rgba(27, 125, 255, 0.7);
+}
+
+.bub__row.is-cur .bub__txt {
+  outline: 2px solid rgba(27, 125, 255, 0.42);
+  outline-offset: 2px;
+}
+
+.bub__row.is-self.is-cur .bub__txt {
+  outline-color: rgba(27, 125, 255, 0.28);
+}
+
+/* 元信息 */
+.kv {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: var(--bd-2);
+  border: 1px solid var(--bd-2);
+  border-radius: var(--r-2);
+  overflow: hidden;
+}
+
+.kv li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+  background: #fff;
+  font-size: var(--fs-2);
+}
+
+.kv li span {
+  color: var(--t-3);
+  flex: none;
+}
+
+.kv li b {
+  color: var(--t-1);
+  font-weight: 550;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.btn.is-danger {
+  color: var(--c-danger);
+  border-color: #fbd4d4;
+  background: #fff;
+}
+
+.btn.is-danger:hover:not(:disabled) {
+  background: var(--c-danger-50);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 1280px) {
+  .search {
+    width: 216px;
+  }
+}
+</style>
