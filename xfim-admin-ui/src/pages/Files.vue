@@ -1,0 +1,797 @@
+<template>
+  <div class="wrap">
+    <header class="pg-head">
+      <div>
+        <h1>云盘与文件</h1>
+        <p>个人与群组文件的统一视图，按类型、归属与生命周期巡检，过期与删除文件可按策略回收。</p>
+      </div>
+      <div class="pg-head__act">
+        <button class="btn btn--ghost"><XIcon name="refresh" :size="15" /> 清理过期文件</button>
+      </div>
+    </header>
+
+    <section class="stats">
+      <div v-for="s in fileStats" :key="s.label" class="mini" :class="`is-${s.tone}`">
+        <span class="mini__ic"><XIcon :name="s.icon" :size="16" color="#fff" /></span>
+        <div class="mini__body">
+          <span class="mini__label">{{ s.label }}</span>
+          <b class="mini__val">{{ s.value }}</b>
+          <span class="mini__note">{{ s.note }}</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="card toolbar">
+      <label class="search">
+        <XIcon name="search" :size="16" color="var(--t-4)" />
+        <input v-model="kw" placeholder="搜索文件名 / 上传人 / 文件 ID" />
+      </label>
+
+      <div class="tabs">
+        <button v-for="t in typeTabs" :key="t.key" :class="{ 'is-on': type === t.key }" @click="type = t.key">
+          {{ t.label }}
+          <span class="tabs__n">{{ countType(t.key) }}</span>
+        </button>
+      </div>
+
+      <span class="grow" />
+
+      <div class="chips">
+        <button v-for="p in placeChips" :key="p.key" :class="{ 'is-on': place === p.key }" @click="place = p.key">
+          {{ p.label }}
+        </button>
+      </div>
+    </div>
+
+    <div class="card">
+      <table class="table">
+        <thead>
+          <tr>
+            <th class="w-id">文件 ID</th>
+            <th>文件名</th>
+            <th class="w-where">所属</th>
+            <th class="w-by">上传人</th>
+            <th class="w-size">大小</th>
+            <th class="w-type">类型</th>
+            <th class="w-at">上传时间</th>
+            <th class="w-st">状态</th>
+            <th class="w-act">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="f in paged" :key="f.id" @click="open(f)">
+            <td class="mono muted">{{ f.id }}</td>
+            <td>
+              <div class="fname">
+                <span class="fic" :class="`is-${f.type}`">
+                  <XIcon :name="typeIcon(f.type)" :size="15" :color="typeColor(f.type)" />
+                </span>
+                <span class="fname__t">{{ f.name }}</span>
+              </div>
+            </td>
+            <td class="muted"><span class="ell">{{ f.where }}</span></td>
+            <td class="muted">{{ f.by }}</td>
+            <td class="mono muted">{{ f.size }}</td>
+            <td class="muted">{{ typeText(f.type) }}</td>
+            <td class="mono muted">{{ f.at.slice(5, 16) }}</td>
+            <td><span class="status" :class="`is-${f.status}`"><i />{{ statusText(f.status) }}</span></td>
+            <td>
+              <div class="acts">
+                <button class="linkbtn" @click.stop="open(f)">详情</button>
+                <button class="linkbtn is-muted" @click.stop><XIcon name="more" :size="14" /></button>
+              </div>
+            </td>
+          </tr>
+          <tr v-if="!paged.length">
+            <td colspan="9">
+              <div class="empty">
+                <XIcon name="folder" :size="30" color="var(--t-4)" />
+                <p>没有匹配的文件</p>
+                <button class="btn btn--sm btn--ghost" @click="reset">清空筛选</button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <footer class="pager">
+        <span class="muted">共 {{ filtered.length }} 条 · 每页 {{ size }} 条</span>
+        <span class="grow" />
+        <button class="ibtn" :disabled="page === 1" @click="page--"><XIcon name="chevronLeft" :size="15" /></button>
+        <button v-for="p in pages" :key="p" class="pg" :class="{ 'is-on': p === page }" @click="page = p">{{ p }}</button>
+        <button class="ibtn" :disabled="page === pages" @click="page++"><XIcon name="chevronRight" :size="15" /></button>
+      </footer>
+    </div>
+
+    <XDrawer v-model="drawer" title="文件详情" :subtitle="cur ? cur.id : ''" :width="500">
+      <div v-if="cur" class="det">
+        <div class="fcard">
+          <span class="fic fic--lg" :class="`is-${cur.type}`">
+            <XIcon :name="typeIcon(cur.type)" :size="24" :color="typeColor(cur.type)" />
+          </span>
+          <div class="fcard__meta">
+            <b>{{ cur.name }}</b>
+            <div class="fcard__tags">
+              <span class="tag tag--neutral">{{ cur.size }}</span>
+              <span class="tag tag--neutral">{{ typeText(cur.type) }}</span>
+              <span class="status" :class="`is-${cur.status}`"><i />{{ statusText(cur.status) }}</span>
+            </div>
+          </div>
+        </div>
+
+        <ul class="kv">
+          <li><span>文件 ID</span><b class="mono">{{ cur.id }}</b></li>
+          <li><span>所属</span><b>{{ cur.where }}</b></li>
+          <li><span>上传人</span><b>{{ cur.by }}</b></li>
+          <li><span>上传时间</span><b class="mono">{{ cur.at }}</b></li>
+          <li class="kv__wide"><span>存储路径</span><b class="mono">{{ cur.path }}</b></li>
+          <li class="kv__wide"><span>文件校验</span><b class="mono">MD5 {{ cur.md5 }}</b></li>
+        </ul>
+
+        <section class="blk">
+          <div class="blk__head">
+            <h4>访问记录</h4>
+            <span class="blk__sub">近 7 天 4 次</span>
+          </div>
+          <ul class="log">
+            <li v-for="(l, i) in accessLog" :key="i">
+              <span class="log__ic"><XIcon :name="l.icon" :size="14" color="var(--t-3)" /></span>
+              <span class="log__t">{{ l.who }} {{ l.what }}</span>
+              <i>{{ l.at }}</i>
+            </li>
+          </ul>
+        </section>
+
+        <section class="blk">
+          <div class="blk__head">
+            <h4>生命周期</h4>
+          </div>
+          <div class="life">
+            <span class="life__k">保留策略</span>
+            <span class="life__v">最后访问后 90 天自动回收</span>
+            <span class="life__k">剩余</span>
+            <span class="life__v" :class="{ 'is-warn': cur.status !== 'normal' }">
+              {{ cur.status === 'normal' ? '68 天' : cur.status === 'expired' ? '已过期，待清理' : '已删除，待回收' }}
+            </span>
+          </div>
+        </section>
+      </div>
+
+      <template #footer>
+        <button class="btn btn--ghost" @click="toast('已开始下载', 'success')"><XIcon name="download" :size="14" /> 下载</button>
+        <span class="grow" />
+        <button class="btn btn--ghost">生成分享链接</button>
+        <button class="btn btn--ghost is-danger" :disabled="cur?.status === 'deleted'" @click="dialog = true">删除文件</button>
+      </template>
+    </XDrawer>
+
+    <XDialog
+      v-model="dialog"
+      tone="danger"
+      :title="cur ? `删除「${cur.name}」？` : '删除该文件？'"
+      desc="删除后文件进入回收站，保留 30 天后彻底清除，期间群成员无法再下载。"
+      confirm-text="确认删除"
+      @confirm="removeFile"
+    />
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import XIcon from '@/components/XIcon.vue'
+import XDrawer from '@/components/XDrawer.vue'
+import XDialog from '@/components/XDialog.vue'
+import { toast } from '@/components/toast'
+import { files, fileStats } from '@/mock'
+
+const kw = ref('')
+const type = ref('all')
+const place = ref('all')
+const page = ref(1)
+const size = 8
+
+/** 本地副本：删除后状态即时变更；接后端时改为重新拉取 */
+const list = ref(files.map((f) => ({ ...f })))
+
+const typeTabs = [
+  { key: 'all', label: '全部' },
+  { key: 'doc', label: '文档' },
+  { key: 'img', label: '图片' },
+  { key: 'video', label: '视频' },
+  { key: 'zip', label: '压缩包' },
+  { key: 'other', label: '其它' },
+]
+
+const placeChips = [
+  { key: 'all', label: '全部位置' },
+  { key: 'personal', label: '个人空间' },
+  { key: 'group', label: '群组空间' },
+]
+
+function countType(k: string) {
+  return k === 'all' ? list.value.length : list.value.filter((f) => f.type === k).length
+}
+
+const filtered = computed(() =>
+  list.value.filter((f) => {
+    const okT = type.value === 'all' || f.type === type.value
+    const okP =
+      place.value === 'all' ||
+      (place.value === 'personal' ? f.where === '个人空间' : f.where.startsWith('群'))
+    const q = kw.value.trim().toLowerCase()
+    const okQ = !q || f.name.toLowerCase().includes(q) || f.by.toLowerCase().includes(q) || f.id.toLowerCase().includes(q)
+    return okT && okP && okQ
+  }),
+)
+
+const pages = computed(() => Math.max(1, Math.ceil(filtered.value.length / size)))
+const paged = computed(() => filtered.value.slice((page.value - 1) * size, page.value * size))
+
+watch([kw, type, place], () => {
+  page.value = 1
+})
+
+function reset() {
+  kw.value = ''
+  type.value = 'all'
+  place.value = 'all'
+  page.value = 1
+}
+
+function typeText(t: string) {
+  return { doc: '文档', img: '图片', video: '视频', zip: '压缩包', other: '其它' }[t] ?? t
+}
+function typeIcon(t: string) {
+  return { doc: 'file', img: 'eye', video: 'video', zip: 'folder', other: 'file' }[t] ?? 'file'
+}
+function typeColor(t: string) {
+  return { doc: '#1b7dff', img: '#0aa8c0', video: '#7e5bff', zip: '#e57800', other: '#86909c' }[t] ?? '#86909c'
+}
+function statusText(s: string) {
+  return { normal: '正常', deleted: '已删除', expired: '已过期' }[s] ?? s
+}
+
+/* ---------- 详情抽屉 ---------- */
+const drawer = ref(false)
+const dialog = ref(false)
+const curId = ref('')
+const cur = computed(() => list.value.find((f) => f.id === curId.value) ?? null)
+
+function open(f: { id: string }) {
+  curId.value = f.id
+  drawer.value = true
+}
+
+const LOGS = [
+  { icon: 'download', what: '下载了该文件', at: '今天 10:32', who: '张启明' },
+  { icon: 'eye', what: '在线预览了该文件', at: '今天 09:14', who: '李雯' },
+  { icon: 'mail', what: '生成了分享链接（7 天有效）', at: '昨天 17:20', who: '王琳' },
+  { icon: 'download', what: '下载了该文件', at: '11-20 15:08', who: '孙皓' },
+]
+
+const accessLog = computed(() => {
+  const f = cur.value
+  if (!f) return LOGS
+  const pool = ['张启明', '李雯', '王琳', '孙皓', '何雨']
+  const seed = Number(f.id.slice(-1)) || 1
+  return LOGS.map((l, i) => ({ ...l, who: pool[(seed + i) % pool.length] }))
+})
+
+function removeFile() {
+  const f = cur.value
+  if (!f) return
+  f.status = 'deleted'
+  dialog.value = false
+  toast(`已删除「${f.name}」，可在回收站恢复`, 'danger')
+}
+</script>
+
+<style scoped>
+.wrap {
+  padding: var(--sp-4) var(--sp-4) var(--sp-6);
+  max-width: var(--w-page);
+  width: 100%;
+  margin: 0 auto;
+}
+
+.pg-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: var(--sp-2) 0 var(--sp-4);
+}
+
+.pg-head h1 {
+  font-size: var(--fs-6);
+  font-weight: 650;
+  letter-spacing: -0.4px;
+  color: var(--t-1);
+}
+
+.pg-head p {
+  margin-top: 6px;
+  font-size: var(--fs-2);
+  color: var(--t-3);
+}
+
+.pg-head__act {
+  display: flex;
+  gap: 10px;
+  flex: none;
+}
+
+/* ---------- 工具栏 ---------- */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px var(--sp-3);
+  margin-bottom: var(--sp-3);
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  width: 288px;
+  flex: none;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: var(--bg-soft);
+  border: 1px solid transparent;
+  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+
+.search:focus-within {
+  background: #fff;
+  border-color: rgba(27, 125, 255, 0.4);
+  box-shadow: 0 0 0 3px rgba(27, 125, 255, 0.1);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-2);
+  color: var(--t-1);
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--bg-soft);
+}
+
+.tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: var(--fs-2);
+  color: var(--t-3);
+  cursor: pointer;
+  transition: background 0.18s, color 0.18s, box-shadow 0.18s;
+}
+
+.tabs button:hover {
+  color: var(--t-1);
+}
+
+.tabs button.is-on {
+  background: #fff;
+  color: var(--t-1);
+  font-weight: 600;
+  box-shadow: var(--sd-1);
+}
+
+.tabs__n {
+  font-size: 11px;
+  color: var(--t-4);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabs button.is-on .tabs__n {
+  color: var(--c-brand);
+}
+
+.grow {
+  flex: 1;
+}
+
+.chips {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+
+.chips button {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--bd-1);
+  font-size: var(--fs-1);
+  color: var(--t-3);
+  background: #fff;
+  cursor: pointer;
+  transition: color 0.16s, border-color 0.16s, background 0.16s;
+}
+
+.chips button:hover {
+  color: var(--t-1);
+}
+
+.chips button.is-on {
+  color: var(--c-brand-600);
+  border-color: #cfe1ff;
+  background: var(--c-brand-50);
+  font-weight: 600;
+}
+
+/* ---------- 表格 ---------- */
+.mono {
+  font-variant-numeric: tabular-nums;
+}
+
+.muted {
+  color: var(--t-3);
+}
+
+.fname {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.fname__t {
+  min-width: 0;
+  max-width: 300px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--t-1);
+  font-weight: 550;
+}
+
+.fic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+}
+
+.fic--lg {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+}
+
+.fic.is-doc { background: var(--c-brand-50); }
+.fic.is-img { background: #e6f8fb; }
+.fic.is-video { background: #f1edff; }
+.fic.is-zip { background: var(--c-warn-50); }
+.fic.is-other { background: var(--bg-soft); }
+
+.ell {
+  display: block;
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-2);
+  color: var(--t-2);
+}
+
+.status i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.status.is-normal i { background: var(--c-success); box-shadow: 0 0 0 3px rgba(0, 168, 112, 0.12); }
+.status.is-deleted i { background: var(--t-4); box-shadow: 0 0 0 3px rgba(134, 144, 156, 0.12); }
+.status.is-expired i { background: var(--c-warn); box-shadow: 0 0 0 3px rgba(255, 136, 0, 0.12); }
+
+.acts {
+  display: flex;
+  gap: 2px;
+}
+
+.linkbtn {
+  font-size: var(--fs-2);
+  color: var(--c-brand);
+  cursor: pointer;
+  padding: 2px 5px;
+  border-radius: 6px;
+  background: none;
+}
+
+.linkbtn:hover {
+  background: rgba(27, 125, 255, 0.08);
+}
+
+.linkbtn.is-muted {
+  color: var(--t-3);
+}
+
+.linkbtn.is-muted:hover {
+  background: var(--bg-soft);
+  color: var(--t-1);
+}
+
+.ibtn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--t-3);
+  cursor: pointer;
+}
+
+.ibtn:hover:not(:disabled) {
+  background: var(--bg-soft);
+}
+
+.ibtn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px var(--sp-3);
+  border-top: 1px solid var(--bd-2);
+  font-size: var(--fs-2);
+}
+
+.pg {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 6px;
+  border-radius: 8px;
+  font-size: var(--fs-2);
+  color: var(--t-2);
+  cursor: pointer;
+}
+
+.pg:hover {
+  background: var(--bg-soft);
+}
+
+.pg.is-on {
+  background: var(--c-brand);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: var(--sd-brand);
+}
+
+tr {
+  cursor: pointer;
+}
+
+.table th,
+.table td {
+  white-space: nowrap;
+}
+
+.w-id { width: 132px; }
+.w-where { width: 200px; }
+.w-by { width: 84px; }
+.w-size { width: 84px; }
+.w-type { width: 76px; }
+.w-at { width: 108px; }
+.w-st { width: 96px; }
+.w-act { width: 92px; }
+
+/* ---------- 抽屉 ---------- */
+.fcard {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: var(--sp-3);
+  border-radius: var(--r-3);
+  background: var(--bg-soft);
+  border: 1px solid var(--bd-2);
+}
+
+.fcard__meta {
+  min-width: 0;
+}
+
+.fcard__meta b {
+  display: block;
+  font-size: var(--fs-4);
+  font-weight: 650;
+  line-height: 1.4;
+  color: var(--t-1);
+  word-break: break-all;
+}
+
+.fcard__tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.kv {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  margin-top: var(--sp-4);
+  background: var(--bd-2);
+  border: 1px solid var(--bd-2);
+  border-radius: var(--r-2);
+  overflow: hidden;
+}
+
+.kv li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+  background: #fff;
+  font-size: var(--fs-2);
+}
+
+.kv li span {
+  color: var(--t-3);
+  flex: none;
+}
+
+.kv li b {
+  color: var(--t-1);
+  font-weight: 550;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kv__wide {
+  grid-column: 1 / -1;
+}
+
+.kv li b.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--fs-1);
+  letter-spacing: 0.3px;
+  color: var(--t-2);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.blk {
+  margin-top: var(--sp-4);
+}
+
+.blk__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.blk__head h4 {
+  font-size: var(--fs-3);
+  font-weight: 600;
+  color: var(--t-1);
+}
+
+.blk__sub {
+  font-size: var(--fs-1);
+  color: var(--t-4);
+}
+
+.log {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.log li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 6px;
+  border-radius: 9px;
+}
+
+.log li:hover {
+  background: var(--bg-soft);
+}
+
+.log__ic {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 7px;
+  background: var(--bg-soft);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.log__t {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-2);
+  color: var(--t-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.log i {
+  flex: none;
+  font-style: normal;
+  font-size: 11px;
+  color: var(--t-4);
+}
+
+.life {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  gap: 1px;
+  background: var(--bd-2);
+  border: 1px solid var(--bd-2);
+  border-radius: var(--r-2);
+  overflow: hidden;
+}
+
+.life > span {
+  background: #fff;
+  padding: 11px 14px;
+  font-size: var(--fs-2);
+}
+
+.life__k {
+  color: var(--t-3);
+}
+
+.life__v {
+  color: var(--t-1);
+  font-weight: 550;
+  text-align: right;
+}
+
+.life__v.is-warn {
+  color: var(--c-warn);
+}
+
+.btn.is-danger {
+  color: var(--c-danger);
+  border-color: #fbd4d4;
+  background: #fff;
+}
+
+.btn.is-danger:hover:not(:disabled) {
+  background: var(--c-danger-50);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+</style>

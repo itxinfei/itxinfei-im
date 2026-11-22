@@ -157,6 +157,29 @@ export const announcements: Record<string, { title: string; by: string; at: stri
   ],
 }
 
+/** 云盘文件：type = doc | img | video | zip | other；status = normal | deleted | expired */
+export const files = [
+  { id: 'F-20261122-018', name: '2026Q4 预算表.xlsx', where: '群 · 预算评审组', by: '赵敏', size: '2.4 MB', type: 'doc', at: '2026-11-22 10:12', status: 'normal', path: '/groups/G1010/files/', md5: '9c2f41ab74e5c8d3' },
+  { id: 'F-20261122-012', name: '现场施工进度-11-22.jpg', where: '群 · 项目 Alpha 攻坚群', by: '李雯', size: '1.8 MB', type: 'img', at: '2026-11-22 09:48', status: 'normal', path: '/groups/G1003/files/', md5: '4ab09ee21c7d6f15' },
+  { id: 'F-20261121-064', name: '合同终稿 V3.docx', where: '群 · 法务支持群', by: '王琳', size: '860 KB', type: 'doc', at: '2026-11-21 18:02', status: 'normal', path: '/groups/G1006/files/', md5: 'a71c3f0e9b42d6c8' },
+  { id: 'F-20261121-051', name: '产品演示视频-11月.mp4', where: '个人空间', by: '李雯', size: '128 MB', type: 'video', at: '2026-11-21 16:20', status: 'normal', path: '/user/U0002/files/', md5: 'ee91b0d43a7c22f6' },
+  { id: 'F-20261121-040', name: '门店排班表-1122.xlsx', where: '群 · 门店运营 · 华东', by: '何雨', size: '684 KB', type: 'doc', at: '2026-11-21 11:26', status: 'normal', path: '/groups/G1009/files/', md5: '3d0e7a1c5948bb20' },
+  { id: 'F-20261120-092', name: '供应商资质材料.zip', where: '群 · 外部 · 供应商协作', by: '林深', size: '42 MB', type: 'zip', at: '2026-11-20 15:44', status: 'normal', path: '/groups/G1005/files/', md5: '71b8c9e02fa4d635' },
+  { id: 'F-20261120-071', name: '品牌视觉规范 v2.pdf', where: '个人空间', by: '赵敏', size: '12 MB', type: 'doc', at: '2026-11-20 11:08', status: 'normal', path: '/user/U0005/files/', md5: 'c58a10f7d3b9ee24' },
+  { id: 'F-20261119-088', name: '客户回访录音-华东.zip', where: '群 · 客户服务 · 一线', by: '何雨', size: '318 MB', type: 'zip', at: '2026-11-19 20:31', status: 'normal', path: '/groups/G1011/files/', md5: '2fa7d61b0c48e395' },
+  { id: 'F-20261119-045', name: '架构评审纪要.md', where: '群 · 技术中心 · 架构组', by: '张启明', size: '24 KB', type: 'doc', at: '2026-11-19 14:05', status: 'normal', path: '/groups/G1002/files/', md5: '0b93ce814a2f776d' },
+  { id: 'F-20261118-036', name: '门店巡检照片集.zip', where: '群 · 门店运营 · 华东', by: '何雨', size: '96 MB', type: 'zip', at: '2026-11-18 17:52', status: 'normal', path: '/groups/G1009/files/', md5: 'd6e20c37f81b4a90' },
+  { id: 'F-20261015-002', name: '旧版客户端安装包.exe', where: '群 · 交付中心 · 排班群', by: '孙皓', size: '88 MB', type: 'other', at: '2026-10-15 09:12', status: 'expired', path: '/groups/G1008/files/', md5: '5ba8d07e1c93f264' },
+  { id: 'F-20260930-001', name: '撤下的活动海报.png', where: '个人空间', by: '赵敏', size: '4.2 MB', type: 'img', at: '2026-09-30 16:40', status: 'deleted', path: '/user/U0005/files/', md5: '8ef4b2a0d71c5e63' },
+]
+
+export const fileStats = [
+  { label: '存储用量', value: '1.5 TB', note: '占配额 62%', icon: 'layers', tone: 'brand' },
+  { label: '文件总数', value: '18.6 万', note: '本月 +2.1 万', icon: 'file', tone: 'success' },
+  { label: '今日上传', value: '1,284', note: '较昨日 +8%', icon: 'upload', tone: 'warn' },
+  { label: '即将过期', value: '24', note: '90 天未访问', icon: 'clock', tone: 'danger' },
+]
+
 /** 未实现页面的占位说明：写清该页对接的接口前缀，方便后端起好后直接接 */
 export const PLACEHOLDER_META: Record<string, { title: string; desc: string; apis: string[] }> = {
   messages: {
