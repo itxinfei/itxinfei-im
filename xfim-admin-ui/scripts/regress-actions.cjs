@@ -184,7 +184,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
   const shareToast = await lastToast()
   ok('分享链接有反馈', shareToast.includes('分享链接') || shareToast.includes('剪贴板'), shareToast)
   const shareClip = await page.evaluate(() => navigator.clipboard.readText())
-  ok('剪贴板是分享链接', shareClip.startsWith('https://im.xinfei.cn/s/'), shareClip)
+  const shareCode = shareClip.trim().split('/').pop()
+  ok(
+    '剪贴板是分享链接',
+    shareClip.startsWith('https://') && shareClip.includes('/s/') && shareCode.length > 6 && shareToast.includes(shareCode),
+    shareClip,
+  )
 
   /* ================= Users：重置密码 ================= */
   await page.goto(BASE + '/users', { waitUntil: 'networkidle' })
