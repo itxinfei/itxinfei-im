@@ -19,9 +19,9 @@ const SHOTS = process.env.SHOTS || require('path').join(__dirname, 'shots')
   await page.waitForTimeout(700)
   ok('统计卡已删除', (await page.locator('.stats').count()) === 0)
   ok('操作列无省略按钮', (await page.locator('.table tbody .acts .linkbtn').count()) === (await page.locator('.table tbody tr').count()))
-  const headY = (await page.locator('.pg-head').boundingBox()).y
+  ok('页头整块已删除', (await page.locator('.pg-head').count()) === 0 && (await page.locator('h1').count()) === 0)
   const tbY = (await page.locator('.toolbar').boundingBox()).y
-  ok('页头到筛选条间距 ≤ 28', tbY - (headY + 64) <= 28, Math.round(tbY - (headY + 64)) + 'px')
+  ok('筛选条顶部留白 24', Math.round(tbY - 64) === 24, Math.round(tbY - 64) + 'px')
   await page.screenshot({ path: path.join(SHOTS, 'msg-5-slim.png') })
   await page.locator('.table tbody tr').first().click()
   await page.waitForTimeout(500)
