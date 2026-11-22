@@ -77,14 +77,16 @@ const strip = (s) => s.replace(/[↕↑↓]/g, '').trim()
 
     if (paged) {
       ok(tag + ' 有每页条数下拉', (await page.locator('.pg-size').count()) === 1)
+      const totalTxt = await page.locator('.pager .muted').first().innerText()
+      const total = parseInt(totalTxt.replace(/[^\d]/g, ''), 10)
       const rows = await page.locator('table tbody tr').count()
-      ok(tag + ' 默认 8 条/页', rows === 8, 'rows=' + rows)
+      ok(tag + ' 默认每页 10 条（不足则全显）', rows === Math.min(10, total), 'rows=' + rows + ' total=' + total)
       const opt = await page.locator('.pg-size option').allInnerTexts()
       ok(tag + ' 档位 10/20/50', opt.length === 3, opt.join(','))
       await page.locator('.pg-size').selectOption('20')
       await page.waitForTimeout(260)
       const rows20 = await page.locator('table tbody tr').count()
-      ok(tag + ' 切 20 条/页行数变多', rows20 > rows, 'rows=' + rows20)
+      ok(tag + ' 切 20 条/页行数变多或持平', rows20 === Math.min(20, total), 'rows=' + rows20)
     }
 
     await page.screenshot({ path: `${SHOTS}/${shot}.png` })
