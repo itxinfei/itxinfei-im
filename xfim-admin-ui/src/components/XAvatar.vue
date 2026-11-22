@@ -6,8 +6,8 @@
 import { computed } from 'vue'
 
 const props = withDefaults(
-  defineProps<{ name: string; size?: number; square?: boolean }>(),
-  { size: 36, square: false },
+  defineProps<{ name: string; size?: number; square?: boolean; seed?: string }>(),
+  { size: 36, square: false, seed: '' },
 )
 
 const PALETTE = ['#3370ff', '#7e5bff', '#00a870', '#ff8800', '#14c0d8', '#f0497a', '#a25ddc', '#c19635']
@@ -30,7 +30,8 @@ const initials = computed(() => {
 })
 
 const style = computed(() => {
-  const color = PALETTE[hash(props.name) % PALETTE.length]
+  // 传了 seed（如工号）就用它定色，改名不会让头像变色
+  const color = PALETTE[hash(props.seed || props.name) % PALETTE.length]
   return {
     width: `${props.size}px`,
     height: `${props.size}px`,

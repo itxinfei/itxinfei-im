@@ -72,7 +72,7 @@
             <tr v-for="u in filtered" :key="u.id" @click="openDrawer(u)">
               <td>
                 <div class="usr">
-                  <XAvatar :name="u.name" :size="34" />
+                  <XAvatar :name="u.name" :seed="u.id" :size="34" />
                   <div class="usr__meta">
                     <span class="usr__name">{{ u.name }}</span>
                     <span class="usr__id mono">{{ u.id }}</span>
@@ -120,7 +120,7 @@
     >
       <div v-if="cur" class="det">
         <div class="det__hero">
-          <XAvatar :name="cur.name" :size="50" />
+          <XAvatar :name="cur.name" :seed="cur.id" :size="50" />
           <div class="det__meta">
             <b>{{ cur.name }}</b>
             <div class="det__tags">
@@ -130,7 +130,8 @@
           </div>
         </div>
 
-        <ul class="kv">
+        <template v-if="!editing">
+          <ul class="kv">
           <li><span>工号</span><b class="mono">{{ cur.id }}</b></li>
           <li><span>部门</span><b>{{ cur.dept }}</b></li>
           <li><span>手机号</span><b class="mono">{{ cur.phone }}</b></li>
@@ -184,15 +185,76 @@
             </li>
           </ul>
         </section>
+        </template>
+
+        <form v-else class="form" @submit.prevent="saveEdit">
+          <label class="fm">
+            <span class="fm__lb">姓名</span>
+            <input
+              v-model="form.name"
+              class="field"
+              :class="{ 'is-err': errors.name }"
+              placeholder="请输入真实姓名"
+              @input="errors.name && checkOne('name')"
+              @blur="checkOne('name')"
+            />
+            <span v-if="errors.name" class="fm__err">{{ errors.name }}</span>
+          </label>
+
+          <label class="fm">
+            <span class="fm__lb">部门</span>
+            <div class="sel">
+              <select v-model="form.dept" class="field" :class="{ 'is-err': errors.dept }" @change="checkOne('dept')">
+                <option v-for="d in deptOptions" :key="d" :value="d">{{ d }}</option>
+              </select>
+              <XIcon name="chevronDown" :size="14" color="var(--t-3)" class="sel__ic" />
+            </div>
+            <span v-if="errors.dept" class="fm__err">{{ errors.dept }}</span>
+          </label>
+
+          <label class="fm">
+            <span class="fm__lb">角色</span>
+            <div class="sel">
+              <select v-model="form.role" class="field">
+                <option v-for="r in roleOptions" :key="r" :value="r">{{ r }}</option>
+              </select>
+              <XIcon name="chevronDown" :size="14" color="var(--t-3)" class="sel__ic" />
+            </div>
+          </label>
+
+          <label class="fm">
+            <span class="fm__lb">手机号</span>
+            <input
+              v-model="form.phone"
+              class="field"
+              :class="{ 'is-err': errors.phone }"
+              maxlength="11"
+              inputmode="numeric"
+              placeholder="11 位手机号"
+              @input="errors.phone && checkOne('phone')"
+              @blur="checkOne('phone')"
+            />
+            <span v-if="errors.phone" class="fm__err">{{ errors.phone }}</span>
+          </label>
+
+          <p class="form__tip">工号 {{ cur.id }} 由系统生成，不可修改；手机号保存后仍按脱敏规则展示。</p>
+        </form>
       </div>
 
       <template #footer>
-        <button class="btn btn--ghost">重置密码</button>
-        <span class="grow" />
-        <button class="btn btn--ghost is-danger" @click="dialog = true">
-          {{ cur?.status === 'active' ? '停用账号' : '启用账号' }}
-        </button>
-        <button class="btn btn--primary">保存资料</button>
+        <template v-if="!editing">
+          <button class="btn btn--ghost">重置密码</button>
+          <span class="grow" />
+          <button class="btn btn--ghost is-danger" @click="dialog = true">
+            {{ cur?.status === 'active' ? '停用账号' : '启用账号' }}
+          </button>
+          <button class="btn btn--primary" @click="startEdit">编辑资料</button>
+        </template>
+        <template v-else>
+          <button class="btn btn--ghost" @click="cancelEdit">取消</button>
+          <span class="grow" />
+          <button class="btn btn--primary" @click="saveEdit">保存资料</button>
+        </template>
       </template>
     </XDrawer>
 
@@ -212,11 +274,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
 import XDrawer from '@/components/XDrawer.vue'
 import XDialog from '@/components/XDialog.vue'
+import { toast } from '@/components/toast'
 import { users } from '@/mock'
 
 type Dept = { id: string; name: string; count: number; children?: Dept[] }
@@ -353,6 +416,74 @@ function toggleStatus() {
 function statusText(s: string) {
   return { active: '启用', disabled: '停用', pending: '待激活' }[s] ?? s
 }
+
+/* ---------- 资料编辑 ---------- */
+const editing = ref(false)
+const form = reactive({ name: '', dept: '', role: '', phone: '' })
+const errors = reactive({ name: '', dept: '', phone: '' })
+
+const roleOptions = [
+  '超级管理员', '产品经理', '人事专员', '研发工程师', '运营专员', '财务主管',
+  '外部联系人', '客服组长', '测试工程师', '前端开发', '后端开发', '运维', 'HRBP', '销售经理',
+]
+
+const BASE_DEPTS = [
+  '技术中心 / 架构组', '技术中心 / 前端组', '技术中心 / 运维组',
+  '产品中心 / 协作组', '华东区 / 销售一部', '人力资源部', '财务中心',
+]
+
+const deptOptions = computed(() => {
+  const d = cur.value?.dept
+  return d && !BASE_DEPTS.includes(d) ? [d, ...BASE_DEPTS] : BASE_DEPTS
+})
+
+function startEdit() {
+  const u = cur.value
+  if (!u) return
+  form.name = u.name
+  form.dept = u.dept
+  form.role = u.role
+  form.phone = u.phone.replace(/\*/g, '0')
+  errors.name = ''
+  errors.dept = ''
+  errors.phone = ''
+  editing.value = true
+}
+
+function cancelEdit() {
+  editing.value = false
+}
+
+function checkOne(k: 'name' | 'dept' | 'phone') {
+  if (k === 'name') {
+    const v = form.name.trim()
+    errors.name = v.length < 2 ? '姓名至少 2 个字' : v.length > 12 ? '姓名不超过 12 个字' : ''
+  }
+  if (k === 'dept') errors.dept = form.dept ? '' : '请选择部门'
+  if (k === 'phone') errors.phone = /^1[3-9]\d{9}$/.test(form.phone) ? '' : '请输入 11 位有效手机号'
+}
+
+function saveEdit() {
+  const u = cur.value
+  if (!u) return
+  checkOne('name')
+  checkOne('dept')
+  checkOne('phone')
+  if (errors.name || errors.dept || errors.phone) {
+    toast('有字段未通过校验，请检查标红项', 'danger')
+    return
+  }
+  u.name = form.name.trim()
+  u.dept = form.dept
+  u.role = form.role
+  u.phone = `${form.phone.slice(0, 3)}****${form.phone.slice(7)}`
+  editing.value = false
+  toast(`已保存 ${u.name} 的资料`)
+}
+
+watch(drawer, (v) => {
+  if (!v) editing.value = false
+})
 </script>
 
 <style scoped>
@@ -851,5 +982,81 @@ function statusText(s: string) {
   .dept {
     position: static;
   }
+}
+
+/* ---------- 编辑表单 ---------- */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding-top: var(--sp-3);
+  animation: fmIn 0.28s cubic-bezier(0.22, 0.82, 0.24, 1);
+}
+
+@keyframes fmIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.fm {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.fm__lb {
+  font-size: var(--fs-2);
+  font-weight: 500;
+  color: var(--t-2);
+}
+
+.fm .field {
+  width: 100%;
+  font-size: var(--fs-2);
+}
+
+.fm .field.is-err {
+  border-color: var(--c-danger);
+  background: #fffafa;
+}
+
+.fm .field.is-err:focus {
+  box-shadow: 0 0 0 3px rgba(245, 63, 63, 0.12);
+}
+
+.fm__err {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--fs-1);
+  color: var(--c-danger);
+  line-height: 1.4;
+}
+
+.sel {
+  position: relative;
+}
+
+.sel .field {
+  appearance: none;
+  padding-right: 30px;
+  cursor: pointer;
+}
+
+.sel__ic {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.form__tip {
+  font-size: var(--fs-1);
+  color: var(--t-4);
+  line-height: 1.6;
+  padding-top: 2px;
 }
 </style>
