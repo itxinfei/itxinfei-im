@@ -1,0 +1,231 @@
+/**
+ * 原型期 Mock 数据
+ * 约定：所有页面共用同一份数据源，日期/未读/计数只从这里取，页面内不再写死。
+ */
+
+export type MessageKind = 'text' | 'image' | 'file' | 'system'
+
+export interface ChatMessage {
+  id: string
+  sessionId: string
+  author: string
+  role?: string
+  self?: boolean
+  kind: MessageKind
+  text?: string
+  time: string
+  read?: string
+  edited?: boolean
+  fileName?: string
+  fileSize?: string
+  fileType?: 'pdf' | 'doc' | 'xls' | 'zip'
+  /** 图片占位比例，用于本地生成缩略图，不依赖外链 */
+  imageRatio?: string
+  imageHue?: number
+}
+
+export interface Session {
+  id: string
+  name: string
+  group: boolean
+  members?: number
+  online?: boolean
+  subtitle: string
+  preview: string
+  time: string
+  unread?: number
+  at?: boolean
+  pinned?: boolean
+  muted?: boolean
+  draft?: boolean
+}
+
+/** 统一的「今天」，页面只引用这里，避免多页日期打架 */
+export const TODAY = {
+  date: '2026-11-22',
+  label: '11月22日',
+  weekday: '周日',
+} as const
+
+export const sessions: Session[] = [
+  {
+    id: 's-1',
+    name: '产品需求评审群',
+    group: true,
+    members: 8,
+    subtitle: '群聊 · 8人 · 3人在线',
+    preview: '张三: 交互稿已更新',
+    time: '14:35',
+    unread: 3,
+    at: true,
+    pinned: true,
+    draft: true,
+  },
+  {
+    id: 's-2',
+    name: '技术架构组',
+    group: true,
+    members: 12,
+    subtitle: '群聊 · 12人',
+    preview: '[图片] 部署架构图',
+    time: '13:10',
+    unread: 12,
+    muted: true,
+    pinned: true,
+  },
+  {
+    id: 's-3',
+    name: '李四',
+    group: false,
+    subtitle: '单聊',
+    preview: '今天下午开会记得带电脑',
+    time: '14:20',
+    unread: 1,
+    pinned: true,
+  },
+  {
+    id: 's-4',
+    name: '王五',
+    group: false,
+    subtitle: '单聊',
+    preview: '好的，没问题',
+    time: '12:05',
+  },
+  {
+    id: 's-5',
+    name: 'DING 助手',
+    group: false,
+    subtitle: '系统账号',
+    preview: '你有 3 条未确认的 DING',
+    time: '昨天',
+    unread: 3,
+  },
+  {
+    id: 's-6',
+    name: '前端开发小组',
+    group: true,
+    members: 9,
+    subtitle: '群聊 · 9人',
+    preview: '[待办] 修复 iOS 兼容性',
+    time: '昨天',
+    unread: 5,
+  },
+  {
+    id: 's-7',
+    name: '赵六',
+    group: false,
+    subtitle: '单聊',
+    preview: '[视频] 3分28秒视频',
+    time: '昨天',
+  },
+  {
+    id: 's-8',
+    name: '心飞服务通知',
+    group: false,
+    subtitle: '系统账号',
+    preview: '你的请假申请已通过',
+    time: '周一',
+  },
+]
+
+export const messages: ChatMessage[] = [
+  {
+    id: 'm-1',
+    sessionId: 's-1',
+    author: '系统',
+    kind: 'system',
+    text: '李四撤回了一条消息',
+    time: '14:00',
+  },
+  {
+    id: 'm-2',
+    sessionId: 's-1',
+    author: '张三',
+    role: '产品经理',
+    kind: 'text',
+    text: '需求文档更新了，增加了三个核心场景的交互细节。大家看一下有没有问题，下午 4 点前给出反馈～',
+    time: '14:01',
+    read: '已读 6/8',
+  },
+  {
+    id: 'm-3',
+    sessionId: 's-1',
+    author: '我',
+    self: true,
+    kind: 'text',
+    text: '收到，准备好交互稿午餐前发群里',
+    time: '14:05',
+    read: '已读 3/8',
+    edited: true,
+  },
+  {
+    id: 'm-4',
+    sessionId: 's-1',
+    author: '张三',
+    role: '产品经理',
+    kind: 'file',
+    fileName: '需求文档 v3.2.pdf',
+    fileSize: '2.3 MB',
+    fileType: 'pdf',
+    time: '14:10',
+  },
+  {
+    id: 'm-5',
+    sessionId: 's-1',
+    author: '我',
+    self: true,
+    kind: 'image',
+    imageRatio: '16 / 10',
+    imageHue: 210,
+    time: '14:12',
+    read: '已读 2/8',
+  },
+  {
+    id: 'm-6',
+    sessionId: 's-1',
+    author: '王五',
+    role: '后端工程师',
+    kind: 'text',
+    text: '@我 接口文档第 7 页的分页参数改成了 page/size，前端记得同步。',
+    time: '14:20',
+  },
+  {
+    id: 'm-7',
+    sessionId: 's-1',
+    author: '李四',
+    role: 'UI 设计师',
+    kind: 'text',
+    text: '@我 你看下第 7 页那个按钮的样式，我按 new token 调整过了，蓝色用的是 brand 主色。',
+    time: '14:33',
+  },
+  {
+    id: 'm-8',
+    sessionId: 's-2',
+    author: '王五',
+    role: '后端工程师',
+    kind: 'text',
+    text: '网关升到 4.1.2 之后，WebSocket 心跳要改成 30s，不然会被 LB 掐断。',
+    time: '13:02',
+  },
+  {
+    id: 'm-9',
+    sessionId: 's-2',
+    author: '我',
+    self: true,
+    kind: 'text',
+    text: '收到，我这边把前端重连退避改成 1s/2s/4s。',
+    time: '13:08',
+  },
+]
+
+/** 按会话取消息 */
+export function messagesOf(sessionId: string): ChatMessage[] {
+  return messages.filter((m) => m.sessionId === sessionId)
+}
+
+/** 当前登录人 */
+export const me = {
+  name: '架构师',
+  role: '前端工程师',
+  account: 'me',
+}

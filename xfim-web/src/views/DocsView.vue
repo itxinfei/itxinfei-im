@@ -1,0 +1,688 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import DAvatar from '@/components/base/DAvatar.vue'
+import DButton from '@/components/base/DButton.vue'
+import DIcon from '@/components/base/DIcon.vue'
+import DModal from '@/components/base/DModal.vue'
+import { DOCS, DOC_TYPE, PERSON_SPACES, STORAGE, TEAM_SPACES, type DocItem } from '@/mock/docs'
+
+const kind = ref('recent')
+const keyword = ref('')
+const mode = ref<'grid' | 'list'>('grid')
+
+/** 收藏状态本地维护：星标可直接点掉 */
+const starred = ref<Record<string, boolean>>(
+  Object.fromEntries(DOCS.filter((d) => d.starred).map((d) => [d.id, true])),
+)
+
+const PERSON_LABEL: Record<string, string> = Object.fromEntries(PERSON_SPACES.map((s) => [s.key, s.label]))
+const TEAM_LABEL: Record<string, string> = Object.fromEntries(TEAM_SPACES.map((s) => [s.key, s.label]))
+
+const activeLabel = computed(() => PERSON_LABEL[kind.value] ?? TEAM_LABEL[kind.value] ?? '云文档')
+
+const items = computed<DocItem[]>(() => {
+  let list = DOCS.slice()
+  if (kind.value === 'star') list = list.filter((d) => starred.value[d.id])
+  else if (kind.value === 'mine') list = list.filter((d) => d.owner === '张三')
+  else if (kind.value === 'shared') list = list.filter((d) => d.shared)
+  else if (kind.value === 'team-product') list = list.filter((d) => d.space === '产品设计部')
+  else if (kind.value === 'team-tech') list = list.filter((d) => d.space === '技术研发部')
+  else if (kind.value === 'team-all') list = list.filter((d) => d.space === '全员共享')
+
+  const k = keyword.value.trim().toLowerCase()
+  if (k) list = list.filter((d) => d.name.toLowerCase().includes(k) || d.owner.toLowerCase().includes(k))
+  return list
+})
+
+function toggleStar(id: string) {
+  starred.value[id] = !starred.value[id]
+}
+
+const preview = ref<DocItem | null>(null)
+
+const usedPct = computed(() => Math.round((STORAGE.used / STORAGE.total) * 100))
+</script>
+
+<template>
+  <div class="docs">
+    <aside class="l2-panel">
+      <div class="l2-head">
+        <h2>云文档</h2>
+        <button class="new-btn" type="button" aria-label="新建文档">
+          <DIcon name="plus" :size="16" />
+        </button>
+      </div>
+
+      <div class="search">
+        <DIcon name="search" :size="14" />
+        <input v-model="keyword" type="text" placeholder="搜索文档、表格、脑图" aria-label="搜索云文档" />
+      </div>
+
+      <div class="tree">
+        <button
+          v-for="s in PERSON_SPACES"
+          :key="s.key"
+          class="space-row"
+          :class="{ active: kind === s.key }"
+          type="button"
+          @click="kind = s.key"
+        >
+          <DIcon :name="s.icon" :size="15" />
+          <span class="space-label">{{ s.label }}</span>
+          <span class="space-count">{{ s.key === 'star' ? DOCS.filter((d) => starred[d.id]).length : s.count }}</span>
+        </button>
+
+        <div class="group-title">团队空间</div>
+        <button
+          v-for="t in TEAM_SPACES"
+          :key="t.key"
+          class="space-row"
+          :class="{ active: kind === t.key }"
+          type="button"
+          @click="kind = t.key"
+        >
+          <DIcon name="folder" :size="15" />
+          <span class="space-label">{{ t.label }}</span>
+          <span class="space-count">{{ t.count }}</span>
+        </button>
+      </div>
+
+      <div class="storage">
+        <div class="storage-head"><span>存储空间</span><span>{{ STORAGE.used }} / {{ STORAGE.total }} GB</span></div>
+        <div class="storage-bar"><span :style="{ width: usedPct + '%' }" /></div>
+      </div>
+    </aside>
+
+    <main class="l3">
+      <header class="view-head">
+        <div class="head-main">
+          <h1>{{ activeLabel }}</h1>
+          <span class="head-sub">{{ items.length }} 个文档</span>
+        </div>
+        <div class="head-actions">
+          <div class="seg" role="tablist" aria-label="展示方式">
+            <button class="seg-btn" :class="{ active: mode === 'grid' }" type="button" @click="mode = 'grid'" aria-label="网格视图">
+              <DIcon name="grid" :size="14" />
+            </button>
+            <button class="seg-btn" :class="{ active: mode === 'list' }" type="button" @click="mode = 'list'" aria-label="列表视图">
+              <DIcon name="list" :size="14" />
+            </button>
+          </div>
+          <DButton variant="primary" size="sm">
+            <DIcon name="plus" :size="14" />
+            新建
+          </DButton>
+        </div>
+      </header>
+
+      <div class="doc-scroll">
+        <!-- 网格 -->
+        <div v-if="mode === 'grid'" class="doc-grid">
+          <article
+            v-for="d in items"
+            :key="d.id"
+            class="doc-card"
+            role="button"
+            tabindex="0"
+            @click="preview = d"
+            @keydown.enter="preview = d"
+          >
+            <div class="card-top">
+              <span class="doc-icon" :class="`tone-${DOC_TYPE[d.type].tone}`">
+                <DIcon :name="d.type === 'sheet' ? 'grid' : d.type === 'mind' ? 'terminal' : 'docs'" :size="18" />
+              </span>
+              <span class="type-tag" :class="`tone-${DOC_TYPE[d.type].tone}`">{{ DOC_TYPE[d.type].label }}</span>
+              <button
+                class="star-btn"
+                :class="{ on: starred[d.id] }"
+                type="button"
+                :aria-label="starred[d.id] ? '取消收藏' : '收藏'"
+                @click.stop="toggleStar(d.id)"
+              >
+                <DIcon name="star" :size="14" />
+              </button>
+            </div>
+            <h3 class="doc-name ellipsis-2">{{ d.name }}</h3>
+            <div class="card-meta">
+              <span class="meta-text">{{ d.owner }} · {{ d.updated }}</span>
+              <DAvatar :name="d.owner" size="sm" />
+            </div>
+          </article>
+        </div>
+
+        <!-- 列表 -->
+        <div v-else class="doc-list">
+          <div class="list-head">
+            <span>名称</span><span>所在空间</span><span>所有者</span><span>更新时间</span><span>大小</span>
+          </div>
+          <div
+            v-for="d in items"
+            :key="d.id"
+            class="list-row"
+            role="button"
+            tabindex="0"
+            @click="preview = d"
+            @keydown.enter="preview = d"
+          >
+            <span class="cell-name">
+              <span class="doc-icon sm" :class="`tone-${DOC_TYPE[d.type].tone}`">
+                <DIcon :name="d.type === 'sheet' ? 'grid' : d.type === 'mind' ? 'terminal' : 'docs'" :size="14" />
+              </span>
+              <span class="ellipsis">{{ d.name }}</span>
+            </span>
+            <span class="ellipsis">{{ d.space }}</span>
+            <span>{{ d.owner }}</span>
+            <span>{{ d.updated }}</span>
+            <span class="muted">{{ d.size }}</span>
+          </div>
+        </div>
+
+        <div v-if="!items.length" class="empty">
+          <div class="empty-icon"><DIcon name="docs" :size="28" /></div>
+          <p>这里还没有文档</p>
+        </div>
+      </div>
+    </main>
+
+    <DModal :model-value="!!preview" title="文档信息" :width="440" @update:model-value="preview = null">
+      <div v-if="preview" class="preview">
+        <div class="pv-head">
+          <span class="doc-icon" :class="`tone-${DOC_TYPE[preview.type].tone}`">
+            <DIcon :name="preview.type === 'sheet' ? 'grid' : preview.type === 'mind' ? 'terminal' : 'docs'" :size="20" />
+          </span>
+          <div>
+            <h3>{{ preview.name }}</h3>
+            <p>{{ DOC_TYPE[preview.type].label }} · {{ preview.space }}</p>
+          </div>
+        </div>
+        <dl class="pv-info">
+          <div><dt>所有者</dt><dd>{{ preview.owner }}</dd></div>
+          <div><dt>更新时间</dt><dd>{{ preview.updated }}</dd></div>
+          <div><dt>大小</dt><dd>{{ preview.size }}</dd></div>
+        </dl>
+      </div>
+      <template #footer>
+        <DButton variant="secondary" @click="preview = null">关闭</DButton>
+        <DButton variant="primary" @click="preview = null">在云文档中打开</DButton>
+      </template>
+    </DModal>
+  </div>
+</template>
+
+<style scoped>
+.docs {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  height: 100%;
+  overflow: hidden;
+  background: var(--dt-bg-body);
+}
+
+/* L2 */
+.l2-panel {
+  width: var(--dt-panel-w);
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--dt-bg-panel);
+  border-right: 1px solid var(--dt-border-light);
+}
+
+.l2-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--dt-space-4) var(--dt-space-4) var(--dt-space-2);
+}
+
+.l2-head h2 {
+  font-size: var(--dt-fs-md);
+  font-weight: var(--dt-fw-semibold);
+}
+
+.new-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--dt-radius-md);
+  color: var(--dt-brand);
+  background: var(--dt-bg-card);
+  border: 1px solid var(--dt-border);
+}
+
+.new-btn:hover {
+  border-color: var(--dt-brand);
+  background: var(--dt-brand-light);
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: var(--dt-space-2);
+  height: var(--dt-control-h);
+  margin: 0 var(--dt-space-3) var(--dt-space-3);
+  padding: 0 var(--dt-space-3);
+  border-radius: var(--dt-radius-md);
+  background: var(--dt-bg-card);
+  border: 1px solid var(--dt-border);
+  color: var(--dt-text-secondary);
+}
+
+.search:focus-within {
+  border-color: var(--dt-brand);
+  box-shadow: 0 0 0 2px var(--dt-brand-glow);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: var(--dt-fs-xs);
+}
+
+.tree {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 var(--dt-space-2);
+}
+
+.space-row {
+  display: flex;
+  align-items: center;
+  gap: var(--dt-space-2);
+  width: 100%;
+  height: 36px;
+  padding: 0 var(--dt-space-2);
+  border-radius: var(--dt-radius-md);
+  font-size: var(--dt-fs-sm);
+  color: var(--dt-text-regular);
+  text-align: left;
+}
+
+.space-row svg {
+  color: var(--dt-text-secondary);
+  flex-shrink: 0;
+}
+
+.space-row:hover {
+  background: var(--dt-bg-hover);
+}
+
+.space-row.active {
+  background: var(--dt-bg-active);
+  color: var(--dt-brand);
+  font-weight: var(--dt-fw-medium);
+}
+
+.space-row.active svg {
+  color: var(--dt-brand);
+}
+
+.space-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.space-count {
+  font-size: 11px;
+  color: var(--dt-text-tertiary);
+}
+
+.group-title {
+  padding: var(--dt-space-3) var(--dt-space-2) var(--dt-space-1);
+  font-size: 11px;
+  color: var(--dt-text-secondary);
+}
+
+.storage {
+  flex-shrink: 0;
+  padding: var(--dt-space-3) var(--dt-space-4) var(--dt-space-4);
+  border-top: 1px solid var(--dt-border-light);
+}
+
+.storage-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--dt-text-secondary);
+  margin-bottom: 6px;
+}
+
+.storage-bar {
+  height: 4px;
+  border-radius: var(--dt-radius-full);
+  background: var(--dt-border-light);
+  overflow: hidden;
+}
+
+.storage-bar span {
+  display: block;
+  height: 100%;
+  border-radius: var(--dt-radius-full);
+  background: var(--dt-brand);
+}
+
+/* L3 */
+.l3 {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--dt-bg-card);
+}
+
+.view-head {
+  height: var(--dt-header-h);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dt-space-4);
+  padding: 0 var(--dt-space-5);
+  border-bottom: 1px solid var(--dt-border-light);
+}
+
+.head-main {
+  display: flex;
+  align-items: baseline;
+  gap: var(--dt-space-2);
+  min-width: 0;
+}
+
+.head-main h1 {
+  font-size: var(--dt-fs-md);
+  font-weight: var(--dt-fw-semibold);
+}
+
+.head-sub {
+  font-size: var(--dt-fs-xs);
+  color: var(--dt-text-secondary);
+}
+
+.head-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--dt-space-3);
+}
+
+.seg {
+  display: flex;
+  padding: 2px;
+  border-radius: var(--dt-radius-md);
+  background: var(--dt-bg-panel);
+}
+
+.seg-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 24px;
+  border-radius: var(--dt-radius-sm);
+  color: var(--dt-text-secondary);
+}
+
+.seg-btn.active {
+  background: var(--dt-bg-card);
+  color: var(--dt-brand);
+  box-shadow: var(--dt-shadow-1);
+}
+
+.head-actions :deep(.d-button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.doc-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--dt-space-4) var(--dt-space-5);
+}
+
+/* 网格：auto-fill 保证一行填满，不出现右侧空洞 */
+.doc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--dt-space-3);
+}
+
+.doc-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dt-space-2);
+  min-height: 148px;
+  padding: var(--dt-space-4);
+  border-radius: var(--dt-radius-lg);
+  border: 1px solid var(--dt-border-light);
+  background: var(--dt-bg-card);
+  cursor: pointer;
+  transition: border-color var(--dt-duration-fast) var(--dt-ease),
+    box-shadow var(--dt-duration-fast) var(--dt-ease),
+    transform var(--dt-duration-fast) var(--dt-ease);
+}
+
+.doc-card:hover {
+  border-color: var(--dt-brand);
+  box-shadow: var(--dt-shadow-2);
+  transform: translateY(-1px);
+}
+
+.card-top {
+  display: flex;
+  align-items: center;
+  gap: var(--dt-space-2);
+}
+
+.doc-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--dt-radius-lg);
+  flex-shrink: 0;
+}
+
+.doc-icon.sm {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--dt-radius-sm);
+}
+
+.type-tag {
+  padding: 1px 6px;
+  border-radius: var(--dt-radius-sm);
+  font-size: 10px;
+}
+
+.star-btn {
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--dt-radius-sm);
+  color: var(--dt-text-tertiary);
+  opacity: 0;
+  transition: opacity var(--dt-duration-fast) var(--dt-ease);
+}
+
+.doc-card:hover .star-btn,
+.star-btn.on {
+  opacity: 1;
+}
+
+.star-btn.on {
+  color: var(--dt-warning);
+}
+
+.star-btn:hover {
+  background: var(--dt-bg-hover);
+}
+
+.doc-name {
+  font-size: var(--dt-fs-sm);
+  font-weight: var(--dt-fw-medium);
+  color: var(--dt-text-primary);
+  line-height: var(--dt-lh-normal);
+  min-height: 40px;
+}
+
+.card-meta {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dt-space-2);
+}
+
+.meta-text {
+  font-size: 11px;
+  color: var(--dt-text-secondary);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 列表 */
+.doc-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.list-head,
+.list-row {
+  display: grid;
+  grid-template-columns: minmax(220px, 2.2fr) 1fr 0.8fr 0.9fr 0.6fr;
+  align-items: center;
+  gap: var(--dt-space-3);
+  padding: 0 var(--dt-space-2);
+}
+
+.list-head {
+  height: 36px;
+  border-bottom: 1px solid var(--dt-border-light);
+  font-size: var(--dt-fs-xs);
+  color: var(--dt-text-secondary);
+}
+
+.list-row {
+  height: 48px;
+  border-bottom: 1px solid var(--dt-border-light);
+  border-radius: var(--dt-radius-md);
+  font-size: var(--dt-fs-sm);
+  color: var(--dt-text-regular);
+  cursor: pointer;
+}
+
+.list-row:hover {
+  background: var(--dt-bg-hover);
+}
+
+.cell-name {
+  display: flex;
+  align-items: center;
+  gap: var(--dt-space-2);
+  min-width: 0;
+  color: var(--dt-text-primary);
+}
+
+.muted {
+  color: var(--dt-text-secondary);
+  font-size: var(--dt-fs-xs);
+}
+
+.empty {
+  padding: var(--dt-space-8) 0;
+  text-align: center;
+  font-size: var(--dt-fs-sm);
+  color: var(--dt-text-secondary);
+}
+
+.empty-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto var(--dt-space-3);
+  border-radius: var(--dt-radius-2xl);
+  background: var(--dt-bg-panel);
+  color: var(--dt-text-tertiary);
+}
+
+/* 弹窗 */
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dt-space-4);
+}
+
+.pv-head {
+  display: flex;
+  gap: var(--dt-space-3);
+  align-items: flex-start;
+}
+
+.pv-head h3 {
+  font-size: var(--dt-fs-base);
+  font-weight: var(--dt-fw-semibold);
+  color: var(--dt-text-primary);
+}
+
+.pv-head p {
+  font-size: var(--dt-fs-xs);
+  color: var(--dt-text-secondary);
+  margin-top: 2px;
+}
+
+.pv-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.pv-info > div {
+  display: flex;
+  gap: var(--dt-space-3);
+  padding: var(--dt-space-2) 0;
+  border-bottom: 1px dashed var(--dt-border-light);
+  font-size: var(--dt-fs-xs);
+}
+
+.pv-info dt {
+  width: 64px;
+  color: var(--dt-text-secondary);
+}
+
+.pv-info dd {
+  margin: 0;
+  color: var(--dt-text-primary);
+}
+
+/* 色调 */
+.tone-brand {
+  background: var(--dt-brand-light);
+  color: var(--dt-brand);
+}
+.tone-success {
+  background: var(--dt-success-light);
+  color: var(--dt-success);
+}
+.tone-warning {
+  background: var(--dt-warning-light);
+  color: var(--dt-warning);
+}
+.tone-purple {
+  background: var(--dt-purple-light);
+  color: var(--dt-purple);
+}
+.tone-pink {
+  background: var(--dt-pink-light);
+  color: var(--dt-pink);
+}
+</style>
