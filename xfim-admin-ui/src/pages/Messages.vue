@@ -61,7 +61,21 @@
               </div>
             </td>
           </tr>
-          <tr v-if="!paged.length">
+          <tr v-if="loading">
+            <td colspan="8">
+              <div class="empty"><p>加载中…</p></div>
+            </td>
+          </tr>
+          <tr v-else-if="failed">
+            <td colspan="8">
+              <div class="empty">
+                <XIcon name="alert" :size="30" color="var(--t-4)" />
+                <p>没取到消息列表</p>
+                <button class="btn btn--sm btn--ghost" @click="load">重试</button>
+              </div>
+            </td>
+          </tr>
+          <tr v-else-if="!paged.length">
             <td colspan="8">
               <div class="empty">
                 <XIcon name="search" :size="30" color="var(--t-4)" />
@@ -157,14 +171,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
 import XDrawer from '@/components/XDrawer.vue'
 import { toast } from '@/components/toast'
 import { downloadText } from '@/components/download'
-import { messages } from '@/mock'
+import { messageApi, type MessageRow } from '@/api'
 
 const route = useRoute()
 /** 从会话页「进入管理」带过来的会话名，直接当搜索词用 */
@@ -174,8 +188,24 @@ const status = ref('all')
 const page = ref(1)
 const size = 8
 
-/** 本地副本：标记风险后列表与抽屉即时同步；接后端时改为重新拉取 */
-const list = ref(messages.map((m) => ({ ...m })))
+/** 列表从接口层取；标记风险后本地同步，避免再发一次列表请求 */
+const list = ref<MessageRow[]>([])
+const loading = ref(true)
+const failed = ref(false)
+
+async function load() {
+  loading.value = true
+  failed.value = false
+  try {
+    list.value = await messageApi.list()
+  } catch {
+    failed.value = true
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(load)
 
 const typeTabs = [
   { key: 'all', label: '全部' },
@@ -278,11 +308,16 @@ function exportOne() {
   toast(`已导出 ${m.id}`, 'success')
 }
 
-function markRisk() {
+async function markRisk() {
   const m = cur.value
   if (!m) return
-  m.status = 'risk'
-  toast(`已将 ${m.id} 标记为风险消息`, 'warn')
+  try {
+    await messageApi.markRisk(m.id)
+    m.status = 'risk'
+    toast(`已将 ${m.id} 标记为风险消息`, 'warn')
+  } catch {
+    /* 失败原因 http 层已经提示过 */
+  }
 }
 </script>
 

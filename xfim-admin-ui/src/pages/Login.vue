@@ -97,6 +97,7 @@ import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import XIcon from '@/components/XIcon.vue'
 import { toast } from '@/components/toast'
+import { authApi, setToken } from '@/api'
 
 const router = useRouter()
 const form = reactive({ account: 'admin', password: 'xfim@2026' })
@@ -117,17 +118,23 @@ function fillDemo() {
   err.value = ''
 }
 
-function submit() {
+async function submit() {
   if (!form.account || !form.password) {
     err.value = '账号与密码不能为空'
     return
   }
   err.value = ''
   loading.value = true
-  window.setTimeout(() => {
-    loading.value = false
+  try {
+    const res = await authApi.login(form.account, form.password)
+    setToken(res.token)
     router.push('/dashboard')
-  }, 620)
+  } catch (e) {
+    // mock 或真实后端抛出来的业务错误，直接显示在表单下方
+    err.value = (e as Error).message || '登录没成功'
+  } finally {
+    loading.value = false
+  }
 }
 </script>
 

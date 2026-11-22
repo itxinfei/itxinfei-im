@@ -15,6 +15,8 @@ npm run typecheck  # vue-tsc --noEmit
 npm run build      # 先类型检查再打包到 dist
 ```
 
+默认走 mock，后端没起也能点完整流程。接真实接口时：把 `.env.example` 复制成 `.env.local`，`VITE_USE_MOCK` 改 `false`；dev 下 `/api` 已代理到 `http://127.0.0.1:8080`，端口在 `vite.config.ts` 里改。路径与字段见 [`docs/api-contract.md`](docs/api-contract.md)。
+
 ## 工程结构
 
 ```
@@ -49,7 +51,12 @@ src/
 │   ├── Roles.vue         # 角色权限：数据范围筛选 + 权限分组勾选抽屉 + 新建角色表单校验
 │   ├── Online.vue        # 在线用户：终端/异地筛选 + 会话详情 + 单个/全部强制下线
 │   └── Logs.vue          # 操作日志：模块/结果筛选 + 请求参数与返回值 JSON 详情
-├── mock/index.ts         # 演示数据；接后端时按同名结构替换
+├── api/                  # 请求层
+│   ├── http.ts           # fetch 封装：超时 15s、401 跳登录、错误统一提示
+│   ├── types.ts          # ApiResult / PageResult / 各域行类型
+│   ├── mock.ts           # 假数据，VITE_USE_MOCK=false 时自动跳过
+│   └── index.ts          # 按域导出函数，页面只调这里
+├── mock/index.ts         # 演示数据（未接接口的页面仍读这里）
 └── styles/
     ├── tokens.scss       # 唯一设计令牌源（颜色 / 间距 / 圆角 / 字号 / 阴影 / 结构尺寸）
     └── global.scss       # reset + 原子类 + 管理页公共骨架（工具栏 / 页签 / 分页 / 状态点等）
@@ -136,6 +143,7 @@ src/
 - 死按钮接线回归 42 项全通过：发布公告（空标题拦、正文过短拦、DING 开关默认开、发布后公告数 +1 且置顶、已读 0/成员数）/ 成员管理（12 行、首行群主且移出禁用、搜索命中、管理员筛选 1 人、移出后行数与详情成员数同步 -1、添加后 +1）/ DING（催办计数 +1、撤回二次确认 → 状态「已撤回」+ 两个按钮禁用 + 建议文案同步 + 触达链路末步转灰）/ 复制 DING 真写剪贴板 / 会话导出 / 「进入管理」带 `?q=` 跳消息审计并只显示该会话消息 / 单条导出 / 分享链接写剪贴板 / 重置密码二次确认与提示 / 「查看该用户的操作」回填搜索词并收敛列表 / 无 console error
 - 补充回归 16 项全通过：公告标题框高 36 且铺满容器 / 新增用户抽屉空表单 3 条错误 / 填写后标红清空 / 新增后列表 10→11 且首行为新人（手机号打码）/ 批量导入模板下载 CSV / 刷新部门提示 / 日报导出 CSV / 概览卡片无多余「更多」按钮 / 会话构成提示为实数无建议句 / 忘记密码与 SSO 提示 / 无 console error
 - 消息审计精简后回归 6 项全通过：统计条已删除 / 页头整块删除（无 h1） / 筛选条顶部留白 24px / 操作列只剩「详情」/ 抽屉可开 / 无 console error
+- 接口层回归 11 项全通过：空账号拦（走表单校验）/ 5 位密码由接口层拒绝（`密码至少 6 位`）/ 登录成功跳概览 / token 写进 localStorage / 列表异步取到首页 8 条 / 分页总数来自接口数据 / 抽屉打开 / 标记风险走接口后状态转「命中风险」/ 按钮随即禁用 / 刷新回到初始数据（mock 不写库）/ 无 console error
 
 回归脚本在 `scripts/`，`.cjs` 后缀（工程是 ESM），用 Playwright 真点真填，先确保 `npm run dev` 起着：
 
@@ -144,6 +152,7 @@ $env:NODE_PATH = '<playwright 所在 node_modules 路径>'   # 没装就 npm i -
 node scripts/regress-actions.cjs        # 42 项：各页按钮动作与数据回写
 node scripts/regress-new-entries.cjs    # 16 项：新增用户、导出下载、登录页按钮
 node scripts/regress-messages.cjs       # 6 项：消息审计精简后的布局
+node scripts/regress-api.cjs            # 11 项：接口层（登录 token、异步列表、标记风险）
 ```
 
 截图默认落到 `scripts/shots/`，可用 `$env:SHOTS` 改目录。
