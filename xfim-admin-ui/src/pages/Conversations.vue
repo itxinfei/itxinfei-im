@@ -55,7 +55,20 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="c in paged" :key="c.id" :class="{ 'is-sel': selected.has(c.id) }" @click="openDrawer(c)">
+                    <tr v-if="loading">
+            <td :colspan="9">
+              <div class="empty"><p>加载中…</p></div>
+            </td>
+          </tr>
+          <tr v-else-if="failed">
+            <td :colspan="9">
+              <div class="empty">
+                <XIcon name="alert" :size="30" color="var(--t-4)" />
+                <p>没取到数据</p>
+                <button class="btn btn--sm btn--ghost" @click="load">重试</button>
+              </div>
+            </td>
+          </tr><tr v-for="c in paged" :key="c.id" :class="{ 'is-sel': selected.has(c.id) }" @click="openDrawer(c)">
             <td class="w-check"><input type="checkbox" :checked="selected.has(c.id)" @click.stop @change="toggleRow(c.id)" /></td>
             <td>
               <div class="conv">
@@ -81,7 +94,7 @@
               </div>
             </td>
           </tr>
-          <tr v-if="!paged.length">
+          <tr v-if="!loading && !failed && !paged.length">
             <td :colspan="9">
               <div class="empty">
                 <XIcon name="search" :size="30" color="var(--t-4)" />
@@ -207,7 +220,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
@@ -217,6 +230,7 @@ import XDialog from '@/components/XDialog.vue'
 import { toast } from '@/components/toast'
 import { downloadText, exportCsv } from '@/components/download'
 import { conversations } from '@/mock'
+import { conversationApi } from '@/api'
 
 const router = useRouter()
 
@@ -227,7 +241,23 @@ const size = 8
 const selected = ref(new Set<string>())
 
 /** 本地副本：解散后即时移除；接后端时改为请求成功后重新拉列表 */
-const list = ref(conversations.map((c) => ({ ...c })))
+const list = ref<(typeof conversations)[number][]>([])
+const loading = ref(true)
+const failed = ref(false)
+
+async function load() {
+  loading.value = true
+  failed.value = false
+  try {
+    list.value = (await conversationApi.list()) as (typeof conversations)[number][]
+  } catch {
+    failed.value = true
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(load)
 
 const typeTabs = [
   { key: 'all', label: '全部' },

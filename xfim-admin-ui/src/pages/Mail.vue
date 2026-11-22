@@ -57,7 +57,20 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="m in paged" :key="m.id" @click="open(m)">
+                    <tr v-if="loading">
+            <td colspan="8">
+              <div class="empty"><p>加载中…</p></div>
+            </td>
+          </tr>
+          <tr v-else-if="failed">
+            <td colspan="8">
+              <div class="empty">
+                <XIcon name="alert" :size="30" color="var(--t-4)" />
+                <p>没取到数据</p>
+                <button class="btn btn--sm btn--ghost" @click="load">重试</button>
+              </div>
+            </td>
+          </tr><tr v-for="m in paged" :key="m.id" @click="open(m)">
             <td class="mono muted">{{ m.id }}</td>
             <td>
               <div class="mname">
@@ -85,7 +98,7 @@
               </div>
             </td>
           </tr>
-          <tr v-if="!paged.length">
+          <tr v-if="!loading && !failed && !paged.length">
             <td colspan="8">
               <div class="empty">
                 <XIcon name="mail" :size="30" color="var(--t-4)" />
@@ -203,12 +216,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
 import XDrawer from '@/components/XDrawer.vue'
 import { toast } from '@/components/toast'
 import { mails, mailStats } from '@/mock'
+import { mailApi } from '@/api'
 
 const kw = ref('')
 const st = ref('all')
@@ -216,7 +230,23 @@ const tg = ref('all')
 const page = ref(1)
 const size = 8
 
-const list = ref(mails.map((m) => ({ ...m })))
+const list = ref<(typeof mails)[number][]>([])
+const loading = ref(true)
+const failed = ref(false)
+
+async function load() {
+  loading.value = true
+  failed.value = false
+  try {
+    list.value = (await mailApi.list()) as (typeof mails)[number][]
+  } catch {
+    failed.value = true
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(load)
 
 const statusTabs = [
   { key: 'all', label: '全部' },

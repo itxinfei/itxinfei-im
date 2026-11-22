@@ -58,7 +58,20 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="f in paged" :key="f.id" @click="open(f)">
+                    <tr v-if="loading">
+            <td colspan="9">
+              <div class="empty"><p>加载中…</p></div>
+            </td>
+          </tr>
+          <tr v-else-if="failed">
+            <td colspan="9">
+              <div class="empty">
+                <XIcon name="alert" :size="30" color="var(--t-4)" />
+                <p>没取到数据</p>
+                <button class="btn btn--sm btn--ghost" @click="load">重试</button>
+              </div>
+            </td>
+          </tr><tr v-for="f in paged" :key="f.id" @click="open(f)">
             <td class="mono muted">{{ f.id }}</td>
             <td>
               <div class="fname">
@@ -81,7 +94,7 @@
               </div>
             </td>
           </tr>
-          <tr v-if="!paged.length">
+          <tr v-if="!loading && !failed && !paged.length">
             <td colspan="9">
               <div class="empty">
                 <XIcon name="folder" :size="30" color="var(--t-4)" />
@@ -176,13 +189,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import XIcon from '@/components/XIcon.vue'
 import XDrawer from '@/components/XDrawer.vue'
 import XDialog from '@/components/XDialog.vue'
 import { toast } from '@/components/toast'
 import { copy } from '@/components/download'
 import { files, fileStats } from '@/mock'
+import { fileApi } from '@/api'
 
 const kw = ref('')
 const type = ref('all')
@@ -191,7 +205,23 @@ const page = ref(1)
 const size = 8
 
 /** 本地副本：删除后状态即时变更；接后端时改为重新拉取 */
-const list = ref(files.map((f) => ({ ...f })))
+const list = ref<(typeof files)[number][]>([])
+const loading = ref(true)
+const failed = ref(false)
+
+async function load() {
+  loading.value = true
+  failed.value = false
+  try {
+    list.value = (await fileApi.list()) as (typeof files)[number][]
+  } catch {
+    failed.value = true
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(load)
 
 const expiredCount = computed(() => list.value.filter((f) => f.status === 'expired').length)
 

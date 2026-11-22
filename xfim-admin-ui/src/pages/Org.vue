@@ -111,7 +111,6 @@
               <td>
                 <div class="acts">
                   <button class="linkbtn" @click.stop="openMem(m)">详情</button>
-                  <button class="linkbtn is-muted" @click.stop><XIcon name="more" :size="14" /></button>
                 </div>
               </td>
             </tr>
@@ -217,15 +216,24 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
 import XDrawer from '@/components/XDrawer.vue'
 import { toast } from '@/components/toast'
 import { deptTree, orgStats, orgPosts, type DeptNode } from '@/mock'
+import { orgApi } from '@/api'
 
 /** 深拷贝，页面内改负责人 / 岗位不影响 mock 源数据 */
 const tree = ref<DeptNode[]>(JSON.parse(JSON.stringify(deptTree)))
+
+onMounted(async () => {
+  try {
+    tree.value = (await orgApi.tree()) as unknown as DeptNode[]
+  } catch {
+    /* 接口失败时保留本地树，错误提示由 http 层给出 */
+  }
+})
 
 const tkw = ref('')
 const selId = ref('D11')

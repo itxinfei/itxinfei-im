@@ -140,23 +140,35 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
 import StatCard from '@/components/StatCard.vue'
 import LineChart from '@/components/LineChart.vue'
 import DonutChart from '@/components/DonutChart.vue'
-import { overview } from '@/mock'
+import { overview as overviewSeed } from '@/mock'
+import { dashboardApi } from '@/api'
 import { toast } from '@/components/toast'
 import { exportCsv } from '@/components/download'
+
+/** 先用本地数据渲染，接口回来再覆盖，避免首屏空白 */
+const overview = ref(overviewSeed)
+
+onMounted(async () => {
+  try {
+    overview.value = (await dashboardApi.overview()) as typeof overviewSeed
+  } catch {
+    /* 失败时保留本地数据，错误提示已由 http 层给出 */
+  }
+})
 
 const ranges = ['近 7 天', '近 30 天', '本季度']
 const range = ref('近 7 天')
 
 /** 切范围就换一组数据，不是只换按钮高亮 */
 const trend = computed(() => {
-  const map = overview.trendByRange as Record<string, typeof overview.trend>
-  return map[range.value] ?? overview.trend
+  const map = overview.value.trendByRange as Record<string, typeof overviewSeed.trend>
+  return map[range.value] ?? overview.value.trend
 })
 
 /** 导出当前时间范围的关键指标，给周会用 */
@@ -164,7 +176,7 @@ function exportDaily() {
   exportCsv(
     `工作台日报-${range.value}.csv`,
     ['指标', '数值', '环比', '说明'],
-    overview.kpis.map((k) => [k.title, k.value, k.delta, k.note]),
+    overview.value.kpis.map((k) => [k.title, k.value, k.delta, k.note]),
   )
   toast(`${range.value}的日报已导出`, 'success')
 }

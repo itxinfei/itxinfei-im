@@ -52,7 +52,6 @@
             </button>
           </div>
           <span class="grow" />
-          <button class="btn btn--sm btn--ghost"><XIcon name="filter" :size="14" /> 高级筛选</button>
         </div>
 
         <table class="table">
@@ -68,7 +67,20 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="u in filtered" :key="u.id" @click="openDrawer(u)">
+                      <tr v-if="loading">
+            <td colspan="7">
+              <div class="empty"><p>加载中…</p></div>
+            </td>
+          </tr>
+          <tr v-else-if="failed">
+            <td colspan="7">
+              <div class="empty">
+                <XIcon name="alert" :size="30" color="var(--t-4)" />
+                <p>没取到数据</p>
+                <button class="btn btn--sm btn--ghost" @click="load">重试</button>
+              </div>
+            </td>
+          </tr><tr v-for="u in filtered" :key="u.id" @click="openDrawer(u)">
               <td>
                 <div class="usr">
                   <XAvatar :name="u.name" :seed="u.id" :size="34" />
@@ -90,7 +102,7 @@
                 </div>
               </td>
             </tr>
-            <tr v-if="!filtered.length">
+            <tr v-if="!loading && !failed && !filtered.length">
               <td colspan="7">
                 <div class="empty">
                   <XIcon name="users" :size="30" color="var(--t-4)" />
@@ -102,11 +114,7 @@
         </table>
 
         <footer class="pager">
-          <span class="muted">共 {{ filtered.length }} 位用户 · 当前展示全部</span>
-          <span class="grow" />
-          <button class="ibtn" disabled><XIcon name="chevronLeft" :size="15" /></button>
-          <button class="pg is-on">1</button>
-          <button class="ibtn" disabled><XIcon name="chevronRight" :size="15" /></button>
+          <span class="muted">共 {{ filtered.length }} 位用户</span>
         </footer>
       </section>
     </div>
@@ -142,7 +150,7 @@
         <section class="blk">
           <div class="blk__head">
             <h4>可访问模块</h4>
-            <button class="linkbtn">调整权限</button>
+            <button class="linkbtn" @click="gotoRoles">调整权限</button>
           </div>
           <div class="perms">
             <span v-for="m in MODULES[cur.role] ?? ['会话管理']" :key="m" class="tag tag--brand">{{ m }}</span>
@@ -344,7 +352,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
 import XDrawer from '@/components/XDrawer.vue'
@@ -352,8 +361,17 @@ import XDialog from '@/components/XDialog.vue'
 import { toast } from '@/components/toast'
 import { exportCsv } from '@/components/download'
 import { users } from '@/mock'
+import { userApi } from '@/api'
 
 type Dept = { id: string; name: string; count: number; children?: Dept[] }
+
+const router = useRouter()
+
+/** 权限在角色页统一配，这里直接跳过去 */
+function gotoRoles() {
+  drawer.value = false
+  router.push('/roles')
+}
 
 const tree: Dept[] = [
   {
@@ -430,7 +448,23 @@ const statusTabs = [
 ]
 
 /** 本地副本：停用/启用即时生效；接后端时改为重新拉取 */
-const list = ref(users.map((u) => ({ ...u })))
+const list = ref<(typeof users)[number][]>([])
+const loading = ref(true)
+const failed = ref(false)
+
+async function load() {
+  loading.value = true
+  failed.value = false
+  try {
+    list.value = (await userApi.list()) as (typeof users)[number][]
+  } catch {
+    failed.value = true
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(load)
 
 const filtered = computed(() =>
   list.value.filter((u) => {

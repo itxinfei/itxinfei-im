@@ -160,7 +160,6 @@
 
 | 状态 | 页面 |
 | --- | --- |
-| 已接（走 `src/api`） | 登录、消息审计 |
-| 待接（仍是同步 mock，结构一致，改成 `await xxxApi.list()` 即可） | 概览、会话、用户、组织、角色、DING、群组、文件、邮件、在线、日志 |
+| 已接（列表/详情读接口） | 登录、概览、会话、用户、组织、角色、消息、DING、群组、文件、邮件、在线、日志 |
 
-接法统一三步：页面 `import { xxxApi } from '@/api'` → `onMounted` 里 `list.value = await xxxApi.list()` → 模板加 `loading / failed / empty` 三态（可抄 `Messages.vue`）。
+13 个页面的列表读取已全部走 `src/api`。页面里的写操作（解散、撤回、移出成员等）目前在浏览器内改本地数据，后端就绪后把对应函数换成 `await xxxApi.yyy()` 即可——函数签名和路径在上面的表里已经列好，`src/api/index.ts` 里也预留了对应方法。

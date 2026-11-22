@@ -78,7 +78,20 @@
               </div>
             </td>
           </tr>
-          <tr v-if="!paged.length">
+                    <tr v-if="loading">
+            <td colspan="12">
+              <div class="empty"><p>加载中…</p></div>
+            </td>
+          </tr>
+          <tr v-else-if="failed">
+            <td colspan="12">
+              <div class="empty">
+                <XIcon name="alert" :size="30" color="var(--t-4)" />
+                <p>没取到数据</p>
+                <button class="btn btn--sm btn--ghost" @click="load">重试</button>
+              </div>
+            </td>
+          </tr><tr v-if="!loading && !failed && !paged.length">
             <td colspan="7">
               <div class="empty">
                 <XIcon name="globe" :size="30" color="var(--t-4)" />
@@ -169,13 +182,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
 import XDrawer from '@/components/XDrawer.vue'
 import XDialog from '@/components/XDialog.vue'
 import { toast } from '@/components/toast'
 import { onlineUsers, onlineStats } from '@/mock'
+import { onlineApi } from '@/api'
 
 const kw = ref('')
 const client = ref('all')
@@ -184,7 +198,23 @@ const page = ref(1)
 const size = 8
 
 type Session = (typeof onlineUsers)[number]
-const list = ref<Session[]>(onlineUsers.map((u) => ({ ...u })))
+const list = ref<Session[]>([])
+const loading = ref(true)
+const failed = ref(false)
+
+async function load() {
+  loading.value = true
+  failed.value = false
+  try {
+    list.value = (await onlineApi.list()) as unknown as Session[]
+  } catch {
+    failed.value = true
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(load)
 const removed = ref(0)
 
 const clientTabs = [
