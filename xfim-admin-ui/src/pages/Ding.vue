@@ -338,86 +338,6 @@ const advice = computed(() => {
   flex: none;
 }
 
-/* ---------- 小指标 ---------- */
-.stats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--sp-3);
-  margin-bottom: var(--sp-3);
-}
-
-.mini {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px var(--sp-3);
-  border-radius: var(--r-3);
-  background: var(--bg-card);
-  border: 1px solid var(--bd-2);
-  box-shadow: var(--sd-1);
-  transition: box-shadow 0.2s, transform 0.2s;
-}
-
-.mini:hover {
-  box-shadow: var(--sd-2);
-  transform: translateY(-2px);
-}
-
-.mini__ic {
-  width: 34px;
-  height: 34px;
-  flex: none;
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.mini.is-brand .mini__ic {
-  background: linear-gradient(135deg, #2a8bff, #1b7dff);
-  box-shadow: 0 6px 14px -6px rgba(27, 125, 255, 0.7);
-}
-
-.mini.is-warn .mini__ic {
-  background: linear-gradient(135deg, #ff9f2e, #ff8800);
-  box-shadow: 0 6px 14px -6px rgba(255, 136, 0, 0.65);
-}
-
-.mini.is-danger .mini__ic {
-  background: linear-gradient(135deg, #ff6a6a, #f53f3f);
-  box-shadow: 0 6px 14px -6px rgba(245, 63, 63, 0.65);
-}
-
-.mini.is-success .mini__ic {
-  background: linear-gradient(135deg, #14b37c, #00a870);
-  box-shadow: 0 6px 14px -6px rgba(0, 168, 112, 0.65);
-}
-
-.mini__body {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-
-.mini__label {
-  font-size: var(--fs-1);
-  color: var(--t-3);
-}
-
-.mini__val {
-  font-size: 22px;
-  font-weight: 650;
-  line-height: 1.1;
-  color: var(--t-1);
-  font-variant-numeric: tabular-nums;
-}
-
-.mini__note {
-  font-size: 11px;
-  color: var(--t-4);
-}
-
 /* ---------- 工具栏 ---------- */
 .toolbar {
   display: flex;
@@ -964,11 +884,5 @@ tr {
 
 .btn.is-danger:hover {
   background: var(--c-danger-50);
-}
-
-@media (max-width: 1180px) {
-  .stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 </style>
