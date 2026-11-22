@@ -43,6 +43,29 @@ export const overview = {
   ],
 }
 
+/** DING 列表：触达链路与确认进度是这一页的核心信息 */
+export const dings = [
+  { id: 'D2401', title: '生产库主从延迟告警', from: '运维值班号', to: '张启明、李雯', receivers: 2, level: 'P0', channel: '电话 + 短信', status: 'timeout', sentAt: '今日 14:02', confirmed: 1, escalate: '5 分钟未确认 → 值班主管' },
+  { id: 'D2402', title: '合同审批超 24h 未处理', from: '审批中心', to: '法务组 3 人', receivers: 3, level: 'P1', channel: '应用内', status: 'pending', sentAt: '今日 13:26', confirmed: 0, escalate: '30 分钟未确认 → 部门负责人' },
+  { id: 'D2403', title: '集团周会材料待补充', from: '周会秘书', to: '产品中心 8 人', receivers: 8, level: 'P2', channel: '应用内', status: 'confirmed', sentAt: '今日 11:48', confirmed: 8, escalate: '无需升级' },
+  { id: 'D2404', title: '客户投诉需 30 分钟内响应', from: '客服中台', to: '华东区 5 人', receivers: 5, level: 'P1', channel: '短信', status: 'pending', sentAt: '今日 10:15', confirmed: 0, escalate: '30 分钟未确认 → 区域经理' },
+  { id: 'D2405', title: '离职交接清单确认', from: 'HRBP 王琳', to: '陈亦然', receivers: 1, level: 'P2', channel: '应用内', status: 'pending', sentAt: '今日 09:33', confirmed: 0, escalate: '无需升级' },
+  { id: 'D2406', title: '支付网关证书 7 天到期', from: '运维值班号', to: '技术中心 6 人', receivers: 6, level: 'P1', channel: '应用内', status: 'confirmed', sentAt: '今日 08:56', confirmed: 6, escalate: '2 小时未确认 → 技术负责人' },
+  { id: 'D2407', title: '大促库存同步失败', from: '供应链中台', to: '仓储组 4 人', receivers: 4, level: 'P0', channel: '电话', status: 'timeout', sentAt: '今日 08:12', confirmed: 2, escalate: '5 分钟未确认 → 值班主管' },
+  { id: 'D2408', title: '新版本灰度发布评审', from: '研发效能', to: '架构组 5 人', receivers: 5, level: 'P2', channel: '应用内', status: 'confirmed', sentAt: '昨日 19:20', confirmed: 5, escalate: '无需升级' },
+  { id: 'D2409', title: '财务月结数据异常', from: '财务中心', to: '结算组 3 人', receivers: 3, level: 'P1', channel: '短信', status: 'confirmed', sentAt: '昨日 17:05', confirmed: 3, escalate: '1 小时未确认 → 财务总监' },
+  { id: 'D2410', title: '客户拜访行程确认', from: '销售助理', to: '华南区 7 人', receivers: 7, level: 'P2', channel: '应用内', status: 'pending', sentAt: '昨日 15:40', confirmed: 4, escalate: '无需升级' },
+  { id: 'D2411', title: '安全演练通知', from: '安全运营', to: '全员 268 人', receivers: 268, level: 'P1', channel: '应用内', status: 'confirmed', sentAt: '昨日 10:00', confirmed: 261, escalate: '4 小时未确认 → 部门负责人' },
+  { id: 'D2412', title: '机房断电应急', from: '基础设施组', to: '值班 6 人', receivers: 6, level: 'P0', channel: '电话 + 短信', status: 'timeout', sentAt: '昨日 03:12', confirmed: 4, escalate: '5 分钟未确认 → 值班主管' },
+]
+
+export const dingStats = [
+  { label: '今日发送', value: '128', note: '较昨日 +9', icon: 'bell', tone: 'brand' },
+  { label: '待确认', value: '37', note: '12 条已提醒 2 次', icon: 'clock', tone: 'warn' },
+  { label: '已超时', value: '3', note: 'P0 级 2 条', icon: 'alert', tone: 'danger' },
+  { label: '平均响应', value: '4m12s', note: '较上周 -38s', icon: 'activity', tone: 'success' },
+]
+
 export const conversations = [
   { id: 'C10231', name: '心飞产品决策群', type: 'group', members: 18, messages: 12480, owner: '张启明', last: '2 分钟前', status: 'active' },
   { id: 'C10232', name: '华东区客户支持', type: 'group', members: 42, messages: 8931, owner: '王琳', last: '6 分钟前', status: 'active' },
@@ -117,3 +140,5 @@ export const PLACEHOLDER_META: Record<string, { title: string; desc: string; api
     apis: ['/monitor/operlog/list', '/monitor/logininfor/list'],
   },
 }
+
+
