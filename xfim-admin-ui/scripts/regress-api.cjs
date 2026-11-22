@@ -43,7 +43,7 @@ const SHOTS = process.env.SHOTS || require('path').join(__dirname, 'shots')
   await page.goto(BASE + '/messages', { waitUntil: 'networkidle' })
   await page.waitForSelector('.table tbody tr .linkbtn', { timeout: 8000 })
   const rows = await page.locator('.table tbody tr').count()
-  ok('接口取到首页 8 条', rows === 8, rows + ' 行')
+  ok('接口取到首页 10 条', rows === 10, rows + ' 行')
   const pager = (await page.locator('.pager').innerText()).replace(/\s+/g, ' ')
   ok('分页总数来自数据', pager.includes('共 12 条'), pager.slice(0, 22))
 

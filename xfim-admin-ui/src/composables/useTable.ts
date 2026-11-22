@@ -3,7 +3,7 @@ import { computed, ref, watch, type Ref } from 'vue'
 export type SortDir = 'asc' | 'desc'
 
 interface Options<T> {
-  /** 每页条数，默认 8 */
+  /** 每页条数，默认 10 */
   pageSize?: number
   /** 是否分页，false 时 paged 就是 sorted（整表直出，如用户/组织成员表） */
   paging?: boolean
@@ -43,7 +43,7 @@ export function sizeToMB(s: string): number {
  */
 export function useTable<T>(source: Ref<T[]>, opts: Options<T> = {}) {
   const paging = opts.paging !== false
-  const size = ref(opts.pageSize ?? 8)
+  const size = ref(opts.pageSize ?? 10)
   const page = ref(1)
   const sortKey = ref(opts.defaultSort?.key ?? '')
   const sortDir = ref<SortDir>(opts.defaultSort?.dir ?? 'desc')
