@@ -69,7 +69,7 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="u in filtered" :key="u.id">
+            <tr v-for="u in filtered" :key="u.id" @click="openDrawer(u)">
               <td>
                 <div class="usr">
                   <XAvatar :name="u.name" :size="34" />
@@ -86,8 +86,8 @@
               <td><span class="status" :class="`is-${u.status}`"><i />{{ statusText(u.status) }}</span></td>
               <td>
                 <div class="acts">
-                  <button class="linkbtn">编辑</button>
-                  <button class="linkbtn is-muted">更多</button>
+                  <button class="linkbtn" @click.stop="openDrawer(u)">编辑</button>
+                  <button class="linkbtn is-muted" @click.stop>更多</button>
                 </div>
               </td>
             </tr>
@@ -111,6 +111,103 @@
         </footer>
       </section>
     </div>
+
+    <XDrawer
+      v-model="drawer"
+      title="用户详情"
+      :subtitle="cur ? `${cur.id} · ${cur.role}` : ''"
+      :width="480"
+    >
+      <div v-if="cur" class="det">
+        <div class="det__hero">
+          <XAvatar :name="cur.name" :size="50" />
+          <div class="det__meta">
+            <b>{{ cur.name }}</b>
+            <div class="det__tags">
+              <span class="status" :class="`is-${cur.status}`"><i />{{ statusText(cur.status) }}</span>
+              <span class="tag tag--neutral">{{ cur.role }}</span>
+            </div>
+          </div>
+        </div>
+
+        <ul class="kv">
+          <li><span>工号</span><b class="mono">{{ cur.id }}</b></li>
+          <li><span>部门</span><b>{{ cur.dept }}</b></li>
+          <li><span>手机号</span><b class="mono">{{ cur.phone }}</b></li>
+          <li><span>入职日期</span><b class="mono">{{ cur.joined }}</b></li>
+          <li><span>最近登录</span><b class="mono">{{ lastLogin }}</b></li>
+          <li><span>登录 IP</span><b class="mono">{{ loginIp }}</b></li>
+        </ul>
+
+        <section class="blk">
+          <div class="blk__head">
+            <h4>可访问模块</h4>
+            <button class="linkbtn">调整权限</button>
+          </div>
+          <div class="perms">
+            <span v-for="m in MODULES[cur.role] ?? ['会话管理']" :key="m" class="tag tag--brand">{{ m }}</span>
+          </div>
+        </section>
+
+        <section class="blk">
+          <div class="blk__head">
+            <h4>最近操作</h4>
+            <span class="blk__sub">近 7 天</span>
+          </div>
+          <ul class="acts-log">
+            <li><XIcon name="checkCircle" :size="15" color="var(--c-success)" /><span>审核外部联系人申请</span><i>今天 14:02</i></li>
+            <li><XIcon name="checkCircle" :size="15" color="var(--c-success)" /><span>导出华东区会话报表</span><i>今天 11:26</i></li>
+            <li><XIcon name="alert" :size="15" color="var(--c-warn)" /><span>修改群公告权限</span><i>昨天 17:40</i></li>
+          </ul>
+        </section>
+
+        <section class="blk">
+          <div class="blk__head">
+            <h4>登录设备</h4>
+            <span class="blk__sub">共 3 台</span>
+          </div>
+          <ul class="dev">
+            <li>
+              <span class="dev__ic"><XIcon name="globe" :size="15" color="var(--t-3)" /></span>
+              <span class="dev__t">macOS · Chrome 131</span>
+              <span class="tag tag--success">本机</span>
+            </li>
+            <li>
+              <span class="dev__ic"><XIcon name="user" :size="15" color="var(--t-3)" /></span>
+              <span class="dev__t">iOS 18 · 心飞 App</span>
+              <span class="tag tag--neutral">2 天前</span>
+            </li>
+            <li>
+              <span class="dev__ic"><XIcon name="layers" :size="15" color="var(--t-3)" /></span>
+              <span class="dev__t">Windows 11 · 桌面端</span>
+              <span class="tag tag--neutral">5 天前</span>
+            </li>
+          </ul>
+        </section>
+      </div>
+
+      <template #footer>
+        <button class="btn btn--ghost">重置密码</button>
+        <span class="grow" />
+        <button class="btn btn--ghost is-danger" @click="dialog = true">
+          {{ cur?.status === 'active' ? '停用账号' : '启用账号' }}
+        </button>
+        <button class="btn btn--primary">保存资料</button>
+      </template>
+    </XDrawer>
+
+    <XDialog
+      v-model="dialog"
+      :tone="cur?.status === 'active' ? 'danger' : 'primary'"
+      :title="cur?.status === 'active' ? '停用该账号？' : '启用该账号？'"
+      :desc="
+        cur?.status === 'active'
+          ? `停用后 ${cur?.name} 将立即退出所有终端，无法登录后台与 IM。`
+          : `启用后 ${cur?.name} 可重新登录，历史会话与文件保留不变。`
+      "
+      :confirm-text="cur?.status === 'active' ? '确认停用' : '确认启用'"
+      @confirm="toggleStatus"
+    />
   </div>
 </template>
 
@@ -118,6 +215,8 @@
 import { computed, ref } from 'vue'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
+import XDrawer from '@/components/XDrawer.vue'
+import XDialog from '@/components/XDialog.vue'
 import { users } from '@/mock'
 
 type Dept = { id: string; name: string; count: number; children?: Dept[] }
@@ -196,14 +295,60 @@ const statusTabs = [
   { key: 'pending', label: '待激活' },
 ]
 
+/** 本地副本：停用/启用即时生效；接后端时改为重新拉取 */
+const list = ref(users.map((u) => ({ ...u })))
+
 const filtered = computed(() =>
-  users.filter((u) => {
+  list.value.filter((u) => {
     const okS = status.value === 'all' || u.status === status.value
     const q = kw.value.trim().toLowerCase()
     const okQ = !q || u.name.toLowerCase().includes(q) || u.phone.includes(q) || u.id.toLowerCase().includes(q)
     return okS && okQ
   }),
 )
+
+/* ---------- 详情抽屉 ---------- */
+const drawer = ref(false)
+const curId = ref('')
+const cur = computed(() => list.value.find((u) => u.id === curId.value) ?? null)
+
+const dialog = ref(false)
+
+function openDrawer(u: { id: string }) {
+  curId.value = u.id
+  drawer.value = true
+}
+
+const MODULES: Record<string, string[]> = {
+  超级管理员: ['全部模块', '系统配置', '数据导出'],
+  产品经理: ['会话管理', '消息审计', 'DING 管理'],
+  人事专员: ['用户管理', '组织架构', '操作日志'],
+  研发工程师: ['会话管理', '云盘与文件', '在线用户'],
+  运营专员: ['会话管理', '群组与公告', '邮件服务'],
+  财务主管: ['消息审计', '操作日志'],
+  外部联系人: ['仅会话（外部）'],
+  客服组长: ['会话管理', '消息审计', 'DING 管理'],
+  测试工程师: ['会话管理', '消息审计'],
+}
+
+const lastLogin = computed(() => {
+  const u = cur.value
+  if (!u) return ''
+  const seed = Number(u.id.slice(-1)) || 1
+  return `2026-11-${String(18 + (seed % 5)).padStart(2, '0')} ${String(9 + seed).padStart(2, '0')}:${String(seed * 7 % 60).padStart(2, '0')}`
+})
+
+const loginIp = computed(() => {
+  const seed = Number(cur.value?.id.slice(-2) ?? 1) % 200
+  return `10.20.${seed % 9}.${40 + seed}`
+})
+
+function toggleStatus() {
+  const u = cur.value
+  if (!u) return
+  u.status = u.status === 'active' ? 'disabled' : 'active'
+  dialog.value = false
+}
 
 function statusText(s: string) {
   return { active: '启用', disabled: '停用', pending: '待激活' }[s] ?? s
@@ -522,6 +667,180 @@ function statusText(s: string) {
 
 .table th,
 .table td {
+  white-space: nowrap;
+}
+
+/* ---------- 抽屉内容 ---------- */
+.det__hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: var(--sp-3);
+  border-bottom: 1px dashed var(--bd-1);
+}
+
+.det__meta {
+  min-width: 0;
+}
+
+.det__meta b {
+  display: block;
+  font-size: var(--fs-4);
+  font-weight: 650;
+  color: var(--t-1);
+}
+
+.det__tags {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 7px;
+}
+
+.kv {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  margin-top: var(--sp-4);
+  background: var(--bd-2);
+  border: 1px solid var(--bd-2);
+  border-radius: var(--r-2);
+  overflow: hidden;
+}
+
+.kv li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+  background: #fff;
+  font-size: var(--fs-2);
+}
+
+.kv li span {
+  color: var(--t-3);
+  flex: none;
+}
+
+.kv li b {
+  color: var(--t-1);
+  font-weight: 550;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.blk {
+  margin-top: var(--sp-4);
+}
+
+.blk__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.blk__head h4 {
+  font-size: var(--fs-3);
+  font-weight: 600;
+  color: var(--t-1);
+}
+
+.blk__sub {
+  font-size: var(--fs-1);
+  color: var(--t-4);
+}
+
+.perms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.acts-log {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.acts-log li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 6px;
+  border-radius: 8px;
+  font-size: var(--fs-2);
+  color: var(--t-2);
+}
+
+.acts-log li:hover {
+  background: var(--bg-soft);
+}
+
+.acts-log li span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.acts-log li i {
+  font-style: normal;
+  font-size: var(--fs-1);
+  color: var(--t-4);
+}
+
+.btn.is-danger {
+  color: var(--c-danger);
+  border-color: #fbd4d4;
+  background: #fff;
+}
+
+.btn.is-danger:hover {
+  background: var(--c-danger-50);
+}
+
+.dev {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dev li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px;
+  border-radius: 9px;
+  font-size: var(--fs-2);
+  color: var(--t-2);
+}
+
+.dev li:hover {
+  background: var(--bg-soft);
+}
+
+.dev__ic {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 7px;
+  background: var(--bg-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dev__t {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 

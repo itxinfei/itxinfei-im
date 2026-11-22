@@ -35,7 +35,7 @@
       <XIcon name="checkCircle" :size="15" color="var(--c-brand)" />
       <span>已选 <b>{{ selected.size }}</b> 个会话</span>
       <button class="btn btn--sm btn--ghost">批量导出</button>
-      <button class="btn btn--sm btn--ghost is-danger">解散会话</button>
+      <button class="btn btn--sm btn--ghost is-danger" @click="askDissolve('batch')">解散会话</button>
       <button class="linkbtn" @click="clearSel">取消选择</button>
     </div>
 
@@ -57,7 +57,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="c in paged" :key="c.id" :class="{ 'is-sel': selected.has(c.id) }" @click="toggleRow(c.id)">
+          <tr v-for="c in paged" :key="c.id" :class="{ 'is-sel': selected.has(c.id) }" @click="openDrawer(c)">
             <td class="w-check"><input type="checkbox" :checked="selected.has(c.id)" @click.stop @change="toggleRow(c.id)" /></td>
             <td>
               <div class="conv">
@@ -78,7 +78,7 @@
             <td><span class="status" :class="`is-${c.status}`"><i />{{ statusText(c.status) }}</span></td>
             <td>
               <div class="acts">
-                <button class="linkbtn" @click.stop>详情</button>
+                <button class="linkbtn" @click.stop="openDrawer(c)">详情</button>
                 <button class="linkbtn is-muted" @click.stop><XIcon name="more" :size="14" /></button>
               </div>
             </td>
@@ -109,12 +109,89 @@
         <button class="ibtn" :disabled="page === pages" @click="page++"><XIcon name="chevronRight" :size="15" /></button>
       </footer>
     </div>
+
+    <XDrawer
+      v-model="drawer"
+      title="会话详情"
+      :subtitle="cur ? `${typeText(cur.type)} · ${cur.id}` : ''"
+      :width="480"
+    >
+      <div v-if="cur" class="det">
+        <div class="det__hero">
+          <span class="conv__ic det__ic" :class="`is-${cur.type}`">
+            <XIcon :name="typeIcon(cur.type)" :size="22" color="#fff" />
+          </span>
+          <div class="det__meta">
+            <b>{{ cur.name }}</b>
+            <div class="det__tags">
+              <span class="tag" :class="`tag--${typeTone(cur.type)}`">{{ typeText(cur.type) }}</span>
+              <span class="status" :class="`is-${cur.status}`"><i />{{ statusText(cur.status) }}</span>
+            </div>
+          </div>
+        </div>
+
+        <ul class="kv">
+          <li><span>会话 ID</span><b class="mono">{{ cur.id }}</b></li>
+          <li><span>群主</span><b>{{ cur.owner }}</b></li>
+          <li><span>成员数</span><b class="mono">{{ cur.members }}</b></li>
+          <li><span>消息总量</span><b class="mono">{{ cur.messages.toLocaleString() }}</b></li>
+          <li><span>最近活跃</span><b>{{ cur.last }}</b></li>
+          <li><span>消息留存</span><b>90 天</b></li>
+        </ul>
+
+        <section class="blk">
+          <div class="blk__head">
+            <h4>近 7 日消息量</h4>
+            <span class="blk__sub">按自然日</span>
+          </div>
+          <LineChart :labels="WEEK" :series="convSeries" :height="132" />
+        </section>
+
+        <section class="blk">
+          <div class="blk__head">
+            <h4>成员</h4>
+            <button class="linkbtn">管理成员</button>
+          </div>
+          <ul class="mem">
+            <li v-for="m in members" :key="m.name">
+              <XAvatar :name="m.name" :size="32" />
+              <span class="mem__name">{{ m.name }}</span>
+              <span
+                class="tag"
+                :class="`tag--${m.role === '群主' ? 'brand' : m.role === '管理员' ? 'violet' : 'neutral'}`"
+              >{{ m.role }}</span>
+            </li>
+          </ul>
+          <p v-if="cur.members > 6" class="mem__more">另有 {{ cur.members - 6 }} 位成员未显示</p>
+        </section>
+      </div>
+
+      <template #footer>
+        <button class="btn btn--ghost">导出记录</button>
+        <span class="grow" />
+        <button class="btn btn--ghost is-danger" @click="askDissolve('one')">解散会话</button>
+        <button class="btn btn--primary">进入管理</button>
+      </template>
+    </XDrawer>
+
+    <XDialog
+      v-model="dialog"
+      tone="danger"
+      title="解散会话？"
+      :desc="dialogDesc"
+      confirm-text="确认解散"
+      @confirm="dissolve"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import XIcon from '@/components/XIcon.vue'
+import XAvatar from '@/components/XAvatar.vue'
+import LineChart from '@/components/LineChart.vue'
+import XDrawer from '@/components/XDrawer.vue'
+import XDialog from '@/components/XDialog.vue'
 import { conversations } from '@/mock'
 
 const kw = ref('')
@@ -122,6 +199,9 @@ const type = ref('all')
 const page = ref(1)
 const size = 8
 const selected = ref(new Set<string>())
+
+/** 本地副本：解散后即时移除；接后端时改为请求成功后重新拉列表 */
+const list = ref(conversations.map((c) => ({ ...c })))
 
 const typeTabs = [
   { key: 'all', label: '全部' },
@@ -132,11 +212,11 @@ const typeTabs = [
 ]
 
 function count(k: string) {
-  return k === 'all' ? conversations.length : conversations.filter((c) => c.type === k).length
+  return k === 'all' ? list.value.length : list.value.filter((c) => c.type === k).length
 }
 
 const filtered = computed(() =>
-  conversations.filter((c) => {
+  list.value.filter((c) => {
     const okType = type.value === 'all' || c.type === type.value
     const q = kw.value.trim().toLowerCase()
     const okKw = !q || c.name.toLowerCase().includes(q) || c.owner.toLowerCase().includes(q) || c.id.toLowerCase().includes(q)
@@ -188,6 +268,70 @@ function typeTone(t: string) {
 }
 function statusText(s: string) {
   return { active: '活跃', muted: '免打扰', archived: '已归档' }[s] ?? s
+}
+
+/* ---------- 详情抽屉 ---------- */
+const drawer = ref(false)
+const curId = ref('')
+const cur = computed(() => list.value.find((c) => c.id === curId.value) ?? null)
+
+function openDrawer(c: { id: string }) {
+  curId.value = c.id
+  drawer.value = true
+}
+
+const NAMES = ['张启明', '李雯', '王琳', '陈亦然', '孙皓', '周瑾', '何雨', '郭启']
+
+const members = computed(() => {
+  const c = cur.value
+  if (!c) return []
+  const seed = Number(c.id.slice(-2)) % NAMES.length
+  const n = Math.min(c.members, 6)
+  return Array.from({ length: n }, (_, i) => ({
+    name: NAMES[(seed + i) % NAMES.length],
+    role: i === 0 ? '群主' : i < 3 ? '管理员' : '成员',
+  }))
+})
+
+const WEEK = ['11-16', '11-17', '11-18', '11-19', '11-20', '11-21', '11-22']
+
+const convSeries = computed(() => {
+  const c = cur.value
+  if (!c) return []
+  const seed = Number(c.id.slice(-2)) % 7
+  const values = Array.from({ length: 7 }, (_, i) => {
+    const factor = 0.78 + ((i * 5 + seed) % 10) / 22
+    return Math.max(1, Math.round((c.messages / 26) * factor))
+  })
+  return [{ name: '消息量', color: '#1b7dff', values }]
+})
+
+/* ---------- 解散确认 ---------- */
+const dialog = ref(false)
+const dialogTarget = ref<'one' | 'batch'>('one')
+
+const dialogDesc = computed(() =>
+  dialogTarget.value === 'one'
+    ? `「${cur.value?.name ?? ''}」解散后成员将被移出，历史消息保留 90 天可追溯。`
+    : `将解散已选中的 ${selected.value.size} 个会话，成员会被移出，历史消息保留 90 天可追溯。`,
+)
+
+function askDissolve(target: 'one' | 'batch') {
+  dialogTarget.value = target
+  dialog.value = true
+}
+
+function dissolve() {
+  if (dialogTarget.value === 'one') {
+    list.value = list.value.filter((c) => c.id !== curId.value)
+    drawer.value = false
+  } else {
+    const keep = new Set(selected.value)
+    list.value = list.value.filter((c) => !keep.has(c.id))
+    selected.value = new Set()
+    dialog.value = false
+  }
+  page.value = Math.min(page.value, Math.max(1, Math.ceil(filtered.value.length / size)))
 }
 </script>
 
@@ -528,6 +672,126 @@ input[type='checkbox'] {
 }
 
 .w-check { width: 44px; }
+
+/* ---------- 抽屉内容 ---------- */
+.det__hero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: var(--sp-3);
+  border-bottom: 1px dashed var(--bd-1);
+}
+
+.det__ic {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+
+.det__meta {
+  min-width: 0;
+}
+
+.det__meta b {
+  display: block;
+  font-size: var(--fs-4);
+  font-weight: 650;
+  color: var(--t-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.det__tags {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 7px;
+}
+
+.kv {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  margin-top: var(--sp-4);
+  background: var(--bd-2);
+  border: 1px solid var(--bd-2);
+  border-radius: var(--r-2);
+  overflow: hidden;
+}
+
+.kv li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+  background: #fff;
+  font-size: var(--fs-2);
+}
+
+.kv li span {
+  color: var(--t-3);
+}
+
+.kv li b {
+  color: var(--t-1);
+  font-weight: 550;
+}
+
+.blk {
+  margin-top: var(--sp-4);
+}
+
+.blk__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.blk__head h4 {
+  font-size: var(--fs-3);
+  font-weight: 600;
+  color: var(--t-1);
+}
+
+.blk__sub {
+  font-size: var(--fs-1);
+  color: var(--t-4);
+}
+
+.mem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mem li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px;
+  border-radius: 9px;
+}
+
+.mem li:hover {
+  background: var(--bg-soft);
+}
+
+.mem__name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-2);
+  color: var(--t-1);
+}
+
+.mem__more {
+  margin-top: 8px;
+  font-size: var(--fs-1);
+  color: var(--t-4);
+}
 .w-type { width: 100px; }
 .w-num { width: 92px; }
 .w-status { width: 100px; }
