@@ -7,7 +7,11 @@
     "dev:h5": "uni",
     "dev:app": "uni -p app",
     "build:h5": "uni build",
-    "build:app": "uni build -p app"
+    "build:app": "uni build -p app",
+    "test:e2e": "playwright test",
+    "test:e2e:dist": "node scripts/e2e-dist.mjs",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:report": "playwright show-report"
   },
   "dependencies": {
     "@dcloudio/uni-app": "3.0.0-alpha-5030720261117001",
@@ -21,6 +25,7 @@
     "@dcloudio/uni-cli-shared": "3.0.0-alpha-5030720261117001",
     "@dcloudio/uni-stacktracey": "3.0.0-alpha-5030720261117001",
     "@dcloudio/vite-plugin-uni": "3.0.0-alpha-5030720261117001",
+    "@playwright/test": "^1.65.1",
     "sass": "^1.77.8",
     "typescript": "^5.6.3",
     "vite": "5.2.8"

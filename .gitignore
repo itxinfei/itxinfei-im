@@ -68,3 +68,6 @@ xfim-uniapp/node_modules/
 xfim-uniapp/dist/
 xfim-uniapp/unpackage/
 xfim-uniapp/h5-dev*.log
+xfim-uniapp/playwright-report/
+xfim-uniapp/test-results/
+xfim-uniapp/blob-report/

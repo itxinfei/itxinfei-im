@@ -124,8 +124,8 @@ function toast(t: string) {
 }
 
 .ibtn {
-  width: 72rpx;
-  height: 72rpx;
+  width: 88rpx;
+  height: 88rpx;
   display: flex;
   align-items: center;
   justify-content: center;
