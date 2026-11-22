@@ -8,8 +8,8 @@
         <div class="seg">
           <button v-for="r in ranges" :key="r" :class="{ 'is-on': range === r }" @click="range = r">{{ r }}</button>
         </div>
-        <button class="btn btn--ghost"><XIcon name="download" :size="15" /> 导出日报</button>
-        <button class="btn btn--primary"><XIcon name="refresh" :size="15" color="#fff" /> 刷新数据</button>
+        <button class="btn btn--ghost" @click="exportDaily"><XIcon name="download" :size="15" /> 导出日报</button>
+        <button class="btn btn--primary" @click="refresh"><XIcon name="refresh" :size="15" color="#fff" /> 刷新数据</button>
       </div>
     </header>
 
@@ -49,12 +49,11 @@
             <h2>会话构成</h2>
             <span class="card__sub">当前活跃会话分布</span>
           </div>
-          <button class="ibtn"><XIcon name="more" :size="16" /></button>
         </div>
         <DonutChart :segments="overview.convTypes" />
         <div class="hint">
           <XIcon name="sparkle" :size="15" color="var(--c-brand)" />
-          <span>外部群占比 10.4%，较上周 +1.2%，建议关注外部联系人审批流。</span>
+          <span>外部群 138 个，占总会话的 7%；机器人会话 79 个，占 4%。</span>
         </div>
       </div>
     </section>
@@ -148,9 +147,26 @@ import StatCard from '@/components/StatCard.vue'
 import LineChart from '@/components/LineChart.vue'
 import DonutChart from '@/components/DonutChart.vue'
 import { overview } from '@/mock'
+import { toast } from '@/components/toast'
+import { exportCsv } from '@/components/download'
 
 const ranges = ['近 7 天', '近 30 天', '本季度']
 const range = ref('近 7 天')
+
+/** 导出当前时间范围的关键指标，给周会用 */
+function exportDaily() {
+  exportCsv(
+    `工作台日报-${range.value}.csv`,
+    ['指标', '数值', '环比', '说明'],
+    overview.kpis.map((k) => [k.title, k.value, k.delta, k.note]),
+  )
+  toast(`${range.value}的日报已导出`, 'success')
+}
+
+function refresh() {
+  const at = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
+  toast(`数据已刷新 · ${at}`, 'success')
+}
 
 function statusText(s: string) {
   return s === 'timeout' ? '已超时' : s === 'pending' ? '待确认' : '已确认'

@@ -5,7 +5,7 @@
         <h1>云盘与文件</h1>
       </div>
       <div class="pg-head__act">
-        <button class="btn btn--ghost"><XIcon name="refresh" :size="15" /> 清理过期文件</button>
+        <button class="btn btn--ghost" :disabled="!expiredCount" @click="cleanExpired"><XIcon name="refresh" :size="15" /> 清理过期文件{{ expiredCount ? ` (${expiredCount})` : "" }}</button>
       </div>
     </header>
 
@@ -159,7 +159,7 @@
       <template #footer>
         <button class="btn btn--ghost" @click="toast('已开始下载', 'success')"><XIcon name="download" :size="14" /> 下载</button>
         <span class="grow" />
-        <button class="btn btn--ghost">生成分享链接</button>
+        <button class="btn btn--ghost" @click="shareFile">生成分享链接</button>
         <button class="btn btn--ghost is-danger" :disabled="cur?.status === 'deleted'" @click="dialog = true">删除文件</button>
       </template>
     </XDrawer>
@@ -181,6 +181,7 @@ import XIcon from '@/components/XIcon.vue'
 import XDrawer from '@/components/XDrawer.vue'
 import XDialog from '@/components/XDialog.vue'
 import { toast } from '@/components/toast'
+import { copy } from '@/components/download'
 import { files, fileStats } from '@/mock'
 
 const kw = ref('')
@@ -191,6 +192,20 @@ const size = 8
 
 /** 本地副本：删除后状态即时变更；接后端时改为重新拉取 */
 const list = ref(files.map((f) => ({ ...f })))
+
+const expiredCount = computed(() => list.value.filter((f) => f.status === 'expired').length)
+
+function cleanExpired() {
+  const n = expiredCount.value
+  if (!n) {
+    toast('当前没有过期文件', 'info')
+    return
+  }
+  list.value.forEach((f) => {
+    if (f.status === 'expired') f.status = 'deleted'
+  })
+  toast(`已清理 ${n} 个过期文件，可在回收站恢复`, 'success')
+}
 
 const typeTabs = [
   { key: 'all', label: '全部' },
@@ -282,6 +297,14 @@ function removeFile() {
   f.status = 'deleted'
   dialog.value = false
   toast(`已删除「${f.name}」，可在回收站恢复`, 'danger')
+}
+
+async function shareFile() {
+  const f = cur.value
+  if (!f) return
+  const code = f.id.replace(/[^a-z0-9]/gi, '').toLowerCase()
+  const ok = await copy(`https://im.xinfei.cn/s/${code}`)
+  toast(ok ? `分享链接已复制，7 天后自动失效：/s/${code}` : '浏览器没给剪贴板权限，链接见下方路径', ok ? 'success' : 'warn')
 }
 </script>
 

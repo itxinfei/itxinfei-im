@@ -5,8 +5,8 @@
         <h1>用户管理</h1>
       </div>
       <div class="pg-head__act">
-        <button class="btn btn--ghost"><XIcon name="upload" :size="15" /> 批量导入</button>
-        <button class="btn btn--primary"><XIcon name="plus" :size="15" color="#fff" /> 新增用户</button>
+        <button class="btn btn--ghost" @click="downloadTpl"><XIcon name="upload" :size="15" /> 批量导入</button>
+        <button class="btn btn--primary" @click="openNew"><XIcon name="plus" :size="15" color="#fff" /> 新增用户</button>
       </div>
     </header>
 
@@ -14,7 +14,7 @@
       <aside class="card dept">
         <div class="dept__head">
           <span>组织架构</span>
-          <button class="ibtn" title="刷新部门"><XIcon name="refresh" :size="15" /></button>
+          <button class="ibtn" title="刷新部门" @click="toast('部门树已刷新', 'success')"><XIcon name="refresh" :size="15" /></button>
         </div>
         <ul class="dept__list">
           <li
@@ -242,7 +242,7 @@
 
       <template #footer>
         <template v-if="!editing">
-          <button class="btn btn--ghost">重置密码</button>
+          <button class="btn btn--ghost" @click="pwdDialog = true">重置密码</button>
           <span class="grow" />
           <button class="btn btn--ghost is-danger" @click="dialog = true">
             {{ cur?.status === 'active' ? '停用账号' : '启用账号' }}
@@ -269,6 +269,77 @@
       :confirm-text="cur?.status === 'active' ? '确认停用' : '确认启用'"
       @confirm="toggleStatus"
     />
+
+    <XDialog
+      v-model="pwdDialog"
+      tone="primary"
+      :title="cur ? `重置 ${cur.name} 的密码？` : '重置该账号密码？'"
+      desc="系统会给他发一条含重置链接的短信，24 小时内有效；原密码立即作废。"
+      confirm-text="发送重置链接"
+      @confirm="resetPwd"
+    />
+
+    <!-- 新增用户 -->
+    <XDrawer v-model="newUserDrawer" title="新增用户" subtitle="建好发短信激活，不用手动发密码" :width="460">
+      <form class="form" @submit.prevent="createUser">
+        <label class="fm">
+          <span class="fm__lb">姓名</span>
+          <input
+            v-model="form.name"
+            class="field"
+            :class="{ 'is-err': errors.name }"
+            placeholder="请输入真实姓名"
+            @input="errors.name && checkOne('name')"
+            @blur="checkOne('name')"
+          />
+          <span v-if="errors.name" class="fm__err">{{ errors.name }}</span>
+        </label>
+
+        <label class="fm">
+          <span class="fm__lb">部门</span>
+          <div class="sel">
+            <select v-model="form.dept" class="field" :class="{ 'is-err': errors.dept }" @change="checkOne('dept')">
+              <option value="">请选择</option>
+              <option v-for="d in deptOptions" :key="d" :value="d">{{ d }}</option>
+            </select>
+            <XIcon name="chevronDown" :size="14" color="var(--t-3)" class="sel__ic" />
+          </div>
+          <span v-if="errors.dept" class="fm__err">{{ errors.dept }}</span>
+        </label>
+
+        <label class="fm">
+          <span class="fm__lb">角色</span>
+          <div class="sel">
+            <select v-model="form.role" class="field">
+              <option v-for="r in roleOptions" :key="r" :value="r">{{ r }}</option>
+            </select>
+            <XIcon name="chevronDown" :size="14" color="var(--t-3)" class="sel__ic" />
+          </div>
+        </label>
+
+        <label class="fm">
+          <span class="fm__lb">手机号</span>
+          <input
+            v-model="form.phone"
+            class="field"
+            :class="{ 'is-err': errors.phone }"
+            maxlength="11"
+            inputmode="numeric"
+            placeholder="11 位手机号，用来收激活短信"
+            @input="errors.phone && checkOne('phone')"
+            @blur="checkOne('phone')"
+          />
+          <span v-if="errors.phone" class="fm__err">{{ errors.phone }}</span>
+        </label>
+
+        <p class="form__tip">保存后会发激活短信，员工点链接设置密码即可登录。</p>
+      </form>
+      <template #footer>
+        <button class="btn btn--ghost" @click="newUserDrawer = false">取消</button>
+        <span class="grow" />
+        <button class="btn btn--primary" @click="createUser">新增并发送激活</button>
+      </template>
+    </XDrawer>
   </div>
 </template>
 
@@ -279,6 +350,7 @@ import XAvatar from '@/components/XAvatar.vue'
 import XDrawer from '@/components/XDrawer.vue'
 import XDialog from '@/components/XDialog.vue'
 import { toast } from '@/components/toast'
+import { exportCsv } from '@/components/download'
 import { users } from '@/mock'
 
 type Dept = { id: string; name: string; count: number; children?: Dept[] }
@@ -375,6 +447,57 @@ const curId = ref('')
 const cur = computed(() => list.value.find((u) => u.id === curId.value) ?? null)
 
 const dialog = ref(false)
+const pwdDialog = ref(false)
+const newUserDrawer = ref(false)
+
+function resetPwd() {
+  const u = cur.value
+  if (!u) return
+  pwdDialog.value = false
+  toast(`重置链接已发给 ${u.name}，24 小时内有效`, 'success')
+}
+
+/* ---------- 页头：批量导入模板 / 新增用户 ---------- */
+function downloadTpl() {
+  exportCsv('用户导入模板.csv', ['姓名', '部门', '角色', '手机号'], [
+    ['张三', '技术中心 / 前端组', '前端开发', '13800000000'],
+    ['李四', '产品中心 / 产品组', '产品经理', '13900000000'],
+  ])
+  toast('模板已下载，填好再上传就能批量导入', 'success')
+}
+
+function openNew() {
+  form.name = ''
+  form.dept = ''
+  form.role = '产品经理'
+  form.phone = ''
+  errors.name = ''
+  errors.dept = ''
+  errors.phone = ''
+  newUserDrawer.value = true
+}
+
+function createUser() {
+  checkOne('name')
+  checkOne('dept')
+  checkOne('phone')
+  if (errors.name || errors.dept || errors.phone) {
+    toast('有字段没填对，看标红的地方', 'danger')
+    return
+  }
+  const name = form.name.trim()
+  list.value.unshift({
+    id: `U${String(11 + list.value.length).padStart(4, '0')}`,
+    name,
+    dept: form.dept,
+    role: form.role,
+    phone: `${form.phone.slice(0, 3)}****${form.phone.slice(7)}`,
+    joined: '2026-11-22',
+    status: 'pending',
+  })
+  newUserDrawer.value = false
+  toast(`已新增 ${name}，激活短信已发出`, 'success')
+}
 
 function openDrawer(u: { id: string }) {
   curId.value = u.id

@@ -5,7 +5,7 @@
         <h1>操作日志</h1>
       </div>
       <div class="pg-head__act">
-        <button class="btn btn--ghost"><XIcon name="refresh" :size="15" /> 刷新</button>
+        <button class="btn btn--ghost" @click="refreshLogs"><XIcon name="refresh" :size="15" /> 刷新</button>
         <button class="btn btn--primary" @click="toast('日志已导出为 CSV', 'success')">
           <XIcon name="download" :size="15" color="#fff" /> 导出日志
         </button>
@@ -151,7 +151,7 @@
       <template #footer>
         <button class="btn btn--ghost" @click="toast('请求已复制')">复制请求</button>
         <span class="grow" />
-        <button class="btn btn--ghost">查看该用户的操作</button>
+        <button class="btn btn--ghost" @click="filterByWho">查看该用户的操作</button>
       </template>
     </XDrawer>
   </div>
@@ -255,6 +255,19 @@ function pretty(s: string) {
   } catch {
     return s
   }
+}
+
+/** 抽屉里点「查看该用户的操作」：直接把搜索框填成这个人，关掉抽屉看列表 */
+function filterByWho() {
+  const c = cur.value
+  if (!c) return
+  kw.value = c.who
+  drawer.value = false
+  toast(`已只看 ${c.who} 的操作`, 'info')
+}
+
+function refreshLogs() {
+  toast(`日志已刷新，共 ${filtered.value.length} 条`, 'success')
 }
 </script>
 

@@ -5,8 +5,8 @@
         <h1>DING 管理</h1>
       </div>
       <div class="pg-head__act">
-        <button class="btn btn--ghost"><XIcon name="download" :size="15" /> 导出记录</button>
-        <button class="btn btn--primary"><XIcon name="plus" :size="15" color="#fff" /> 新建 DING</button>
+        <button class="btn btn--ghost" @click="exportDings"><XIcon name="download" :size="15" /> 导出记录</button>
+        <button class="btn btn--primary" @click="newDrawer = true"><XIcon name="plus" :size="15" color="#fff" /> 新建 DING</button>
       </div>
     </header>
 
@@ -119,7 +119,8 @@
           <li><span>接收方</span><b>{{ cur.to }}</b></li>
           <li><span>确认进度</span><b class="mono">{{ cur.confirmed }} / {{ cur.receivers }}</b></li>
           <li><span>发送时间</span><b class="mono">{{ cur.sentAt }}</b></li>
-          <li class="kv__wide"><span>升级策略</span><b>{{ cur.escalate }}</b></li>
+          <li><span>已催办</span><b>{{ cur.nudges }} 次</b></li>
+          <li><span>升级策略</span><b>{{ cur.escalate }}</b></li>
         </ul>
 
         <section class="blk">
@@ -160,27 +161,107 @@
             <span class="blk__sub">依据当前确认进度</span>
           </div>
           <div class="adv" :class="`is-${cur.status}`">
-            <XIcon :name="cur.status === 'confirmed' ? 'checkCircle' : cur.status === 'timeout' ? 'alert' : 'bell'" :size="16" />
+            <XIcon
+              :name="
+                cur.status === 'confirmed'
+                  ? 'checkCircle'
+                  : cur.status === 'revoked'
+                    ? 'close'
+                    : cur.status === 'timeout'
+                      ? 'alert'
+                      : 'bell'
+              "
+              :size="16"
+            />
             <p>{{ advice }}</p>
           </div>
         </section>
       </div>
 
       <template #footer>
-        <button class="btn btn--ghost">复制 DING 内容</button>
+        <button class="btn btn--ghost" @click="copyDing">复制 DING 内容</button>
         <span class="grow" />
-        <button class="btn btn--ghost is-danger">撤回 DING</button>
-        <button class="btn btn--primary">再次催办</button>
+        <button
+          class="btn btn--ghost is-danger"
+          :disabled="cur?.status === 'revoked'"
+          @click="revokeDialog = true"
+        >
+          撤回 DING
+        </button>
+        <button
+          class="btn btn--primary"
+          :disabled="cur?.status === 'confirmed' || cur?.status === 'revoked'"
+          @click="urge"
+        >
+          再次催办
+        </button>
+      </template>
+    </XDrawer>
+
+    <XDialog
+      v-model="revokeDialog"
+      tone="danger"
+      :title="cur ? `撤回 ${cur.id}？` : '撤回这条 DING？'"
+      :desc="cur ? `撤回后 ${cur.receivers} 位接收人的待办会立即消失，已确认的 ${cur.confirmed} 人不受影响。` : ''"
+      confirm-text="确认撤回"
+      @confirm="revoke"
+    />
+
+    <!-- 新建 DING -->
+    <XDrawer v-model="newDrawer" title="新建 DING" subtitle="发出去就按级别追确认" :width="460">
+      <div class="pub">
+        <div class="pub__lb">事项</div>
+        <input v-model="df.title" class="field pub__in" maxlength="30" placeholder="例如：生产库主从延迟告警" />
+
+        <div class="pub__lb">级别</div>
+        <div class="chips">
+          <button
+            v-for="l in ['P0', 'P1', 'P2']"
+            :key="l"
+            class="chip"
+            :class="{ 'is-on': df.level === l }"
+            @click="df.level = l"
+          >
+            {{ l }}
+          </button>
+        </div>
+
+        <div class="pub__lb pub__lb--gap">接收方</div>
+        <input v-model="df.to" class="field pub__in" maxlength="40" placeholder="人名用顿号隔开，或写「技术中心 6 人」" />
+
+        <div class="pub__lb">触达方式</div>
+        <div class="chips">
+          <button
+            v-for="c in channels"
+            :key="c"
+            class="chip"
+            :class="{ 'is-on': df.channel === c }"
+            @click="df.channel = c"
+          >
+            {{ c }}
+          </button>
+        </div>
+
+        <p v-if="dfErr" class="pub__err">{{ dfErr }}</p>
+        <p v-else class="pub__tip">{{ levelTip }}</p>
+      </div>
+      <template #footer>
+        <button class="btn btn--ghost" @click="newDrawer = false">取消</button>
+        <span class="grow" />
+        <button class="btn btn--primary" @click="createDing">立即发送</button>
       </template>
     </XDrawer>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
 import XDrawer from '@/components/XDrawer.vue'
+import XDialog from '@/components/XDialog.vue'
+import { toast } from '@/components/toast'
+import { exportCsv } from '@/components/download'
 import { dings, dingStats } from '@/mock'
 
 const kw = ref('')
@@ -188,6 +269,9 @@ const status = ref('all')
 const level = ref('all')
 const page = ref(1)
 const size = 8
+
+/** 本地副本：撤回、催办都改这里；接后端时改为接口成功后回拉 */
+const list = ref(dings.map((d) => ({ ...d, nudges: 0 })))
 
 const statusTabs = [
   { key: 'all', label: '全部' },
@@ -198,11 +282,11 @@ const statusTabs = [
 const levels = ['all', 'P0', 'P1', 'P2']
 
 function countStatus(k: string) {
-  return k === 'all' ? dings.length : dings.filter((d) => d.status === k).length
+  return k === 'all' ? list.value.length : list.value.filter((d) => d.status === k).length
 }
 
 const filtered = computed(() =>
-  dings.filter((d) => {
+  list.value.filter((d) => {
     const okS = status.value === 'all' || d.status === status.value
     const okL = level.value === 'all' || d.level === level.value
     const q = kw.value.trim().toLowerCase()
@@ -226,19 +310,25 @@ function reset() {
 }
 
 function statusText(s: string) {
-  return { pending: '待确认', confirmed: '已确认', timeout: '已超时' }[s] ?? s
+  return ({ pending: '待确认', confirmed: '已确认', timeout: '已超时', revoked: '已撤回' } as Record<string, string>)[s] ?? s
 }
 function levelTone(l: string) {
   return l === 'P0' ? 'danger' : l === 'P1' ? 'warn' : 'neutral'
 }
 function barColor(d: { status: string }) {
-  return d.status === 'timeout' ? 'var(--c-danger)' : d.status === 'confirmed' ? 'var(--c-success)' : 'var(--c-warn)'
+  return d.status === 'timeout'
+    ? 'var(--c-danger)'
+    : d.status === 'confirmed'
+      ? 'var(--c-success)'
+      : d.status === 'revoked'
+        ? 'var(--t-4)'
+        : 'var(--c-warn)'
 }
 
 /* ---------- 详情抽屉 ---------- */
 const drawer = ref(false)
 const curId = ref('')
-const cur = computed(() => dings.find((d) => d.id === curId.value) ?? null)
+const cur = computed(() => list.value.find((d) => d.id === curId.value) ?? null)
 
 function open(d: { id: string }) {
   curId.value = d.id
@@ -251,6 +341,10 @@ const timeline = computed(() => {
   const list = [
     { time: d.sentAt.slice(-5), title: `通过${d.channel}发送`, who: d.from, tone: 'brand' },
   ]
+  if (d.status === 'revoked') {
+    list.push({ time: '撤回', title: '管理员撤回，接收人的待办已清除', who: '张启明', tone: 'danger' })
+    return list
+  }
   if (d.confirmed > 0) {
     list.push({ time: '发送后 2 分钟', title: `${d.confirmed} 人确认，未确认的继续提醒`, who: '系统', tone: 'success' })
   } else {
@@ -296,10 +390,115 @@ const advice = computed(() => {
   const d = cur.value
   if (!d) return ''
   const rest = d.receivers - d.confirmed
+  if (d.status === 'revoked') return '已撤回，接收人的待办和提醒都清掉了，这条不再算进待确认。'
   if (d.status === 'confirmed') return '全部接收人已确认，本条 DING 已归档，无需再处理。'
   if (d.status === 'timeout') return `已超过确认时限，仍有 ${rest} 人未确认。建议立即电话联系责任人，并同步「${d.escalate.replace(/^.*→ /, '')}」。`
   return `仍有 ${rest} 人未确认。建议发送一次催办；若 10 分钟内无响应，将按策略升级至「${d.escalate.replace(/^.*→ /, '')}」。`
 })
+
+/* ---------- 底部动作 ---------- */
+const revokeDialog = ref(false)
+
+function copyDing() {
+  const d = cur.value
+  if (!d) return
+  const txt = [
+    `【${d.level}】${d.title}`,
+    `发起方：${d.from}`,
+    `接收方：${d.to}`,
+    `触达方式：${d.channel}`,
+    `发送时间：${d.sentAt}`,
+    `请在确认时限内回复，超时按策略升级（${d.escalate}）。`,
+  ].join('\n')
+  navigator.clipboard
+    ?.writeText(txt)
+    .then(() => toast('DING 内容已复制', 'success'))
+    .catch(() => toast('浏览器没给剪贴板权限，手动选一下文本', 'danger'))
+}
+
+function revoke() {
+  const d = cur.value
+  if (!d) return
+  d.status = 'revoked'
+  revokeDialog.value = false
+  toast('已撤回，接收人那边的待办已经清掉', 'danger')
+}
+
+function urge() {
+  const d = cur.value
+  if (!d) return
+  d.nudges += 1
+  toast(`第 ${d.nudges} 次催办已发出，仍未确认会按策略升级`, 'success')
+}
+
+/* ---------- 页头：导出 / 新建 ---------- */
+function exportDings() {
+  exportCsv(
+    'DING记录.csv',
+    ['编号', '事项', '发起方', '接收方', '接收人数', '级别', '触达方式', '状态', '确认人数', '发送时间'],
+    list.value.map((d) => [
+      d.id,
+      d.title,
+      d.from,
+      d.to,
+      d.receivers,
+      d.level,
+      d.channel,
+      statusText(d.status),
+      d.confirmed,
+      d.sentAt,
+    ]),
+  )
+  toast(`已导出 ${list.value.length} 条 DING`, 'success')
+}
+
+const channels = ['应用内', '短信', '电话', '电话 + 短信']
+const newDrawer = ref(false)
+const df = reactive({ title: '', level: 'P1', to: '', channel: '应用内' })
+const dfErr = ref('')
+let dseq = 2413
+
+const levelTip = computed(() => {
+  const map: Record<string, string> = {
+    P0: '5 分钟未确认自动电话升级到值班主管',
+    P1: '30 分钟未确认升级到部门负责人',
+    P2: '不升级，只做应用内提醒',
+  }
+  return map[df.level]
+})
+
+function createDing() {
+  const t = df.title.trim()
+  const to = df.to.trim()
+  if (t.length < 4) {
+    dfErr.value = '事项再具体些，至少 4 个字'
+    return
+  }
+  if (!to) {
+    dfErr.value = '接收方不能空着'
+    return
+  }
+  const receivers = Math.max(1, to.split('、').filter((s) => s.trim()).length)
+  list.value.unshift({
+    id: `D${++dseq}`,
+    title: t,
+    from: '张启明',
+    to,
+    receivers,
+    level: df.level,
+    channel: df.channel,
+    status: 'pending',
+    sentAt: '刚刚',
+    confirmed: 0,
+    escalate: { P0: '5 分钟未确认 → 值班主管', P1: '30 分钟未确认 → 部门负责人', P2: '无需升级' }[df.level] ?? '无需升级',
+    nudges: 0,
+  })
+  newDrawer.value = false
+  df.title = ''
+  df.to = ''
+  dfErr.value = ''
+  toast(`DING 已发给 ${to}`, 'success')
+}
 </script>
 
 <style scoped>
@@ -506,6 +705,8 @@ const advice = computed(() => {
 .status.is-pending i { background: var(--c-warn); box-shadow: 0 0 0 3px rgba(255, 136, 0, 0.12); }
 .status.is-confirmed i { background: var(--c-success); box-shadow: 0 0 0 3px rgba(0, 168, 112, 0.12); }
 .status.is-timeout i { background: var(--c-danger); box-shadow: 0 0 0 3px rgba(245, 63, 63, 0.12); }
+.status.is-revoked { color: var(--t-4); }
+.status.is-revoked i { background: var(--t-4); box-shadow: 0 0 0 3px rgba(169, 177, 189, 0.14); }
 
 .acts {
   display: flex;
@@ -867,6 +1068,12 @@ tr {
   background: var(--c-success-50);
   color: #0a6b48;
   box-shadow: inset 3px 0 0 var(--c-success);
+}
+
+.adv.is-revoked {
+  background: var(--bg-soft);
+  color: var(--t-3);
+  box-shadow: inset 3px 0 0 var(--t-4);
 }
 
 .btn.is-danger {

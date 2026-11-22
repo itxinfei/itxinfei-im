@@ -11,17 +11,6 @@
       </div>
     </header>
 
-    <section class="stats">
-      <div v-for="s in msgStats" :key="s.label" class="mini" :class="`is-${s.tone}`">
-        <span class="mini__ic"><XIcon :name="s.icon" :size="16" color="#fff" /></span>
-        <div class="mini__body">
-          <span class="mini__label">{{ s.label }}</span>
-          <b class="mini__val">{{ s.value }}</b>
-          <span class="mini__note">{{ s.note }}</span>
-        </div>
-      </div>
-    </section>
-
     <div class="card toolbar">
       <label class="search">
         <XIcon name="search" :size="16" color="var(--t-4)" />
@@ -80,7 +69,6 @@
             <td>
               <div class="acts">
                 <button class="linkbtn" @click.stop="open(m)">详情</button>
-                <button class="linkbtn is-muted" @click.stop><XIcon name="more" :size="14" /></button>
               </div>
             </td>
           </tr>
@@ -173,7 +161,7 @@
         <button class="btn btn--ghost is-danger" :disabled="cur?.status === 'risk'" @click="markRisk">
           {{ cur?.status === 'risk' ? '已标记风险' : '标记风险' }}
         </button>
-        <button class="btn btn--primary">导出该条</button>
+        <button class="btn btn--primary" @click="exportOne">导出该条</button>
       </template>
     </XDrawer>
   </div>
@@ -181,13 +169,17 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
 import XDrawer from '@/components/XDrawer.vue'
 import { toast } from '@/components/toast'
-import { messages, msgStats } from '@/mock'
+import { downloadText } from '@/components/download'
+import { messages } from '@/mock'
 
-const kw = ref('')
+const route = useRoute()
+/** 从会话页「进入管理」带过来的会话名，直接当搜索词用 */
+const kw = ref(typeof route.query.q === 'string' ? route.query.q : '')
 const type = ref('all')
 const status = ref('all')
 const page = ref(1)
@@ -221,7 +213,7 @@ const filtered = computed(() =>
     const okT = type.value === 'all' || m.type === type.value
     const okS = status.value === 'all' || m.status === status.value
     const q = kw.value.trim().toLowerCase()
-    const okQ = !q || m.text.toLowerCase().includes(q) || m.from.toLowerCase().includes(q) || m.id.toLowerCase().includes(q)
+    const okQ = !q || m.text.toLowerCase().includes(q) || m.from.toLowerCase().includes(q) || m.id.toLowerCase().includes(q) || m.conv.toLowerCase().includes(q)
     return okT && okS && okQ
   }),
 )
@@ -277,6 +269,24 @@ const ctx = computed(() => {
 
 function copyText() {
   toast('原文已复制到剪贴板', 'success')
+}
+
+function exportOne() {
+  const m = cur.value
+  if (!m) return
+  const txt = [
+    `消息编号：${m.id}`,
+    `所属会话：${m.conv}`,
+    `发送人：${m.from}`,
+    `发送时间：${m.at}`,
+    `类型：${m.type}`,
+    `状态：${m.status === 'risk' ? '已标记风险' : m.status === 'recalled' ? '已撤回' : '正常'}`,
+    '',
+    '正文：',
+    m.text,
+  ].join('\n')
+  downloadText(`消息-${m.id}.txt`, txt)
+  toast(`已导出 ${m.id}`, 'success')
 }
 
 function markRisk() {
@@ -520,14 +530,6 @@ function markRisk() {
   background: rgba(27, 125, 255, 0.08);
 }
 
-.linkbtn.is-muted {
-  color: var(--t-3);
-}
-
-.linkbtn.is-muted:hover {
-  background: var(--bg-soft);
-  color: var(--t-1);
-}
 
 .ibtn {
   width: 30px;

@@ -55,11 +55,57 @@
         </div>
 
         <div class="top__right">
-          <label class="top__search">
-            <XIcon name="search" :size="16" color="var(--t-4)" />
-            <input placeholder="搜索用户 / 会话 / 消息" />
-            <kbd>⌘K</kbd>
-          </label>
+          <div ref="cmdWrap" class="cmd">
+            <label class="cmd__in" :class="{ 'is-open': cmdOpen }">
+              <XIcon name="search" :size="16" color="var(--t-4)" />
+              <input
+                ref="cmdInput"
+                v-model="kw"
+                placeholder="搜索页面"
+                @focus="cmdOpen = true"
+                @input="cmdIdx = 0"
+                @keydown="onKey"
+              />
+              <kbd v-if="!kw">⌘K</kbd>
+              <button v-else class="cmd__clr" @mousedown.prevent @click="kw = ''" title="清空">
+                <XIcon name="close" :size="12" />
+              </button>
+            </label>
+
+            <Transition name="cmd">
+              <div v-if="cmdOpen" class="cmd__panel">
+                <div class="cmd__hint">
+                  <span>{{ kw ? (hits.length ? `${hits.length} 个页面` : '没有匹配的页面') : '全部页面' }}</span>
+                  <span class="cmd__keys">
+                    <kbd>↑↓</kbd> 选择 <kbd>↵</kbd> 进入 <kbd>esc</kbd> 关闭
+                  </span>
+                </div>
+
+                <ul v-if="hits.length" class="cmd__list">
+                  <li
+                    v-for="(h, i) in hits"
+                    :key="h.path"
+                    :class="{ 'is-on': i === cmdIdx }"
+                    @mouseenter="cmdIdx = i"
+                    @click="go(h.path)"
+                  >
+                    <span class="cmd__ic"><XIcon :name="h.icon" :size="16" /></span>
+                    <div class="cmd__t">
+                      <b>{{ h.label }}</b>
+                      <span>{{ h.group }}</span>
+                    </div>
+                    <span class="cmd__key">↵</span>
+                  </li>
+                </ul>
+
+                <div v-else class="cmd__empty">
+                  <XIcon name="search" :size="22" color="var(--t-4)" />
+                  <p>换个词试试，比如「会话」「日志」「online」</p>
+                </div>
+              </div>
+            </Transition>
+          </div>
+
           <button class="ibtn" title="帮助中心"><XIcon name="book" :size="18" /></button>
           <button class="ibtn" title="通知">
             <XIcon name="bell" :size="18" />
@@ -80,57 +126,156 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref, computed, onMounted, onUnmounted } from 'vue'
-import { useRoute } from 'vue-router'
+import { reactive, ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
+import { toast } from '@/components/toast'
 
-type Item = { path: string; label: string; icon: string; badge?: string }
+type Item = { path: string; label: string; icon: string; badge?: string; kw?: string[] }
 type Group = { key: string; label: string; children: Item[] }
 
 const menu: Group[] = [
   {
     key: 'work',
     label: '工作台',
-    children: [{ path: '/dashboard', label: '概览', icon: 'dashboard' }],
+    children: [{ path: '/dashboard', label: '概览', icon: 'dashboard', kw: ['overview', 'home', 'gailan'] }],
   },
   {
     key: 'im',
     label: 'IM 管理',
     children: [
-      { path: '/conversations', label: '会话管理', icon: 'chat' },
-      { path: '/messages', label: '消息审计', icon: 'list' },
-      { path: '/ding', label: 'DING 管理', icon: 'bell', badge: '37' },
-      { path: '/groups', label: '群组与公告', icon: 'users' },
-      { path: '/files', label: '云盘与文件', icon: 'folder' },
-      { path: '/mail', label: '邮件服务', icon: 'mail' },
+      { path: '/conversations', label: '会话管理', icon: 'chat', kw: ['conversation', 'chat', 'huihua'] },
+      { path: '/messages', label: '消息审计', icon: 'list', kw: ['message', 'audit', 'xiaoxi'] },
+      { path: '/ding', label: 'DING 管理', icon: 'bell', badge: '37', kw: ['ding', 'urgent'] },
+      { path: '/groups', label: '群组与公告', icon: 'users', kw: ['group', 'notice', 'qunzu'] },
+      { path: '/files', label: '云盘与文件', icon: 'folder', kw: ['file', 'drive', 'yunpan'] },
+      { path: '/mail', label: '邮件服务', icon: 'mail', kw: ['mail', 'email', 'youjian'] },
     ],
   },
   {
     key: 'sys',
     label: '系统管理',
     children: [
-      { path: '/users', label: '用户管理', icon: 'user' },
-      { path: '/org', label: '组织架构', icon: 'building' },
-      { path: '/roles', label: '角色权限', icon: 'shield' },
+      { path: '/users', label: '用户管理', icon: 'user', kw: ['user', 'member', 'yonghu'] },
+      { path: '/org', label: '组织架构', icon: 'building', kw: ['org', 'dept', 'zuzhi'] },
+      { path: '/roles', label: '角色权限', icon: 'shield', kw: ['role', 'permission', 'juese'] },
     ],
   },
   {
     key: 'mon',
     label: '监控中心',
     children: [
-      { path: '/online', label: '在线用户', icon: 'globe' },
-      { path: '/logs', label: '操作日志', icon: 'clock' },
+      { path: '/online', label: '在线用户', icon: 'globe', kw: ['online', 'session', 'zaixian'] },
+      { path: '/logs', label: '操作日志', icon: 'clock', kw: ['log', 'operlog', 'rizhi'] },
     ],
   },
 ]
 
 const route = useRoute()
-const open = reactive<Record<string, boolean>>({ work: true, im: true, sys: true, mon: true })
+const router = useRouter()
 const compact = ref(false)
 
+/* ---------- 侧栏分组折叠：状态存本地，刷新后保持 ---------- */
+const FOLD_KEY = 'xfim-admin.nav.folds'
+const open = reactive<Record<string, boolean>>({ work: true, im: true, sys: true, mon: true })
+
+try {
+  const saved = JSON.parse(localStorage.getItem(FOLD_KEY) ?? '{}') as Record<string, boolean>
+  for (const g of menu) if (typeof saved[g.key] === 'boolean') open[g.key] = saved[g.key]
+} catch {
+  /* 本地存储损坏就按默认全展开 */
+}
+
 function toggle(k: string) {
+  const g = menu.find((x) => x.key === k)
+  const holdsCurrent = g?.children.some((it) => it.path === route.path)
+  // 折叠掉自己所在的分组，侧栏里就找不到当前页了，直接拦一次并说清楚
+  if (open[k] && holdsCurrent) {
+    toast(`当前页在「${g?.label}」里，切到别的页面再折叠`, 'info')
+    return
+  }
   open[k] = !open[k]
+  localStorage.setItem(FOLD_KEY, JSON.stringify(open))
+}
+
+/** 进到某个页面时，它所在的分组一定要展开，否则看不到自己在哪 */
+watch(
+  () => route.path,
+  (p) => {
+    const hit = menu.find((g) => g.children.some((it) => it.path === p))
+    if (hit && !open[hit.key]) {
+      open[hit.key] = true
+      localStorage.setItem(FOLD_KEY, JSON.stringify(open))
+    }
+  },
+  { immediate: true },
+)
+
+/* ---------- 顶栏命令面板 ---------- */
+const cmdWrap = ref<HTMLElement | null>(null)
+const cmdInput = ref<HTMLInputElement | null>(null)
+const cmdOpen = ref(false)
+const cmdIdx = ref(0)
+const kw = ref('')
+
+const hits = computed(() => {
+  const q = kw.value.trim().toLowerCase()
+  const all = menu.flatMap((g) => g.children.map((it) => ({ ...it, group: g.label })))
+  if (!q) return all
+  return all.filter(
+    (it) =>
+      it.label.toLowerCase().includes(q) ||
+      it.path.slice(1).toLowerCase().includes(q) ||
+      it.group.toLowerCase().includes(q) ||
+      (it.kw ?? []).some((k) => k.includes(q)),
+  )
+})
+
+watch(kw, () => {
+  cmdIdx.value = 0
+})
+
+function onKey(e: KeyboardEvent) {
+  if (e.key === 'Escape') {
+    cmdOpen.value = false
+    kw.value = ''
+    cmdInput.value?.blur()
+    return
+  }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault()
+    const n = hits.value.length
+    if (!n) return
+    cmdIdx.value = e.key === 'ArrowDown' ? (cmdIdx.value + 1) % n : (cmdIdx.value - 1 + n) % n
+    return
+  }
+  if (e.key === 'Enter') {
+    e.preventDefault()
+    const h = hits.value[cmdIdx.value]
+    if (h) go(h.path)
+  }
+}
+
+function go(path: string) {
+  cmdOpen.value = false
+  kw.value = ''
+  cmdInput.value?.blur()
+  if (path !== route.path) router.push(path)
+}
+
+/** ⌘K / Ctrl+K 直接聚焦搜索 */
+function onHot(e: KeyboardEvent) {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault()
+    cmdInput.value?.focus()
+    cmdOpen.value = true
+  }
+}
+
+/** 点到面板外面就收起 */
+function onDocDown(e: MouseEvent) {
+  if (cmdWrap.value && !cmdWrap.value.contains(e.target as Node)) cmdOpen.value = false
 }
 
 const group = computed(() => (route.meta.group as string) ?? '工作台')
@@ -143,8 +288,14 @@ function syncWidth() {
 onMounted(() => {
   syncWidth()
   window.addEventListener('resize', syncWidth)
+  window.addEventListener('keydown', onHot)
+  document.addEventListener('mousedown', onDocDown)
 })
-onUnmounted(() => window.removeEventListener('resize', syncWidth))
+onUnmounted(() => {
+  window.removeEventListener('resize', syncWidth)
+  window.removeEventListener('keydown', onHot)
+  document.removeEventListener('mousedown', onDocDown)
+})
 </script>
 
 <style scoped>
@@ -189,6 +340,10 @@ onUnmounted(() => window.removeEventListener('resize', syncWidth))
 .side.is-compact .nav__item {
   justify-content: center;
   padding: 0;
+}
+
+.side.is-compact .nav__group + .nav__group {
+  margin-top: 10px;
 }
 
 .side.is-compact .side__foot {
@@ -465,7 +620,12 @@ onUnmounted(() => window.removeEventListener('resize', syncWidth))
   min-width: 0;
 }
 
-.top__search {
+/* ---------- 顶栏命令面板 ---------- */
+.cmd {
+  position: relative;
+}
+
+.cmd__in {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -478,24 +638,25 @@ onUnmounted(() => window.removeEventListener('resize', syncWidth))
   transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
 }
 
-.top__search:focus-within {
+.cmd__in.is-open,
+.cmd__in:focus-within {
   background: #fff;
   border-color: rgba(27, 125, 255, 0.4);
   box-shadow: 0 0 0 3px rgba(27, 125, 255, 0.1);
 }
 
-.top__search input {
+.cmd__in input {
   flex: 1;
   min-width: 0;
   font-size: var(--fs-2);
   color: var(--t-1);
 }
 
-.top__search input::placeholder {
+.cmd__in input::placeholder {
   color: var(--t-4);
 }
 
-.top__search kbd {
+.cmd__in kbd {
   font-family: inherit;
   font-size: 10px;
   color: var(--t-4);
@@ -503,6 +664,155 @@ onUnmounted(() => window.removeEventListener('resize', syncWidth))
   border-radius: 4px;
   padding: 1px 4px;
   background: #fff;
+}
+
+.cmd__clr {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--t-4);
+  background: var(--bg-soft);
+  cursor: pointer;
+  flex: none;
+}
+
+.cmd__clr:hover {
+  color: var(--t-2);
+  background: #e9edf4;
+}
+
+.cmd__panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  width: 384px;
+  padding: 8px;
+  border-radius: var(--r-3);
+  border: 1px solid var(--bd-1);
+  background: #fff;
+  box-shadow: 0 20px 48px -20px rgba(31, 35, 41, 0.28), 0 2px 8px rgba(31, 35, 41, 0.06);
+  z-index: 40;
+}
+
+.cmd__hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 10px 8px;
+  font-size: 11px;
+  color: var(--t-4);
+}
+
+.cmd__keys {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cmd__keys kbd {
+  font-family: inherit;
+  font-size: 10px;
+  line-height: 1;
+  color: var(--t-3);
+  border: 1px solid var(--bd-1);
+  border-radius: 4px;
+  padding: 2px 4px;
+  background: #fff;
+}
+
+.cmd__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 402px;
+  overflow-y: auto;
+}
+
+.cmd__list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.14s;
+}
+
+.cmd__list li.is-on {
+  background: var(--c-brand-50);
+}
+
+.cmd__ic {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-soft);
+  color: var(--t-3);
+}
+
+.cmd__list li.is-on .cmd__ic {
+  background: #fff;
+  color: var(--c-brand);
+}
+
+.cmd__t {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+
+.cmd__t b {
+  font-size: var(--fs-2);
+  font-weight: 550;
+  color: var(--t-1);
+}
+
+.cmd__t span {
+  font-size: 11px;
+  color: var(--t-4);
+}
+
+.cmd__key {
+  flex: none;
+  font-size: 11px;
+  color: var(--t-4);
+}
+
+.cmd__list li.is-on .cmd__key {
+  color: var(--c-brand);
+}
+
+.cmd__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 26px 0 22px;
+  font-size: var(--fs-2);
+  color: var(--t-3);
+}
+
+.cmd-enter-active,
+.cmd-leave-active {
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.cmd-enter-from,
+.cmd-leave-to {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.98);
 }
 
 .ibtn {
@@ -560,8 +870,11 @@ onUnmounted(() => window.removeEventListener('resize', syncWidth))
 }
 
 @media (max-width: 1080px) {
-  .top__search {
+  .cmd__in {
     width: 180px;
+  }
+  .cmd__panel {
+    width: 330px;
   }
   .pilot__name {
     display: none;

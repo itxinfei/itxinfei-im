@@ -5,8 +5,8 @@
         <h1>会话管理</h1>
       </div>
       <div class="pg-head__act">
-        <button class="btn btn--ghost"><XIcon name="download" :size="15" /> 导出</button>
-        <button class="btn btn--primary"><XIcon name="plus" :size="15" color="#fff" /> 新建群会话</button>
+        <button class="btn btn--ghost" @click="exportAll"><XIcon name="download" :size="15" /> 导出</button>
+        <button class="btn btn--primary" @click="newDrawer = true"><XIcon name="plus" :size="15" color="#fff" /> 新建群会话</button>
       </div>
     </header>
 
@@ -26,14 +26,13 @@
 
       <span class="grow" />
 
-      <button class="btn btn--sm btn--ghost"><XIcon name="filter" :size="14" /> 更多筛选</button>
       <button class="ibtn" title="刷新" @click="reset"><XIcon name="refresh" :size="16" /></button>
     </div>
 
     <div v-if="selected.size" class="batch">
       <XIcon name="checkCircle" :size="15" color="var(--c-brand)" />
       <span>已选 <b>{{ selected.size }}</b> 个会话</span>
-      <button class="btn btn--sm btn--ghost">批量导出</button>
+      <button class="btn btn--sm btn--ghost" @click="exportSelected">批量导出</button>
       <button class="btn btn--sm btn--ghost is-danger" @click="askDissolve('batch')">解散会话</button>
       <button class="linkbtn" @click="clearSel">取消选择</button>
     </div>
@@ -149,7 +148,7 @@
         <section class="blk">
           <div class="blk__head">
             <h4>成员</h4>
-            <button class="linkbtn">管理成员</button>
+            <button class="linkbtn" @click="toast(`共 ${cur?.members} 位成员，这里显示最近活跃的 6 位`, 'info')">管理成员</button>
           </div>
           <ul class="mem">
             <li v-for="m in members" :key="m.name">
@@ -166,10 +165,10 @@
       </div>
 
       <template #footer>
-        <button class="btn btn--ghost">导出记录</button>
+        <button class="btn btn--ghost" @click="exportConv">导出记录</button>
         <span class="grow" />
         <button class="btn btn--ghost is-danger" @click="askDissolve('one')">解散会话</button>
-        <button class="btn btn--primary">进入管理</button>
+        <button class="btn btn--primary" @click="goMessages">进入管理</button>
       </template>
     </XDrawer>
 
@@ -181,17 +180,45 @@
       confirm-text="确认解散"
       @confirm="dissolve"
     />
+
+    <!-- 新建群会话 -->
+    <XDrawer v-model="newDrawer" title="新建群会话" subtitle="建好之后成员会被自动拉进来" :width="460">
+      <div class="pub">
+        <div class="pub__lb">群名称</div>
+        <input v-model="nf.name" class="field pub__in" maxlength="20" placeholder="例如：华东区 Q4 冲刺群" />
+        <div class="pub__lb">初始成员数</div>
+        <input v-model.number="nf.members" class="field pub__in" type="number" min="2" max="500" />
+        <div class="pub__row">
+          <div class="pub__rt">
+            <b>允许外部联系人</b>
+            <span>打开后可邀请供应商、客户，消息仍留痕</span>
+          </div>
+          <button class="sw" :class="{ 'is-on': nf.external }" @click="nf.external = !nf.external"><i /></button>
+        </div>
+        <p v-if="nfErr" class="pub__err">{{ nfErr }}</p>
+      </div>
+      <template #footer>
+        <button class="btn btn--ghost" @click="newDrawer = false">取消</button>
+        <span class="grow" />
+        <button class="btn btn--primary" @click="createConv">创建群会话</button>
+      </template>
+    </XDrawer>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
 import LineChart from '@/components/LineChart.vue'
 import XDrawer from '@/components/XDrawer.vue'
 import XDialog from '@/components/XDialog.vue'
+import { toast } from '@/components/toast'
+import { downloadText, exportCsv } from '@/components/download'
 import { conversations } from '@/mock'
+
+const router = useRouter()
 
 const kw = ref('')
 const type = ref('all')
@@ -266,7 +293,77 @@ function typeTone(t: string) {
   return { group: 'brand', single: 'success', external: 'violet', bot: 'warn' }[t] ?? 'neutral'
 }
 function statusText(s: string) {
-  return { active: '活跃', muted: '免打扰', archived: '已归档' }[s] ?? s
+  return ({ active: '活跃', muted: '免打扰', archived: '已归档' } as Record<string, string>)[s] ?? s
+}
+
+/* ---------- 抽屉底部两个动作 ---------- */
+function exportConv() {
+  const c = cur.value
+  if (!c) return
+  const rows = [
+    ['会话ID', '名称', '类型', '成员数', '消息量', '群主', '最近活跃', '状态'],
+    [c.id, c.name, typeText(c.type), String(c.members), String(c.messages), c.owner, c.last, statusText(c.status)],
+  ]
+  const csv = rows.map((r) => r.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\n')
+  // 加 BOM，Excel 打开中文才不乱码
+  downloadText(`会话记录-${c.id}.csv`, '\ufeff' + csv, 'text/csv;charset=utf-8')
+  toast(`已导出 ${c.id} 的会话记录`, 'success')
+}
+
+function goMessages() {
+  const c = cur.value
+  if (!c) return
+  router.push({ path: '/messages', query: { q: c.name } })
+}
+
+/* ---------- 页头：导出 / 批量导出 / 新建 ---------- */
+const CONV_HEADERS = ['会话ID', '名称', '类型', '成员数', '消息量', '群主', '最近活跃', '状态']
+function convRow(c: { id: string; name: string; type: string; members: number; messages: number; owner: string; last: string; status: string }) {
+  return [c.id, c.name, typeText(c.type), c.members, c.messages, c.owner, c.last, statusText(c.status)]
+}
+
+function exportAll() {
+  exportCsv('会话清单.csv', CONV_HEADERS, filtered.value.map(convRow))
+  toast(`已导出 ${filtered.value.length} 个会话`, 'success')
+}
+
+function exportSelected() {
+  const picked = list.value.filter((c) => selected.value.has(c.id))
+  exportCsv('已选会话.csv', CONV_HEADERS, picked.map(convRow))
+  toast(`已导出 ${picked.length} 个会话`, 'success')
+}
+
+const newDrawer = ref(false)
+const nf = reactive({ name: '', members: 10, external: false })
+const nfErr = ref('')
+let seq = 10260
+
+function createConv() {
+  const n = nf.name.trim()
+  if (n.length < 2) {
+    nfErr.value = '群名称至少 2 个字'
+    return
+  }
+  if (!Number.isFinite(nf.members) || nf.members < 2 || nf.members > 500) {
+    nfErr.value = '成员数写 2 到 500 之间'
+    return
+  }
+  list.value.unshift({
+    id: `C${++seq}`,
+    name: n,
+    type: nf.external ? 'external' : 'group',
+    members: nf.members,
+    messages: 0,
+    owner: '张启明',
+    last: '刚刚',
+    status: 'active',
+  })
+  newDrawer.value = false
+  nf.name = ''
+  nf.members = 10
+  nf.external = false
+  nfErr.value = ''
+  toast(`「${n}」已创建，成员会在客户端自动入群`, 'success')
 }
 
 /* ---------- 详情抽屉 ---------- */

@@ -5,7 +5,7 @@
         <h1>在线用户</h1>
       </div>
       <div class="pg-head__act">
-        <button class="btn btn--ghost"><XIcon name="refresh" :size="15" /> 刷新</button>
+        <button class="btn btn--ghost" @click="refreshOnline"><XIcon name="refresh" :size="15" /> 刷新</button>
         <button class="btn btn--ghost is-danger" :disabled="!list.length" @click="allDialog = true">全部下线</button>
       </div>
     </header>
@@ -271,6 +271,11 @@ const kickDialog = ref(false)
 const allDialog = ref(false)
 const pendingId = ref('')
 const pending = computed(() => list.value.find((u) => u.id === pendingId.value) ?? null)
+
+function refreshOnline() {
+  const at = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
+  toast(`在线状态已刷新 · ${at}`, 'success')
+}
 
 function askKick(u: Session) {
   pendingId.value = u.id
