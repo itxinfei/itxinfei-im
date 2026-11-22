@@ -1,0 +1,212 @@
+<template>
+  <view class="xf-app">
+    <view class="status" />
+    <XNav title="设置" />
+
+    <scroll-view scroll-y class="body" :show-scrollbar="false">
+      <view class="sechead"><text class="sechead__txt">消息通知</text></view>
+      <view class="card">
+        <view class="row">
+          <text class="row__label">新消息通知</text>
+          <XSwitch v-model="notify" />
+        </view>
+        <view class="row">
+          <text class="row__label">声音提示</text>
+          <XSwitch v-model="sound" />
+        </view>
+        <view class="row">
+          <text class="row__label">震动提示</text>
+          <XSwitch v-model="vibrate" />
+        </view>
+      </view>
+
+      <view class="sechead"><text class="sechead__txt">隐私</text></view>
+      <view class="card">
+        <view class="row">
+          <text class="row__label">加我为好友时需要验证</text>
+          <XSwitch v-model="verify" />
+        </view>
+        <view class="row">
+          <text class="row__label">允许通过手机号搜索到我</text>
+          <XSwitch v-model="searchable" />
+        </view>
+      </view>
+
+      <view class="sechead"><text class="sechead__txt">通用</text></view>
+      <view class="card">
+        <view class="row" @tap="toast('字体大小')">
+          <text class="row__label">字体大小</text>
+          <text class="row__value">标准</text>
+          <XIcon name="chevronRight" :size="14" color="#c9cdd4" />
+        </view>
+        <view class="row" @tap="clearCache">
+          <text class="row__label">清除缓存</text>
+          <text class="row__value">{{ cache }}</text>
+          <XIcon name="chevronRight" :size="14" color="#c9cdd4" />
+        </view>
+        <view class="row">
+          <text class="row__label">深色模式</text>
+          <XSwitch v-model="dark" />
+        </view>
+      </view>
+
+      <view class="sechead"><text class="sechead__txt">关于</text></view>
+      <view class="card">
+        <view class="row">
+          <text class="row__label">版本</text>
+          <text class="row__value">v8.2.0</text>
+        </view>
+        <view class="row" @tap="toast('用户协议')">
+          <text class="row__label">用户协议</text>
+          <XIcon name="chevronRight" :size="14" color="#c9cdd4" />
+        </view>
+        <view class="row" @tap="toast('隐私政策')">
+          <text class="row__label">隐私政策</text>
+          <XIcon name="chevronRight" :size="14" color="#c9cdd4" />
+        </view>
+      </view>
+
+      <view class="logout" @tap="logout">
+        <text class="logout__txt">退出登录</text>
+      </view>
+
+      <view class="body__foot" />
+    </scroll-view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+import XNav from '@/components/XNav.vue'
+import XIcon from '@/components/XIcon.vue'
+import XSwitch from '@/components/XSwitch.vue'
+
+const notify = ref(true)
+const sound = ref(true)
+const vibrate = ref(false)
+const verify = ref(true)
+const searchable = ref(true)
+const dark = ref(false)
+const cache = ref('32.6 MB')
+
+function clearCache() {
+  uni.showModal({
+    title: '清除缓存',
+    content: '将清除图片与文件缓存，聊天记录不会丢失',
+    success: (r) => {
+      if (r.confirm) {
+        cache.value = '0 B'
+        uni.showToast({ title: '已清除', icon: 'success' })
+      }
+    },
+  })
+}
+
+function logout() {
+  uni.showModal({
+    title: '退出登录',
+    content: '退出后需要重新登录',
+    confirmColor: '#f53f3f',
+    success: (r) => {
+      if (r.confirm) uni.showToast({ title: '已退出', icon: 'success' })
+    },
+  })
+}
+
+function toast(t: string) {
+  uni.showToast({ title: `${t}（原型占位）`, icon: 'none' })
+}
+</script>
+
+<style scoped>
+.status {
+  flex: none;
+  height: var(--h-status);
+  background: var(--bg-body);
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  padding: 0 var(--sp-4);
+}
+
+.sechead {
+  padding: var(--sp-3) var(--sp-2) var(--sp-1);
+}
+
+.sechead__txt {
+  font-size: var(--fs-11);
+  color: var(--t-3);
+}
+
+.card {
+  background: var(--bg-card);
+  border-radius: var(--r-3);
+  overflow: hidden;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-4);
+  min-height: 104rpx;
+  position: relative;
+}
+
+.row:active {
+  background: var(--bg-soft);
+}
+
+.row::after {
+  content: '';
+  position: absolute;
+  left: var(--sp-4);
+  right: 0;
+  bottom: 0;
+  height: 1rpx;
+  background: var(--bd-2);
+}
+
+.row:last-child::after {
+  display: none;
+}
+
+.row__label {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-14);
+  color: var(--t-1);
+}
+
+.row__value {
+  flex: none;
+  font-size: var(--fs-13);
+  color: var(--t-3);
+}
+
+.logout {
+  margin-top: var(--sp-3);
+  height: 104rpx;
+  background: var(--bg-card);
+  border-radius: var(--r-3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.logout:active {
+  background: #fbfbfc;
+}
+
+.logout__txt {
+  font-size: var(--fs-14);
+  font-weight: 500;
+  color: var(--c-danger);
+}
+
+.body__foot {
+  height: var(--sp-6);
+}
+</style>

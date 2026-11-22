@@ -15,6 +15,38 @@
         "navigationBarTitleText": "聊天",
         "app-plus": { "bounce": "none", "titleNView": false }
       }
+    },
+    {
+      "path": "pages/profile/profile",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "个人资料",
+        "app-plus": { "bounce": "none", "titleNView": false }
+      }
+    },
+    {
+      "path": "pages/settings/settings",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "聊天设置",
+        "app-plus": { "bounce": "none", "titleNView": false }
+      }
+    },
+    {
+      "path": "pages/search/search",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "搜索",
+        "app-plus": { "bounce": "none", "titleNView": false }
+      }
+    },
+    {
+      "path": "pages/preferences/preferences",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "设置",
+        "app-plus": { "bounce": "none", "titleNView": false }
+      }
     }
   ],
   "globalStyle": {

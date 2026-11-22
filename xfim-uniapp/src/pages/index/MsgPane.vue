@@ -3,10 +3,10 @@
     <view class="head">
       <text class="head__title">消息</text>
       <view class="head__acts">
-        <view class="ibtn" @tap="toast('搜索')">
+        <view class="ibtn" @tap="toSearch">
           <XIcon name="search" :size="20" color="#1f2329" />
         </view>
-        <view class="ibtn" @tap="toast('发起新会话')">
+        <view class="ibtn" @tap="toSearch">
           <XIcon name="plus" :size="20" color="#1f2329" :stroke-width="2" />
         </view>
       </view>
@@ -81,8 +81,8 @@ function openChat(s: Session) {
   uni.navigateTo({ url: `/pages/chat/chat?id=${s.id}` })
 }
 
-function toast(t: string) {
-  uni.showToast({ title: `${t}（原型占位）`, icon: 'none' })
+function toSearch() {
+  uni.navigateTo({ url: '/pages/search/search' })
 }
 </script>
 

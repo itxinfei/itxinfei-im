@@ -29,9 +29,15 @@ src/
     icons.ts              图标 path 表（新增图标只改这里）
     XAvatar.vue           头像（FNV-1a 哈希取 8 色，同人恒同色）
     TabBar.vue            自绘底部导航（DING 中间凸起圆钮）
+    XNav.vue              通用返回导航（无上一页时 reLaunch 回首页）
+    XSwitch.vue           自绘开关（88×52rpx）
   pages/index/index.vue   主容器：消息 / 工作台 / DING / 通讯录 / 我的 五页
   pages/index/*Pane.vue   五个 tab 的页面实现
   pages/chat/chat.vue     聊天详情
+  pages/profile/profile.vue     个人资料（?name= 取人）
+  pages/settings/settings.vue   聊天设置（?id= 取会话，群聊多成员区）
+  pages/search/search.vue       全局搜索（联系人 / 群组 / 聊天记录）
+  pages/preferences/preferences.vue  设置（通知、隐私、通用、关于）
   mock/index.ts           会话、消息、组织架构、DING、应用、个人信息
 ```
 
@@ -55,6 +61,29 @@ npm run build:app   # 打 App 包（需 HBuilderX 云打包或本地原生 SDK�
 - DING：收到的/发出的分段切换、状态标签（已确认/待确认）
 - 通讯录：功能入口、组织架构 5 个部门可折叠（32 人）、成员手机号
 - 我的：个人卡（VIP 标签）、设置分组、退出登录、版本号
+- 个人资料：hero 大头像 + 在职/VIP 标签、6 行字段、共同群组、底部发消息 / 视频通话
+- 聊天设置：群成员网格、群名称 / 群公告、免打扰 / 置顶 / 存通讯录开关、清空记录与退群二次确认
+- 搜索：搜索历史 chips、最近会话、命中分三组（联系人 / 群组 / 聊天记录）、空态
+- 设置：消息通知 / 隐私 / 通用 / 关于 四组，清除缓存有二次确认
+
+页面跳转链路已全部接通：消息页搜索与加号 → 搜索；会话 → 聊天 → 右上更多 → 聊天设置；聊天头像 / 通讯录成员 / 搜索结果 → 个人资料；我的右上齿轮 → 设置。
+
+## 聊天消息行布局（硬规范，改动前先读）
+
+用户多次强调：**头像、昵称、气泡必须在一条视觉线上**。当前实现（对齐原型 `prototype/dingtalk-h5.html`）：
+
+- 他人消息：昵称 + 时间独占气泡上方一行；头像向下跳过该行，**头像顶边 = 气泡顶边**；气泡左上尖角
+- 自己消息：无昵称行，时间与已读状态在气泡下方，头像天然对齐；气泡右上尖角
+- 系统消息：整行居中，无头像
+- 三个尺寸联动定义在 `styles/global.scss`，**改一个必须三个一起改**：
+
+```scss
+--h-msg-srow: 40rpx;        /* 昵称行高 */
+--sp-msg-srow-mb: 6rpx;     /* 昵称行与气泡间距 */
+--h-msg-avatar-offset: 46rpx; /* 他人头像下移量 = 前两者之和 */
+```
+
+回归验收标准：逐条量 `头像.getBoundingClientRect().top` 与 `气泡.getBoundingClientRect().top`，差值必须为 0（实测 7 条全 0px）。
 
 ## 未做
 

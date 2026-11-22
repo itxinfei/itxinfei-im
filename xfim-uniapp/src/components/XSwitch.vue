@@ -1,0 +1,46 @@
+<template>
+  <view class="x-switch" :class="{ 'x-switch--on': modelValue }" @tap="toggle">
+    <view class="x-switch__knob" />
+  </view>
+</template>
+
+<script setup lang="ts">
+const props = defineProps<{ modelValue: boolean }>()
+const emit = defineEmits<{ (e: 'update:modelValue', v: boolean): void }>()
+
+function toggle() {
+  emit('update:modelValue', !props.modelValue)
+}
+</script>
+
+<style scoped>
+.x-switch {
+  flex: none;
+  position: relative;
+  width: 88rpx;
+  height: 52rpx;
+  border-radius: var(--r-full);
+  background: #d5d8dd;
+  transition: background 0.16s ease;
+}
+
+.x-switch--on {
+  background: var(--c-brand);
+}
+
+.x-switch__knob {
+  position: absolute;
+  top: 4rpx;
+  left: 4rpx;
+  width: 44rpx;
+  height: 44rpx;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2rpx 6rpx rgba(31, 35, 41, 0.16);
+  transition: transform 0.16s ease;
+}
+
+.x-switch--on .x-switch__knob {
+  transform: translateX(36rpx);
+}
+</style>

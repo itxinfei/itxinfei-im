@@ -13,7 +13,7 @@
         <view class="ibtn" @tap="toast('密聊')">
           <XIcon name="lock" :size="19" color="#1f2329" />
         </view>
-        <view class="ibtn" @tap="toast('更多')">
+        <view class="ibtn" @tap="toSettings">
           <XIcon name="more" :size="19" color="#1f2329" />
         </view>
       </view>
@@ -37,7 +37,9 @@
         class="mrow"
         :class="{ 'mrow--mine': m.mine, 'mrow--sys': m.type === 'system' }"
       >
-        <XAvatar v-if="!m.mine && m.type !== 'system'" class="mrow__av" :name="m.name || ''" :size="36" />
+        <view v-if="!m.mine && m.type !== 'system'" class="mrow__av" @tap="toProfile(m.name || '')">
+          <XAvatar :name="m.name || ''" :size="36" />
+        </view>
 
         <view v-if="m.type === 'system'" class="sys">
           <text class="sys__txt">{{ m.text }}</text>
@@ -79,7 +81,9 @@
           </view>
         </view>
 
-        <XAvatar v-if="m.mine" class="mrow__av-self" :name="ME.avatar" :size="36" />
+        <view v-if="m.mine" class="mrow__av-self" @tap="toProfile(ME.name)">
+          <XAvatar :name="ME.avatar" :size="36" />
+        </view>
       </view>
 
       <view id="mEnd" class="msgs__end" />
@@ -127,6 +131,7 @@ import { ME, MESSAGES, SESSIONS, type Msg } from '@/mock'
 
 const title = ref('产品需求评审群')
 const subtitle = ref('8 人 · 3 人在线')
+const currentId = ref(0)
 const msgs = ref<Msg[]>([...MESSAGES])
 const draft = ref('')
 const plusOpen = ref(false)
@@ -145,6 +150,7 @@ const plusItems = [
 
 onLoad((q) => {
   const id = Number(q?.id ?? 0)
+  currentId.value = id
   const s = SESSIONS.find((x) => x.id === id)
   if (!s) return
   title.value = s.name
@@ -158,6 +164,15 @@ onLoad((q) => {
 
 function back() {
   uni.navigateBack()
+}
+
+function toSettings() {
+  uni.navigateTo({ url: `/pages/settings/settings?id=${currentId.value}` })
+}
+
+function toProfile(n: string) {
+  if (!n) return
+  uni.navigateTo({ url: `/pages/profile/profile?name=${n}` })
 }
 
 function send() {
@@ -292,9 +307,9 @@ function toast(t: string) {
   justify-content: flex-end;
 }
 
-/* 他人消息：头像下移 46rpx 跳过昵称行，使头像顶部与气泡顶部齐平（原型基准 18+4=22px） */
+/* 他人消息：头像下移 46rpx 跳过昵称行，使头像顶部与气泡顶部齐平（变量见 global.scss） */
 .mrow__av {
-  margin-top: 46rpx;
+  margin-top: var(--h-msg-avatar-offset);
 }
 
 .mrow--sys {
@@ -326,13 +341,13 @@ function toast(t: string) {
   align-items: flex-end;
 }
 
-/* 昵称+时间行：固定 40rpx 高，头像偏移量按这一行算 */
+/* 昵称+时间行：高度取 --h-msg-srow，头像偏移量按这一行算 */
 .mbody__srow {
-  height: 40rpx;
+  height: var(--h-msg-srow);
   display: flex;
   align-items: center;
   gap: 12rpx;
-  margin-bottom: 6rpx;
+  margin-bottom: var(--sp-msg-srow-mb);
 }
 
 .mbody__name {
