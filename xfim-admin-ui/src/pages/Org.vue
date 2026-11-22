@@ -3,7 +3,6 @@
     <header class="pg-head">
       <div>
         <h1>组织架构</h1>
-        <p>左边部门树，点哪个看哪个。负责人、成员和岗位都在这儿改。</p>
       </div>
       <div class="pg-head__act">
         <button class="btn btn--ghost" @click="toast('已打开批量导入向导', 'info')"><XIcon name="upload" :size="15" /> 批量导入</button>

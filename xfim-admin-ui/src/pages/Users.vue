@@ -3,7 +3,6 @@
     <header class="pg-head">
       <div>
         <h1>用户管理</h1>
-        <p>后台账号和 IM 账号是同一个。人在哪个部门，决定他能看到哪些会话。</p>
       </div>
       <div class="pg-head__act">
         <button class="btn btn--ghost"><XIcon name="upload" :size="15" /> 批量导入</button>
@@ -499,7 +498,7 @@ watch(drawer, (v) => {
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--sp-4);
-  padding: var(--sp-2) 0 var(--sp-4);
+  padding: var(--sp-2) 0 var(--sp-3);
 }
 
 .pg-head h1 {
@@ -507,12 +506,6 @@ watch(drawer, (v) => {
   font-weight: 650;
   letter-spacing: -0.4px;
   color: var(--t-1);
-}
-
-.pg-head p {
-  margin-top: 6px;
-  font-size: var(--fs-2);
-  color: var(--t-3);
 }
 
 .pg-head__act {

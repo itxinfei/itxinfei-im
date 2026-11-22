@@ -460,7 +460,7 @@ svg {
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--sp-4);
-  padding: var(--sp-2) 0 var(--sp-4);
+  padding: var(--sp-2) 0 var(--sp-3);
 }
 
 .pg-head h1 {
@@ -468,12 +468,6 @@ svg {
   font-weight: 650;
   letter-spacing: -0.4px;
   color: var(--t-1);
-}
-
-.pg-head p {
-  margin-top: 6px;
-  font-size: var(--fs-2);
-  color: var(--t-3);
 }
 
 .pg-head__act {

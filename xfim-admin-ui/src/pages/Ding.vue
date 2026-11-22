@@ -3,7 +3,6 @@
     <header class="pg-head">
       <div>
         <h1>DING 管理</h1>
-        <p>发出去的 DING 送到没、对方确认没。超时按级别往上提一级。</p>
       </div>
       <div class="pg-head__act">
         <button class="btn btn--ghost"><XIcon name="download" :size="15" /> 导出记录</button>
@@ -316,7 +315,7 @@ const advice = computed(() => {
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--sp-4);
-  padding: var(--sp-2) 0 var(--sp-4);
+  padding: var(--sp-2) 0 var(--sp-3);
 }
 
 .pg-head h1 {
@@ -324,12 +323,6 @@ const advice = computed(() => {
   font-weight: 650;
   letter-spacing: -0.4px;
   color: var(--t-1);
-}
-
-.pg-head p {
-  margin-top: 6px;
-  font-size: var(--fs-2);
-  color: var(--t-3);
 }
 
 .pg-head__act {
