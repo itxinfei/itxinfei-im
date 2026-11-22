@@ -1,0 +1,974 @@
+<template>
+  <div class="wrap">
+    <header class="pg-head">
+      <div>
+        <h1>DING 管理</h1>
+        <p>跟踪每条 DING 的触达链路与确认进度，超时项按升级策略自动通知上级。</p>
+      </div>
+      <div class="pg-head__act">
+        <button class="btn btn--ghost"><XIcon name="download" :size="15" /> 导出记录</button>
+        <button class="btn btn--primary"><XIcon name="plus" :size="15" color="#fff" /> 新建 DING</button>
+      </div>
+    </header>
+
+    <section class="stats">
+      <div v-for="s in dingStats" :key="s.label" class="mini" :class="`is-${s.tone}`">
+        <span class="mini__ic"><XIcon :name="s.icon" :size="16" color="#fff" /></span>
+        <div class="mini__body">
+          <span class="mini__label">{{ s.label }}</span>
+          <b class="mini__val">{{ s.value }}</b>
+          <span class="mini__note">{{ s.note }}</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="card toolbar">
+      <label class="search">
+        <XIcon name="search" :size="16" color="var(--t-4)" />
+        <input v-model="kw" placeholder="搜索事项 / 发起方 / DING 编号" />
+      </label>
+
+      <div class="tabs">
+        <button v-for="t in statusTabs" :key="t.key" :class="{ 'is-on': status === t.key }" @click="status = t.key">
+          {{ t.label }}
+          <span class="tabs__n">{{ countStatus(t.key) }}</span>
+        </button>
+      </div>
+
+      <span class="grow" />
+
+      <div class="chips">
+        <button v-for="l in levels" :key="l" :class="{ 'is-on': level === l }" @click="level = l">{{ l === 'all' ? '全部级别' : l }}</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <table class="table">
+        <thead>
+          <tr>
+            <th class="w-id">编号</th>
+            <th>事项</th>
+            <th class="w-from">发起方</th>
+            <th class="w-to">接收方</th>
+            <th class="w-lv">级别</th>
+            <th class="w-ch">触达</th>
+            <th class="w-cf">确认</th>
+            <th class="w-st">状态</th>
+            <th class="w-tm">发送时间</th>
+            <th class="w-act">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="d in paged" :key="d.id" @click="open(d)">
+            <td class="mono muted">{{ d.id }}</td>
+            <td class="strong">{{ d.title }}</td>
+            <td class="muted">{{ d.from }}</td>
+            <td class="muted">{{ d.to }}</td>
+            <td><span class="tag" :class="`tag--${levelTone(d.level)}`">{{ d.level }}</span></td>
+            <td><span class="ch">{{ d.channel }}</span></td>
+            <td>
+              <div class="cf">
+                <span class="mono">{{ d.confirmed }}/{{ d.receivers }}</span>
+                <span class="bar"><i :style="{ width: `${(d.confirmed / d.receivers) * 100}%`, background: barColor(d) }" /></span>
+              </div>
+            </td>
+            <td><span class="status" :class="`is-${d.status}`"><i />{{ statusText(d.status) }}</span></td>
+            <td class="mono muted">{{ d.sentAt }}</td>
+            <td>
+              <div class="acts">
+                <button class="linkbtn" @click.stop="open(d)">详情</button>
+                <button class="linkbtn is-muted" @click.stop><XIcon name="more" :size="14" /></button>
+              </div>
+            </td>
+          </tr>
+          <tr v-if="!paged.length">
+            <td colspan="10">
+              <div class="empty">
+                <XIcon name="bell" :size="30" color="var(--t-4)" />
+                <p>该筛选条件下没有 DING</p>
+                <button class="btn btn--sm btn--ghost" @click="reset">清空筛选</button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <footer class="pager">
+        <span class="muted">共 {{ filtered.length }} 条 · 每页 {{ size }} 条</span>
+        <span class="grow" />
+        <button class="ibtn" :disabled="page === 1" @click="page--"><XIcon name="chevronLeft" :size="15" /></button>
+        <button v-for="p in pages" :key="p" class="pg" :class="{ 'is-on': p === page }" @click="page = p">{{ p }}</button>
+        <button class="ibtn" :disabled="page === pages" @click="page++"><XIcon name="chevronRight" :size="15" /></button>
+      </footer>
+    </div>
+
+    <XDrawer v-model="drawer" title="DING 详情" :subtitle="cur ? `${cur.id} · 发送于 ${cur.sentAt.replace('今日 ', '').replace('昨日 ', '')}` : ''" :width="480">
+      <div v-if="cur" class="det">
+        <div class="det__hero">
+          <span class="det__lv" :class="`lv-${cur.level}`">{{ cur.level }}</span>
+          <div class="det__meta">
+            <b>{{ cur.title }}</b>
+            <div class="det__tags">
+              <span class="status" :class="`is-${cur.status}`"><i />{{ statusText(cur.status) }}</span>
+              <span class="tag tag--neutral">{{ cur.channel }}</span>
+            </div>
+          </div>
+        </div>
+
+        <ul class="kv">
+          <li><span>发起方</span><b>{{ cur.from }}</b></li>
+          <li><span>接收方</span><b>{{ cur.to }}</b></li>
+          <li><span>确认进度</span><b class="mono">{{ cur.confirmed }} / {{ cur.receivers }}</b></li>
+          <li><span>发送时间</span><b class="mono">{{ cur.sentAt }}</b></li>
+          <li class="kv__wide"><span>升级策略</span><b>{{ cur.escalate }}</b></li>
+        </ul>
+
+        <section class="blk">
+          <div class="blk__head">
+            <h4>触达链路</h4>
+            <span class="blk__sub">按实际时间顺序</span>
+          </div>
+          <ul class="tl">
+            <li v-for="(e, i) in timeline" :key="i" :class="`is-${e.tone}`">
+              <span class="tl__dot" />
+              <div class="tl__body">
+                <b>{{ e.title }}</b>
+                <i>{{ e.who }}</i>
+              </div>
+              <span class="tl__time mono">{{ e.time }}</span>
+            </li>
+          </ul>
+        </section>
+
+        <section class="blk">
+          <div class="blk__head">
+            <h4>接收人确认</h4>
+            <span class="blk__sub">{{ cur.confirmed }}/{{ cur.receivers }} 已确认</span>
+          </div>
+          <ul class="rcv">
+            <li v-for="r in receivers" :key="r.name">
+              <XAvatar :name="r.name" :size="30" />
+              <span class="rcv__name">{{ r.name }}</span>
+              <span class="tag" :class="r.ok ? 'tag--success' : 'tag--neutral'">{{ r.ok ? `已确认 ${r.time}` : '未确认' }}</span>
+            </li>
+          </ul>
+          <p v-if="cur.receivers > 6" class="rcv__more">另有 {{ cur.receivers - 6 }} 位接收人未显示</p>
+        </section>
+
+        <section class="blk">
+          <div class="blk__head">
+            <h4>系统建议</h4>
+            <span class="blk__sub">依据当前确认进度</span>
+          </div>
+          <div class="adv" :class="`is-${cur.status}`">
+            <XIcon :name="cur.status === 'confirmed' ? 'checkCircle' : cur.status === 'timeout' ? 'alert' : 'bell'" :size="16" />
+            <p>{{ advice }}</p>
+          </div>
+        </section>
+      </div>
+
+      <template #footer>
+        <button class="btn btn--ghost">复制 DING 内容</button>
+        <span class="grow" />
+        <button class="btn btn--ghost is-danger">撤回 DING</button>
+        <button class="btn btn--primary">再次催办</button>
+      </template>
+    </XDrawer>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import XIcon from '@/components/XIcon.vue'
+import XAvatar from '@/components/XAvatar.vue'
+import XDrawer from '@/components/XDrawer.vue'
+import { dings, dingStats } from '@/mock'
+
+const kw = ref('')
+const status = ref('all')
+const level = ref('all')
+const page = ref(1)
+const size = 8
+
+const statusTabs = [
+  { key: 'all', label: '全部' },
+  { key: 'pending', label: '待确认' },
+  { key: 'confirmed', label: '已确认' },
+  { key: 'timeout', label: '已超时' },
+]
+const levels = ['all', 'P0', 'P1', 'P2']
+
+function countStatus(k: string) {
+  return k === 'all' ? dings.length : dings.filter((d) => d.status === k).length
+}
+
+const filtered = computed(() =>
+  dings.filter((d) => {
+    const okS = status.value === 'all' || d.status === status.value
+    const okL = level.value === 'all' || d.level === level.value
+    const q = kw.value.trim().toLowerCase()
+    const okQ = !q || d.title.toLowerCase().includes(q) || d.from.toLowerCase().includes(q) || d.id.toLowerCase().includes(q)
+    return okS && okL && okQ
+  }),
+)
+
+const pages = computed(() => Math.max(1, Math.ceil(filtered.value.length / size)))
+const paged = computed(() => filtered.value.slice((page.value - 1) * size, page.value * size))
+
+watch([kw, status, level], () => {
+  page.value = 1
+})
+
+function reset() {
+  kw.value = ''
+  status.value = 'all'
+  level.value = 'all'
+  page.value = 1
+}
+
+function statusText(s: string) {
+  return { pending: '待确认', confirmed: '已确认', timeout: '已超时' }[s] ?? s
+}
+function levelTone(l: string) {
+  return l === 'P0' ? 'danger' : l === 'P1' ? 'warn' : 'neutral'
+}
+function barColor(d: { status: string }) {
+  return d.status === 'timeout' ? 'var(--c-danger)' : d.status === 'confirmed' ? 'var(--c-success)' : 'var(--c-warn)'
+}
+
+/* ---------- 详情抽屉 ---------- */
+const drawer = ref(false)
+const curId = ref('')
+const cur = computed(() => dings.find((d) => d.id === curId.value) ?? null)
+
+function open(d: { id: string }) {
+  curId.value = d.id
+  drawer.value = true
+}
+
+const timeline = computed(() => {
+  const d = cur.value
+  if (!d) return []
+  const list = [
+    { time: d.sentAt.slice(-5), title: `通过${d.channel}发送`, who: d.from, tone: 'brand' },
+  ]
+  if (d.confirmed > 0) {
+    list.push({ time: '发送后 2 分钟', title: `${d.confirmed} 人确认，未确认的继续提醒`, who: '系统', tone: 'success' })
+  } else {
+    list.push({ time: '发送后 5 分钟', title: '无人确认，触发二次提醒', who: '系统', tone: 'warn' })
+  }
+  if (d.status === 'timeout') {
+    list.push({ time: '超时后 2 分钟', title: '按升级策略通知上级', who: d.escalate, tone: 'danger' })
+  } else if (d.status === 'confirmed') {
+    list.push({ time: '全部确认后', title: 'DING 已关闭并归档统计', who: '系统', tone: 'success' })
+  } else {
+    list.push({ time: '等待中', title: `剩余 ${d.receivers - d.confirmed} 人待确认`, who: '系统', tone: 'neutral' })
+  }
+  return list
+})
+
+const NAMES = ['张启明', '李雯', '王琳', '陈亦然', '孙皓', '周瑾', '何雨', '郭启', '赵敏', '林深']
+
+const receivers = computed(() => {
+  const d = cur.value
+  if (!d) return []
+  const seed = Number(d.id.slice(-1))
+  const n = Math.min(d.receivers, 6)
+  // to 里如果直接写了人名（如「张启明、李雯」）就沿用，否则用姓名池补足
+  const parsed = d.to
+    .split('、')
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0 && s.length <= 4 && !/\d/.test(s) && !/组|中心|区|全员|值班/.test(s))
+  const hm = d.sentAt.match(/(\d{1,2}):(\d{2})/)
+  const base = hm ? Number(hm[1]) * 60 + Number(hm[2]) : 0
+  const at = (min: number) =>
+    `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
+  return Array.from({ length: n }, (_, i) => {
+    const ok = i < Math.min(d.confirmed, n)
+    return {
+      name: parsed[i] ?? NAMES[(seed + i) % NAMES.length],
+      ok,
+      time: at(base + 2 + i),
+    }
+  })
+})
+
+const advice = computed(() => {
+  const d = cur.value
+  if (!d) return ''
+  const rest = d.receivers - d.confirmed
+  if (d.status === 'confirmed') return '全部接收人已确认，本条 DING 已归档，无需再处理。'
+  if (d.status === 'timeout') return `已超过确认时限，仍有 ${rest} 人未确认。建议立即电话联系责任人，并同步「${d.escalate.replace(/^.*→ /, '')}」。`
+  return `仍有 ${rest} 人未确认。建议发送一次催办；若 10 分钟内无响应，将按策略升级至「${d.escalate.replace(/^.*→ /, '')}」。`
+})
+</script>
+
+<style scoped>
+.wrap {
+  padding: var(--sp-4) var(--sp-4) var(--sp-6);
+  max-width: var(--w-page);
+  width: 100%;
+  margin: 0 auto;
+}
+
+.pg-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: var(--sp-2) 0 var(--sp-4);
+}
+
+.pg-head h1 {
+  font-size: var(--fs-6);
+  font-weight: 650;
+  letter-spacing: -0.4px;
+  color: var(--t-1);
+}
+
+.pg-head p {
+  margin-top: 6px;
+  font-size: var(--fs-2);
+  color: var(--t-3);
+}
+
+.pg-head__act {
+  display: flex;
+  gap: 10px;
+  flex: none;
+}
+
+/* ---------- 小指标 ---------- */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-3);
+}
+
+.mini {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px var(--sp-3);
+  border-radius: var(--r-3);
+  background: var(--bg-card);
+  border: 1px solid var(--bd-2);
+  box-shadow: var(--sd-1);
+  transition: box-shadow 0.2s, transform 0.2s;
+}
+
+.mini:hover {
+  box-shadow: var(--sd-2);
+  transform: translateY(-2px);
+}
+
+.mini__ic {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mini.is-brand .mini__ic {
+  background: linear-gradient(135deg, #2a8bff, #1b7dff);
+  box-shadow: 0 6px 14px -6px rgba(27, 125, 255, 0.7);
+}
+
+.mini.is-warn .mini__ic {
+  background: linear-gradient(135deg, #ff9f2e, #ff8800);
+  box-shadow: 0 6px 14px -6px rgba(255, 136, 0, 0.65);
+}
+
+.mini.is-danger .mini__ic {
+  background: linear-gradient(135deg, #ff6a6a, #f53f3f);
+  box-shadow: 0 6px 14px -6px rgba(245, 63, 63, 0.65);
+}
+
+.mini.is-success .mini__ic {
+  background: linear-gradient(135deg, #14b37c, #00a870);
+  box-shadow: 0 6px 14px -6px rgba(0, 168, 112, 0.65);
+}
+
+.mini__body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.mini__label {
+  font-size: var(--fs-1);
+  color: var(--t-3);
+}
+
+.mini__val {
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 1.1;
+  color: var(--t-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.mini__note {
+  font-size: 11px;
+  color: var(--t-4);
+}
+
+/* ---------- 工具栏 ---------- */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px var(--sp-3);
+  margin-bottom: var(--sp-3);
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  width: 288px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: var(--bg-soft);
+  border: 1px solid transparent;
+  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+
+.search:focus-within {
+  background: #fff;
+  border-color: rgba(27, 125, 255, 0.4);
+  box-shadow: 0 0 0 3px rgba(27, 125, 255, 0.1);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-2);
+  color: var(--t-1);
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--bg-soft);
+}
+
+.tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 8px;
+  font-size: var(--fs-2);
+  color: var(--t-3);
+  cursor: pointer;
+  transition: background 0.18s, color 0.18s, box-shadow 0.18s;
+}
+
+.tabs button:hover {
+  color: var(--t-1);
+}
+
+.tabs button.is-on {
+  background: #fff;
+  color: var(--t-1);
+  font-weight: 600;
+  box-shadow: var(--sd-1);
+}
+
+.tabs__n {
+  font-size: 11px;
+  color: var(--t-4);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabs button.is-on .tabs__n {
+  color: var(--c-brand);
+}
+
+.grow {
+  flex: 1;
+}
+
+.chips {
+  display: flex;
+  gap: 6px;
+}
+
+.chips button {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--bd-1);
+  font-size: var(--fs-1);
+  color: var(--t-3);
+  background: #fff;
+  cursor: pointer;
+  transition: color 0.16s, border-color 0.16s, background 0.16s;
+}
+
+.chips button:hover {
+  color: var(--t-1);
+}
+
+.chips button.is-on {
+  color: var(--c-brand-600);
+  border-color: #cfe1ff;
+  background: var(--c-brand-50);
+  font-weight: 600;
+}
+
+/* ---------- 表格 ---------- */
+.mono {
+  font-variant-numeric: tabular-nums;
+}
+
+.muted {
+  color: var(--t-3);
+}
+
+.strong {
+  color: var(--t-1);
+  font-weight: 550;
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ch {
+  font-size: var(--fs-1);
+  color: var(--t-2);
+}
+
+.cf {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cf .mono {
+  font-size: var(--fs-1);
+  color: var(--t-2);
+  min-width: 32px;
+}
+
+.bar {
+  display: block;
+  width: 46px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--bg-soft);
+  overflow: hidden;
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-2);
+  color: var(--t-2);
+}
+
+.status i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.status.is-pending i { background: var(--c-warn); box-shadow: 0 0 0 3px rgba(255, 136, 0, 0.12); }
+.status.is-confirmed i { background: var(--c-success); box-shadow: 0 0 0 3px rgba(0, 168, 112, 0.12); }
+.status.is-timeout i { background: var(--c-danger); box-shadow: 0 0 0 3px rgba(245, 63, 63, 0.12); }
+
+.acts {
+  display: flex;
+  gap: 2px;
+}
+
+.linkbtn {
+  font-size: var(--fs-2);
+  color: var(--c-brand);
+  cursor: pointer;
+  padding: 2px 5px;
+  border-radius: 6px;
+  background: none;
+}
+
+.linkbtn:hover {
+  background: rgba(27, 125, 255, 0.08);
+}
+
+.linkbtn.is-muted {
+  color: var(--t-3);
+}
+
+.linkbtn.is-muted:hover {
+  background: var(--bg-soft);
+  color: var(--t-1);
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 42px 0;
+  font-size: var(--fs-2);
+  color: var(--t-3);
+}
+
+.ibtn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--t-3);
+  cursor: pointer;
+}
+
+.ibtn:hover:not(:disabled) {
+  background: var(--bg-soft);
+}
+
+.ibtn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px var(--sp-3);
+  border-top: 1px solid var(--bd-2);
+  font-size: var(--fs-2);
+}
+
+.pg {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 6px;
+  border-radius: 8px;
+  font-size: var(--fs-2);
+  color: var(--t-2);
+  cursor: pointer;
+}
+
+.pg:hover {
+  background: var(--bg-soft);
+}
+
+.pg.is-on {
+  background: var(--c-brand);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: var(--sd-brand);
+}
+
+.table th,
+.table td {
+  white-space: nowrap;
+}
+
+tr {
+  cursor: pointer;
+}
+
+.w-id { width: 84px; }
+.w-from { width: 116px; }
+.w-to { width: 132px; }
+.w-lv { width: 70px; }
+.w-ch { width: 108px; }
+.w-cf { width: 112px; }
+.w-st { width: 100px; }
+.w-tm { width: 108px; }
+.w-act { width: 96px; }
+
+/* ---------- 抽屉 ---------- */
+.det__hero {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding-bottom: var(--sp-3);
+  border-bottom: 1px dashed var(--bd-1);
+}
+
+.det__lv {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: 0.4px;
+}
+
+.det__lv.lv-P0 { background: linear-gradient(135deg, #ff6a6a, #f53f3f); box-shadow: 0 8px 18px -8px rgba(245, 63, 63, 0.8); }
+.det__lv.lv-P1 { background: linear-gradient(135deg, #ffa640, #ff8800); box-shadow: 0 8px 18px -8px rgba(255, 136, 0, 0.8); }
+.det__lv.lv-P2 { background: linear-gradient(135deg, #9aa6b8, #7b8798); box-shadow: 0 8px 18px -8px rgba(123, 135, 152, 0.7); }
+
+.det__meta {
+  min-width: 0;
+  padding-top: 2px;
+}
+
+.det__meta b {
+  display: block;
+  font-size: var(--fs-4);
+  font-weight: 650;
+  line-height: 1.45;
+  color: var(--t-1);
+}
+
+.det__tags {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.kv {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  margin-top: var(--sp-4);
+  background: var(--bd-2);
+  border: 1px solid var(--bd-2);
+  border-radius: var(--r-2);
+  overflow: hidden;
+}
+
+.kv li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+  background: #fff;
+  font-size: var(--fs-2);
+}
+
+.kv li span {
+  color: var(--t-3);
+  flex: none;
+}
+
+.kv li b {
+  color: var(--t-1);
+  font-weight: 550;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kv__wide {
+  grid-column: 1 / -1;
+}
+
+.kv__wide b {
+  white-space: normal;
+}
+
+.blk {
+  margin-top: var(--sp-4);
+}
+
+.blk__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.blk__head h4 {
+  font-size: var(--fs-3);
+  font-weight: 600;
+  color: var(--t-1);
+}
+
+.blk__sub {
+  font-size: var(--fs-1);
+  color: var(--t-4);
+}
+
+.tl {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 4px;
+}
+
+.tl li {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 6px 0 6px 18px;
+}
+
+.tl li::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 16px;
+  bottom: -2px;
+  width: 1px;
+  background: var(--bd-1);
+}
+
+.tl li:last-child::before {
+  display: none;
+}
+
+.tl__dot {
+  position: absolute;
+  left: 0;
+  top: 13px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--t-4);
+  box-shadow: 0 0 0 3px rgba(134, 144, 156, 0.1);
+}
+
+.tl li.is-brand .tl__dot { background: var(--c-brand); box-shadow: 0 0 0 3px rgba(27, 125, 255, 0.12); }
+.tl li.is-success .tl__dot { background: var(--c-success); box-shadow: 0 0 0 3px rgba(0, 168, 112, 0.12); }
+.tl li.is-warn .tl__dot { background: var(--c-warn); box-shadow: 0 0 0 3px rgba(255, 136, 0, 0.12); }
+.tl li.is-danger .tl__dot { background: var(--c-danger); box-shadow: 0 0 0 3px rgba(245, 63, 63, 0.12); }
+
+.tl__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.tl__body b {
+  font-size: var(--fs-2);
+  font-weight: 550;
+  color: var(--t-1);
+  line-height: 1.5;
+}
+
+.tl__body i {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--t-4);
+  line-height: 1.4;
+}
+
+.tl__time {
+  flex: none;
+  font-size: 11px;
+  color: var(--t-4);
+  padding-top: 2px;
+}
+
+.rcv {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rcv li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px;
+  border-radius: 9px;
+}
+
+.rcv li:hover {
+  background: var(--bg-soft);
+}
+
+.rcv__name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-2);
+  color: var(--t-1);
+}
+
+.rcv__more {
+  margin-top: 8px;
+  font-size: var(--fs-1);
+  color: var(--t-4);
+}
+
+.adv {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--r-2);
+  font-size: var(--fs-2);
+  line-height: 1.6;
+}
+
+.adv p {
+  flex: 1;
+  min-width: 0;
+}
+
+.adv :deep(svg) {
+  flex: none;
+  margin-top: 2px;
+}
+
+.adv.is-timeout {
+  background: var(--c-danger-50);
+  color: #b02a2a;
+  box-shadow: inset 3px 0 0 var(--c-danger);
+}
+
+.adv.is-pending {
+  background: var(--c-warn-50);
+  color: #94520a;
+  box-shadow: inset 3px 0 0 var(--c-warn);
+}
+
+.adv.is-confirmed {
+  background: var(--c-success-50);
+  color: #0a6b48;
+  box-shadow: inset 3px 0 0 var(--c-success);
+}
+
+.btn.is-danger {
+  color: var(--c-danger);
+  border-color: #fbd4d4;
+  background: #fff;
+}
+
+.btn.is-danger:hover {
+  background: var(--c-danger-50);
+}
+
+@media (max-width: 1180px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+</style>
