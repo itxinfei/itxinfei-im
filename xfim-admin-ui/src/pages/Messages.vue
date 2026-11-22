@@ -1,16 +1,5 @@
 <template>
   <div class="wrap">
-    <header class="pg-head">
-      <div>
-        <h1>消息审计</h1>
-      </div>
-      <div class="pg-head__act">
-        <button class="btn btn--ghost" @click="toast('审计包已生成，正在下载', 'success')">
-          <XIcon name="download" :size="15" /> 导出审计包
-        </button>
-      </div>
-    </header>
-
     <div class="card toolbar">
       <label class="search">
         <XIcon name="search" :size="16" color="var(--t-4)" />
@@ -305,27 +294,6 @@ function markRisk() {
   margin: 0 auto;
 }
 
-.pg-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--sp-4);
-  padding: var(--sp-2) 0 var(--sp-3);
-}
-
-.pg-head h1 {
-  font-size: var(--fs-6);
-  font-weight: 650;
-  letter-spacing: -0.4px;
-  color: var(--t-1);
-}
-
-.pg-head__act {
-  display: flex;
-  gap: 10px;
-  flex: none;
-}
-
 /* ---------- 工具栏 ---------- */
 .toolbar {
   display: flex;
@@ -529,7 +497,6 @@ function markRisk() {
 .linkbtn:hover {
   background: rgba(27, 125, 255, 0.08);
 }
-
 
 .ibtn {
   width: 30px;
