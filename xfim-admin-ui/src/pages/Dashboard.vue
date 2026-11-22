@@ -32,15 +32,15 @@
         <div class="card__head">
           <div class="card__title">
             <h2>消息与活跃趋势</h2>
-            <span class="card__sub">消息量走左轴、活跃用户走右轴，按自然日统计</span>
+            <span class="card__sub">消息量走左轴、活跃用户走右轴</span>
           </div>
           <ul class="legend">
-            <li v-for="s in overview.trend.series" :key="s.name">
+            <li v-for="s in trend.series" :key="s.name">
               <span class="dot" :style="{ background: s.color }" />{{ s.name }}
             </li>
           </ul>
         </div>
-        <LineChart :labels="overview.trend.labels" :series="overview.trend.series" :height="252" />
+        <LineChart :labels="trend.labels" :series="trend.series" :height="252" />
       </div>
 
       <div class="card card--pad">
@@ -140,7 +140,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
 import StatCard from '@/components/StatCard.vue'
@@ -152,6 +152,12 @@ import { exportCsv } from '@/components/download'
 
 const ranges = ['近 7 天', '近 30 天', '本季度']
 const range = ref('近 7 天')
+
+/** 切范围就换一组数据，不是只换按钮高亮 */
+const trend = computed(() => {
+  const map = overview.trendByRange as Record<string, typeof overview.trend>
+  return map[range.value] ?? overview.trend
+})
 
 /** 导出当前时间范围的关键指标，给周会用 */
 function exportDaily() {
