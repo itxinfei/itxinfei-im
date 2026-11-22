@@ -49,8 +49,8 @@
             <th class="w-ip">IP 地址</th>
             <th class="w-place">登录地</th>
             <th class="w-client">终端</th>
-            <th class="w-at">登录时间</th>
-            <th class="w-last">最后活跃</th>
+            <SortTh cls="w-at" label="登录时间" k="at" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('at')" />
+            <SortTh cls="w-last" label="最后活跃" k="last" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('last')" />
             <th class="w-act">操作</th>
           </tr>
         </thead>
@@ -103,13 +103,7 @@
         </tbody>
       </table>
 
-      <footer class="pager">
-        <span class="muted">共 {{ filtered.length }} 条 · 每页 {{ size }} 条</span>
-        <span class="grow" />
-        <button class="ibtn" :disabled="page === 1" @click="page--"><XIcon name="chevronLeft" :size="15" /></button>
-        <button v-for="p in pages" :key="p" class="pg" :class="{ 'is-on': p === page }" @click="page = p">{{ p }}</button>
-        <button class="ibtn" :disabled="page === pages" @click="page++"><XIcon name="chevronRight" :size="15" /></button>
-      </footer>
+      <Pager :total="total" :page="page" :pages="pages" :size="size" @size="setSize" @page="setPage" />
     </div>
 
     <XDrawer v-model="drawer" title="会话详情" :subtitle="cur ? cur.id : ''" :width="480">
@@ -182,6 +176,9 @@
 </template>
 
 <script setup lang="ts">
+import { useTable, relMinutes } from '@/composables/useTable'
+import Pager from '@/components/Pager.vue'
+import SortTh from '@/components/SortTh.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
@@ -194,8 +191,6 @@ import { onlineApi } from '@/api'
 const kw = ref('')
 const client = ref('all')
 const risk = ref('all')
-const page = ref(1)
-const size = 8
 
 type Session = (typeof onlineUsers)[number]
 const list = ref<Session[]>([])
@@ -256,13 +251,10 @@ const filtered = computed(() =>
   }),
 )
 
-const pages = computed(() => Math.max(1, Math.ceil(filtered.value.length / size)))
-const paged = computed(() => filtered.value.slice((page.value - 1) * size, page.value * size))
-
-watch([kw, client, risk], () => {
-  page.value = 1
+/** 分页与排序交给 useTable，筛选条件变化自动回第 1 页 */
+const { page, size, sizeOptions, paged, pages, total, sortKey, sortDir, sortBy, setSize, setPage } = useTable(filtered, {
+  sorters: { at: (o) => o.at, last: (o) => relMinutes(o.last) },
 })
-
 function reset() {
   kw.value = ''
   client.value = 'all'

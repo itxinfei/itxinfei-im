@@ -47,9 +47,9 @@
             <th>会话</th>
             <th class="w-type">类型</th>
             <th class="w-num">成员</th>
-            <th class="w-num">消息量</th>
+            <SortTh cls="w-num" label="消息量" k="messages" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('messages')" />
             <th>群主</th>
-            <th>最近活跃</th>
+            <SortTh label="最近活跃" k="last" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('last')" />
             <th class="w-status">状态</th>
             <th class="w-act">操作</th>
           </tr>
@@ -106,19 +106,7 @@
         </tbody>
       </table>
 
-      <footer class="pager">
-        <span class="muted">共 {{ filtered.length }} 条 · 每页 {{ size }} 条</span>
-        <span class="grow" />
-        <button class="ibtn" :disabled="page === 1" @click="page--"><XIcon name="chevronLeft" :size="15" /></button>
-        <button
-          v-for="p in pages"
-          :key="p"
-          class="pg"
-          :class="{ 'is-on': p === page }"
-          @click="page = p"
-        >{{ p }}</button>
-        <button class="ibtn" :disabled="page === pages" @click="page++"><XIcon name="chevronRight" :size="15" /></button>
-      </footer>
+      <Pager :total="total" :page="page" :pages="pages" :size="size" @size="setSize" @page="setPage" />
     </div>
 
     <XDrawer
@@ -220,6 +208,9 @@
 </template>
 
 <script setup lang="ts">
+import { useTable, relMinutes } from '@/composables/useTable'
+import Pager from '@/components/Pager.vue'
+import SortTh from '@/components/SortTh.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import XIcon from '@/components/XIcon.vue'
@@ -236,8 +227,6 @@ const router = useRouter()
 
 const kw = ref('')
 const type = ref('all')
-const page = ref(1)
-const size = 8
 const selected = ref(new Set<string>())
 
 /** 本地副本：解散后即时移除；接后端时改为请求成功后重新拉列表 */
@@ -280,12 +269,13 @@ const filtered = computed(() =>
   }),
 )
 
-const pages = computed(() => Math.max(1, Math.ceil(filtered.value.length / size)))
-const paged = computed(() => filtered.value.slice((page.value - 1) * size, page.value * size))
+/** 分页与排序交给 useTable，筛选条件变化自动回第 1 页 */
+const { page, size, sizeOptions, paged, pages, total, sortKey, sortDir, sortBy, setSize, setPage } = useTable(filtered, {
+  sorters: { last: (c) => relMinutes(c.last), messages: (c) => c.messages },
+})
 const allChecked = computed(() => paged.value.length > 0 && paged.value.every((c) => selected.value.has(c.id)))
 
 watch([kw, type], () => {
-  page.value = 1
   selected.value = new Set()
 })
 
@@ -457,7 +447,7 @@ function dissolve() {
     selected.value = new Set()
     dialog.value = false
   }
-  page.value = Math.min(page.value, Math.max(1, Math.ceil(filtered.value.length / size)))
+  page.value = Math.min(page.value, Math.max(1, Math.ceil(filtered.value.length / size.value)))
 }
 </script>
 

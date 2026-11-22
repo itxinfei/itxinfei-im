@@ -47,13 +47,13 @@
       <table class="table">
         <thead>
           <tr>
-            <th class="w-at">时间</th>
+            <SortTh cls="w-at" label="时间" k="at" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('at')" />
             <th class="w-who">操作人</th>
             <th class="w-mod">模块</th>
             <th>操作内容</th>
             <th class="w-res">结果</th>
             <th class="w-ip">IP 地址</th>
-            <th class="w-ms">耗时</th>
+            <SortTh cls="w-ms" label="耗时" k="ms" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('ms')" />
             <th class="w-act">操作</th>
           </tr>
         </thead>
@@ -102,13 +102,7 @@
         </tbody>
       </table>
 
-      <footer class="pager">
-        <span class="muted">共 {{ filtered.length }} 条 · 每页 {{ size }} 条</span>
-        <span class="grow" />
-        <button class="ibtn" :disabled="page === 1" @click="page--"><XIcon name="chevronLeft" :size="15" /></button>
-        <button v-for="p in pages" :key="p" class="pg" :class="{ 'is-on': p === page }" @click="page = p">{{ p }}</button>
-        <button class="ibtn" :disabled="page === pages" @click="page++"><XIcon name="chevronRight" :size="15" /></button>
-      </footer>
+      <Pager :total="total" :page="page" :pages="pages" :size="size" @size="setSize" @page="setPage" />
     </div>
 
     <XDrawer v-model="drawer" title="操作详情" :subtitle="cur ? cur.id : ''" :width="520">
@@ -171,6 +165,9 @@
 </template>
 
 <script setup lang="ts">
+import { useTable } from '@/composables/useTable'
+import Pager from '@/components/Pager.vue'
+import SortTh from '@/components/SortTh.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import XIcon from '@/components/XIcon.vue'
 import XDrawer from '@/components/XDrawer.vue'
@@ -181,8 +178,6 @@ import { logApi } from '@/api'
 const kw = ref('')
 const result = ref('all')
 const mod = ref('all')
-const page = ref(1)
-const size = 8
 
 type Log = (typeof logSeed)[number]
 
@@ -252,13 +247,10 @@ const filtered = computed(() =>
   }),
 )
 
-const pages = computed(() => Math.max(1, Math.ceil(filtered.value.length / size)))
-const paged = computed(() => filtered.value.slice((page.value - 1) * size, page.value * size))
-
-watch([kw, result, mod], () => {
-  page.value = 1
+/** 分页与排序交给 useTable，筛选条件变化自动回第 1 页 */
+const { page, size, sizeOptions, paged, pages, total, sortKey, sortDir, sortBy, setSize, setPage } = useTable(filtered, {
+  sorters: { at: (l) => l.at, ms: (l) => l.ms },
 })
-
 function reset() {
   kw.value = ''
   result.value = 'all'

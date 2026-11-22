@@ -50,11 +50,11 @@
             <th class="w-id">群号</th>
             <th>群名称</th>
             <th class="w-owner">群主</th>
-            <th class="w-mem">成员</th>
+            <SortTh cls="w-mem" label="成员" k="members" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('members')" />
             <th class="w-type">类型</th>
             <th class="w-an">公告</th>
             <th class="w-pol">发言策略</th>
-            <th class="w-at">创建时间</th>
+            <SortTh cls="w-at" label="创建时间" k="createdAt" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('createdAt')" />
             <th class="w-act">操作</th>
           </tr>
         </thead>
@@ -105,13 +105,7 @@
         </tbody>
       </table>
 
-      <footer class="pager">
-        <span class="muted">共 {{ filtered.length }} 条 · 每页 {{ size }} 条</span>
-        <span class="grow" />
-        <button class="ibtn" :disabled="page === 1" @click="page--"><XIcon name="chevronLeft" :size="15" /></button>
-        <button v-for="p in pages" :key="p" class="pg" :class="{ 'is-on': p === page }" @click="page = p">{{ p }}</button>
-        <button class="ibtn" :disabled="page === pages" @click="page++"><XIcon name="chevronRight" :size="15" /></button>
-      </footer>
+      <Pager :total="total" :page="page" :pages="pages" :size="size" @size="setSize" @page="setPage" />
     </div>
 
     <XDrawer v-model="drawer" title="群组详情" :subtitle="cur ? `${cur.id} · ${typeText(cur.type)}群` : ''" :width="500">
@@ -318,6 +312,9 @@
 </template>
 
 <script setup lang="ts">
+import { useTable } from '@/composables/useTable'
+import Pager from '@/components/Pager.vue'
+import SortTh from '@/components/SortTh.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
@@ -331,8 +328,6 @@ import { groupApi } from '@/api'
 const kw = ref('')
 const type = ref('all')
 const policy = ref('all')
-const page = ref(1)
-const size = 8
 
 /** 本地副本：解散后即时移除；接后端时改为重新拉取 */
 const list = ref<(typeof groups)[number][]>([])
@@ -384,13 +379,10 @@ const filtered = computed(() =>
   }),
 )
 
-const pages = computed(() => Math.max(1, Math.ceil(filtered.value.length / size)))
-const paged = computed(() => filtered.value.slice((page.value - 1) * size, page.value * size))
-
-watch([kw, type, policy], () => {
-  page.value = 1
+/** 分页与排序交给 useTable，筛选条件变化自动回第 1 页 */
+const { page, size, sizeOptions, paged, pages, total, sortKey, sortDir, sortBy, setSize, setPage } = useTable(filtered, {
+  sorters: { members: (g) => g.members, createdAt: (g) => g.createdAt },
 })
-
 function reset() {
   kw.value = ''
   type.value = 'all'

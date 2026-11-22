@@ -888,3 +888,68 @@ svg {
 .sw.is-on i {
   transform: translateX(18px);
 }
+
+/* ---------- 表格可排序列 + 每页条数 ---------- */
+.th--sort {
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+
+  &:hover .th__ar {
+    opacity: 1;
+  }
+}
+
+/* 上下两个小三角，比箭头字符更齐整 */
+.th__ar {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-left: 6px;
+  vertical-align: middle;
+  opacity: 0.5;
+  transition: opacity 0.15s;
+
+  i {
+    width: 0;
+    height: 0;
+    border-left: 3px solid transparent;
+    border-right: 3px solid transparent;
+  }
+
+  .u {
+    border-bottom: 4.5px solid var(--t-4);
+  }
+
+  .d {
+    border-top: 4.5px solid var(--t-4);
+  }
+
+  .is-act.u {
+    border-bottom-color: var(--c-brand);
+  }
+
+  .is-act.d {
+    border-top-color: var(--c-brand);
+  }
+
+  &.is-on {
+    opacity: 1;
+  }
+}
+
+.pg-size {
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--bd-1);
+  border-radius: var(--r-1);
+  background: #fff;
+  color: var(--t-2);
+  font-size: var(--fs-2);
+  cursor: pointer;
+  outline: none;
+
+  &:focus {
+    border-color: var(--c-brand-300);
+  }
+}
