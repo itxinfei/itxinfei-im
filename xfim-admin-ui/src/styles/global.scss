@@ -954,3 +954,33 @@ svg {
     border-color: var(--c-brand-300);
   }
 }
+/* ---------- 表格多选 / 批量操作条 ---------- */
+.bulk {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  padding: 0 var(--sp-3);
+  border-bottom: 1px solid var(--bd-2);
+  background: var(--c-brand-50);
+}
+
+.bulk__n {
+  font-size: var(--fs-2);
+  color: var(--t-2);
+}
+
+.bulk__n b {
+  margin: 0 2px;
+  color: var(--c-brand-600);
+  font-weight: 650;
+}
+
+.w-check {
+  width: 38px;
+  text-align: center;
+}
+
+.table tbody tr.is-picked td {
+  background: rgba(27, 125, 255, 0.04);
+}

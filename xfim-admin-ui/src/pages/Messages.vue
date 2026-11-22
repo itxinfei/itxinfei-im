@@ -23,9 +23,26 @@
     </div>
 
     <div class="card">
+      <div v-if="sel.count.value" class="bulk">
+        <span class="bulk__n">
+          已选 <b>{{ sel.count.value }}</b> 条
+        </span>
+        <button class="btn btn--sm btn--primary" :disabled="bulkBusy" @click="bulkMarkRisk">
+          <XIcon name="alert" :size="13" /> {{ bulkBusy ? '标记中…' : '标记风险' }}
+        </button>
+        <button class="btn btn--sm btn--ghost" @click="sel.clear()">取消选择</button>
+      </div>
+
       <table class="table">
         <thead>
           <tr>
+            <th class="w-check">
+              <XCheck
+                :checked="sel.allOn.value"
+                :mixed="sel.partOn.value"
+                @toggle="sel.toggleAll()"
+              />
+            </th>
             <th class="w-id">消息 ID</th>
             <th>内容</th>
             <th class="w-from">发送人</th>
@@ -37,7 +54,10 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="m in paged" :key="m.id" @click="open(m)">
+          <tr v-for="m in paged" :key="m.id" :class="{ 'is-picked': sel.has(m.id) }" @click="open(m)">
+            <td class="w-check">
+              <XCheck :checked="sel.has(m.id)" @toggle="sel.toggle(m.id)" />
+            </td>
             <td class="mono muted">{{ m.id }}</td>
             <td>
               <div class="cell">
@@ -62,12 +82,12 @@
             </td>
           </tr>
           <tr v-if="loading">
-            <td colspan="8">
+            <td colspan="9">
               <div class="empty"><p>加载中…</p></div>
             </td>
           </tr>
           <tr v-else-if="failed">
-            <td colspan="8">
+            <td colspan="9">
               <div class="empty">
                 <XIcon name="alert" :size="30" color="var(--t-4)" />
                 <p>没取到消息列表</p>
@@ -76,7 +96,7 @@
             </td>
           </tr>
           <tr v-else-if="!paged.length">
-            <td colspan="8">
+            <td colspan="9">
               <div class="empty">
                 <XIcon name="search" :size="30" color="var(--t-4)" />
                 <p>没有匹配的消息</p>
@@ -174,6 +194,8 @@ import { toast } from '@/components/toast'
 import { downloadText } from '@/components/download'
 import { messageApi, type MessageRow } from '@/api'
 import { useTable } from '@/composables/useTable'
+import { useSelection } from '@/composables/useSelection'
+import XCheck from '@/components/XCheck.vue'
 import Pager from '@/components/Pager.vue'
 import SortTh from '@/components/SortTh.vue'
 
@@ -244,6 +266,37 @@ function reset() {
   type.value = 'all'
   status.value = 'all'
   page.value = 1
+}
+
+/* ---------- 多选与批量操作 ---------- */
+const sel = useSelection(paged)
+const bulkBusy = ref(false)
+
+/** 筛选或排序变了，选中的消息可能已经不在眼前，直接清掉 */
+watch([kw, type, status], () => sel.clear())
+
+async function bulkMarkRisk() {
+  const ids = sel.picked.value
+  if (!ids.length || bulkBusy.value) return
+  const todo = list.value.filter((m) => ids.includes(m.id) && m.status !== 'risk')
+  const skipped = ids.length - todo.length
+  if (!todo.length) {
+    toast('选中的消息都已标记过风险，不用重复操作', 'info')
+    return
+  }
+  bulkBusy.value = true
+  try {
+    await Promise.all(todo.map((m) => messageApi.markRisk(m.id)))
+    todo.forEach((m) => {
+      m.status = 'risk'
+    })
+    sel.clear()
+    toast(`已标记 ${todo.length} 条风险${skipped ? `，另有 ${skipped} 条之前已标记` : ''}`, 'warn')
+  } catch (e) {
+    toast((e as Error).message || '批量标记失败，稍后再试', 'danger')
+  } finally {
+    bulkBusy.value = false
+  }
 }
 
 function typeText(t: string) {
@@ -325,6 +378,14 @@ async function markRisk() {
 }
 
 /* ---------- 工具栏 ---------- */
+.card {
+  overflow: hidden;
+}
+
+/* 列宽固定后，内容列吃剩余宽度，长文本才会正常出省略号 */
+.table {
+  table-layout: fixed;
+}
 .toolbar {
   display: flex;
   align-items: center;
