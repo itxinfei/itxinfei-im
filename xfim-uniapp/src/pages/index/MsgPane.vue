@@ -59,22 +59,23 @@
 import { computed, ref } from 'vue'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
-import { SESSIONS, type Session } from '@/mock'
+import type { Session } from '@/mock'
+import { sessions } from '@/store/im'
 
 const cur = ref('all')
 
-const filters = [
-  { key: 'all', label: '全部', badge: 9 },
-  { key: 'at', label: '@我', badge: 1 },
-  { key: 'unread', label: '未读', badge: 0 },
+const filters = computed(() => [
+  { key: 'all', label: '全部', badge: sessions.length },
+  { key: 'at', label: '@我', badge: sessions.filter((s) => s.atMe).length },
+  { key: 'unread', label: '未读', badge: sessions.filter((s) => (s.unread || 0) > 0).length },
   { key: 'file', label: '文件', badge: 0 },
-]
+])
 
 const filtered = computed<Session[]>(() => {
-  if (cur.value === 'all') return SESSIONS
-  if (cur.value === 'at') return SESSIONS.filter((s) => s.atMe)
-  if (cur.value === 'unread') return SESSIONS.filter((s) => (s.unread || 0) > 0)
-  return SESSIONS.filter((s) => /\.(mp4|docx|pdf|zip)|图片|文件/.test(s.summary))
+  if (cur.value === 'all') return sessions
+  if (cur.value === 'at') return sessions.filter((s) => s.atMe)
+  if (cur.value === 'unread') return sessions.filter((s) => (s.unread || 0) > 0)
+  return sessions.filter((s) => /\.(mp4|docx|pdf|zip)|图片|文件/.test(s.summary))
 })
 
 function openChat(s: Session) {

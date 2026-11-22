@@ -7,6 +7,7 @@ export const ICONS: Record<string, string[]> = {
   plus: ['M12 5v14', 'M5 12h14'],
   minus: ['M5 12h14'],
   close: ['M6 6l12 12', 'M18 6L6 18'],
+  smile: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', 'M8.4 14.4a4.6 4.6 0 0 0 7.2 0', 'M9 9.6h.01', 'M15 9.6h.01'],
   users: [
     'M17 20v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2',
     'M9.5 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8',

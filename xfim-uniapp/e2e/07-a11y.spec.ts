@@ -40,7 +40,9 @@ test.describe('触控尺寸', () => {
   test('交互元素尺寸审计：低于 44pt 的清单不超过已知基线', async ({ app }) => {
     await app.open('/pages/chat/chat?id=0')
     const small = await app.page.evaluate(() => {
-      const cands = [...document.querySelectorAll('.composer__plus, .nav__back, .nav__acts .ibtn')]
+      const cands = [
+        ...document.querySelectorAll('.composer__plus, .composer__emoji, .nav__back, .nav__acts .ibtn'),
+      ]
       return cands
         .map((el) => {
           const r = el.getBoundingClientRect()

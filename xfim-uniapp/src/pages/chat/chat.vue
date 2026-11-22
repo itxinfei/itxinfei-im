@@ -51,12 +51,17 @@
             <text class="mbody__stime">{{ m.time }}</text>
           </view>
 
-          <view class="bubble" :class="{ 'bubble--mine': m.mine, 'bubble--image': m.type === 'image' }">
+          <view
+            class="bubble"
+            :class="{ 'bubble--mine': m.mine, 'bubble--image': m.type === 'image' }"
+            @longpress="openActs(m)"
+            @contextmenu.prevent="openActs(m)"
+          >
             <text v-if="m.type === 'text' || m.type === 'todo'" class="bubble__txt" :class="{ 'bubble__txt--mine': m.mine }">
               <text v-if="m.type === 'todo'" class="bubble__tag" :class="{ 'bubble__tag--mine': m.mine }">待办</text>{{ m.text }}
             </text>
 
-            <view v-else-if="m.type === 'image'" class="imgmsg">
+            <view v-else-if="m.type === 'image'" class="imgmsg" @tap="openViewer(m)">
               <view class="imgmsg__ph">
                 <XIcon name="image" :size="26" color="#ffffff" />
               </view>
@@ -98,8 +103,42 @@
       </view>
     </view>
 
+    <view v-if="emojiOpen" class="emoji">
+      <view v-for="e in EMOJIS" :key="e" class="emoji__item" @tap="pickEmoji(e)">{{ e }}</view>
+    </view>
+
+    <view v-if="actMsg" class="acts" @tap="actMsg = null">
+      <view class="acts__card" @tap.stop>
+        <view class="acts__item" @tap="actCopy">
+          <text class="acts__txt">复制</text>
+        </view>
+        <view class="acts__item" @tap="actForward">
+          <text class="acts__txt">转发</text>
+        </view>
+        <view v-if="actMsg.mine" class="acts__item" @tap="actRecall">
+          <text class="acts__txt">撤回</text>
+        </view>
+        <view class="acts__item acts__item--danger" @tap="actDelete">
+          <text class="acts__txt acts__txt--danger">删除</text>
+        </view>
+      </view>
+      <view class="acts__cancel" @tap="actMsg = null">
+        <text class="acts__txt">取消</text>
+      </view>
+    </view>
+
+    <view v-if="viewer" class="viewer" @tap="viewer = null">
+      <view class="viewer__ph">
+        <XIcon name="image" :size="40" color="#ffffff" />
+      </view>
+      <text class="viewer__cap">{{ viewer.text }}</text>
+      <view class="viewer__close">
+        <XIcon name="close" :size="20" color="#ffffff" />
+      </view>
+    </view>
+
     <view class="composer">
-      <view class="composer__plus" @tap="plusOpen = !plusOpen">
+      <view class="composer__plus" @tap="togglePlus">
         <XIcon :name="plusOpen ? 'close' : 'plus'" :size="20" color="#1f2329" :stroke-width="2" />
       </view>
       <view class="composer__field">
@@ -115,9 +154,13 @@
           @confirm="send"
         />
       </view>
+      <view class="composer__emoji" @tap="toggleEmoji">
+        <XIcon name="smile" :size="20" color="#4e5969" />
+      </view>
       <view class="composer__send" :class="{ 'composer__send--on': draft.trim() }" @tap="send">
         <text class="composer__send-txt">发送</text>
       </view>
+
     </view>
   </view>
 </template>
@@ -128,6 +171,7 @@ import { onLoad } from '@dcloudio/uni-app'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
 import { ME, MESSAGES, SESSIONS, type Msg } from '@/mock'
+import { markRead } from '@/store/im'
 
 const title = ref('产品需求评审群')
 const subtitle = ref('8 人 · 3 人在线')
@@ -135,7 +179,18 @@ const currentId = ref(0)
 const msgs = ref<Msg[]>([...MESSAGES])
 const draft = ref('')
 const plusOpen = ref(false)
+const emojiOpen = ref(false)
+const actMsg = ref<Msg | null>(null)
+const viewer = ref<Msg | null>(null)
 const scrollTo = ref('')
+
+const EMOJIS = [
+  '😀', '😄', '😁', '😆', '😅', '😂', '🙂', '😊', '😇',
+  '🥰', '😍', '🤩', '😘', '😗', '😚', '😋', '😜', '🤪',
+  '🤗', '🤔', '🤨', '😐', '😑', '😶', '🙄', '😏', '😣',
+  '😥', '😮', '🤐', '😯', '😪', '😫', '🥱', '😴', '😌',
+  '🤓', '😎', '🤯', '😳', '🥺', '😢', '😭', '😤', '😠',
+]
 
 const plusItems = [
   { label: '相册', icon: 'image' },
@@ -151,6 +206,7 @@ const plusItems = [
 onLoad((q) => {
   const id = Number(q?.id ?? 0)
   currentId.value = id
+  markRead(id)
   const s = SESSIONS.find((x) => x.id === id)
   if (!s) return
   title.value = s.name
@@ -188,9 +244,61 @@ function send() {
   })
   draft.value = ''
   plusOpen.value = false
+  emojiOpen.value = false
   // scroll-into-view 只在值变化时触发，先清空再设，否则第二条之后不再滚动
   scrollTo.value = ''
   setTimeout(() => (scrollTo.value = 'mEnd'), 30)
+}
+
+function togglePlus() {
+  plusOpen.value = !plusOpen.value
+  if (plusOpen.value) emojiOpen.value = false
+}
+
+function toggleEmoji() {
+  emojiOpen.value = !emojiOpen.value
+  if (emojiOpen.value) plusOpen.value = false
+}
+
+function pickEmoji(e: string) {
+  draft.value += e
+}
+
+function openActs(m: Msg) {
+  if (m.type === 'system') return
+  actMsg.value = m
+}
+
+function actCopy() {
+  uni.setClipboardData({
+    data: actMsg.value?.text ?? '',
+    success: () => uni.showToast({ title: '已复制', icon: 'none' }),
+  })
+  actMsg.value = null
+}
+
+function actForward() {
+  actMsg.value = null
+  toast('转发给…')
+}
+
+function actRecall() {
+  if (!actMsg.value) return
+  const id = actMsg.value.id
+  msgs.value = msgs.value.filter((m) => m.id !== id)
+  actMsg.value = null
+  uni.showToast({ title: '已撤回', icon: 'none' })
+}
+
+function actDelete() {
+  if (!actMsg.value) return
+  const id = actMsg.value.id
+  msgs.value = msgs.value.filter((m) => m.id !== id)
+  actMsg.value = null
+}
+
+function openViewer(m: Msg) {
+  viewer.value = m
 }
 
 function nowTime() {
@@ -210,6 +318,7 @@ function toast(t: string) {
 
 <style scoped>
 .chat {
+  position: relative;
   background: var(--bg-body);
 }
 
@@ -497,6 +606,143 @@ function toast(t: string) {
 }
 
 /* 加号面板 */
+.composer__emoji {
+  flex: none;
+  width: 88rpx;
+  height: 88rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+}
+
+.composer__emoji:active {
+  background: var(--bg-soft);
+}
+
+.emoji {
+  flex: none;
+  /* 5 行 × 64rpx + 顶部间距 16rpx，45 个表情（9 列）正好铺满，不出现半行裁切 */
+  height: 336rpx;
+  padding: var(--sp-2) var(--sp-2) 0;
+  background: var(--bg-card);
+  border-top: 1rpx solid var(--bd-2);
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  overflow-y: auto;
+}
+
+.emoji__item {
+  width: 11.111%;
+  height: 64rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40rpx;
+  border-radius: var(--r-1);
+}
+
+.emoji__item:active {
+  background: var(--bg-soft);
+}
+
+.acts {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: rgba(0, 0, 0, 0.42);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-3) calc(var(--sp-4) + var(--safe-bottom));
+}
+
+.acts__card {
+  background: var(--bg-card);
+  border-radius: var(--r-3);
+  overflow: hidden;
+}
+
+.acts__item {
+  height: 104rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-bottom: 1rpx solid var(--bd-2);
+}
+
+.acts__item:last-child {
+  border-bottom: 0;
+}
+
+.acts__item:active {
+  background: var(--bg-soft);
+}
+
+.acts__txt {
+  font-size: var(--fs-14);
+  color: var(--t-1);
+}
+
+.acts__txt--danger {
+  color: var(--c-danger);
+}
+
+.acts__cancel {
+  height: 104rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-card);
+  border-radius: var(--r-3);
+}
+
+.acts__cancel:active {
+  background: var(--bg-soft);
+}
+
+.viewer {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: rgba(0, 0, 0, 0.92);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+}
+
+.viewer__ph {
+  width: 560rpx;
+  height: 560rpx;
+  border-radius: var(--r-3);
+  background: linear-gradient(135deg, #5b8cff, #7a6cff);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.viewer__cap {
+  font-size: var(--fs-13);
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.viewer__close {
+  position: absolute;
+  top: calc(var(--h-status) + var(--sp-2));
+  right: var(--sp-2);
+  width: 88rpx;
+  height: 88rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+}
+
 .plus {
   flex: none;
   padding: var(--sp-3) var(--sp-3) var(--sp-2);
@@ -544,8 +790,7 @@ function toast(t: string) {
 .composer__plus {
   flex: none;
   width: 88rpx;
-  height: 88rpx;
-  display: flex;
+  height: 88rpx;  display: flex;
   align-items: center;
   justify-content: center;
 }
