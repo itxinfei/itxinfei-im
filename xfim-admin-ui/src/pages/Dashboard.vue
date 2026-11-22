@@ -1,0 +1,474 @@
+<template>
+  <div class="wrap">
+    <header class="pg-head">
+      <div class="pg-head__txt">
+        <h1>工作台概览</h1>
+        <p>{{ overview.subtitle }}</p>
+      </div>
+      <div class="pg-head__act">
+        <div class="seg">
+          <button v-for="r in ranges" :key="r" :class="{ 'is-on': range === r }" @click="range = r">{{ r }}</button>
+        </div>
+        <button class="btn btn--ghost"><XIcon name="download" :size="15" /> 导出日报</button>
+        <button class="btn btn--primary"><XIcon name="refresh" :size="15" color="#fff" /> 刷新数据</button>
+      </div>
+    </header>
+
+    <section class="kpis">
+      <StatCard
+        v-for="k in overview.kpis"
+        :key="k.title"
+        :title="k.title"
+        :value="k.value"
+        :delta="k.delta"
+        :note="k.note"
+        :icon="k.icon"
+        :tone="(k.tone as any)"
+        :trend="(k.trend as any) || 'up'"
+      />
+    </section>
+
+    <section class="grid grid--a">
+      <div class="card card--pad">
+        <div class="card__head">
+          <div class="card__title">
+            <h2>消息与活跃趋势</h2>
+            <span class="card__sub">消息量走左轴、活跃用户走右轴，按自然日统计</span>
+          </div>
+          <ul class="legend">
+            <li v-for="s in overview.trend.series" :key="s.name">
+              <span class="dot" :style="{ background: s.color }" />{{ s.name }}
+            </li>
+          </ul>
+        </div>
+        <LineChart :labels="overview.trend.labels" :series="overview.trend.series" :height="252" />
+      </div>
+
+      <div class="card card--pad">
+        <div class="card__head">
+          <div class="card__title">
+            <h2>会话构成</h2>
+            <span class="card__sub">当前活跃会话分布</span>
+          </div>
+          <button class="ibtn"><XIcon name="more" :size="16" /></button>
+        </div>
+        <DonutChart :segments="overview.convTypes" />
+        <div class="hint">
+          <XIcon name="sparkle" :size="15" color="var(--c-brand)" />
+          <span>外部群占比 10.4%，较上周 +1.2%，建议关注外部联系人审批流。</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid grid--b">
+      <div class="card">
+        <div class="card__head card__head--pad">
+          <div class="card__title">
+            <h2>DING 待办与超时</h2>
+            <span class="card__sub">超时项需人工介入，其余按升级策略自动催办</span>
+          </div>
+          <router-link to="/ding" class="link">全部 DING <XIcon name="chevronRight" :size="13" color="var(--c-brand)" /></router-link>
+        </div>
+        <table class="table">
+          <thead>
+            <tr>
+              <th>编号</th>
+              <th>事项</th>
+              <th>发起方</th>
+              <th>接收方</th>
+              <th>级别</th>
+              <th>状态</th>
+              <th>时间</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="d in overview.dings" :key="d.id">
+              <td class="mono muted">{{ d.id }}</td>
+              <td class="strong">{{ d.title }}</td>
+              <td>{{ d.from }}</td>
+              <td class="muted">{{ d.to }}</td>
+              <td><span class="tag" :class="`tag--${d.level === 'P0' ? 'danger' : d.level === 'P1' ? 'warn' : 'neutral'}`">{{ d.level }}</span></td>
+              <td><span class="tag" :class="`tag--${statusTone(d.status)}`">{{ statusText(d.status) }}</span></td>
+              <td class="muted mono">{{ d.time }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="col">
+        <div class="card card--pad">
+          <div class="card__head">
+            <div class="card__title">
+              <h2>服务健康度</h2>
+              <span class="card__sub">近 1 小时采样</span>
+            </div>
+          </div>
+          <ul class="health">
+            <li v-for="h in overview.health" :key="h.label">
+              <div class="health__row">
+                <span class="health__label">{{ h.label }}</span>
+                <span class="health__val" :class="`is-${h.tone}`">{{ h.text }}</span>
+              </div>
+              <div class="bar"><i :style="{ width: `${h.value}%`, background: toneColor(h.tone) }" /></div>
+            </li>
+          </ul>
+        </div>
+
+        <div class="card card--pad">
+          <div class="card__head">
+            <div class="card__title">
+              <h2>最近活跃用户</h2>
+              <span class="card__sub">在线时长 Top 4</span>
+            </div>
+            <router-link to="/online" class="link">在线列表</router-link>
+          </div>
+          <ul class="peers">
+            <li v-for="p in overview.online" :key="p.name">
+              <XAvatar :name="p.name" :size="34" />
+              <div class="peers__meta">
+                <span class="peers__name">{{ p.name }}</span>
+                <span class="peers__dept">{{ p.dept }}</span>
+              </div>
+              <div class="peers__side">
+                <span class="peers__client">{{ p.client }}</span>
+                <span class="peers__time mono">{{ p.at }}</span>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+import XIcon from '@/components/XIcon.vue'
+import XAvatar from '@/components/XAvatar.vue'
+import StatCard from '@/components/StatCard.vue'
+import LineChart from '@/components/LineChart.vue'
+import DonutChart from '@/components/DonutChart.vue'
+import { overview } from '@/mock'
+
+const ranges = ['近 7 天', '近 30 天', '本季度']
+const range = ref('近 7 天')
+
+function statusText(s: string) {
+  return s === 'timeout' ? '已超时' : s === 'pending' ? '待确认' : '已确认'
+}
+function statusTone(s: string) {
+  return s === 'timeout' ? 'danger' : s === 'pending' ? 'warn' : 'success'
+}
+function toneColor(t: string) {
+  return t === 'danger' ? '#f53f3f' : t === 'warn' ? '#ff8800' : '#00a870'
+}
+</script>
+
+<style scoped>
+.wrap {
+  padding: var(--sp-4) var(--sp-4) var(--sp-6);
+  max-width: var(--w-page);
+  width: 100%;
+  margin: 0 auto;
+}
+
+.pg-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: var(--sp-2) 0 var(--sp-4);
+}
+
+.pg-head__txt h1 {
+  font-size: var(--fs-6);
+  font-weight: 650;
+  letter-spacing: -0.4px;
+  color: var(--t-1);
+}
+
+.pg-head__txt p {
+  margin-top: 6px;
+  font-size: var(--fs-2);
+  color: var(--t-3);
+}
+
+.pg-head__act {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+
+.seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--bg-soft);
+  border: 1px solid var(--bd-2);
+}
+
+.seg button {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: var(--fs-2);
+  color: var(--t-3);
+  cursor: pointer;
+  transition: color 0.18s, background 0.18s, box-shadow 0.18s;
+}
+
+.seg button:hover {
+  color: var(--t-1);
+}
+
+.seg button.is-on {
+  background: #fff;
+  color: var(--t-1);
+  font-weight: 600;
+  box-shadow: var(--sd-1);
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+
+.grid {
+  display: grid;
+  gap: var(--sp-3);
+  margin-top: var(--sp-3);
+  align-items: start;
+}
+
+.grid--a {
+  grid-template-columns: minmax(0, 1.62fr) minmax(340px, 1fr);
+}
+
+.grid--b {
+  grid-template-columns: minmax(0, 1.62fr) minmax(340px, 1fr);
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+
+.card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-3);
+}
+
+.card__head--pad {
+  padding: var(--sp-4) var(--sp-4) 0;
+  margin-bottom: 0;
+}
+
+.card__title h2 {
+  font-size: var(--fs-4);
+  font-weight: 600;
+  color: var(--t-1);
+  letter-spacing: -0.2px;
+}
+
+.card__sub {
+  display: block;
+  margin-top: 4px;
+  font-size: var(--fs-1);
+  color: var(--t-4);
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: none;
+  padding-top: 2px;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-2);
+  color: var(--t-2);
+}
+
+.ibtn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--t-3);
+}
+
+.ibtn:hover {
+  background: var(--bg-soft);
+}
+
+.hint {
+  margin-top: var(--sp-3);
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--r-2);
+  background: var(--c-brand-50);
+  font-size: var(--fs-2);
+  line-height: 1.6;
+  color: #2a5f9e;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--fs-2);
+  color: var(--c-brand);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.link:hover {
+  color: var(--c-brand-600);
+}
+
+.mono {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
+}
+
+.table th,
+.table td {
+  white-space: nowrap;
+}
+
+.muted {
+  color: var(--t-3);
+}
+
+.strong {
+  color: var(--t-1);
+  font-weight: 550;
+}
+
+.health {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.health__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.health__label {
+  font-size: var(--fs-2);
+  color: var(--t-2);
+}
+
+.health__val {
+  font-size: var(--fs-2);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.health__val.is-success { color: var(--c-success); }
+.health__val.is-warn { color: var(--c-warn); }
+.health__val.is-danger { color: var(--c-danger); }
+
+.bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--bg-soft);
+  overflow: hidden;
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.peers {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.peers li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 6px;
+  border-radius: 10px;
+  transition: background 0.18s;
+}
+
+.peers li:hover {
+  background: var(--bg-soft);
+}
+
+.peers__meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+
+.peers__name {
+  font-size: var(--fs-2);
+  font-weight: 600;
+  color: var(--t-1);
+}
+
+.peers__dept {
+  font-size: 11px;
+  color: var(--t-4);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.peers__side {
+  text-align: right;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.peers__client {
+  font-size: 11px;
+  color: var(--t-3);
+}
+
+.peers__time {
+  font-size: 11px;
+  color: var(--t-4);
+}
+
+@media (max-width: 1180px) {
+  .grid--a,
+  .grid--b {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+</style>

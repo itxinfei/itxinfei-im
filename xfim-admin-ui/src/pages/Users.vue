@@ -1,0 +1,536 @@
+<template>
+  <div class="wrap">
+    <header class="pg-head">
+      <div>
+        <h1>用户管理</h1>
+        <p>后台账号与 IM 账号统一维护，部门归属决定默认可见范围。</p>
+      </div>
+      <div class="pg-head__act">
+        <button class="btn btn--ghost"><XIcon name="upload" :size="15" /> 批量导入</button>
+        <button class="btn btn--primary"><XIcon name="plus" :size="15" color="#fff" /> 新增用户</button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <aside class="card dept">
+        <div class="dept__head">
+          <span>组织架构</span>
+          <button class="ibtn" title="刷新部门"><XIcon name="refresh" :size="15" /></button>
+        </div>
+        <ul class="dept__list">
+          <li
+            v-for="d in flatDepts"
+            :key="d.id"
+            :class="{ 'is-on': dept === d.id }"
+            :style="{ paddingLeft: `${10 + d.depth * 14}px` }"
+            @click="dept = d.id"
+          >
+            <XIcon
+              v-if="d.hasChildren"
+              name="chevronDown"
+              :size="13"
+              :color="dept === d.id ? 'var(--c-brand)' : 'var(--t-4)'"
+              :class="{ 'is-fold': folded.has(d.id) }"
+              @click.stop="fold(d.id)"
+            />
+            <span v-else class="dept__gap" />
+            <XIcon :name="d.depth === 0 ? 'building' : 'folder'" :size="15" :color="dept === d.id ? 'var(--c-brand)' : 'var(--t-3)'" />
+            <span class="dept__name">{{ d.name }}</span>
+            <span class="dept__n">{{ d.count }}</span>
+          </li>
+        </ul>
+      </aside>
+
+      <section class="card main">
+        <div class="bar">
+          <label class="search">
+            <XIcon name="search" :size="16" color="var(--t-4)" />
+            <input v-model="kw" placeholder="搜索姓名 / 手机号 / 工号" />
+          </label>
+          <div class="tabs">
+            <button v-for="s in statusTabs" :key="s.key" :class="{ 'is-on': status === s.key }" @click="status = s.key">
+              {{ s.label }}
+            </button>
+          </div>
+          <span class="grow" />
+          <button class="btn btn--sm btn--ghost"><XIcon name="filter" :size="14" /> 高级筛选</button>
+        </div>
+
+        <table class="table">
+          <thead>
+            <tr>
+              <th>用户</th>
+              <th>部门</th>
+              <th>角色</th>
+              <th>手机号</th>
+              <th>入职日期</th>
+              <th class="w-status">状态</th>
+              <th class="w-act">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="u in filtered" :key="u.id">
+              <td>
+                <div class="usr">
+                  <XAvatar :name="u.name" :size="34" />
+                  <div class="usr__meta">
+                    <span class="usr__name">{{ u.name }}</span>
+                    <span class="usr__id mono">{{ u.id }}</span>
+                  </div>
+                </div>
+              </td>
+              <td class="muted">{{ u.dept }}</td>
+              <td><span class="tag tag--neutral">{{ u.role }}</span></td>
+              <td class="mono muted">{{ u.phone }}</td>
+              <td class="mono muted">{{ u.joined }}</td>
+              <td><span class="status" :class="`is-${u.status}`"><i />{{ statusText(u.status) }}</span></td>
+              <td>
+                <div class="acts">
+                  <button class="linkbtn">编辑</button>
+                  <button class="linkbtn is-muted">更多</button>
+                </div>
+              </td>
+            </tr>
+            <tr v-if="!filtered.length">
+              <td colspan="7">
+                <div class="empty">
+                  <XIcon name="users" :size="30" color="var(--t-4)" />
+                  <p>该筛选条件下没有用户</p>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <footer class="pager">
+          <span class="muted">共 {{ filtered.length }} 位用户 · 当前展示全部</span>
+          <span class="grow" />
+          <button class="ibtn" disabled><XIcon name="chevronLeft" :size="15" /></button>
+          <button class="pg is-on">1</button>
+          <button class="ibtn" disabled><XIcon name="chevronRight" :size="15" /></button>
+        </footer>
+      </section>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import XIcon from '@/components/XIcon.vue'
+import XAvatar from '@/components/XAvatar.vue'
+import { users } from '@/mock'
+
+type Dept = { id: string; name: string; count: number; children?: Dept[] }
+
+const tree: Dept[] = [
+  {
+    id: 'root',
+    name: '心飞科技',
+    count: 268,
+    children: [
+      {
+        id: 'tech',
+        name: '技术中心',
+        count: 96,
+        children: [
+          { id: 'arch', name: '架构组', count: 12 },
+          { id: 'fe', name: '前端组', count: 22 },
+          { id: 'be', name: '后端组', count: 34 },
+          { id: 'qa', name: '测试组', count: 16 },
+        ],
+      },
+      {
+        id: 'product',
+        name: '产品中心',
+        count: 48,
+        children: [
+          { id: 'pm', name: '产品组', count: 18 },
+          { id: 'ui', name: '设计组', count: 14 },
+        ],
+      },
+      { id: 'hr', name: '人力中心', count: 21 },
+      { id: 'fin', name: '财务中心', count: 18 },
+      { id: 'cs', name: '客服中心', count: 63 },
+      { id: 'ext', name: '外部联系人', count: 22 },
+    ],
+  },
+]
+
+type FlatDept = { id: string; name: string; count: number; depth: number; hasChildren: boolean; parent: string }
+
+function flatten(nodes: Dept[], depth = 0, parent = ''): FlatDept[] {
+  return nodes.flatMap((n) => [
+    { id: n.id, name: n.name, count: n.count, depth, hasChildren: !!n.children?.length, parent },
+    ...(n.children ? flatten(n.children, depth + 1, n.id) : []),
+  ])
+}
+
+const flatAll = flatten(tree)
+const folded = ref(new Set<string>())
+
+const flatDepts = computed(() =>
+  flatAll.filter((d) => {
+    // 父级折叠时隐藏子孙
+    let p = d.parent
+    while (p) {
+      if (folded.value.has(p)) return false
+      p = flatAll.find((x) => x.id === p)?.parent ?? ''
+    }
+    return true
+  }),
+)
+
+function fold(id: string) {
+  const s = new Set(folded.value)
+  s.has(id) ? s.delete(id) : s.add(id)
+  folded.value = s
+}
+
+const dept = ref('root')
+const kw = ref('')
+const status = ref('all')
+const statusTabs = [
+  { key: 'all', label: '全部' },
+  { key: 'active', label: '启用' },
+  { key: 'disabled', label: '停用' },
+  { key: 'pending', label: '待激活' },
+]
+
+const filtered = computed(() =>
+  users.filter((u) => {
+    const okS = status.value === 'all' || u.status === status.value
+    const q = kw.value.trim().toLowerCase()
+    const okQ = !q || u.name.toLowerCase().includes(q) || u.phone.includes(q) || u.id.toLowerCase().includes(q)
+    return okS && okQ
+  }),
+)
+
+function statusText(s: string) {
+  return { active: '启用', disabled: '停用', pending: '待激活' }[s] ?? s
+}
+</script>
+
+<style scoped>
+.wrap {
+  padding: var(--sp-4) var(--sp-4) var(--sp-6);
+  max-width: var(--w-page);
+  width: 100%;
+  margin: 0 auto;
+}
+
+.pg-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: var(--sp-2) 0 var(--sp-4);
+}
+
+.pg-head h1 {
+  font-size: var(--fs-6);
+  font-weight: 650;
+  letter-spacing: -0.4px;
+  color: var(--t-1);
+}
+
+.pg-head p {
+  margin-top: 6px;
+  font-size: var(--fs-2);
+  color: var(--t-3);
+}
+
+.pg-head__act {
+  display: flex;
+  gap: 10px;
+  flex: none;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  gap: var(--sp-3);
+  align-items: start;
+}
+
+.dept {
+  padding: 10px;
+  position: sticky;
+  top: calc(var(--h-top) + var(--sp-4));
+}
+
+.dept__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 6px 10px;
+  font-size: var(--fs-1);
+  color: var(--t-4);
+  letter-spacing: 0.4px;
+}
+
+.dept__list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.dept__list li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding-right: 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: var(--fs-2);
+  color: var(--t-2);
+  transition: background 0.16s, color 0.16s;
+}
+
+.dept__list li:hover {
+  background: var(--bg-soft);
+}
+
+.dept__list li.is-on {
+  background: var(--c-brand-50);
+  color: var(--c-brand-600);
+  font-weight: 600;
+}
+
+.dept__list li svg {
+  transition: transform 0.2s;
+}
+
+.dept__list li svg.is-fold {
+  transform: rotate(-90deg);
+}
+
+.dept__gap {
+  width: 13px;
+}
+
+.dept__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dept__n {
+  font-size: 11px;
+  color: var(--t-4);
+  font-variant-numeric: tabular-nums;
+}
+
+.dept__list li.is-on .dept__n {
+  color: var(--c-brand);
+}
+
+.main {
+  min-width: 0;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px var(--sp-3);
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  width: 280px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: var(--bg-soft);
+  border: 1px solid transparent;
+  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+
+.search:focus-within {
+  background: #fff;
+  border-color: rgba(27, 125, 255, 0.4);
+  box-shadow: 0 0 0 3px rgba(27, 125, 255, 0.1);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-2);
+  color: var(--t-1);
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--bg-soft);
+}
+
+.tabs button {
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 8px;
+  font-size: var(--fs-2);
+  color: var(--t-3);
+  cursor: pointer;
+}
+
+.tabs button.is-on {
+  background: #fff;
+  color: var(--t-1);
+  font-weight: 600;
+  box-shadow: var(--sd-1);
+}
+
+.grow {
+  flex: 1;
+}
+
+.ibtn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--t-3);
+  cursor: pointer;
+}
+
+.ibtn:hover:not(:disabled) {
+  background: var(--bg-soft);
+}
+
+.ibtn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.usr {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.usr__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.usr__name {
+  font-size: var(--fs-3);
+  font-weight: 550;
+  color: var(--t-1);
+}
+
+.usr__id {
+  font-size: 11px;
+  color: var(--t-4);
+}
+
+.mono {
+  font-variant-numeric: tabular-nums;
+}
+
+.muted {
+  color: var(--t-3);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-2);
+  color: var(--t-2);
+}
+
+.status i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.status.is-active i { background: var(--c-success); box-shadow: 0 0 0 3px rgba(0, 168, 112, 0.12); }
+.status.is-disabled i { background: var(--t-4); box-shadow: 0 0 0 3px rgba(134, 144, 156, 0.12); }
+.status.is-pending i { background: var(--c-warn); box-shadow: 0 0 0 3px rgba(255, 136, 0, 0.12); }
+
+.acts {
+  display: flex;
+  gap: 2px;
+}
+
+.linkbtn {
+  font-size: var(--fs-2);
+  color: var(--c-brand);
+  cursor: pointer;
+  padding: 2px 5px;
+  border-radius: 6px;
+  background: none;
+}
+
+.linkbtn:hover {
+  background: rgba(27, 125, 255, 0.08);
+}
+
+.linkbtn.is-muted {
+  color: var(--t-3);
+}
+
+.linkbtn.is-muted:hover {
+  background: var(--bg-soft);
+  color: var(--t-1);
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 42px 0;
+  font-size: var(--fs-2);
+  color: var(--t-3);
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px var(--sp-3);
+  border-top: 1px solid var(--bd-2);
+  font-size: var(--fs-2);
+}
+
+.pg {
+  min-width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  font-size: var(--fs-2);
+  color: #fff;
+  background: var(--c-brand);
+  font-weight: 600;
+}
+
+.w-status { width: 100px; }
+.w-act { width: 132px; }
+
+.table th,
+.table td {
+  white-space: nowrap;
+}
+
+@media (max-width: 1080px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dept {
+    position: static;
+  }
+}
+</style>
