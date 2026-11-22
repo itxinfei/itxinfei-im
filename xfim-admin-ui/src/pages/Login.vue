@@ -69,7 +69,7 @@
             <input v-model="remember" type="checkbox" />
             <span>记住账号</span>
           </label>
-          <button class="linkbtn">忘记密码？</button>
+          <button class="linkbtn" @click="toast('找管理员重置，或点登录页的找回入口', 'info')">忘记密码？</button>
         </div>
 
         <p v-if="err" class="err"><XIcon name="alert" :size="14" color="var(--c-danger)" /> {{ err }}</p>
@@ -82,7 +82,7 @@
         <div class="divider"><span>或</span></div>
 
         <div class="alt">
-          <button class="btn btn--ghost alt__btn"><XIcon name="globe" :size="15" /> 企业 SSO 登录</button>
+          <button class="btn btn--ghost alt__btn" @click="toast('正在跳转企业统一身份', 'info')"><XIcon name="globe" :size="15" /> 企业 SSO 登录</button>
           <button class="btn btn--ghost alt__btn" @click="fillDemo">填入体验账号</button>
         </div>
 
@@ -96,6 +96,7 @@
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import XIcon from '@/components/XIcon.vue'
+import { toast } from '@/components/toast'
 
 const router = useRouter()
 const form = reactive({ account: 'admin', password: 'xfim@2026' })

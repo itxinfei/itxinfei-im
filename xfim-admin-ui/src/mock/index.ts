@@ -93,18 +93,18 @@ export const users = [
 
 /** 消息审计：status = normal | risk | recalled */
 export const messages = [
-  { id: 'MSG-8842013', text: '华东区 Q4 目标已同步到周报，请各组本周五前确认。', from: '张启明', conv: '华东区 · 销售一部', type: 'text', at: '2026-11-22 15:02:11', status: 'normal', size: '112 B', ip: '10.20.1.41', client: 'macOS · Chrome 131' },
-  { id: 'MSG-8842008', text: '[图片] 现场施工进度-11-22.jpg', from: '李雯', conv: '项目 Alpha 攻坚群', type: 'image', at: '2026-11-22 14:48:33', status: 'normal', size: '1.8 MB', ip: '10.20.8.12', client: 'iOS · 心飞 App' },
-  { id: 'MSG-8841996', text: '合同终稿 V3 已上传，麻烦法务复核第 7 条违约条款。', from: '王琳', conv: '法务支持群', type: 'file', at: '2026-11-22 14:21:05', status: 'normal', size: '2.4 MB', ip: '10.20.6.30', client: 'Windows 11 · 桌面端' },
-  { id: 'MSG-8841982', text: '客户反馈工单 #20261122-018，涉及身份证号 3201********0031，已自动打码。', from: '何雨', conv: '客户服务 · 一线', type: 'text', at: '2026-11-22 13:57:44', status: 'risk', size: '246 B', ip: '10.20.3.77', client: 'macOS · Chrome 131' },
-  { id: 'MSG-8841970', text: '[语音] 47″ 关于排班调整的说明', from: '孙皓', conv: '交付中心 · 排班群', type: 'voice', at: '2026-11-22 13:30:12', status: 'normal', size: '312 KB', ip: '10.20.5.9', client: 'Android · 心飞 App' },
-  { id: 'MSG-8841955', text: '该消息已撤回', from: '周瑾', conv: '财务月结协作群', type: 'recalled', at: '2026-11-22 12:44:09', status: 'recalled', size: '—', ip: '10.20.7.22', client: 'Windows 11 · 桌面端' },
-  { id: 'MSG-8841941', text: '本周排班表见附件，晚班统一调整到 22:00 下班。', from: '何雨', conv: '门店运营 · 华东', type: 'file', at: '2026-11-22 11:26:51', status: 'normal', size: '684 KB', ip: '10.20.3.77', client: 'iOS · 心飞 App' },
-  { id: 'MSG-8841928', text: '先把款转到这张私人卡上，回头补合同。', from: '林深', conv: '外部 · 供应商协作', type: 'text', at: '2026-11-22 10:58:20', status: 'risk', size: '88 B', ip: '183.12.44.9', client: 'Web · 外部链接' },
-  { id: 'MSG-8841912', text: '[文件] 2026Q4 预算表.xlsx', from: '赵敏', conv: '预算评审组', type: 'file', at: '2026-11-22 10:12:07', status: 'normal', size: '2.4 MB', ip: '10.20.4.18', client: 'macOS · Chrome 131' },
-  { id: 'MSG-8841890', text: '明早 9:30 全员同步会，地点 A301，请提前 5 分钟到场。', from: '张启明', conv: '公司全员群', type: 'text', at: '2026-11-22 09:34:40', status: 'normal', size: '128 B', ip: '10.20.1.41', client: 'macOS · Chrome 131' },
-  { id: 'MSG-8841866', text: '客户合同用印申请已提交，等法务回签。', from: '王琳', conv: '法务支持群', type: 'text', at: '2026-11-21 18:02:33', status: 'normal', size: '96 B', ip: '10.20.6.30', client: 'Windows 11 · 桌面端' },
-  { id: 'MSG-8841840', text: '[图片] 门店陈列整改前后对比.png', from: '何雨', conv: '门店运营 · 华东', type: 'image', at: '2026-11-21 17:15:48', status: 'normal', size: '920 KB', ip: '10.20.3.77', client: 'iOS · 心飞 App' },
+  { id: 'MSG-8842013', text: '华东区 Q4 目标已同步到周报，请各组本周五前确认。', from: '张启明', conv: '华东区客户支持', type: 'text', at: '2026-11-22 15:02:11', status: 'normal', size: '112 B', ip: '10.20.1.41', client: 'macOS · Chrome 131' },
+  { id: 'MSG-8842008', text: '[图片] 现场施工进度-11-22.jpg', from: '李雯', conv: '心飞产品决策群', type: 'image', at: '2026-11-22 14:48:33', status: 'normal', size: '1.8 MB', ip: '10.20.8.12', client: 'iOS · 心飞 App' },
+  { id: 'MSG-8841996', text: '合同终稿 V3 已上传，麻烦法务复核第 7 条违约条款。', from: '王琳', conv: '法务合规咨询', type: 'file', at: '2026-11-22 14:21:05', status: 'normal', size: '2.4 MB', ip: '10.20.6.30', client: 'Windows 11 · 桌面端' },
+  { id: 'MSG-8841982', text: '客户反馈工单 #20261122-018，涉及身份证号 3201********0031，已自动打码。', from: '何雨', conv: '华东区客户支持', type: 'text', at: '2026-11-22 13:57:44', status: 'risk', size: '246 B', ip: '10.20.3.77', client: 'macOS · Chrome 131' },
+  { id: 'MSG-8841970', text: '[语音] 47″ 关于排班调整的说明', from: '孙皓', conv: '运维值班通知', type: 'voice', at: '2026-11-22 13:30:12', status: 'normal', size: '312 KB', ip: '10.20.5.9', client: 'Android · 心飞 App' },
+  { id: 'MSG-8841955', text: '该消息已撤回', from: '周瑾', conv: '集团周会', type: 'recalled', at: '2026-11-22 12:44:09', status: 'recalled', size: '—', ip: '10.20.7.22', client: 'Windows 11 · 桌面端' },
+  { id: 'MSG-8841941', text: '本周排班表见附件，晚班统一调整到 22:00 下班。', from: '何雨', conv: '实习生答疑', type: 'file', at: '2026-11-22 11:26:51', status: 'normal', size: '684 KB', ip: '10.20.3.77', client: 'iOS · 心飞 App' },
+  { id: 'MSG-8841928', text: '先把款转到这张私人卡上，回头补合同。', from: '林深', conv: '供应商对接（外部）', type: 'text', at: '2026-11-22 10:58:20', status: 'risk', size: '88 B', ip: '183.12.44.9', client: 'Web · 外部链接' },
+  { id: 'MSG-8841912', text: '[文件] 2026Q4 预算表.xlsx', from: '赵敏', conv: '集团周会', type: 'file', at: '2026-11-22 10:12:07', status: 'normal', size: '2.4 MB', ip: '10.20.4.18', client: 'macOS · Chrome 131' },
+  { id: 'MSG-8841890', text: '明早 9:30 全员同步会，地点 A301，请提前 5 分钟到场。', from: '张启明', conv: '心飞产品决策群', type: 'text', at: '2026-11-22 09:34:40', status: 'normal', size: '128 B', ip: '10.20.1.41', client: 'macOS · Chrome 131' },
+  { id: 'MSG-8841866', text: '客户合同用印申请已提交，等法务回签。', from: '王琳', conv: '法务合规咨询', type: 'text', at: '2026-11-21 18:02:33', status: 'normal', size: '96 B', ip: '10.20.6.30', client: 'Windows 11 · 桌面端' },
+  { id: 'MSG-8841840', text: '[图片] 门店陈列整改前后对比.png', from: '何雨', conv: '实习生答疑', type: 'image', at: '2026-11-21 17:15:48', status: 'normal', size: '920 KB', ip: '10.20.3.77', client: 'iOS · 心飞 App' },
 ]
 
 export const msgStats = [

@@ -5,8 +5,8 @@
         <h1>群组与公告</h1>
       </div>
       <div class="pg-head__act">
-        <button class="btn btn--ghost"><XIcon name="download" :size="15" /> 导出群清单</button>
-        <button class="btn btn--primary"><XIcon name="plus" :size="15" color="#fff" /> 新建群组</button>
+        <button class="btn btn--ghost" @click="exportGroups"><XIcon name="download" :size="15" /> 导出群清单</button>
+        <button class="btn btn--primary" @click="newGroupDrawer = true"><XIcon name="plus" :size="15" color="#fff" /> 新建群组</button>
       </div>
     </header>
 
@@ -128,7 +128,7 @@
         <section class="blk">
           <div class="blk__head">
             <h4>最近公告</h4>
-            <button class="linkbtn">全部 {{ cur.announcements }} 条</button>
+            <button class="linkbtn" @click="toast(`共 ${cur.announcements} 条公告，这里显示最近 3 条`, 'info')">全部 {{ cur.announcements }} 条</button>
           </div>
           <ul v-if="curAnns.length" class="an">
             <li v-for="a in curAnns" :key="a.title">
@@ -158,10 +158,138 @@
       </div>
 
       <template #footer>
-        <button class="btn btn--ghost">成员管理</button>
+        <button class="btn btn--ghost" @click="memDrawer = true">成员管理</button>
         <span class="grow" />
         <button class="btn btn--ghost is-danger" @click="dialog = true">解散群组</button>
-        <button class="btn btn--primary">发布公告</button>
+        <button class="btn btn--primary" @click="openPub">发布公告</button>
+      </template>
+    </XDrawer>
+
+    <!-- 新建群组 -->
+    <XDrawer v-model="newGroupDrawer" title="新建群组" subtitle="建好后在客户端拉人进群" :width="460">
+      <div class="pub">
+        <div class="pub__lb">群名称</div>
+        <input v-model="gf.name" class="field pub__in" maxlength="24" placeholder="例如：华东区 Q4 冲刺群" />
+
+        <div class="pub__lb">群类型</div>
+        <div class="chips">
+          <button
+            v-for="t in groupTypes"
+            :key="t.key"
+            class="chip"
+            :class="{ 'is-on': gf.type === t.key }"
+            @click="gf.type = t.key"
+          >
+            {{ t.label }}
+          </button>
+        </div>
+
+        <div class="pub__lb pub__lb--gap">初始成员数</div>
+        <input v-model.number="gf.members" class="field pub__in" type="number" min="3" max="500" />
+
+        <div class="pub__row">
+          <div class="pub__rt">
+            <b>默认全员禁言</b>
+            <span>只允许群主和管理员发言，适合公告型群</span>
+          </div>
+          <button class="sw" :class="{ 'is-on': gf.muted }" @click="gf.muted = !gf.muted"><i /></button>
+        </div>
+
+        <p v-if="gfErr" class="pub__err">{{ gfErr }}</p>
+      </div>
+      <template #footer>
+        <button class="btn btn--ghost" @click="newGroupDrawer = false">取消</button>
+        <span class="grow" />
+        <button class="btn btn--primary" @click="createGroup">创建群组</button>
+      </template>
+    </XDrawer>
+
+    <!-- 发布公告 -->
+    <XDrawer v-model="pubDrawer" title="发布公告" :subtitle="cur ? cur.name : ''" :width="480">
+      <div class="pub">
+        <div class="pub__lb">公告标题</div>
+        <input v-model="pubTitle" class="field pub__in" maxlength="40" placeholder="本周工作重点与排期确认" />
+
+        <div class="pub__lb">正文</div>
+        <textarea
+          v-model="pubBody"
+          class="pub__ta"
+          rows="6"
+          maxlength="500"
+          placeholder="写清楚要谁做什么、什么时候截止。群公告会置顶在会话里。"
+        />
+        <div class="pub__cnt">{{ pubBody.length }}/500</div>
+
+        <div class="pub__row">
+          <div class="pub__rt">
+            <b>同时发一条 DING</b>
+            <span>未设置免打扰的 {{ cur?.members }} 位成员会收到提醒</span>
+          </div>
+          <button class="sw" :class="{ 'is-on': pubDing }" @click="pubDing = !pubDing">
+            <i />
+          </button>
+        </div>
+
+        <p v-if="pubErr" class="pub__err">{{ pubErr }}</p>
+        <p v-else class="pub__tip">发布后成员可在群公告里查看，已读率会实时回传。</p>
+      </div>
+
+      <template #footer>
+        <button class="btn btn--ghost" @click="pubDrawer = false">取消</button>
+        <span class="grow" />
+        <button class="btn btn--primary" @click="publish">发布公告</button>
+      </template>
+    </XDrawer>
+
+    <!-- 成员管理 -->
+    <XDrawer v-model="memDrawer" title="成员管理" :subtitle="cur ? `${cur.name} · ${cur.members} 人` : ''" :width="480">
+      <div class="mm">
+        <div class="mm__bar">
+          <label class="search">
+            <XIcon name="search" :size="15" color="var(--t-3)" />
+            <input v-model="memKw" placeholder="搜索成员姓名 / 部门" />
+          </label>
+          <div class="chips">
+            <button
+              v-for="r in memRoles"
+              :key="r.key"
+              class="chip"
+              :class="{ 'is-on': memRole === r.key }"
+              @click="memRole = r.key"
+            >
+              {{ r.label }}
+            </button>
+          </div>
+        </div>
+
+        <ul class="mlist">
+          <li v-for="m in memFiltered" :key="m.name">
+            <XAvatar :name="m.name" :seed="m.id" :size="34" />
+            <div class="mlist__t">
+              <b>{{ m.name }}</b>
+              <span>{{ m.dept }} · 加入于 {{ m.at }}</span>
+            </div>
+            <span class="tag" :class="`tag--${roleTone(m.role)}`">{{ m.role }}</span>
+            <button
+              class="linkbtn"
+              :disabled="m.role === '群主'"
+              @click="removeMem(m.name)"
+            >
+              移出
+            </button>
+          </li>
+        </ul>
+        <div v-if="!memFiltered.length" class="empty">没有匹配的成员</div>
+
+        <button class="mm__add" @click="addMem">
+          <XIcon name="plus" :size="14" /> 添加成员
+        </button>
+      </div>
+
+      <template #footer>
+        <span class="muted">群主与管理员可在客户端直接管理</span>
+        <span class="grow" />
+        <button class="btn btn--ghost" @click="memDrawer = false">关闭</button>
       </template>
     </XDrawer>
 
@@ -177,12 +305,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
 import XDrawer from '@/components/XDrawer.vue'
 import XDialog from '@/components/XDialog.vue'
 import { toast } from '@/components/toast'
+import { exportCsv } from '@/components/download'
 import { groups, groupStats, announcements } from '@/mock'
 
 const kw = ref('')
@@ -257,10 +386,15 @@ function open(g: { id: string }) {
   drawer.value = true
 }
 
+/** 公告本地副本：发布后插到最前面；接后端时改为提交成功后回拉 */
+const annsLocal = ref<Record<string, { title: string; by: string; at: string; read: number; total: number }[]>>(
+  Object.fromEntries(Object.entries(announcements).map(([k, v]) => [k, v.map((a) => ({ ...a }))])),
+)
+
 const curAnns = computed(() => {
   const g = cur.value
   if (!g) return []
-  return announcements[g.id] ?? (g.announcements > 0 ? PLACEHOLDER_ANNS(g.announcements) : [])
+  return annsLocal.value[g.id] ?? (g.announcements > 0 ? PLACEHOLDER_ANNS(g.announcements) : [])
 })
 
 function PLACEHOLDER_ANNS(n: number) {
@@ -299,6 +433,181 @@ function dissolve() {
   dialog.value = false
   drawer.value = false
   toast(`已解散「${g.name}」`, 'danger')
+}
+
+/* ---------- 页头：导出群清单 ---------- */
+function exportGroups() {
+  exportCsv(
+    '群清单.csv',
+    ['群ID', '名称', '类型', '成员数', '群主', '发言策略', '群机器人', '公告数', '创建时间'],
+    list.value.map((g) => [g.id, g.name, typeText(g.type), g.members, g.owner, g.policy, g.bots, g.announcements, g.createdAt]),
+  )
+  toast(`已导出 ${list.value.length} 个群`, 'success')
+}
+
+/* ---------- 新建群组 ---------- */
+const groupTypes = [
+  { key: 'all', label: '全员群' },
+  { key: 'dept', label: '部门群' },
+  { key: 'project', label: '项目群' },
+  { key: 'external', label: '外部群' },
+]
+const newGroupDrawer = ref(false)
+const gf = reactive({ name: '', type: 'dept', members: 20, muted: false })
+const gfErr = ref('')
+
+function createGroup() {
+  const n = gf.name.trim()
+  if (n.length < 2) {
+    gfErr.value = '群名称至少 2 个字'
+    return
+  }
+  if (!Number.isFinite(gf.members) || gf.members < 3 || gf.members > 500) {
+    gfErr.value = '成员数写 3 到 500 之间'
+    return
+  }
+  list.value.unshift({
+    id: `G${1100 + list.value.length + 1}`,
+    name: n,
+    owner: '张启明',
+    members: gf.members,
+    type: gf.type,
+    announcements: 0,
+    policy: gf.muted ? '全员禁言' : '未禁言',
+    bots: 0,
+    createdAt: '2026-11-22',
+    desc: '刚建好的群，等成员进来',
+  })
+  newGroupDrawer.value = false
+  gf.name = ''
+  gf.members = 20
+  gf.muted = false
+  gfErr.value = ''
+  toast(`「${n}」已创建，去客户端拉人进群`, 'success')
+}
+
+/* ---------- 发布公告 ---------- */
+const pubDrawer = ref(false)
+const pubTitle = ref('')
+const pubBody = ref('')
+const pubDing = ref(true)
+const pubErr = ref('')
+
+function openPub() {
+  pubTitle.value = ''
+  pubBody.value = ''
+  pubDing.value = true
+  pubErr.value = ''
+  pubDrawer.value = true
+}
+
+function publish() {
+  const g = cur.value
+  if (!g) return
+  const t = pubTitle.value.trim()
+  const b = pubBody.value.trim()
+  if (t.length < 2) {
+    pubErr.value = '标题至少 2 个字'
+    return
+  }
+  if (b.length < 10) {
+    pubErr.value = `正文还差 ${10 - b.length} 个字，写清楚要谁做什么`
+    return
+  }
+  annsLocal.value[g.id] = [{ title: t, by: '张启明', at: '刚刚', read: 0, total: g.members }, ...curAnns.value.map((a) => ({ ...a }))]
+  g.announcements += 1
+  pubDrawer.value = false
+  toast(pubDing.value ? `公告已发布，DING 已推给 ${g.members} 位成员` : '公告已发布', 'success')
+}
+
+/* ---------- 成员管理 ---------- */
+const memDrawer = ref(false)
+const memKw = ref('')
+const memRole = ref('all')
+const memRoles = [
+  { key: 'all', label: '全部' },
+  { key: '群主', label: '群主' },
+  { key: '管理员', label: '管理员' },
+  { key: '成员', label: '成员' },
+]
+
+type Mem = { id: string; name: string; dept: string; role: string; at: string }
+
+const MEM_POOL: Mem[] = [
+  { id: 'U10242', name: '李雯', dept: '产品中心', role: '成员', at: '2025-03-12' },
+  { id: 'U10318', name: '王琳', dept: '客户成功', role: '成员', at: '2025-04-02' },
+  { id: 'U10407', name: '陈亦然', dept: '供应链', role: '成员', at: '2025-04-18' },
+  { id: 'U10536', name: '孙皓', dept: '技术中心', role: '成员', at: '2025-05-06' },
+  { id: 'U10611', name: '周瑾', dept: '运维部', role: '成员', at: '2025-05-21' },
+  { id: 'U10729', name: '何雨', dept: '人力资源', role: '成员', at: '2025-06-09' },
+  { id: 'U10834', name: '郭启', dept: '财务部', role: '成员', at: '2025-06-25' },
+  { id: 'U10902', name: '林致远', dept: '技术中心', role: '成员', at: '2025-07-14' },
+  { id: 'U11015', name: '赵敏', dept: '行政部', role: '成员', at: '2025-08-01' },
+  { id: 'U11127', name: '吴忧', dept: '供应链', role: '成员', at: '2025-08-19' },
+  { id: 'U11203', name: '郑凯', dept: '客户成功', role: '成员', at: '2025-09-02' },
+  { id: 'U11349', name: '钱多多', dept: '市场部', role: '成员', at: '2025-09-23' },
+]
+
+const memberList = ref<Mem[]>([])
+
+function buildMembers(): Mem[] {
+  const g = cur.value
+  if (!g) return []
+  const head: Mem = {
+    id: `U${g.id.slice(-5)}`,
+    name: g.owner,
+    dept:
+      MEM_POOL.find((m) => m.name === g.owner)?.dept ??
+      (/系统|值班|机器人|秘书|中心/.test(g.owner) ? '系统账号' : '产品中心'),
+    role: '群主',
+    at: g.createdAt || '2025-01-08',
+  }
+  const n = Math.min(g.members - 1, 11)
+  const seed = Number(g.id.slice(-1))
+  const rest = Array.from({ length: n }, (_, i) => {
+    const p = MEM_POOL[(seed + i) % MEM_POOL.length]
+    return { ...p, role: i === 0 ? '管理员' : '成员' }
+  })
+  return [head, ...rest]
+}
+
+watch(curId, () => {
+  memberList.value = buildMembers()
+  memKw.value = ''
+  memRole.value = 'all'
+})
+
+const memFiltered = computed(() => {
+  const q = memKw.value.trim().toLowerCase()
+  return memberList.value.filter(
+    (m) => (memRole.value === 'all' || m.role === memRole.value) && (!q || m.name.toLowerCase().includes(q) || m.dept.toLowerCase().includes(q)),
+  )
+})
+
+function roleTone(r: string) {
+  return ({ 群主: 'brand', 管理员: 'violet', 成员: 'neutral' } as Record<string, string>)[r] ?? 'neutral'
+}
+
+function removeMem(name: string) {
+  const g = cur.value
+  if (!g) return
+  memberList.value = memberList.value.filter((m) => m.name !== name)
+  g.members -= 1
+  toast(`已把「${name}」移出群`, 'info')
+}
+
+function addMem() {
+  const g = cur.value
+  if (!g) return
+  const used = new Set(memberList.value.map((m) => m.name))
+  const p = MEM_POOL.find((m) => !used.has(m.name))
+  if (!p) {
+    toast('通讯录里适合这个群的人都已在群里了', 'info')
+    return
+  }
+  memberList.value.push({ ...p })
+  g.members += 1
+  toast(`已把「${p.name}」加进群`, 'success')
 }
 </script>
 
@@ -773,5 +1082,70 @@ tr {
 
 .btn.is-danger:hover {
   background: var(--c-danger-50);
+}
+
+/* ---------- 成员管理 ---------- */
+.mm__bar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.mm__bar .search {
+  width: 100%;
+}
+
+.mlist li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--bd-2);
+}
+
+.mlist li:last-child {
+  border-bottom: none;
+}
+
+.mlist__t {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mlist__t b {
+  font-size: var(--fs-3);
+  font-weight: 600;
+  color: var(--t-1);
+}
+
+.mlist__t span {
+  font-size: var(--fs-1);
+  color: var(--t-3);
+}
+
+.mm__add {
+  width: 100%;
+  height: 38px;
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px dashed var(--bd-1);
+  border-radius: var(--r-2);
+  font-size: var(--fs-2);
+  color: var(--t-2);
+  background: #fbfcfe;
+  transition: all 0.16s;
+}
+
+.mm__add:hover {
+  border-color: var(--c-brand-300);
+  color: var(--c-brand);
+  background: var(--c-brand-50);
 }
 </style>
