@@ -3,7 +3,7 @@
     <header class="pg-head">
       <div>
         <h1>邮件服务</h1>
-        <p>系统通知邮件按触发来源汇总，跟踪送达、已读与退信，失败件可重发或查看投递链路。</p>
+        <p>系统自动发出的邮件都在这。送到没、读了没、退信了没有，退信的可以直接重发。</p>
       </div>
       <div class="pg-head__act">
         <button class="btn btn--ghost" @click="toast('投递队列已刷新', 'success')"><XIcon name="refresh" :size="15" /> 刷新队列</button>

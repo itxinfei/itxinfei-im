@@ -3,7 +3,7 @@
     <header class="pg-head">
       <div>
         <h1>群组与公告</h1>
-        <p>群资料、成员规模、发言策略与群公告的统一入口，公告已读率可直接追踪。</p>
+        <p>群主是谁、多少人在群里、有没有全员禁言。公告发出去能看谁读了。</p>
       </div>
       <div class="pg-head__act">
         <button class="btn btn--ghost"><XIcon name="download" :size="15" /> 导出群清单</button>

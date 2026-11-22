@@ -3,7 +3,7 @@
     <header class="pg-head">
       <div>
         <h1>组织架构</h1>
-        <p>按部门树维护人员归属与负责人，支持逐级下钻查看成员、子部门与岗位分布。</p>
+        <p>左边部门树，点哪个看哪个。负责人、成员和岗位都在这儿改。</p>
       </div>
       <div class="pg-head__act">
         <button class="btn btn--ghost" @click="toast('已打开批量导入向导', 'info')"><XIcon name="upload" :size="15" /> 批量导入</button>

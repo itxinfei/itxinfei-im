@@ -2,7 +2,7 @@
 
 export const overview = {
   greeting: '下午好，心飞',
-  subtitle: '今天是 2026 年 11 月 22 日 星期日，系统运行平稳，暂无高危告警。',
+  subtitle: '今天是 11 月 22 日，周日。有 37 条 DING 还没确认，其中 3 条已经超时。',
   kpis: [
     { title: '当前在线用户', value: '1,286', delta: '12.4%', note: '较昨日同时段', icon: 'users', tone: 'brand' },
     { title: '今日消息量', value: '86,412', delta: '8.1%', note: '较昨日', icon: 'chat', tone: 'violet' },

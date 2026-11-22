@@ -3,7 +3,7 @@
     <header class="pg-head">
       <div>
         <h1>DING 管理</h1>
-        <p>跟踪每条 DING 的触达链路与确认进度，超时项按升级策略自动通知上级。</p>
+        <p>发出去的 DING 送到没、对方确认没。超时按级别往上提一级。</p>
       </div>
       <div class="pg-head__act">
         <button class="btn btn--ghost"><XIcon name="download" :size="15" /> 导出记录</button>

@@ -3,7 +3,7 @@
     <header class="pg-head">
       <div>
         <h1>会话管理</h1>
-        <p>共 {{ conversations.length }} 个会话，含单聊、群聊、外部群与机器人会话；支持按类型和状态筛选。</p>
+        <p>单聊、群聊、外部群、机器人会话都在这。按类型筛，解散前会二次确认。</p>
       </div>
       <div class="pg-head__act">
         <button class="btn btn--ghost"><XIcon name="download" :size="15" /> 导出</button>

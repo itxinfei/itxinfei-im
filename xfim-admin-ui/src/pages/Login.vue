@@ -18,7 +18,7 @@
       <div class="brand-side__body">
         <span class="eyebrow">企业即时通讯 · 管理后台</span>
         <h1>让沟通回到<br />工作本身</h1>
-        <p>消息、DING、云盘、审批、AI 助手一体化。管理端提供会话治理、消息审计、组织权限与运行监控。</p>
+        <p>聊天、DING、云盘、审批都在这一套里跑。这个后台管会话、消息、组织和监控。</p>
 
         <ul class="points">
           <li v-for="p in points" :key="p.t">
@@ -105,9 +105,9 @@ const loading = ref(false)
 const err = ref('')
 
 const points = [
-  { t: '消息可审计', d: '全量消息留存与上下文回溯', icon: 'list' },
-  { t: '权限可收敛', d: '部门 / 角色 / 数据范围三级管控', icon: 'shield' },
-  { t: '运行可观测', d: '在线会话、服务健康、告警联动', icon: 'activity' },
+  { t: '消息留痕 180 天', d: '撤回的也留档，命中敏感词能回看前后几条', icon: 'list' },
+  { t: '权限卡到部门', d: '部门、角色、数据范围三层，谁能看哪批会话逐级定', icon: 'shield' },
+  { t: '运维看得见', d: '谁在线、服务什么状态、有没有告警，都在监控页', icon: 'activity' },
 ]
 
 function fillDemo() {

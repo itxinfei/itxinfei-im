@@ -3,7 +3,7 @@
     <header class="pg-head">
       <div>
         <h1>云盘与文件</h1>
-        <p>个人与群组文件的统一视图，按类型、归属与生命周期巡检，过期与删除文件可按策略回收。</p>
+        <p>谁传的、放在哪个群、多久没人打开。90 天没访问的自动进回收站。</p>
       </div>
       <div class="pg-head__act">
         <button class="btn btn--ghost"><XIcon name="refresh" :size="15" /> 清理过期文件</button>

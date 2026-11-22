@@ -3,7 +3,7 @@
     <header class="pg-head">
       <div>
         <h1>消息审计</h1>
-        <p>按内容 / 发送人 / 类型检索历史消息，可回溯命中上下文与撤回记录，留存 180 天。</p>
+        <p>查谁在什么时候发了什么。命中敏感词的能看前后几条，撤回的也留档，存 180 天。</p>
       </div>
       <div class="pg-head__act">
         <button class="btn btn--ghost" @click="toast('审计包已生成，正在下载', 'success')">

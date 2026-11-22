@@ -3,7 +3,7 @@
     <header class="pg-head">
       <div>
         <h1>用户管理</h1>
-        <p>后台账号与 IM 账号统一维护，部门归属决定默认可见范围。</p>
+        <p>后台账号和 IM 账号是同一个。人在哪个部门，决定他能看到哪些会话。</p>
       </div>
       <div class="pg-head__act">
         <button class="btn btn--ghost"><XIcon name="upload" :size="15" /> 批量导入</button>
