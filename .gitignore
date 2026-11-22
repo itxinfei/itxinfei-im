@@ -60,3 +60,11 @@ nbdist/
 xfim-web/node_modules/
 xfim-web/dist/
 *.tsbuildinfo
+
+######################################################################
+# 移动端工程（xfim-uniapp）
+
+xfim-uniapp/node_modules/
+xfim-uniapp/dist/
+xfim-uniapp/unpackage/
+xfim-uniapp/h5-dev*.log

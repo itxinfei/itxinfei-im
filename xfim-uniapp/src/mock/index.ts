@@ -1,0 +1,271 @@
+export interface Session {
+  id: number
+  name: string
+  avatar: string
+  group?: boolean
+  online?: boolean
+  time: string
+  summary: string
+  unread?: number
+  atMe?: boolean
+  mute?: boolean
+  tag?: string
+}
+
+export const SESSIONS: Session[] = [
+  {
+    id: 0,
+    name: '产品需求评审群',
+    avatar: '产品需求评审群',
+    group: true,
+    online: true,
+    time: '14:35',
+    summary: '张三: 交互稿已更新',
+    unread: 3,
+    atMe: true,
+  },
+  {
+    id: 1,
+    name: '李四',
+    avatar: '李四',
+    online: true,
+    time: '14:20',
+    summary: '今天下午开会记得带电脑',
+    unread: 1,
+  },
+  {
+    id: 2,
+    name: '技术架构组',
+    avatar: '技术架构组',
+    group: true,
+    time: '13:10',
+    summary: '[图片] 部署架构图',
+    unread: 12,
+    mute: true,
+  },
+  {
+    id: 3,
+    name: '王五',
+    avatar: '王五',
+    online: true,
+    time: '12:05',
+    summary: '好的，没问题',
+  },
+  {
+    id: 4,
+    name: 'DING助手',
+    avatar: 'DING助手',
+    time: '昨天',
+    summary: '你有 3 条未确认的 DING',
+    unread: 3,
+  },
+  {
+    id: 5,
+    name: '前端开发小组',
+    avatar: '前端开发小组',
+    group: true,
+    time: '昨天',
+    summary: '[待办] 修复 iOS 兼容性',
+    unread: 5,
+  },
+  {
+    id: 6,
+    name: '赵六',
+    avatar: '赵六',
+    online: true,
+    time: '昨天',
+    summary: '视频.mp4',
+  },
+  {
+    id: 7,
+    name: '心飞服务通知',
+    avatar: '心飞服务通知',
+    time: '周一',
+    summary: '你的请假申请已通过',
+  },
+  {
+    id: 8,
+    name: '产品设计部',
+    avatar: '产品设计部',
+    group: true,
+    time: '周一',
+    summary: '[周报] 交互稿 v3 已完成评审',
+  },
+]
+
+export type MsgType = 'text' | 'image' | 'file' | 'system' | 'todo'
+
+export interface Msg {
+  id: number
+  mine: boolean
+  name?: string
+  avatar?: string
+  time?: string
+  type: MsgType
+  text?: string
+  fileName?: string
+  fileSize?: string
+  read?: boolean
+  readCount?: string
+}
+
+export const MESSAGES: Msg[] = [
+  { id: 1, mine: false, name: '系统', type: 'system', text: '张三 邀请 李四、王五 加入群聊' },
+  {
+    id: 2,
+    mine: false,
+    name: '张三',
+    time: '14:01',
+    type: 'text',
+    text: '需求文档更新了，增加了三个核心场景的交互细节，大家看一下有没有问题 🙏',
+  },
+  { id: 3, mine: false, name: '李四', time: '14:15', type: 'text', text: '收到，我看下第 7 页那个按钮样式' },
+  {
+    id: 4,
+    mine: true,
+    time: '14:30',
+    type: 'text',
+    text: '@李四 用的是品牌蓝，和白字对比 4.6:1，没问题',
+    readCount: '2/8',
+  },
+  { id: 5, mine: false, name: '张三', time: '14:32', type: 'image', text: '交互稿 v3 - 消息页' },
+  { id: 6, mine: false, name: '王五', time: '14:34', type: 'file', fileName: '评审纪要-1122.docx', fileSize: '46 KB' },
+  {
+    id: 7,
+    mine: false,
+    name: '张三',
+    time: '14:35',
+    type: 'text',
+    text: '交互稿已经更新完了，@李四 你看下有没有需要调整的～',
+  },
+  { id: 8, mine: true, time: '14:36', type: 'todo', text: '明天 10:00 需求评审会，记得带电脑', readCount: '已读 3/8' },
+]
+
+export interface OrgMember {
+  name: string
+  title: string
+  dept: string
+  phone: string
+}
+
+export interface Dept {
+  name: string
+  leader: string
+  count: number
+  members: OrgMember[]
+}
+
+export const DEPTS: Dept[] = [
+  {
+    name: '产品设计部',
+    leader: '徐静',
+    count: 8,
+    members: [
+      { name: '张三', title: '产品经理', dept: '产品设计部', phone: '138****1024' },
+      { name: '李四', title: 'UI 设计师', dept: '产品设计部', phone: '138****1025' },
+      { name: '郑冬', title: '产品经理', dept: '产品设计部', phone: '138****1026' },
+      { name: '刘梅', title: '交互设计师', dept: '产品设计部', phone: '138****1027' },
+      { name: '陈曦', title: '视觉设计师', dept: '产品设计部', phone: '138****1028' },
+      { name: '杨帆', title: '产品助理', dept: '产品设计部', phone: '138****1029' },
+      { name: '黄磊', title: '用户研究员', dept: '产品设计部', phone: '138****1030' },
+      { name: '徐静', title: '部门负责人', dept: '产品设计部', phone: '138****1031' },
+    ],
+  },
+  {
+    name: '技术研发部',
+    leader: '何敏',
+    count: 10,
+    members: [
+      { name: '王五', title: '前端负责人', dept: '技术研发部', phone: '138****1101' },
+      { name: '赵六', title: '后端工程师', dept: '技术研发部', phone: '138****1102' },
+      { name: '钱七', title: '测试工程师', dept: '技术研发部', phone: '138****1103' },
+      { name: '何敏', title: '部门负责人', dept: '技术研发部', phone: '138****1104' },
+    ],
+  },
+  {
+    name: '市场运营部',
+    leader: '冯刚',
+    count: 6,
+    members: [
+      { name: '孙八', title: '市场经理', dept: '市场运营部', phone: '138****1201' },
+      { name: '吴十', title: '活动运营', dept: '市场运营部', phone: '138****1202' },
+      { name: '冯刚', title: '部门负责人', dept: '市场运营部', phone: '138****1203' },
+    ],
+  },
+  {
+    name: '人力资源部',
+    leader: '周九',
+    count: 5,
+    members: [
+      { name: '周九', title: '部门负责人', dept: '人力资源部', phone: '138****1301' },
+      { name: '邓琪', title: '招聘专员', dept: '人力资源部', phone: '138****1302' },
+    ],
+  },
+  {
+    name: '财务法务部',
+    leader: '邓艾',
+    count: 3,
+    members: [
+      { name: '邓艾', title: '部门负责人', dept: '财务法务部', phone: '138****1401' },
+      { name: '苏芮', title: '会计', dept: '财务法务部', phone: '138****1402' },
+    ],
+  },
+]
+
+export interface DingItem {
+  title: string
+  from: string
+  time: string
+  status: 'done' | 'pending'
+  statusText: string
+}
+
+export const DINGS_IN: DingItem[] = [
+  { title: '今天下午 3 点需求评审，请准时参加！', from: '张三', time: '14:30', status: 'done', statusText: '已确认' },
+  { title: '代码提测前必须完成自测', from: '李四', time: '昨天 16:20', status: 'pending', statusText: '待确认' },
+  { title: '周报提交提醒', from: '赵六', time: '周一 09:00', status: 'done', statusText: '已确认' },
+]
+
+export const DINGS_OUT: DingItem[] = [
+  { title: '明天上午 10 点站会，请准时参加', from: '发给 前端开发小组 · 6 人', time: '昨天 16:40', status: 'done', statusText: '2/3 已确认' },
+  { title: '本周五 18:00 前提交周报', from: '发给 产品设计部 · 23 人', time: '周一 09:10', status: 'pending', statusText: '1/3 已确认' },
+]
+
+export interface AppItem {
+  label: string
+  icon: string
+  color: string
+  bg: string
+  badge?: number
+}
+
+export const COMMON_APPS: AppItem[] = [
+  { label: '日志', icon: 'file', color: '#1b7dff', bg: '#eaf3ff' },
+  { label: '考勤打卡', icon: 'clock', color: '#00b42a', bg: '#e8ffea' },
+  { label: '审批', icon: 'edit', color: '#ff7d00', bg: '#fff3e8' },
+  { label: '待办', icon: 'checkCircle', color: '#7e5bff', bg: '#f0edff' },
+  { label: '邮箱', icon: 'mail', color: '#f53f3f', bg: '#ffece8', badge: 2 },
+  { label: '日历', icon: 'calendar', color: '#ff7d00', bg: '#fff3e8' },
+  { label: '文档', icon: 'docs', color: '#1b7dff', bg: '#eaf3ff' },
+  { label: '视频会议', icon: 'video', color: '#14c0d8', bg: '#e6f8fb' },
+  { label: '云盘', icon: 'folder', color: '#3370ff', bg: '#eaf3ff' },
+  { label: '公告', icon: 'megaphone', color: '#f0497a', bg: '#ffeaf1' },
+  { label: '工资条', icon: 'award', color: '#c19635', bg: '#fdf6e7' },
+  { label: '知识库', icon: 'briefcase', color: '#7e5bff', bg: '#f0edff' },
+]
+
+export const QUICK_ACTIONS: AppItem[] = [
+  { label: '日志', icon: 'file', color: '#1b7dff', bg: '#eaf3ff' },
+  { label: '考勤', icon: 'check', color: '#00b42a', bg: '#e8ffea' },
+  { label: '审批', icon: 'edit', color: '#ff7d00', bg: '#fff3e8' },
+  { label: '待办', icon: 'clock', color: '#7e5bff', bg: '#f0edff' },
+]
+
+export const ME = {
+  name: '架构师',
+  dept: '产品设计部',
+  title: '产品经理',
+  account: 'architect@xinfei.com',
+  vip: '高级版',
+  avatar: '架构师',
+}

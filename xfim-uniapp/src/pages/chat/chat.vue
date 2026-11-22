@@ -1,0 +1,553 @@
+<template>
+  <view class="xf-app chat">
+    <view class="status" />
+    <view class="nav">
+      <view class="nav__back" @tap="back">
+        <XIcon name="chevronLeft" :size="22" color="#1f2329" :stroke-width="2.2" />
+      </view>
+      <view class="nav__mid">
+        <text class="nav__title">{{ title }}</text>
+        <text class="nav__sub">{{ subtitle }}</text>
+      </view>
+      <view class="nav__acts">
+        <view class="ibtn" @tap="toast('密聊')">
+          <XIcon name="lock" :size="19" color="#1f2329" />
+        </view>
+        <view class="ibtn" @tap="toast('更多')">
+          <XIcon name="more" :size="19" color="#1f2329" />
+        </view>
+      </view>
+    </view>
+
+    <scroll-view
+      scroll-y
+      class="msgs"
+      :show-scrollbar="false"
+      :scroll-into-view="scrollTo"
+      :scroll-with-animation="true"
+    >
+      <view class="tips">
+        <text class="tips__txt">今天 14:35</text>
+      </view>
+
+      <view v-for="(m, i) in msgs" :key="m.id" :id="'m' + i" class="mrow" :class="{ 'mrow--mine': m.mine }">
+        <XAvatar v-if="!m.mine" :name="m.name || '系统'" :size="36" />
+
+        <view v-if="m.type === 'system'" class="sys">
+          <text class="sys__txt">{{ m.text }}</text>
+        </view>
+
+        <view v-else class="mbody">
+          <text v-if="!m.mine && m.name" class="mbody__name">{{ m.name }}</text>
+
+          <view class="bubble" :class="{ 'bubble--mine': m.mine, 'bubble--image': m.type === 'image' }">
+            <text v-if="m.type === 'text' || m.type === 'todo'" class="bubble__txt" :class="{ 'bubble__txt--mine': m.mine }">
+              <text v-if="m.type === 'todo'" class="bubble__tag" :class="{ 'bubble__tag--mine': m.mine }">待办</text>{{ m.text }}
+            </text>
+
+            <view v-else-if="m.type === 'image'" class="imgmsg">
+              <view class="imgmsg__ph">
+                <XIcon name="image" :size="26" color="#ffffff" />
+              </view>
+              <text class="imgmsg__cap">{{ m.text }}</text>
+            </view>
+
+            <view v-else-if="m.type === 'file'" class="filemsg">
+              <view class="filemsg__ico">
+                <XIcon name="file" :size="20" color="#1b7dff" />
+              </view>
+              <view class="filemsg__info">
+                <text class="filemsg__name">{{ m.fileName }}</text>
+                <text class="filemsg__size">{{ m.fileSize }}</text>
+              </view>
+              <XIcon name="download" :size="18" color="#86909c" />
+            </view>
+          </view>
+
+          <view class="mbody__meta">
+            <text class="mbody__time">{{ m.time }}</text>
+            <text v-if="m.mine && m.readCount" class="mbody__read">✓✓ {{ m.readCount }}</text>
+          </view>
+        </view>
+
+        <XAvatar v-if="m.mine" :name="ME.avatar" :size="36" />
+      </view>
+
+      <view id="mEnd" class="msgs__end" />
+    </scroll-view>
+
+    <view v-if="plusOpen" class="plus">
+      <view v-for="p in plusItems" :key="p.label" class="plus__item" @tap="plusTap(p.label)">
+        <view class="plus__ico">
+          <XIcon :name="p.icon" :size="22" color="#4e5969" />
+        </view>
+        <text class="plus__label">{{ p.label }}</text>
+      </view>
+    </view>
+
+    <view class="composer">
+      <view class="composer__plus" @tap="plusOpen = !plusOpen">
+        <XIcon :name="plusOpen ? 'close' : 'plus'" :size="20" color="#1f2329" :stroke-width="2" />
+      </view>
+      <view class="composer__field">
+        <textarea
+          v-model="draft"
+          class="composer__input"
+          :auto-height="true"
+          :maxlength="5000"
+          placeholder="输入消息…"
+          placeholder-class="composer__ph"
+          confirm-type="send"
+          :show-confirm-bar="false"
+          @confirm="send"
+        />
+      </view>
+      <view class="composer__send" :class="{ 'composer__send--on': draft.trim() }" @tap="send">
+        <text class="composer__send-txt">发送</text>
+      </view>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+import { onLoad } from '@dcloudio/uni-app'
+import XIcon from '@/components/XIcon.vue'
+import XAvatar from '@/components/XAvatar.vue'
+import { ME, MESSAGES, SESSIONS, type Msg } from '@/mock'
+
+const title = ref('产品需求评审群')
+const subtitle = ref('8 人 · 3 人在线')
+const msgs = ref<Msg[]>([...MESSAGES])
+const draft = ref('')
+const plusOpen = ref(false)
+const scrollTo = ref('')
+
+const plusItems = [
+  { label: '相册', icon: 'image' },
+  { label: '拍摄', icon: 'camera' },
+  { label: '文件', icon: 'attach' },
+  { label: '位置', icon: 'pin' },
+  { label: '文档', icon: 'docs' },
+  { label: '待办', icon: 'checkCircle' },
+  { label: '会议', icon: 'video' },
+  { label: '妙记', icon: 'flame' },
+]
+
+onLoad((q) => {
+  const id = Number(q?.id ?? 0)
+  const s = SESSIONS.find((x) => x.id === id)
+  if (!s) return
+  title.value = s.name
+  subtitle.value = s.group ? '8 人 · 3 人在线' : '在线'
+  if (!s.group) {
+    // 单聊：换一套更贴近一对一的上下文，避免看起来像群聊
+    msgs.value = MESSAGES.filter((m) => m.type !== 'system').slice(0, 5)
+  }
+  setTimeout(() => (scrollTo.value = 'mEnd'), 60)
+})
+
+function back() {
+  uni.navigateBack()
+}
+
+function send() {
+  const t = draft.value.trim()
+  if (!t) return
+  msgs.value.push({
+    id: Date.now(),
+    mine: true,
+    time: nowTime(),
+    type: 'text',
+    text: t,
+    readCount: '未读',
+  })
+  draft.value = ''
+  plusOpen.value = false
+  // scroll-into-view 只在值变化时触发，先清空再设，否则第二条之后不再滚动
+  scrollTo.value = ''
+  setTimeout(() => (scrollTo.value = 'mEnd'), 30)
+}
+
+function nowTime() {
+  const d = new Date()
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+
+function plusTap(label: string) {
+  plusOpen.value = false
+  uni.showToast({ title: `${label}（原型占位）`, icon: 'none' })
+}
+
+function toast(t: string) {
+  uni.showToast({ title: `${t}（原型占位）`, icon: 'none' })
+}
+</script>
+
+<style scoped>
+.chat {
+  background: var(--bg-body);
+}
+
+.status {
+  flex: none;
+  height: var(--h-status);
+  background: var(--bg-card);
+}
+
+.nav {
+  flex: none;
+  height: var(--h-nav);
+  padding: 0 var(--sp-1);
+  display: flex;
+  align-items: center;
+  background: var(--bg-card);
+  border-bottom: 1rpx solid var(--bd-2);
+}
+
+.nav__back,
+.nav__acts .ibtn {
+  width: 68rpx;
+  height: 68rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+}
+
+.nav__back:active,
+.nav__acts .ibtn:active {
+  background: var(--bg-soft);
+}
+
+.nav__mid {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2rpx;
+}
+
+.nav__title {
+  font-size: var(--fs-15);
+  font-weight: 600;
+  color: var(--t-1);
+  max-width: 340rpx;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.nav__sub {
+  font-size: var(--fs-11);
+  color: var(--t-3);
+}
+
+.nav__acts {
+  display: flex;
+  align-items: center;
+}
+
+/* 消息区 */
+.msgs {
+  flex: 1;
+  min-height: 0;
+  padding: var(--sp-2) var(--sp-3) 0;
+}
+
+.tips {
+  display: flex;
+  justify-content: center;
+  padding: var(--sp-2) 0 var(--sp-3);
+}
+
+.tips__txt {
+  height: 40rpx;
+  padding: 0 16rpx;
+  border-radius: var(--r-full);
+  background: rgba(31, 35, 41, 0.06);
+  font-size: var(--fs-11);
+  color: var(--t-3);
+  line-height: 40rpx;
+}
+
+.mrow {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+}
+
+.mrow--mine {
+  justify-content: flex-end;
+}
+
+.sys {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  padding: var(--sp-1) 0;
+}
+
+.sys__txt {
+  max-width: 520rpx;
+  font-size: var(--fs-11);
+  color: var(--t-3);
+  text-align: center;
+  line-height: 1.5;
+}
+
+.mbody {
+  max-width: 470rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+}
+
+.mrow--mine .mbody {
+  align-items: flex-end;
+}
+
+.mbody__name {
+  font-size: var(--fs-11);
+  color: var(--t-3);
+  padding-left: 4rpx;
+}
+
+.bubble {
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-2);
+  background: var(--bg-card);
+  box-shadow: 0 1rpx 4rpx rgba(31, 35, 41, 0.04);
+}
+
+.bubble--mine {
+  background: var(--c-brand);
+}
+
+.bubble--image {
+  padding: 6rpx;
+  background: var(--bg-card);
+  border-radius: var(--r-3);
+}
+
+.bubble__txt {
+  font-size: var(--fs-14);
+  color: var(--t-1);
+  line-height: 1.5;
+  word-break: break-all;
+}
+
+.bubble__txt--mine {
+  color: #fff;
+}
+
+.bubble__tag {
+  display: inline-block;
+  margin-right: 8rpx;
+  padding: 0 8rpx;
+  border-radius: 4rpx;
+  background: var(--c-warning-light);
+  color: var(--c-warning);
+  font-size: var(--fs-11);
+  font-weight: 600;
+  line-height: 32rpx;
+  vertical-align: 1rpx;
+}
+
+.bubble__tag--mine {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+
+.mbody__meta {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  padding: 0 4rpx;
+}
+
+.mbody__time {
+  font-size: 20rpx;
+  color: var(--t-4);
+}
+
+.mbody__read {
+  font-size: 20rpx;
+  color: var(--t-4);
+}
+
+/* 图片消息 */
+.imgmsg {
+  width: 300rpx;
+}
+
+.imgmsg__ph {
+  width: 100%;
+  height: 200rpx;
+  border-radius: var(--r-2);
+  background: linear-gradient(135deg, #7ea6ff 0%, #4d7cff 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.imgmsg__cap {
+  display: block;
+  padding: var(--sp-1) 6rpx 4rpx;
+  font-size: var(--fs-11);
+  color: var(--t-3);
+}
+
+/* 文件消息 */
+.filemsg {
+  width: 400rpx;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.filemsg__ico {
+  flex: none;
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: var(--r-2);
+  background: var(--c-brand-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.filemsg__info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+}
+
+.filemsg__name {
+  font-size: var(--fs-12);
+  color: var(--t-1);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.filemsg__size {
+  font-size: var(--fs-11);
+  color: var(--t-3);
+}
+
+.msgs__end {
+  height: var(--sp-3);
+}
+
+/* 加号面板 */
+.plus {
+  flex: none;
+  padding: var(--sp-3) var(--sp-3) var(--sp-2);
+  background: var(--bg-card);
+  border-top: 1rpx solid var(--bd-2);
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.plus__item {
+  width: 25%;
+  padding: var(--sp-2) 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10rpx;
+}
+
+.plus__ico {
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: var(--r-3);
+  background: var(--bg-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.plus__label {
+  font-size: var(--fs-11);
+  color: var(--t-2);
+}
+
+/* 输入区：按钮 88rpx（44pt）符合触控最小尺寸 */
+.composer {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3) calc(var(--sp-2) + var(--safe-bottom));
+  background: var(--bg-card);
+  border-top: 1rpx solid var(--bd-2);
+}
+
+.composer__plus {
+  flex: none;
+  width: 64rpx;
+  height: 72rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.composer__field {
+  flex: 1;
+  min-width: 0;
+  min-height: 72rpx;
+  padding: 12rpx var(--sp-2);
+  border-radius: var(--r-2);
+  background: var(--bg-soft);
+  display: flex;
+  align-items: center;
+}
+
+.composer__input {
+  width: 100%;
+  height: 48rpx;
+  min-height: 48rpx;
+  font-size: var(--fs-14);
+  color: var(--t-1);
+  line-height: 48rpx;
+}
+
+.composer__ph {
+  color: var(--t-4);
+  font-size: var(--fs-13);
+}
+
+.composer__send {
+  flex: none;
+  height: 88rpx;
+  min-width: 116rpx;
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-2);
+  background: var(--bg-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s;
+}
+
+.composer__send--on {
+  background: var(--c-brand);
+}
+
+.composer__send-txt {
+  font-size: var(--fs-13);
+  font-weight: 600;
+  color: var(--t-3);
+  line-height: 1;
+}
+
+.composer__send--on .composer__send-txt {
+  color: #fff;
+}
+</style>
