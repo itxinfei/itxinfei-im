@@ -694,3 +694,81 @@ svg {
   font-weight: 600;
   box-shadow: var(--sd-brand);
 }
+
+.linkbtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.linkbtn:disabled:hover {
+  background: none;
+}
+
+/* ---------------------------------------------------------------
+   抽屉内的键值表与内容块：会话/用户/文件/邮件/角色等详情共用
+--------------------------------------------------------------- */
+.kv {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  margin-top: var(--sp-4);
+  background: var(--bd-2);
+  border: 1px solid var(--bd-2);
+  border-radius: var(--r-2);
+  overflow: hidden;
+}
+
+.kv li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+  background: #fff;
+  font-size: var(--fs-2);
+}
+
+.kv li span {
+  color: var(--t-3);
+  flex: none;
+}
+
+.kv li b {
+  color: var(--t-1);
+  font-weight: 550;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kv__wide {
+  grid-column: 1 / -1;
+}
+
+.kv__wide b {
+  white-space: normal;
+}
+
+.blk {
+  margin-top: var(--sp-4);
+}
+
+.blk__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.blk__head h4 {
+  font-size: var(--fs-3);
+  font-weight: 600;
+  color: var(--t-1);
+}
+
+.blk__sub {
+  font-size: var(--fs-1);
+  color: var(--t-4);
+}
