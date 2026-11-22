@@ -3,7 +3,6 @@
     <header class="pg-head">
       <div>
         <h1>云盘与文件</h1>
-        <p>谁传的、放在哪个群、多久没人打开。90 天没访问的自动进回收站。</p>
       </div>
       <div class="pg-head__act">
         <button class="btn btn--ghost"><XIcon name="refresh" :size="15" /> 清理过期文件</button>
@@ -299,7 +298,7 @@ function removeFile() {
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--sp-4);
-  padding: var(--sp-2) 0 var(--sp-4);
+  padding: var(--sp-2) 0 var(--sp-3);
 }
 
 .pg-head h1 {
@@ -307,12 +306,6 @@ function removeFile() {
   font-weight: 650;
   letter-spacing: -0.4px;
   color: var(--t-1);
-}
-
-.pg-head p {
-  margin-top: 6px;
-  font-size: var(--fs-2);
-  color: var(--t-3);
 }
 
 .pg-head__act {

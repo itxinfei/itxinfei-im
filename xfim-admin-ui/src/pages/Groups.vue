@@ -3,7 +3,6 @@
     <header class="pg-head">
       <div>
         <h1>群组与公告</h1>
-        <p>群主是谁、多少人在群里、有没有全员禁言。公告发出去能看谁读了。</p>
       </div>
       <div class="pg-head__act">
         <button class="btn btn--ghost"><XIcon name="download" :size="15" /> 导出群清单</button>
@@ -316,7 +315,7 @@ function dissolve() {
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--sp-4);
-  padding: var(--sp-2) 0 var(--sp-4);
+  padding: var(--sp-2) 0 var(--sp-3);
 }
 
 .pg-head h1 {
@@ -324,12 +323,6 @@ function dissolve() {
   font-weight: 650;
   letter-spacing: -0.4px;
   color: var(--t-1);
-}
-
-.pg-head p {
-  margin-top: 6px;
-  font-size: var(--fs-2);
-  color: var(--t-3);
 }
 
 .pg-head__act {

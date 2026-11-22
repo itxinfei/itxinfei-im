@@ -3,7 +3,6 @@
     <header class="pg-head">
       <div>
         <h1>消息审计</h1>
-        <p>查谁在什么时候发了什么。命中敏感词的能看前后几条，撤回的也留档，存 180 天。</p>
       </div>
       <div class="pg-head__act">
         <button class="btn btn--ghost" @click="toast('审计包已生成，正在下载', 'success')">
@@ -301,7 +300,7 @@ function markRisk() {
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--sp-4);
-  padding: var(--sp-2) 0 var(--sp-4);
+  padding: var(--sp-2) 0 var(--sp-3);
 }
 
 .pg-head h1 {
@@ -309,12 +308,6 @@ function markRisk() {
   font-weight: 650;
   letter-spacing: -0.4px;
   color: var(--t-1);
-}
-
-.pg-head p {
-  margin-top: 6px;
-  font-size: var(--fs-2);
-  color: var(--t-3);
 }
 
 .pg-head__act {

@@ -3,7 +3,6 @@
     <header class="pg-head">
       <div class="pg-head__txt">
         <h1>工作台概览</h1>
-        <p>{{ overview.subtitle }}</p>
       </div>
       <div class="pg-head__act">
         <div class="seg">
@@ -177,7 +176,7 @@ function toneColor(t: string) {
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--sp-4);
-  padding: var(--sp-2) 0 var(--sp-4);
+  padding: var(--sp-2) 0 var(--sp-3);
 }
 
 .pg-head__txt h1 {
@@ -185,12 +184,6 @@ function toneColor(t: string) {
   font-weight: 650;
   letter-spacing: -0.4px;
   color: var(--t-1);
-}
-
-.pg-head__txt p {
-  margin-top: 6px;
-  font-size: var(--fs-2);
-  color: var(--t-3);
 }
 
 .pg-head__act {
