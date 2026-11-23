@@ -121,7 +121,7 @@ function toast(t: string) {
 /* 顶部主色区：纯色，不用渐变（11 规范与设计红线：禁止渐变底） */
 .hero {
   flex: none;
-  padding: calc(var(--h-status) + env(safe-area-inset-top, 0px) + 20rpx) var(--sp-4) 40rpx;
+  padding: calc(var(--h-status) + env(safe-area-inset-top, 0px) + 20rpx) var(--sp-4) var(--sp-4);
   background: var(--c-brand);
   border-radius: 0 0 var(--r-4) var(--r-4);
 }
@@ -301,7 +301,6 @@ function toast(t: string) {
   justify-content: space-between;
   padding: var(--sp-4) 4rpx var(--sp-2);
 }
-
 .sec__title {
   font-size: var(--fs-13);
   font-weight: 600;

@@ -115,7 +115,7 @@ function toSearch() {
 .head__acts {
   display: flex;
   align-items: center;
-  gap: 4rpx;
+  gap: var(--sp-1);
 }
 
 .ibtn {
@@ -137,11 +137,11 @@ function toSearch() {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  padding: 0 var(--sp-4) var(--sp-3);
+  padding: 0 var(--sp-4) var(--sp-2);
 }
 
 .fchip {
-  height: 56rpx;
+  height: 64rpx;
   padding: 0 var(--sp-3);
   border-radius: var(--r-full);
   background: var(--bg-soft);

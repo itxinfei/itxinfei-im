@@ -63,7 +63,7 @@
 
             <view v-else-if="m.type === 'image'" class="imgmsg" @tap="openViewer(m)">
               <view class="imgmsg__ph">
-                <XIcon name="image" :size="26" color="#ffffff" />
+                <XIcon name="image" :size="26" color="#1b7dff" />
               </view>
               <text class="imgmsg__cap">{{ m.text }}</text>
             </view>
@@ -462,15 +462,15 @@ function toast(t: string) {
 }
 
 .mbody__name {
-  font-size: var(--fs-11);
+  font-size: var(--fs-12);
   color: var(--t-2);
   line-height: 1;
   padding-left: 4rpx;
 }
 
 .mbody__stime {
-  font-size: var(--fs-11);
-  color: var(--t-4);
+  font-size: var(--fs-12);
+  color: var(--t-3);
   line-height: 1;
 }
 
@@ -548,7 +548,7 @@ function toast(t: string) {
   width: 100%;
   height: 200rpx;
   border-radius: var(--r-2);
-  background: #4d7cff;
+  background: var(--c-brand-light);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -719,7 +719,7 @@ function toast(t: string) {
   width: 560rpx;
   height: 560rpx;
   border-radius: var(--r-3);
-  background: #4d7cff;
+  background: #2a2e35;
   display: flex;
   align-items: center;
   justify-content: center;
