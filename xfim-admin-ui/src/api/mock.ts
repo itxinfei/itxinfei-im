@@ -122,6 +122,8 @@ const store = {
   deptStaff: {} as Record<string, DeptStaff[]>,
   /** 群成员缓存：按群 id 存，成员增删落在这里 */
   groupStaff: {} as Record<string, GroupMem[]>,
+  /** 当前登录的人：登录时按账号对到通讯录里的某一条，上传等操作记在谁名下靠它 */
+  me: users[0] as { id: string; name: string },
 }
 
 const uid = (p: string) => `${p}-${Date.now().toString(36).slice(-5)}`
@@ -235,6 +237,10 @@ export const mockApi = {
     await wait(320)
     if (!body.username.trim()) throw new Error('请输入账号')
     if (body.password.length < 6) throw new Error('密码至少 6 位')
+    // 账号能对上通讯录里的姓名或工号就认这个人，对不上按超级管理员处理
+    const name = body.username.trim()
+    const hit = store.users.find((u) => u.name === name || u.id === name)
+    store.me = hit || store.users[0]
     return { token: `mock-${Date.now()}`, expiresIn: 7200 }
   },
 
@@ -508,12 +514,12 @@ export const mockApi = {
       id: `${prefix}${String(seq + 1).padStart(3, '0')}`,
       name,
       where: g ? `群 · ${g.name}` : '个人空间',
-      by: '张启明',
+      by: store.me.name,
       size,
       type,
       at: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`,
       status: 'normal',
-      path: g ? `/groups/${g.id}/files/` : '/user/U0001/files/',
+      path: g ? `/groups/${g.id}/files/` : `/user/${store.me.id}/files/`,
       md5,
     }
     store.files.unshift(row)

@@ -164,6 +164,8 @@
 | POST | `/im/cloudDrive/share` | `{ id, days? }` | `{ url, expireAt }` |
 | POST | `/im/cloudDrive/cleanExpired` | - | `{ cleaned }` |
 
+上传返回的 `by`（上传人）和 `path`（存储路径）都由后端按**当前登录身份**填，前端不传也不猜。个人空间的路径是 `/user/{当前用户 id}/files/`，群组空间是 `/groups/{groupId}/files/`。前端拿到这一行直接进列表，不做二次覆盖。
+
 ## 邮件服务 `/mail`
 
 | 方法 | 路径 | 入参 | 返回 |
