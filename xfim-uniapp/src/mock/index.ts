@@ -240,25 +240,25 @@ export interface AppItem {
 }
 
 export const COMMON_APPS: AppItem[] = [
-  { label: '日志', icon: 'file', color: '#1b7dff', bg: '#eaf3ff' },
-  { label: '考勤打卡', icon: 'clock', color: '#00b42a', bg: '#e8ffea' },
-  { label: '审批', icon: 'edit', color: '#ff7d00', bg: '#fff3e8' },
-  { label: '待办', icon: 'checkCircle', color: '#7e5bff', bg: '#f0edff' },
-  { label: '邮箱', icon: 'mail', color: '#f53f3f', bg: '#ffece8', badge: 2 },
-  { label: '日历', icon: 'calendar', color: '#ff7d00', bg: '#fff3e8' },
-  { label: '文档', icon: 'docs', color: '#1b7dff', bg: '#eaf3ff' },
-  { label: '视频会议', icon: 'video', color: '#14c0d8', bg: '#e6f8fb' },
-  { label: '云盘', icon: 'folder', color: '#3370ff', bg: '#eaf3ff' },
-  { label: '公告', icon: 'megaphone', color: '#f0497a', bg: '#ffeaf1' },
-  { label: '工资条', icon: 'award', color: '#c19635', bg: '#fdf6e7' },
-  { label: '知识库', icon: 'briefcase', color: '#7e5bff', bg: '#f0edff' },
+  { label: '日志', icon: 'file', color: 'var(--c-brand)', bg: 'var(--c-brand-light)' },
+  { label: '考勤打卡', icon: 'clock', color: 'var(--c-success)', bg: 'var(--c-success-light)' },
+  { label: '审批', icon: 'edit', color: 'var(--c-warning)', bg: 'var(--c-warning-light)' },
+  { label: '待办', icon: 'checkCircle', color: 'var(--c-purple)', bg: 'var(--c-purple-light)' },
+  { label: '邮箱', icon: 'mail', color: 'var(--c-danger)', bg: 'var(--c-danger-light)', badge: 2 },
+  { label: '日历', icon: 'calendar', color: 'var(--c-warning)', bg: 'var(--c-warning-light)' },
+  { label: '文档', icon: 'docs', color: 'var(--c-brand)', bg: 'var(--c-brand-light)' },
+  { label: '视频会议', icon: 'video', color: 'var(--c-cyan)', bg: 'var(--c-cyan-light)' },
+  { label: '云盘', icon: 'folder', color: 'var(--c-brand)', bg: 'var(--c-brand-light)' },
+  { label: '公告', icon: 'megaphone', color: 'var(--c-pink)', bg: 'var(--c-pink-light)' },
+  { label: '工资条', icon: 'award', color: 'var(--c-gold)', bg: 'var(--c-gold-light)' },
+  { label: '知识库', icon: 'briefcase', color: 'var(--c-purple)', bg: 'var(--c-purple-light)' },
 ]
 
 export const QUICK_ACTIONS: AppItem[] = [
-  { label: '日志', icon: 'file', color: '#1b7dff', bg: '#eaf3ff' },
-  { label: '考勤', icon: 'check', color: '#00b42a', bg: '#e8ffea' },
-  { label: '审批', icon: 'edit', color: '#ff7d00', bg: '#fff3e8' },
-  { label: '待办', icon: 'clock', color: '#7e5bff', bg: '#f0edff' },
+  { label: '日志', icon: 'file', color: 'var(--c-brand)', bg: 'var(--c-brand-light)' },
+  { label: '考勤', icon: 'check', color: 'var(--c-success)', bg: 'var(--c-success-light)' },
+  { label: '审批', icon: 'edit', color: 'var(--c-warning)', bg: 'var(--c-warning-light)' },
+  { label: '待办', icon: 'clock', color: 'var(--c-purple)', bg: 'var(--c-purple-light)' },
 ]
 
 export const ME = {

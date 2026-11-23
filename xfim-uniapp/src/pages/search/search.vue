@@ -1,12 +1,12 @@
 <template>
-  <view class="xf-app">
+  <view class="xf-app" :class="{ 'xf-app--dark': isDark }">
     <view class="status" />
     <view class="sb">
       <view class="sb__back" @tap="back">
-        <XIcon name="chevronLeft" :size="20" color="#1f2329" :stroke-width="2.2" />
+        <XIcon name="chevronLeft" :size="20" color="var(--t-1)" :stroke-width="2.2" />
       </view>
       <view class="sb__field">
-        <XIcon name="search" :size="16" color="#86909c" />
+        <XIcon name="search" :size="16" color="var(--t-3)" />
         <input
           v-model="kw"
           class="sb__input"
@@ -62,7 +62,7 @@
               <text class="row__name">{{ p.name }}</text>
               <text class="row__desc">{{ p.title }} · {{ p.dept }}</text>
             </view>
-            <XIcon name="chevronRight" :size="14" color="#c9cdd4" />
+            <XIcon name="chevronRight" :size="14" color="var(--t-4)" />
           </view>
         </view>
 
@@ -76,7 +76,7 @@
               <text class="row__name">{{ g.name }}</text>
               <text class="row__desc">{{ g.summary }}</text>
             </view>
-            <XIcon name="chevronRight" :size="14" color="#c9cdd4" />
+            <XIcon name="chevronRight" :size="14" color="var(--t-4)" />
           </view>
         </view>
 
@@ -94,7 +94,7 @@
         </view>
 
         <view v-if="!hitPeople.length && !hitGroups.length && !hitMsgs.length" class="empty">
-          <XIcon name="search" :size="40" color="#c9cdd4" />
+          <XIcon name="search" :size="40" color="var(--t-4)" />
           <text class="empty__txt">没有找到「{{ kw }}」</text>
         </view>
       </view>
@@ -106,6 +106,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { isDark } from '@/store/theme'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
 import { DEPTS, ME, MESSAGES, SESSIONS } from '@/mock'
@@ -202,6 +203,7 @@ function back() {
   height: 60rpx;
   font-size: var(--fs-13);
   color: var(--t-1);
+  background: transparent;
 }
 
 .sb__ph {

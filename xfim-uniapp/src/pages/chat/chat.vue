@@ -1,9 +1,9 @@
 <template>
-  <view class="xf-app chat">
+  <view class="xf-app chat" :class="{ 'xf-app--dark': isDark }">
     <view class="status" />
     <view class="nav">
       <view class="nav__back" @tap="back">
-        <XIcon name="chevronLeft" :size="22" color="#1f2329" :stroke-width="2.2" />
+        <XIcon name="chevronLeft" :size="22" color="var(--t-1)" :stroke-width="2.2" />
       </view>
       <view class="nav__mid">
         <text class="nav__title">{{ title }}</text>
@@ -11,10 +11,10 @@
       </view>
       <view class="nav__acts">
         <view class="ibtn" @tap="toast('密聊')">
-          <XIcon name="lock" :size="19" color="#1f2329" />
+          <XIcon name="lock" :size="19" color="var(--t-1)" />
         </view>
         <view class="ibtn" @tap="toSettings">
-          <XIcon name="more" :size="19" color="#1f2329" />
+          <XIcon name="more" :size="19" color="var(--t-1)" />
         </view>
       </view>
     </view>
@@ -63,20 +63,20 @@
 
             <view v-else-if="m.type === 'image'" class="imgmsg" @tap="openViewer(m)">
               <view class="imgmsg__ph">
-                <XIcon name="image" :size="26" color="#1b7dff" />
+                <XIcon name="image" :size="26" color="var(--c-brand)" />
               </view>
               <text class="imgmsg__cap">{{ m.text }}</text>
             </view>
 
             <view v-else-if="m.type === 'file'" class="filemsg">
               <view class="filemsg__ico">
-                <XIcon name="file" :size="20" color="#1b7dff" />
+                <XIcon name="file" :size="20" color="var(--c-brand)" />
               </view>
               <view class="filemsg__info">
                 <text class="filemsg__name">{{ m.fileName }}</text>
                 <text class="filemsg__size">{{ m.fileSize }}</text>
               </view>
-              <XIcon name="download" :size="18" color="#86909c" />
+              <XIcon name="download" :size="18" color="var(--t-3)" />
             </view>
           </view>
 
@@ -97,7 +97,7 @@
     <view v-if="plusOpen" class="plus">
       <view v-for="p in plusItems" :key="p.label" class="plus__item" @tap="plusTap(p.label)">
         <view class="plus__ico">
-          <XIcon :name="p.icon" :size="22" color="#4e5969" />
+          <XIcon :name="p.icon" :size="22" color="var(--t-2)" />
         </view>
         <text class="plus__label">{{ p.label }}</text>
       </view>
@@ -139,7 +139,7 @@
 
     <view class="composer">
       <view class="composer__plus" @tap="togglePlus">
-        <XIcon :name="plusOpen ? 'close' : 'plus'" :size="20" color="#1f2329" :stroke-width="2" />
+        <XIcon :name="plusOpen ? 'close' : 'plus'" :size="20" color="var(--t-1)" :stroke-width="2" />
       </view>
       <view class="composer__field">
         <textarea
@@ -154,7 +154,7 @@
           @confirm="send"
         />
         <view class="composer__emoji" @tap="toggleEmoji">
-          <XIcon name="smile" :size="20" color="#4e5969" />
+          <XIcon name="smile" :size="20" color="var(--t-2)" />
         </view>
       </view>
       <view class="composer__send" :class="{ 'composer__send--on': draft.trim() }" @tap="send">
@@ -167,6 +167,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import { isDark } from '@/store/theme'
 import { onLoad } from '@dcloudio/uni-app'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
@@ -401,7 +402,7 @@ function toast(t: string) {
   height: 40rpx;
   padding: 0 16rpx;
   border-radius: var(--r-full);
-  background: rgba(31, 35, 41, 0.06);
+  background: var(--bg-soft);
   font-size: var(--fs-11);
   color: var(--t-3);
   line-height: 40rpx;
@@ -814,6 +815,7 @@ function toast(t: string) {
   min-height: 48rpx;
   font-size: var(--fs-14);
   color: var(--t-1);
+  background: transparent;
   line-height: 48rpx;
 }
 

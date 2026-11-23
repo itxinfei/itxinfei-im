@@ -3,7 +3,7 @@
     <view class="head">
       <text class="head__title">我的</text>
       <view class="ibtn" @tap="toPrefs">
-        <XIcon name="settings" :size="20" color="#1f2329" />
+        <XIcon name="settings" :size="20" color="var(--t-1)" />
       </view>
     </view>
 
@@ -14,14 +14,14 @@
           <view class="profile__name-row">
             <text class="profile__name">{{ ME.name }}</text>
             <view class="profile__vip">
-              <XIcon name="star" :size="11" color="#ff7d00" />
+              <XIcon name="star" :size="11" color="var(--c-warning)" />
               <text class="profile__vip-txt">{{ ME.vip }}</text>
             </view>
           </view>
           <text class="profile__acc">{{ ME.account }}</text>
           <text class="profile__dept">{{ ME.dept }} · {{ ME.title }}</text>
         </view>
-        <XIcon name="chevronRight" :size="15" color="#c9cdd4" />
+        <XIcon name="chevronRight" :size="15" color="var(--t-4)" />
       </view>
 
       <view class="card">
@@ -31,7 +31,7 @@
           </view>
           <text class="row__label">{{ it.label }}</text>
           <text v-if="it.value" class="row__value">{{ it.value }}</text>
-          <XIcon name="chevronRight" :size="14" color="#c9cdd4" />
+          <XIcon name="chevronRight" :size="14" color="var(--t-4)" />
         </view>
       </view>
 
@@ -42,7 +42,7 @@
           </view>
           <text class="row__label">{{ it.label }}</text>
           <text v-if="it.value" class="row__value">{{ it.value }}</text>
-          <XIcon name="chevronRight" :size="14" color="#c9cdd4" />
+          <XIcon name="chevronRight" :size="14" color="var(--t-4)" />
         </view>
       </view>
 
@@ -64,8 +64,8 @@ import XAvatar from '@/components/XAvatar.vue'
 import { ME } from '@/mock'
 
 /* 图标统一为品牌单色底，避免一页出现五种色块（11 规范：纯色、统一圆角） */
-const ICON_COLOR = '#1b7dff'
-const ICON_BG = '#eaf3ff'
+const ICON_COLOR = 'var(--c-brand)'
+const ICON_BG = 'var(--c-brand-light)'
 
 const list1 = [
   { label: '个人资料', icon: 'user', color: ICON_COLOR, bg: ICON_BG, value: '' },
@@ -153,7 +153,7 @@ function toProfile() {
 }
 
 .profile:active {
-  background: #fbfbfc;
+  background: var(--bg-soft);
 }
 
 .profile__info {
@@ -265,7 +265,7 @@ function toProfile() {
 }
 
 .logout:active {
-  background: #fbfbfc;
+  background: var(--bg-soft);
 }
 
 .logout__txt {

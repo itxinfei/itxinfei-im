@@ -3,13 +3,13 @@
     <view class="head">
       <text class="head__title">通讯录</text>
       <view class="ibtn" @tap="toast('发起新会话')">
-        <XIcon name="plus" :size="20" color="#1f2329" :stroke-width="2" />
+        <XIcon name="plus" :size="20" color="var(--t-1)" :stroke-width="2" />
       </view>
     </view>
 
     <view class="searchwrap">
       <view class="search" @tap="toast('搜索联系人')">
-        <XIcon name="search" :size="16" color="#86909c" />
+        <XIcon name="search" :size="16" color="var(--t-3)" />
         <text class="search__ph">搜索联系人、部门、群组</text>
       </view>
     </view>
@@ -18,27 +18,27 @@
       <view class="card">
         <view class="row" @tap="toast('新的好友')">
           <view class="row__ico">
-            <XIcon name="user" :size="19" color="#1b7dff" />
+            <XIcon name="user" :size="19" color="var(--c-brand)" />
           </view>
           <text class="row__label">新的好友</text>
           <view class="row__badge"><text class="row__badge-txt">4</text></view>
-          <XIcon name="chevronRight" :size="14" color="#c9cdd4" />
+          <XIcon name="chevronRight" :size="14" color="var(--t-4)" />
         </view>
         <view class="row" @tap="toast('我的群组')">
           <view class="row__ico">
-            <XIcon name="users" :size="19" color="#1b7dff" />
+            <XIcon name="users" :size="19" color="var(--c-brand)" />
           </view>
           <text class="row__label">我的群组</text>
           <text class="row__value">5</text>
-          <XIcon name="chevronRight" :size="14" color="#c9cdd4" />
+          <XIcon name="chevronRight" :size="14" color="var(--t-4)" />
         </view>
         <view class="row" @tap="toast('通讯录')">
           <view class="row__ico">
-            <XIcon name="building" :size="19" color="#1b7dff" />
+            <XIcon name="building" :size="19" color="var(--c-brand)" />
           </view>
           <text class="row__label">组织通讯录</text>
           <text class="row__value">32 位</text>
-          <XIcon name="chevronRight" :size="14" color="#c9cdd4" />
+          <XIcon name="chevronRight" :size="14" color="var(--t-4)" />
         </view>
       </view>
 
@@ -51,11 +51,11 @@
         <view v-for="d in DEPTS" :key="d.name" class="dept">
           <view class="row row--dept" @tap="toggle(d.name)">
             <view class="row__ico row__ico--dept">
-              <XIcon name="folder" :size="19" color="#4e5969" />
+              <XIcon name="folder" :size="19" color="var(--t-2)" />
             </view>
             <text class="row__label">{{ d.name }}</text>
             <text class="row__value">{{ d.count }} 人</text>
-            <XIcon :name="open === d.name ? 'chevronDown' : 'chevronRight'" :size="14" color="#c9cdd4" />
+            <XIcon :name="open === d.name ? 'chevronDown' : 'chevronRight'" :size="14" color="var(--t-4)" />
           </view>
           <view v-if="open === d.name" class="members">
             <view v-for="m in d.members" :key="m.name" class="member" @tap="pick(m)">

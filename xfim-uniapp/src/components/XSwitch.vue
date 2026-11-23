@@ -21,7 +21,7 @@ function toggle() {
   width: 88rpx;
   height: 52rpx;
   border-radius: var(--r-full);
-  background: #d5d8dd;
+  background: var(--sw-off);
   transition: background 0.16s ease;
 }
 
@@ -41,7 +41,7 @@ function toggle() {
   width: 44rpx;
   height: 44rpx;
   border-radius: 50%;
-  background: #fff;
+  background: var(--bg-card);
   box-shadow: 0 2rpx 6rpx rgba(31, 35, 41, 0.16);
   transition: transform 0.16s ease;
 }

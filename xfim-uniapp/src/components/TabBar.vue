@@ -14,7 +14,7 @@
         <XIcon
           :name="it.icon"
           :size="21"
-          :color="it.key === modelValue ? '#1b7dff' : '#86909c'"
+          :color="it.key === modelValue ? 'var(--c-brand)' : 'var(--t-3)'"
           :stroke-width="1.8"
         />
         <view v-if="it.badge" class="tab__badge">
@@ -48,7 +48,7 @@ const tabs = [
   align-items: stretch;
   height: var(--h-tab);
   padding-bottom: var(--safe-bottom);
-  background: #ffffff;
+  background: var(--bg-card);
   border-top: 1rpx solid var(--bd-1);
   overflow: visible;
 }
@@ -92,7 +92,7 @@ const tabs = [
   height: 30rpx;
   padding: 0 7rpx;
   border-radius: var(--r-full);
-  background: var(--c-danger);
+  background: var(--c-badge);
   display: flex;
   align-items: center;
   justify-content: center;

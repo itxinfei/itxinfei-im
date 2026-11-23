@@ -10,8 +10,7 @@
       :key="i"
       :d="d"
       fill="none"
-      :stroke="color"
-      :stroke-width="strokeWidth"
+      :style="{ stroke: color, strokeWidth: String(strokeWidth) }"
       stroke-linecap="round"
       stroke-linejoin="round"
     />
@@ -29,7 +28,7 @@ const props = withDefaults(
     color?: string
     strokeWidth?: number
   }>(),
-  { size: 18, color: '#4e5969', strokeWidth: 1.6 }
+  { size: 18, color: 'var(--t-2)', strokeWidth: 1.6 }
 )
 
 const paths = computed(() => ICONS[props.name] || [])

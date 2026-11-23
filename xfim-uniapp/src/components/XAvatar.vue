@@ -79,8 +79,8 @@ const initial = computed(() => {
   width: 14rpx;
   height: 14rpx;
   border-radius: 50%;
-  background: #00b42a;
-  border: 2rpx solid #fff;
+  background: var(--c-success);
+  border: 2rpx solid var(--bg-card);
 }
 
 .x-av__group {
@@ -90,15 +90,15 @@ const initial = computed(() => {
   width: 32rpx;
   height: 32rpx;
   border-radius: 50%;
-  background: #fff;
-  border: 1rpx solid #e5e6eb;
+  background: var(--bg-card);
+  border: 1rpx solid var(--bd-1);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .x-av__group-txt {
-  color: #86909c;
+  color: var(--t-3);
   font-weight: 500;
   line-height: 1;
 }

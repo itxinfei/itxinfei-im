@@ -34,6 +34,23 @@ page,
   --c-purple-light: #f0edff;
   --c-cyan: #14c0d8;
   --c-cyan-light: #e6f8fb;
+  --c-pink: #f0497a;
+  --c-pink-light: #ffeaf1;
+  --c-gold: #c19635;
+  --c-gold-light: #fdf6e7;
+
+  /* 顶栏大色块（工作台 hero）。暗色下收成深蓝，避免大面积高饱和 */
+  --c-hero: var(--c-brand);
+
+  /* 未读徽标：底要够深才能压住白字，与 danger 的图标/文字用途分开 */
+  --c-badge: #f53f3f;
+  --c-badge-txt: #ffffff;
+
+  /* 开关关闭态轨道 */
+  --sw-off: #d5d8dd;
+
+  /* 分段控件轨道（指示块用 --bg-card，轨道要比它暗一档） */
+  --seg-track: #eceef1;
 
   /* 字号 */
   --fs-11: 22rpx;
@@ -80,6 +97,54 @@ page,
 }
 
 /* ==========================================================================
+   暗色令牌（.xf-app--dark 由 src/store/theme.ts 挂在页面根节点上）
+   只覆盖颜色，字号/间距/圆角/结构高度与亮色共用。
+   品牌色在暗底上整体提亮一档，保证文字与描边的对比度不掉。
+   ========================================================================== */
+.xf-app--dark {
+  --c-brand: #3d8bff;
+  --c-brand-hover: #5a9dff;
+  --c-brand-active: #2f7ceb;
+  --c-brand-light: #16273d;
+  --c-brand-glow: rgba(61, 139, 255, 0.2);
+
+  --t-1: #e8e9eb;
+  --t-2: #b7bbc2;
+  --t-3: #8b9099;
+  --t-4: #5a5f68;
+
+  --bg-body: #121317;
+  --bg-soft: #1f2126;
+  --bg-card: #1b1d22;
+  --bd-1: #2f3138;
+  --bd-2: #26282e;
+
+  --c-success: #23c343;
+  --c-success-light: #12271a;
+  --c-warning: #ff9a2e;
+  --c-warning-light: #2b2013;
+  --c-danger: #ff6b6b;
+  --c-danger-light: #2a1618;
+  --c-purple: #9a7dff;
+  --c-purple-light: #221c33;
+  --c-cyan: #3ad0e4;
+  --c-cyan-light: #10262a;
+  --c-pink: #ff7a9c;
+  --c-pink-light: #2a1a21;
+  --c-gold: #e0b64f;
+  --c-gold-light: #2a2416;
+
+  --c-hero: #16345c;
+
+  --c-badge: #cf2f2f;
+  --c-badge-txt: #ffffff;
+
+  --sw-off: #3b3f47;
+
+  --seg-track: #0e0f12;
+}
+
+/* ==========================================================================
    全局基线
    ========================================================================== */
 
@@ -112,6 +177,39 @@ button {
   &::after {
     border: none;
   }
+}
+
+/* 输入控件：底色交给外层容器，控件本身透明，否则暗色下会留一块白 */
+input,
+textarea {
+  color: var(--t-1);
+  background: transparent;
+  caret-color: var(--c-brand);
+
+  &::placeholder {
+    color: var(--t-3);
+  }
+}
+
+/* H5 端真实节点是 uni-textarea / uni-input 的内部元素，
+   上面两条会被编译器改写成组件选择器，这里按真实 class 再兜一层 */
+.uni-textarea-textarea,
+.uni-input-input {
+  color: var(--t-1) !important;
+  background: transparent !important;
+  caret-color: var(--c-brand);
+}
+
+/* uni 组件根节点自带白底（uni-textarea{background:#fff}），必须一起按住 */
+uni-textarea,
+uni-input {
+  background: transparent;
+  color: var(--t-1);
+}
+
+.uni-textarea-textarea::placeholder,
+.uni-input-input::placeholder {
+  color: var(--t-3);
 }
 
 .xf-app {

@@ -1,5 +1,5 @@
 <template>
-  <view class="xf-app">
+  <view class="xf-app" :class="{ 'xf-app--dark': isDark }">
     <view class="status" />
     <XNav title="设置" />
 
@@ -37,17 +37,16 @@
         <view class="row" @tap="toast('字体大小')">
           <text class="row__label">字体大小</text>
           <text class="row__value">标准</text>
-          <XIcon name="chevronRight" :size="14" color="#c9cdd4" />
+          <XIcon name="chevronRight" :size="14" color="var(--t-4)" />
         </view>
         <view class="row" @tap="clearCache">
           <text class="row__label">清除缓存</text>
           <text class="row__value">{{ cache }}</text>
-          <XIcon name="chevronRight" :size="14" color="#c9cdd4" />
+          <XIcon name="chevronRight" :size="14" color="var(--t-4)" />
         </view>
         <view class="row">
           <text class="row__label">深色模式</text>
-          <text class="row__value">暂未开放</text>
-          <XSwitch v-model="dark" disabled />
+          <XSwitch :model-value="isDark" @update:model-value="setDark" />
         </view>
       </view>
 
@@ -59,11 +58,11 @@
         </view>
         <view class="row" @tap="toast('用户协议')">
           <text class="row__label">用户协议</text>
-          <XIcon name="chevronRight" :size="14" color="#c9cdd4" />
+          <XIcon name="chevronRight" :size="14" color="var(--t-4)" />
         </view>
         <view class="row" @tap="toast('隐私政策')">
           <text class="row__label">隐私政策</text>
-          <XIcon name="chevronRight" :size="14" color="#c9cdd4" />
+          <XIcon name="chevronRight" :size="14" color="var(--t-4)" />
         </view>
       </view>
 
@@ -78,6 +77,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import { isDark, setDark } from '@/store/theme'
 import XNav from '@/components/XNav.vue'
 import XIcon from '@/components/XIcon.vue'
 import XSwitch from '@/components/XSwitch.vue'
@@ -87,7 +87,6 @@ const sound = ref(true)
 const vibrate = ref(false)
 const verify = ref(true)
 const searchable = ref(true)
-const dark = ref(false)
 const cache = ref('32.6 MB')
 
 function clearCache() {
@@ -198,7 +197,7 @@ function toast(t: string) {
 }
 
 .logout:active {
-  background: #fbfbfc;
+  background: var(--bg-soft);
 }
 
 .logout__txt {
