@@ -171,7 +171,7 @@ function toast(t: string) {
   width: 80rpx;
   height: 80rpx;
   border-radius: var(--r-2);
-  border: 1rpx dashed var(--bd-1);
+  border: 1rpx dashed var(--t-4);
   background: var(--bg-soft);
   display: flex;
   align-items: center;

@@ -33,6 +33,22 @@ test.describe('消息列表', () => {
     expect(ats[0]).toContain('@')
   })
 
+  test('未读徽标数字不小于 11pt，免打扰会话仍是徽标而不是裸数字', async ({ app }) => {
+    await app.open('')
+    const txt = app.page.locator('.sess__unread-txt').first()
+    expect(
+      parseFloat(await txt.evaluate((el) => getComputedStyle(el).fontSize)),
+      '18rpx≈9px 太小，徽标数字下限 11pt',
+    ).toBeGreaterThanOrEqual(11)
+
+    const mute = app.page.locator('.sess__unread--mute')
+    expect(await mute.count(), '技术架构组是免打扰会话').toBeGreaterThan(0)
+    expect(
+      await mute.first().evaluate((el) => getComputedStyle(el).backgroundColor),
+      '免打扰徽标不能是透明底，否则只剩一串灰数字',
+    ).not.toBe('rgba(0, 0, 0, 0)')
+  })
+
   test('会话行竖排信息完整：名称、时间、摘要', async ({ app }) => {
     await app.open('')
     const first = app.page.locator('.sess').first()

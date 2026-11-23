@@ -260,8 +260,8 @@ function toSearch() {
 
 .sess__unread {
   flex: none;
-  min-width: 32rpx;
-  height: 32rpx;
+  min-width: 36rpx;
+  height: 36rpx;
   padding: 0 6rpx;
   border-radius: var(--r-full);
   background: var(--c-badge);
@@ -270,12 +270,14 @@ function toSearch() {
   justify-content: center;
 }
 
+/* 免打扰会话的未读是弱一档，但还得是个徽标：透明底会让它看起来只是一串灰数字 */
 .sess__unread--mute {
-  background: transparent;
+  background: var(--bg-soft);
 }
 
 .sess__unread-txt {
-  font-size: 18rpx;
+  /* 18rpx≈9px 已经小到看不清，12pt 是徽标数字的下限 */
+  font-size: var(--fs-11);
   font-weight: 600;
   color: #fff;
   line-height: 1;

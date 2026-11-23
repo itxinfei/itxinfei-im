@@ -35,6 +35,45 @@ test.describe('全局搜索', () => {
     await expect(app.page.locator('.hero__name')).toHaveText('架构师')
   })
 
+  test('聊天记录结果以会话身份出现，点进去进对应会话', async ({ app }) => {
+    await app.open('/pages/search/search')
+    await app.page.locator('.sb__input input').fill('评审')
+    await app.page.waitForTimeout(500)
+    const rows = app.page.locator('.row--msg')
+    expect(await rows.count(), '聊天记录应有命中').toBeGreaterThan(0)
+    expect(await rows.count(), '同一会话不许重复出现').toBe(1)
+    // 标题必须是会话名，不能挂成消息发送者的名字
+    await expect(rows.first().locator('.row__name')).toHaveText('产品需求评审群')
+    await expect(rows.first().locator('.row__desc')).toHaveText('明天 10:00 需求评审会，记得带电脑')
+    expect(
+      await rows.first().locator('.x-icon').count(),
+      '三组结果的行尾都要有同一个箭头，不能只有联系人组有',
+    ).toBe(1)
+
+    await rows.first().click()
+    await app.page.waitForTimeout(900)
+    await expect(app.page).toHaveURL(/\/pages\/chat\/chat\?id=0/)
+  })
+
+  test('命中文件消息时摘要不能只剩发送者加冒号', async ({ app }) => {
+    await app.open('/pages/search/search')
+    await app.page.locator('.sb__input input').fill('1122')
+    await app.page.waitForTimeout(500)
+    const desc = app.page.locator('.row--msg').first().locator('.row__desc')
+    await expect(desc).toContainText('王五：')
+    await expect(desc).toContainText('[文件] 评审纪要-1122.docx')
+  })
+
+  test('清空输入后回到历史与最近会话', async ({ app }) => {
+    await app.open('/pages/search/search')
+    await app.page.locator('.sb__input input').fill('评审')
+    await app.page.waitForTimeout(400)
+    await app.page.locator('.sb__clear').click()
+    await app.page.waitForTimeout(400)
+    await expect(app.page.locator('.row--msg')).toHaveCount(0)
+    expect(await app.page.locator('.row').count(), '回到最近会话 3 条').toBe(3)
+  })
+
   test('清除历史后 chips 归零', async ({ app }) => {
     await app.open('/pages/search/search')
     await app.page.getByText('清除', { exact: true }).click()
