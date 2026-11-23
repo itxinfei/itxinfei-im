@@ -1,5 +1,5 @@
 <template>
-  <view class="x-switch" :class="{ 'x-switch--on': modelValue, 'x-switch--off': disabled }" @tap="toggle">
+  <view class="x-switch" :class="{ 'x-switch--on': modelValue, 'x-switch--disabled': disabled }" @tap="toggle">
     <view class="x-switch__knob" />
   </view>
 </template>
@@ -29,8 +29,9 @@ function toggle() {
   background: var(--c-brand);
 }
 
-/* 未开放的功能：灰化并吞掉点击，不做「点了没反应」的假开关 */
-.x-switch--off {
+/* 条件未满足时不可点：灰化并吞掉点击，不做「点了没反应」的假开关。
+   关闭态本身不额外加类，只靠没有 --on 判断，所以禁用态必须自带名字。 */
+.x-switch--disabled {
   opacity: 0.4;
 }
 

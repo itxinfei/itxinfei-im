@@ -12,6 +12,9 @@ export type ThemeMode = 'light' | 'dark' | 'system'
 
 const KEY = 'xf-theme-mode'
 
+/** 旧版本只有「深色模式」一个布尔开关，读写的是 '1' / '0' */
+const LEGACY_KEY = 'xf-theme-dark'
+
 /** 用户选择，默认跟随系统 */
 export const mode = ref<ThemeMode>('system')
 
@@ -40,11 +43,56 @@ function readSystem() {
   sysDark.value = dark
 }
 
+/**
+ * 旧键迁移：老用户手动开/关过深色，升级后要原样延续，不能被「跟随系统」吞掉。
+ * 迁移完立刻删旧键，只留一个真相来源；旧值不是 '1'/'0' 的当脏数据清掉，不猜意图。
+ */
+function migrateLegacy(): ThemeMode | null {
+  let raw: any = ''
+  try {
+    raw = uni.getStorageSync(LEGACY_KEY)
+  } catch {
+    return null
+  }
+
+  if (raw !== '1' && raw !== '0') {
+    if (raw !== '' && raw !== null && raw !== undefined) {
+      try {
+        uni.removeStorageSync(LEGACY_KEY)
+      } catch {
+        /* 清不掉也不影响，反正新代码只认新键 */
+      }
+    }
+    return null
+  }
+
+  const next: ThemeMode = raw === '1' ? 'dark' : 'light'
+  try {
+    uni.setStorageSync(KEY, next)
+  } catch {
+    /* 写不进去就不删旧键，保住用户原来的选择 */
+    return next
+  }
+  try {
+    uni.removeStorageSync(LEGACY_KEY)
+  } catch {
+    /* 旧键残留无害：新键一旦有效就不再读旧键 */
+  }
+  return next
+}
+
+let savedMode: any = ''
 try {
-  const saved = uni.getStorageSync(KEY)
-  if (saved === 'light' || saved === 'dark' || saved === 'system') mode.value = saved
+  savedMode = uni.getStorageSync(KEY)
 } catch {
-  /* 存储不可用时用默认值 */
+  savedMode = ''
+}
+
+if (savedMode === 'light' || savedMode === 'dark' || savedMode === 'system') {
+  mode.value = savedMode
+} else {
+  const migrated = migrateLegacy()
+  if (migrated) mode.value = migrated
 }
 
 readSystem()
