@@ -154,6 +154,7 @@
 | --- | --- | --- | --- |
 | GET | `/im/cloudDrive/list` | `pageNum,pageSize,kw,type,owner` | `{ rows, total }` |
 | GET | `/im/cloudDrive/{id}` | - | 详情 + `visits[]` + `lifecycle` |
+| POST | `/im/cloudDrive/upload` | multipart：`file` + `where`（`personal` \| `group`）+ `groupId`（群组空间时必填） | 新文件行（同列表字段），单文件 ≤ 200 MB |
 | DELETE | `/im/cloudDrive/{id}` | - | `null` |
 | POST | `/im/cloudDrive/share` | `{ id, days? }` | `{ url, expireAt }` |
 | POST | `/im/cloudDrive/cleanExpired` | - | `{ cleaned }` |

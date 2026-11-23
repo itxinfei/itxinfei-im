@@ -474,6 +474,52 @@ export const mockApi = {
   },
 
   /* ---------- 云盘 ---------- */
+  async fileUpload(input: { name: string; size: number; where: string; groupId?: string }) {
+    await wait(320)
+    const name = (input.name || '').trim()
+    if (!name) throw new Error('没选到文件')
+    if (!input.size) throw new Error('空文件传不了')
+    if (input.size > 200 * 1024 * 1024) throw new Error('单文件不能超过 200 MB')
+
+    const ext = (name.split('.').pop() || '').toLowerCase()
+    const type = ['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'pdf', 'md', 'txt'].includes(ext)
+      ? 'doc'
+      : ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'].includes(ext)
+        ? 'img'
+        : ['mp4', 'mov', 'avi', 'mkv'].includes(ext)
+          ? 'video'
+          : ['zip', 'rar', '7z', 'tar', 'gz'].includes(ext)
+            ? 'zip'
+            : 'other'
+
+    const g = input.where === 'group' ? store.groups.find((x) => x.id === input.groupId) : null
+    if (input.where === 'group' && !g) throw new Error('先选一个群')
+
+    const d = new Date()
+    const pad = (n: number) => String(n).padStart(2, '0')
+    const prefix = `F-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-`
+    const seq = store.files
+      .filter((f) => f.id.startsWith(prefix))
+      .reduce((m, f) => Math.max(m, Number(f.id.slice(prefix.length)) || 0), 0)
+    const size = input.size >= 1024 * 1024 ? `${(input.size / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(input.size / 1024))} KB`
+    const md5 = Math.random().toString(16).slice(2, 10).padEnd(8, '0') + Math.random().toString(16).slice(2, 10).padEnd(8, '0')
+
+    const row = {
+      id: `${prefix}${String(seq + 1).padStart(3, '0')}`,
+      name,
+      where: g ? `群 · ${g.name}` : '个人空间',
+      by: '张启明',
+      size,
+      type,
+      at: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`,
+      status: 'normal',
+      path: g ? `/groups/${g.id}/files/` : '/user/U0001/files/',
+      md5,
+    }
+    store.files.unshift(row)
+    return row
+  },
+
   async fileList() {
     await wait()
     return out(store.files)

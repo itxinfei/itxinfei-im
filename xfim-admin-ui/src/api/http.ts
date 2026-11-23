@@ -103,3 +103,49 @@ export const http = {
   del: <T>(path: string, params?: Record<string, unknown>, silent?: boolean) =>
     request<T>(path, { method: 'DELETE', params, silent }),
 }
+
+/**
+ * 文件上传。用 XHR 是为了拿到真实上传进度（fetch 没有上传进度）。
+ * 后端同样返回 { code, msg, data }。
+ */
+export function upload<T>(path: string, form: FormData, onProgress?: (pct: number) => void): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open('POST', BASE + path)
+    const token = getToken()
+    if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`)
+    xhr.timeout = 60000
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100))
+    }
+    xhr.onload = () => {
+      if (xhr.status === 401) {
+        clearToken()
+        window.location.href = '/login'
+        reject(new HttpError('登录已过期，请重新登录', 401))
+        return
+      }
+      try {
+        const json = JSON.parse(xhr.responseText) as ApiResult<T>
+        if (json.code !== 200) {
+          toast(json.msg || '上传没成功', 'danger')
+          reject(new HttpError(json.msg || '上传没成功', json.code))
+          return
+        }
+        if (onProgress) onProgress(100)
+        resolve(json.data)
+      } catch {
+        reject(new HttpError(`上传失败（HTTP ${xhr.status}）`, xhr.status))
+      }
+    }
+    xhr.onerror = () => {
+      toast('连不上后端，确认服务是否启动', 'danger')
+      reject(new HttpError('网络异常', -1))
+    }
+    xhr.ontimeout = () => {
+      toast('上传超时，稍后再试', 'danger')
+      reject(new HttpError('上传超时', 408))
+    }
+    xhr.send(form)
+  })
+}

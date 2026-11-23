@@ -6,6 +6,7 @@
       </div>
       <div class="pg-head__act">
         <button class="btn btn--ghost" :disabled="!expiredCount" @click="cleanExpired"><XIcon name="refresh" :size="15" /> 清理过期文件{{ expiredCount ? ` (${expiredCount})` : "" }}</button>
+        <button class="btn btn--primary" @click="openUpload"><XIcon name="upload" :size="15" color="#fff" /> 上传文件</button>
       </div>
     </header>
 
@@ -109,6 +110,62 @@
       <Pager :total="total" :page="page" :pages="pages" :size="size" @size="setSize" @page="setPage" />
     </div>
 
+    <XDrawer v-model="upDrawer" title="上传文件" :width="480">
+      <input ref="pickEl" type="file" class="up__input" @change="onPick" />
+
+      <div v-if="!upFile" class="updrop" @click="pickEl?.click()">
+        <XIcon name="upload" :size="26" color="var(--t-3)" />
+        <b>点这里选文件</b>
+        <span>单个文件不超过 200 MB</span>
+      </div>
+
+      <template v-else>
+        <div class="upfile">
+          <span class="upfile__ic"><XIcon :name="typeIcon(upType)" :size="16" :color="typeColor(upType)" /></span>
+          <div class="upfile__t">
+            <b>{{ upFile.name }}</b>
+            <span>{{ fmtSize(upFile.size) }} · {{ typeText(upType) }}</span>
+          </div>
+          <button class="linkbtn" @click="pickEl?.click()">重选</button>
+        </div>
+
+        <div class="upbar" v-if="upPct > 0">
+          <div class="upbar__track"><i :style="{ width: upPct + '%' }" /></div>
+          <span>{{ upPct }}%</span>
+        </div>
+
+        <label class="up__fm">
+          <span class="up__lb">存到</span>
+          <div class="sel">
+            <select v-model="upWhere" class="field">
+              <option value="personal">个人空间</option>
+              <option value="group">群组空间</option>
+            </select>
+            <XIcon name="chevronDown" :size="14" color="var(--t-3)" class="sel__ic" />
+          </div>
+        </label>
+
+        <label v-if="upWhere === 'group'" class="up__fm">
+          <span class="up__lb">群组</span>
+          <div class="sel">
+            <select v-model="upGroupId" class="field">
+              <option value="">选一个群</option>
+              <option v-for="g in groupOpts" :key="g.id" :value="g.id">{{ g.name }}</option>
+            </select>
+            <XIcon name="chevronDown" :size="14" color="var(--t-3)" class="sel__ic" />
+          </div>
+        </label>
+      </template>
+
+      <template #footer>
+        <button class="btn btn--ghost" @click="closeUpload">取消</button>
+        <span class="grow" />
+        <button class="btn btn--primary" :disabled="upBusy || !upFile" @click="doUpload">
+          {{ upBusy ? '上传中…' : '开始上传' }}
+        </button>
+      </template>
+    </XDrawer>
+
     <XDrawer v-model="drawer" title="文件详情" :subtitle="cur ? cur.id : ''" :width="500">
       <div v-if="cur" class="det">
         <div class="fcard">
@@ -193,8 +250,8 @@ import XDrawer from '@/components/XDrawer.vue'
 import XDialog from '@/components/XDialog.vue'
 import { toast } from '@/components/toast'
 import { copy } from '@/components/download'
-import { files, fileStats } from '@/mock'
-import { fileApi } from '@/api'
+import { files } from '@/mock'
+import { fileApi, groupApi } from '@/api'
 
 const kw = ref('')
 const type = ref('all')
@@ -237,6 +294,27 @@ async function cleanExpired() {
     toast((e as Error).message || '清理失败，稍后再试', 'danger')
   }
 }
+
+/** 四张指标卡全部按当前列表算，上传或清理后立刻变 */
+const fileStats = computed(() => {
+  const bytes = list.value.reduce((a, f) => a + sizeToMB(f.size) * 1024 * 1024, 0)
+  const gb = bytes / 1024 / 1024 / 1024
+  const total = list.value.length
+  const d = new Date()
+  const p = (n: number) => String(n).padStart(2, '0')
+  const today = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+  const month = today.slice(0, 7)
+  const todayUp = list.value.filter((f) => f.at.startsWith(today)).length
+  const monthNew = list.value.filter((f) => f.at.startsWith(month)).length
+  const expired = list.value.filter((f) => f.status === 'expired').length
+  const usage = gb >= 1 ? `${gb.toFixed(2)} GB` : `${Math.round(bytes / 1024 / 1024)} MB`
+  return [
+    { label: '存储用量', value: usage, note: `共 ${total} 个文件`, icon: 'layers', tone: 'brand' },
+    { label: '文件总数', value: String(total), note: `本月 ${monthNew} 个`, icon: 'file', tone: 'success' },
+    { label: '今日上传', value: String(todayUp), note: '今天传上来的', icon: 'upload', tone: 'warn' },
+    { label: '即将过期', value: String(expired), note: '90 天未访问', icon: 'clock', tone: 'danger' },
+  ]
+})
 
 const typeTabs = [
   { key: 'all', label: '全部' },
@@ -349,6 +427,86 @@ async function shareFile() {
     )
   } catch (e) {
     toast((e as Error).message || '生成链接失败，稍后再试', 'danger')
+  }
+}
+
+/* ---------- 上传 ---------- */
+const upDrawer = ref(false)
+const pickEl = ref<HTMLInputElement | null>(null)
+const upFile = ref<{ name: string; size: number; raw: File } | null>(null)
+const upWhere = ref('personal')
+const upGroupId = ref('')
+const upBusy = ref(false)
+const upPct = ref(0)
+const groupOpts = ref<{ id: string; name: string }[]>([])
+
+const upType = computed(() => {
+  const name = upFile.value?.name ?? ''
+  const ext = (name.split('.').pop() || '').toLowerCase()
+  if (['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'pdf', 'md', 'txt'].includes(ext)) return 'doc'
+  if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'].includes(ext)) return 'img'
+  if (['mp4', 'mov', 'avi', 'mkv'].includes(ext)) return 'video'
+  if (['zip', 'rar', '7z', 'tar', 'gz'].includes(ext)) return 'zip'
+  return 'other'
+})
+
+function fmtSize(bytes: number) {
+  if (bytes >= 1024 * 1024 * 1024) return `${(bytes / 1024 / 1024 / 1024).toFixed(1)} GB`
+  if (bytes >= 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`
+}
+
+async function openUpload() {
+  upFile.value = null
+  upWhere.value = 'personal'
+  upGroupId.value = ''
+  upPct.value = 0
+  upDrawer.value = true
+  if (!groupOpts.value.length) {
+    try {
+      const rows = (await groupApi.list()) as { id: string; name: string }[]
+      groupOpts.value = rows.map((g) => ({ id: g.id, name: g.name }))
+    } catch {
+      groupOpts.value = []
+    }
+  }
+}
+
+function closeUpload() {
+  upDrawer.value = false
+  upFile.value = null
+  upPct.value = 0
+}
+
+function onPick(e: Event) {
+  const el = e.target as HTMLInputElement
+  const f = el.files?.[0]
+  if (!f) return
+  upFile.value = { name: f.name, size: f.size, raw: f }
+  upPct.value = 0
+  el.value = ''
+}
+
+async function doUpload() {
+  const f = upFile.value
+  if (!f || upBusy.value) return
+  if (upWhere.value === 'group' && !upGroupId.value) {
+    toast('先选一个群', 'warn')
+    return
+  }
+  upBusy.value = true
+  upPct.value = 0
+  try {
+    await fileApi.upload(f, { where: upWhere.value, groupId: upGroupId.value || undefined }, (p) => (upPct.value = p))
+    await load()
+    upDrawer.value = false
+    upFile.value = null
+    upPct.value = 0
+    toast(`已上传「${f.name}」`, 'success')
+  } catch (e) {
+    toast((e as Error).message || '上传失败，稍后再试', 'danger')
+  } finally {
+    upBusy.value = false
   }
 }
 </script>
@@ -854,5 +1012,143 @@ tr {
 .btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* ---------- 上传 ---------- */
+.up__input {
+  display: none;
+}
+
+.updrop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 36px 20px;
+  border: 1px dashed var(--bd-1);
+  border-radius: var(--r-3);
+  background: #fbfcfe;
+  cursor: pointer;
+  transition: all 0.16s;
+}
+
+.updrop:hover {
+  border-color: var(--c-brand-300);
+  background: var(--c-brand-50);
+}
+
+.updrop b {
+  font-size: var(--fs-3);
+  font-weight: 600;
+  color: var(--t-1);
+}
+
+.updrop span {
+  font-size: var(--fs-1);
+  color: var(--t-3);
+}
+
+.upfile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--bd-1);
+  border-radius: var(--r-2);
+}
+
+.upfile__ic {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-1);
+  background: var(--bg-soft);
+}
+
+.upfile__t {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.upfile__t b {
+  font-size: var(--fs-3);
+  font-weight: 600;
+  color: var(--t-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upfile__t span {
+  font-size: var(--fs-1);
+  color: var(--t-3);
+}
+
+.upbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.upbar__track {
+  flex: 1;
+  height: 6px;
+  border-radius: var(--r-full);
+  background: var(--bg-soft);
+  overflow: hidden;
+}
+
+.upbar__track i {
+  display: block;
+  height: 100%;
+  background: var(--c-brand);
+  transition: width 0.2s;
+}
+
+.upbar span {
+  min-width: 34px;
+  flex: none;
+  font-size: var(--fs-1);
+  color: var(--t-2);
+  text-align: right;
+}
+
+.up__fm {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 18px;
+}
+
+.up__lb {
+  font-size: var(--fs-2);
+  font-weight: 500;
+  color: var(--t-2);
+}
+
+.sel {
+  position: relative;
+}
+
+.sel .field {
+  width: 100%;
+  appearance: none;
+  padding-right: 30px;
+  cursor: pointer;
+}
+
+.sel__ic {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
 }
 </style>

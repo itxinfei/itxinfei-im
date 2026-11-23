@@ -1,4 +1,4 @@
-import { http } from './http'
+import { http, upload } from './http'
 import { mockApi, USE_MOCK } from './mock'
 import type { LoginResult, MessageRow } from './types'
 
@@ -73,6 +73,18 @@ export const groupApi = {
 
 export const fileApi = {
   list: () => (USE_MOCK ? mockApi.fileList() : http.get<Record<string, unknown>[]>('/im/cloudDrive/list')),
+  upload: (
+    file: { name: string; size: number },
+    meta: { where: string; groupId?: string },
+    onProgress?: (pct: number) => void,
+  ) => {
+    if (USE_MOCK) return mockApi.fileUpload({ ...file, ...meta })
+    const form = new FormData()
+    form.append('where', meta.where)
+    if (meta.groupId) form.append('groupId', meta.groupId)
+    form.append('file', (file as { raw?: File }).raw as File)
+    return upload<Record<string, unknown>>('/im/cloudDrive/upload', form, onProgress)
+  },
   remove: (id: string) => (USE_MOCK ? mockApi.fileRemove(id) : http.del<void>(`/im/cloudDrive/${id}`)),
   share: (id: string) =>
     USE_MOCK ? mockApi.fileShare(id) : http.post<{ url: string; expireAt: string }>('/im/cloudDrive/share', { id }),
