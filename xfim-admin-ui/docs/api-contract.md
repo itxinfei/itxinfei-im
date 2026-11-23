@@ -101,6 +101,8 @@
 
 前端把「整棵树」当写接口的返回值，这样一次请求就能刷新树、指标和右侧详情，不用前端自己拼增量。
 
+**批量导入部门不单独开局口**：前端把 CSV 逐行校验后，按行序逐条调 `POST /system/dept`（子部门排在父部门后面，父部门建好后用返回的树解析它的 id）。飞掉的行（缺名称、超长、上级不存在、同级重名、负责人不在通讯录）在前端就拦掉，不进请求。所以后端只要保证 `POST /system/dept` 在「同级重名」时返回明确 msg 即可，导入条数由前端统计。
+
 ## 角色权限 `/roles`
 
 | 方法 | 路径 | 入参 | 返回 |
@@ -156,6 +158,7 @@
 | GET | `/im/cloudDrive/{id}` | - | 详情 + `visits[]` + `lifecycle` |
 | POST | `/im/cloudDrive/upload` | multipart：`file` + `where`（`personal` \| `group`）+ `groupId`（群组空间时必填） | 新文件行（同列表字段），单文件 ≤ 200 MB |
 | DELETE | `/im/cloudDrive/{id}` | - | `null` |
+| GET | `/im/cloudDrive/{id}/download` | - | 文件二进制流，直接回 `Content-Disposition`，不走 `{ code, msg, data }` 包装；已删除/已过期的文件回 4xx |
 | POST | `/im/cloudDrive/share` | `{ id, days? }` | `{ url, expireAt }` |
 | POST | `/im/cloudDrive/cleanExpired` | - | `{ cleaned }` |
 

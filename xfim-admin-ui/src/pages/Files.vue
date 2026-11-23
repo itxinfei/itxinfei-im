@@ -221,7 +221,7 @@
       </div>
 
       <template #footer>
-        <button class="btn btn--ghost" @click="toast('已开始下载', 'success')"><XIcon name="download" :size="14" /> 下载</button>
+        <button class="btn btn--ghost" :disabled="dlBusy" @click="downloadFile"><XIcon name="download" :size="14" /> {{ dlBusy ? '下载中…' : '下载' }}</button>
         <span class="grow" />
         <button class="btn btn--ghost" @click="shareFile">生成分享链接</button>
         <button class="btn btn--ghost is-danger" :disabled="cur?.status === 'deleted'" @click="dialog = true">删除文件</button>
@@ -249,7 +249,7 @@ import XIcon from '@/components/XIcon.vue'
 import XDrawer from '@/components/XDrawer.vue'
 import XDialog from '@/components/XDialog.vue'
 import { toast } from '@/components/toast'
-import { copy } from '@/components/download'
+import { copy, saveBlob } from '@/components/download'
 import { files } from '@/mock'
 import { fileApi, groupApi } from '@/api'
 
@@ -427,6 +427,24 @@ async function shareFile() {
     )
   } catch (e) {
     toast((e as Error).message || '生成链接失败，稍后再试', 'danger')
+  }
+}
+
+/* ---------- 下载 ---------- */
+const dlBusy = ref(false)
+
+async function downloadFile() {
+  const f = cur.value
+  if (!f || dlBusy.value) return
+  dlBusy.value = true
+  try {
+    const blob = await fileApi.download(f.id)
+    saveBlob(f.name, blob)
+    toast(`已下载「${f.name}」`, 'success')
+  } catch (e) {
+    toast((e as Error).message || '下载失败，稍后再试', 'danger')
+  } finally {
+    dlBusy.value = false
   }
 }
 
