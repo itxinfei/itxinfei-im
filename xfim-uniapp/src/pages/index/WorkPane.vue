@@ -13,7 +13,7 @@
         </view>
         <view class="hero__bell" @tap="notice">
           <XIcon name="bell" :size="20" color="#ffffff" />
-          <view class="hero__dot" />
+          <view v-if="unreadCount" class="hero__dot" />
         </view>
       </view>
 
@@ -101,6 +101,7 @@ import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
 import { COMMON_APPS, ME, QUICK_ACTIONS } from '@/mock'
 import { openAppCenter } from '@/store/apps'
+import { unreadCount } from '@/store/notice'
 
 const punched = ref(false)
 
@@ -115,7 +116,7 @@ function openApps(name?: string) {
 }
 
 function notice() {
-  uni.showToast({ title: '暂无新通知', icon: 'none' })
+  uni.navigateTo({ url: '/pages/notice/notice' })
 }
 </script>
 
