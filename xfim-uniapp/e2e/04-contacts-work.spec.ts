@@ -54,11 +54,18 @@ test.describe('工作台', () => {
     await expect(app.page.locator('.punch__time')).toHaveText('18:06')
   })
 
-  test('常用应用 12 个', async ({ app }) => {
+  test('常用应用 8 个，与快捷操作不重复', async ({ app }) => {
     await app.open('')
     await app.tab('工作台')
-    expect(await app.page.locator('.apps__item').count(), '常用应用数量').toBe(12)
+    expect(await app.page.locator('.apps__item').count(), '常用应用数量').toBe(8)
     expect(await app.page.locator('.quick__item').count(), '快捷入口数量').toBe(4)
+
+    const quick = await app.page.locator('.quick__label').allTextContents()
+    const apps = await app.page.locator('.apps__label').allTextContents()
+    expect(apps, '同一屏上下不能出现同一入口两遍').toEqual(
+      expect.arrayContaining(['邮箱', '日历', '文档']),
+    )
+    expect(apps).not.toEqual(expect.arrayContaining(quick))
     expect(await app.overflowX()).toBe(0)
   })
 })

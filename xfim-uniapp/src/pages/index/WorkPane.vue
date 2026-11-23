@@ -36,6 +36,10 @@
     </view>
 
     <scroll-view scroll-y class="body" :show-scrollbar="false">
+      <view class="sec sec--flat">
+        <text class="sec__title">快捷操作</text>
+      </view>
+
       <view class="quick">
         <view v-for="q in QUICK_ACTIONS" :key="q.label" class="quick__item" @tap="toast(q.label)">
           <view class="quick__ico" :style="{ background: q.bg }">
@@ -281,8 +285,8 @@ function toast(t: string) {
 }
 
 .quick__ico {
-  width: 76rpx;
-  height: 76rpx;
+  width: 88rpx;
+  height: 88rpx;
   border-radius: var(--r-2);
   display: flex;
   align-items: center;
@@ -300,6 +304,11 @@ function toast(t: string) {
   align-items: center;
   justify-content: space-between;
   padding: var(--sp-4) 4rpx var(--sp-2);
+}
+
+/* 第一个区块头紧贴 hero 底部，不要再叠一层上间距 */
+.sec--flat {
+  padding-top: var(--sp-1);
 }
 .sec__title {
   font-size: var(--fs-13);
@@ -373,7 +382,7 @@ function toast(t: string) {
 }
 
 .apps__label {
-  font-size: var(--fs-11);
+  font-size: var(--fs-12);
   color: var(--t-2);
 }
 

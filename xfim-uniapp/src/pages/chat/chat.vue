@@ -7,7 +7,7 @@
       </view>
       <view class="nav__mid">
         <text class="nav__title">{{ title }}</text>
-        <text class="nav__sub">{{ subtitle }}</text>
+        <text class="nav__sub" :class="{ 'nav__sub--online': !isGroupChat }">{{ subtitle }}</text>
       </view>
       <view class="nav__acts">
         <view class="ibtn" @tap="toast('密聊')">
@@ -27,7 +27,7 @@
       :scroll-with-animation="true"
     >
       <view class="tips">
-        <text class="tips__txt">今天 14:35</text>
+        <text class="tips__txt">今天</text>
       </view>
 
       <view
@@ -82,7 +82,9 @@
 
           <view v-if="m.mine" class="mbody__meta">
             <text class="mbody__time">{{ m.time }}</text>
-            <text v-if="m.readCount" class="mbody__read">✓✓ {{ m.readCount }}</text>
+            <text v-if="m.readCount" class="mbody__read">
+              {{ m.readCount === '未读' ? '未读' : `已读 ${m.readCount}` }}
+            </text>
           </view>
         </view>
 
@@ -166,7 +168,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { isDark } from '@/store/theme'
 import { onLoad } from '@dcloudio/uni-app'
 import XIcon from '@/components/XIcon.vue'
@@ -184,6 +186,9 @@ const emojiOpen = ref(false)
 const actMsg = ref<Msg | null>(null)
 const viewer = ref<Msg | null>(null)
 const scrollTo = ref('')
+
+/** 单聊的副标题是「在线」，用绿色表达；群聊的「N 人在线」保持次要灰 */
+const isGroupChat = computed(() => !!SESSIONS.find((x) => x.id === currentId.value)?.group)
 
 const EMOJIS = [
   '😀', '😄', '😁', '😆', '😅', '😂', '🙂', '😊', '😇',
@@ -380,6 +385,10 @@ function toast(t: string) {
   color: var(--t-3);
 }
 
+.nav__sub--online {
+  color: var(--c-success);
+}
+
 .nav__acts {
   display: flex;
   align-items: center;
@@ -398,14 +407,11 @@ function toast(t: string) {
   padding: var(--sp-2) 0 var(--sp-3);
 }
 
+/* 时间分隔不做胶囊：浅灰底压在 --bg-body 上几乎看不出边界，
+   纯文字居中更接近钉钉/飞书，也不额外抢注意力 */
 .tips__txt {
-  height: 40rpx;
-  padding: 0 16rpx;
-  border-radius: var(--r-full);
-  background: var(--bg-soft);
-  font-size: var(--fs-11);
+  font-size: var(--fs-12);
   color: var(--t-3);
-  line-height: 40rpx;
 }
 
 .mrow {
@@ -527,17 +533,18 @@ function toast(t: string) {
   align-items: center;
   gap: 8rpx;
   padding: 0 4rpx;
-  margin-top: 6rpx;
+  margin-top: 8rpx;
 }
 
+/* 气泡下的时间与已读属于「可核对」的信息，不该小到看不见：12pt + t-3 */
 .mbody__time {
-  font-size: 20rpx;
-  color: var(--t-4);
+  font-size: var(--fs-12);
+  color: var(--t-3);
 }
 
 .mbody__read {
-  font-size: 20rpx;
-  color: var(--t-4);
+  font-size: var(--fs-12);
+  color: var(--t-3);
 }
 
 /* 图片消息 */

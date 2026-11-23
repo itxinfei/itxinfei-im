@@ -16,9 +16,12 @@ test.describe('聊天设置', () => {
     expect(await app.overflowX()).toBe(0)
   })
 
-  test('单聊不显示成员区', async ({ app }) => {
+  test('单聊不显示成员区，也不出现群名称与群公告', async ({ app }) => {
     await app.open('/pages/settings/settings?id=1')
     await expect(app.page.locator('.members')).toHaveCount(0)
+    expect(await app.page.getByText('群名称', { exact: true }).count(), '单聊不该有群名称').toBe(0)
+    expect(await app.page.getByText('群公告', { exact: true }).count(), '单聊不该有群公告').toBe(0)
+    expect(await app.page.locator('.x-switch').count(), '单聊仍有三个开关').toBe(3)
   })
 
   test('开关点一下真的切换：class 与滑块位移都变化', async ({ app }) => {
