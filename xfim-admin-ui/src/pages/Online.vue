@@ -79,12 +79,12 @@
             </td>
           </tr>
                     <tr v-if="loading">
-            <td colspan="12">
+            <td colspan="7">
               <div class="empty"><p>加载中…</p></div>
             </td>
           </tr>
           <tr v-else-if="failed">
-            <td colspan="12">
+            <td colspan="7">
               <div class="empty">
                 <XIcon name="alert" :size="30" color="var(--t-4)" />
                 <p>没取到数据</p>

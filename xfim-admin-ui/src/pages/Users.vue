@@ -64,6 +64,7 @@
           <button class="btn btn--sm btn--ghost" @click="sel.clear()">取消选择</button>
         </div>
 
+        <div class="tbl-scroll">
         <table class="table">
           <thead>
             <tr>
@@ -128,6 +129,7 @@
             </tr>
           </tbody>
         </table>
+        </div>
 
         <footer class="pager">
           <span class="muted">共 {{ total }} 位用户</span>
@@ -1270,13 +1272,24 @@ async function bulkSetStatus(to: 'active' | 'disabled') {
   font-weight: 600;
 }
 
-.w-status { width: 100px; }
-.w-dept { width: 196px; }
-.w-act { width: 132px; }
+.w-status { width: 84px; }
+.w-dept { width: 168px; }
+.w-act { width: 104px; }
 
 .table th,
 .table td {
   white-space: nowrap;
+}
+
+/* 左树占掉 248px 后右侧只剩六百来宽，表格该自己横滚，
+   否则 td 内容会压到邻列上（部门、角色、手机号互相盖住） */
+.tbl-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.tbl-scroll .table {
+  min-width: 860px;
 }
 
 /* ---------- 抽屉内容 ---------- */

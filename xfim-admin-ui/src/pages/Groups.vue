@@ -81,9 +81,9 @@
               </div>
             </td>
             <td class="muted">{{ g.owner }}</td>
-            <td class="mono muted">{{ g.members }}</td>
+            <td class="mono muted num">{{ g.members }}</td>
             <td><span class="tag" :class="`tag--${typeTone(g.type)}`">{{ typeText(g.type) }}</span></td>
-            <td class="mono muted">{{ g.announcements || '—' }}</td>
+            <td class="mono muted num">{{ g.announcements || '—' }}</td>
             <td><span class="pol" :class="{ 'is-mute': g.policy !== '未禁言' }">{{ g.policy }}</span></td>
             <td class="mono muted">{{ g.createdAt }}</td>
             <td>
@@ -993,6 +993,12 @@ tr {
 .w-type { width: 78px; }
 .w-an { width: 68px; }
 .w-pol { width: 128px; }
+
+/* 成员数与公告数都是数值列，表头跟着数字右对齐 */
+.table th.w-mem,
+.table th.w-an {
+  text-align: right;
+}
 .w-at { width: 108px; }
 .w-act { width: 92px; }
 
