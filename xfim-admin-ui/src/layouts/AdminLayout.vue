@@ -798,7 +798,8 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  max-height: 402px;
+  /* 每项 46 高 + 2 间距，402 会让最后一项卡在半截；382 正好 8 项整 */
+  max-height: 382px;
   overflow-y: auto;
 }
 
