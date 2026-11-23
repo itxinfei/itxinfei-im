@@ -68,11 +68,16 @@ const SHOTS = process.env.SHOTS || require('path').join(__dirname, 'shots')
   const first = await page.locator('.table tbody tr').first().innerText()
   ok('首行是新人', first.includes('周子航'), first.replace(/\s+/g, ' ').slice(0, 40))
 
-  /* 3. 批量导入模板下载 */
+  /* 3. 批量导入：打开抽屉，从抽屉里下载模板 */
   const dl0 = downloads.length
   await page.locator('.btn--ghost').filter({ hasText: '批量导入' }).click()
+  await page.waitForTimeout(500)
+  ok('批量导入抽屉打开', await page.locator('.dr__panel').isVisible(), await page.locator('.dr__head h3').innerText())
+  await page.locator('.imp__bar .btn--ghost').click()
   await page.waitForTimeout(900)
   ok('模板已下载', downloads.length === dl0 + 1, downloads[downloads.length - 1])
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(400)
 
   /* 4. 刷新部门 */
   await page.locator('.dept__head .ibtn').click()

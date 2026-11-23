@@ -128,6 +128,14 @@ const uid = (p: string) => `${p}-${Date.now().toString(36).slice(-5)}`
 const out = <T>(rows: T[]): T[] => clone(rows)
 const find = <T extends { id: string }>(rows: T[], id: string) => rows.find((r) => r.id === id)
 
+/** 库里用户的手机号是脱敏的（138****2201），导入去重要按「前 3 后 4」比对 */
+function phoneLike(masked: string, phone: string): boolean {
+  if (!masked || masked === '—') return false
+  if (!masked.includes('*')) return masked === phone
+  const [pre, post] = masked.split('****')
+  return phone.startsWith(pre) && phone.endsWith(post)
+}
+
 /** 按 id 找部门节点（返回 store 里的引用，改它等于改库） */
 function findDept(id: string, nodes: DeptNode[] = store.depts): DeptNode | null {
   for (const n of nodes) {
@@ -245,6 +253,32 @@ export const mockApi = {
     const row = { ...body, id: uid('U'), status: body.status ?? 'pending', joined: body.joined ?? '2026-11-22' }
     store.users.unshift(row as unknown as (typeof store.users)[number])
     return row
+  },
+
+  /** 批量导入：手机号按「前 3 后 4」与现有脱敏号码比对，重复的跳过而不是整批失败 */
+  async userImport(rows: { name: string; dept: string; role: string; phone: string }[]) {
+    await wait(240)
+    if (!rows.length) throw new Error('没有可导入的数据')
+    const skipped: { phone: string; reason: string }[] = []
+    let added = 0
+    const today = new Date().toISOString().slice(0, 10)
+    rows.forEach((r) => {
+      if (store.users.some((u) => phoneLike(u.phone, r.phone))) {
+        skipped.push({ phone: r.phone, reason: '手机号已存在' })
+        return
+      }
+      store.users.unshift({
+        id: uid('U'),
+        name: r.name,
+        dept: r.dept,
+        role: r.role,
+        phone: r.phone,
+        status: 'pending',
+        joined: today,
+      } as unknown as (typeof store.users)[number])
+      added++
+    })
+    return { added, skipped: skipped.length, reasons: skipped.map((s) => s.reason) }
   },
 
   async userSetStatus(id: string, status: string) {
