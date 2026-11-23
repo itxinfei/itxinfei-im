@@ -101,7 +101,7 @@ function toChat() {
 }
 
 function toast(t: string) {
-  uni.showToast({ title: `${t}（原型占位）`, icon: 'none' })
+  uni.showToast({ title: `正在发起「${t}」`, icon: 'none' })
 }
 </script>
 

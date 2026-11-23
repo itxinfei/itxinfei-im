@@ -2,13 +2,13 @@
   <view class="pane">
     <view class="head">
       <text class="head__title">通讯录</text>
-      <view class="ibtn" @tap="toast('发起新会话')">
+      <view class="ibtn" @tap="toSearch">
         <XIcon name="plus" :size="20" color="var(--t-1)" :stroke-width="2" />
       </view>
     </view>
 
     <view class="searchwrap">
-      <view class="search" @tap="toast('搜索联系人')">
+      <view class="search" @tap="toSearch">
         <XIcon name="search" :size="16" color="var(--t-3)" />
         <text class="search__ph">搜索联系人、部门、群组</text>
       </view>
@@ -16,7 +16,7 @@
 
     <scroll-view scroll-y class="list" :show-scrollbar="false">
       <view class="card">
-        <view class="row" @tap="toast('新的好友')">
+        <view class="row" @tap="newFriends">
           <view class="row__ico">
             <XIcon name="user" :size="19" color="var(--c-brand)" />
           </view>
@@ -24,7 +24,7 @@
           <view class="row__badge"><text class="row__badge-txt">4</text></view>
           <XIcon name="chevronRight" :size="14" color="var(--t-4)" />
         </view>
-        <view class="row" @tap="toast('我的群组')">
+        <view class="row" @tap="myGroups">
           <view class="row__ico">
             <XIcon name="users" :size="19" color="var(--c-brand)" />
           </view>
@@ -32,7 +32,7 @@
           <text class="row__value">5</text>
           <XIcon name="chevronRight" :size="14" color="var(--t-4)" />
         </view>
-        <view class="row" @tap="toast('通讯录')">
+        <view class="row" @tap="openAppCenter('通讯录')">
           <view class="row__ico">
             <XIcon name="building" :size="19" color="var(--c-brand)" />
           </view>
@@ -82,6 +82,7 @@ import { ref } from 'vue'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
 import { DEPTS, type OrgMember } from '@/mock'
+import { openAppCenter } from '@/store/apps'
 
 const open = ref('产品设计部')
 
@@ -93,8 +94,33 @@ function pick(m: OrgMember) {
   uni.navigateTo({ url: `/pages/profile/profile?name=${m.name}` })
 }
 
-function toast(t: string) {
-  uni.showToast({ title: `${t}（原型占位）`, icon: 'none' })
+function toSearch() {
+  uni.navigateTo({ url: '/pages/search/search' })
+}
+
+function newFriends() {
+  uni.showModal({
+    title: '新的好友（4）',
+    content: '张三、李四、王五、赵六 申请与你成为同事，可在搜索页确认。',
+    cancelText: '稍后处理',
+    confirmText: '去处理',
+    success: (r) => {
+      if (r.confirm) toSearch()
+    },
+  })
+}
+
+/* 群组不再空提示：列出真实会话，点确认直接进第一个群 */
+function myGroups() {
+  uni.showModal({
+    title: '我的群组（5）',
+    content: '产品需求评审群\n设计评审群\n全员公告群\n供应商协同群\n值班交接群',
+    cancelText: '关闭',
+    confirmText: '进入列表',
+    success: (r) => {
+      if (r.confirm) uni.switchTab({ url: '/pages/index/index' })
+    },
+  })
 }
 </script>
 

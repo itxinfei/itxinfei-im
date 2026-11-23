@@ -236,6 +236,62 @@ test.describe('应用中心', () => {
   })
 })
 
+test.describe('关于页与账号安全', () => {
+  test('关于页：品牌、版本、6 个入口，检查更新有真实回执', async ({ app }) => {
+    await app.open('/pages/about/about')
+    await expect(app.page.locator('.brand__name')).toHaveText('心飞 IM')
+    await expect(app.page.locator('.brand__ver')).toContainText('8.2.0')
+    expect(await app.page.locator('.row').count(), '关于页 6 个入口').toBe(6)
+
+    await app.page.locator('.row').filter({ hasText: '检查更新' }).click()
+    await app.page.waitForTimeout(1200)
+    const vals = await app.page
+      .locator('.row__value')
+      .evaluateAll((els) => els.map((e) => e.textContent?.trim()))
+    expect(vals[0], '检查完要给出「已是最新版本」').toBe('已是最新版本')
+  })
+
+  test('开源许可与用户协议是两份不同文档，正文都不空', async ({ app }) => {
+    await app.open('/pages/doc/doc?type=oss')
+    await expect(app.page.locator('.sec__h').first()).toContainText('开源项目')
+    const ps = await app.page
+      .locator('.sec__p')
+      .evaluateAll((els) => els.map((e) => (e.textContent ?? '').length))
+    expect(ps.length, '至少 5 节').toBeGreaterThanOrEqual(5)
+    expect(Math.min(...ps), '每节正文都要有内容').toBeGreaterThan(50)
+  })
+
+  test('账号与安全：5 行真实状态，下线设备后计数真的变成 1', async ({ app }) => {
+    await app.open('/pages/security/security')
+    expect(await app.page.locator('.row').count(), '3 行账号 + 2 行安全 + 注销').toBe(6)
+    await expect(app.page.locator('.row__value').first(), '手机号要打码').toHaveText('138****6688')
+
+    await app.page.locator('.row').filter({ hasText: '登录设备管理' }).click()
+    await app.page.waitForTimeout(500)
+    await expect(app.page.locator('.uni-modal')).toContainText('iPhone 15')
+    await app.page.locator('.uni-modal').getByText('全部下线').click()
+    await app.page.waitForTimeout(500)
+    await expect(
+      app.page.locator('.row').filter({ hasText: '登录设备管理' }).locator('.row__value'),
+      '下线后计数落到 1 台',
+    ).toHaveText('1 台')
+  })
+
+  test('我的页：账号与安全、关于都能真实跳转', async ({ app }) => {
+    await app.open('')
+    await app.tab('我的')
+    await app.page.locator('.row__label').filter({ hasText: '账号与安全' }).click()
+    await app.page.waitForTimeout(700)
+    expect(app.page.url()).toContain('pages/security/security')
+
+    await app.page.goBack()
+    await app.page.waitForTimeout(600)
+    await app.page.locator('.row__label').filter({ hasText: '关于 心飞IM' }).click()
+    await app.page.waitForTimeout(700)
+    expect(app.page.url()).toContain('pages/about/about')
+  })
+})
+
 test.describe('DING 确认', () => {
   test('待确认数量挂在收到的上，确认后徽标消失、状态改已确认', async ({ app }) => {
     await app.open('')
