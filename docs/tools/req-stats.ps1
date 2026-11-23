@@ -14,9 +14,11 @@ $expect = [ordered]@{
     'CO-C' = 10; 'CO-G' = 10; 'CO-F' = 6; 'CO-D' = 5; 'CO-S' = 6; 'PL-CA' = 8
     'PL-W' = 4; 'PL-T' = 6; 'PL-A' = 7; 'PL-C' = 12; 'PL-E' = 7; 'PL-AI' = 5; 'PL-S' = 9; 'PL-P' = 6
     'AD-M' = 10; 'AD-G' = 7; 'AD-MS' = 7; 'AD-A' = 4; 'AD-SC' = 7
+    # 移动端（uniapp，见 09 F18）。模块码只用单个字母，避免 MB-C 把 MB-CT 这类前缀吞掉
+    'MB-H' = 5; 'MB-C' = 8; 'MB-A' = 4; 'MB-W' = 3; 'MB-D' = 3; 'MB-S' = 3; 'MB-M' = 4; 'MB-T' = 5
 }
 
-$pat = '(?<![A-Za-z0-9_-])((?:IM|CO|PL|AD)-[A-Z]{1,3}-\d{3})(?![0-9])'
+$pat = '(?<![A-Za-z0-9_-])((?:IM|CO|PL|AD|MB)-[A-Z]{1,3}-\d{3})(?![0-9])'
 $ids = @{}
 foreach ($fn in $files) {
     $path = Join-Path $docDir $fn
@@ -47,4 +49,4 @@ foreach ($mod in $expect.Keys) {
 }
 "`n合计编号: $total  期望: $(($expect.Values | Measure-Object -Sum).Sum)"
 if ($bad) { "`n差异："; $bad } else { "`n全部模块数量一致。" }
-if ($total -ne 211) { "`n[FAIL] 总数不等于 211，请检查 08/09/10 是否新增/删除了未登记的编号。" } else { "`n[OK] 总数 211 与 07 统计口径一致。" }
+if ($total -ne 246) { "`n[FAIL] 总数不等于 246，请检查 08/09/10 是否新增/删除了未登记的编号。" } else { "`n[OK] 总数 246 与 07 统计口径一致。" }
