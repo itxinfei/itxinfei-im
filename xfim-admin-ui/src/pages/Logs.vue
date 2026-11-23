@@ -70,7 +70,7 @@
             <td class="act">{{ l.act }}</td>
             <td><span class="status" :class="l.result === 'success' ? 'is-success' : 'is-danger'"><i />{{ l.result === 'success' ? '成功' : '失败' }}</span></td>
             <td class="mono muted">{{ l.ip }}</td>
-            <td class="mono" :class="{ 'is-slow': l.ms > 500 }">{{ l.ms }} ms</td>
+            <td class="mono num" :class="{ 'is-slow': l.ms > 500 }">{{ l.ms }} ms</td>
             <td>
               <div class="acts">
                 <button class="linkbtn" @click.stop="open(l)">详情</button>
@@ -78,12 +78,12 @@
             </td>
           </tr>
                     <tr v-if="loading">
-            <td colspan="12">
+            <td colspan="8">
               <div class="empty"><p>加载中…</p></div>
             </td>
           </tr>
           <tr v-else-if="failed">
-            <td colspan="12">
+            <td colspan="8">
               <div class="empty">
                 <XIcon name="alert" :size="30" color="var(--t-4)" />
                 <p>没取到数据</p>
@@ -307,6 +307,11 @@ function refreshLogs() {
 .w-ip { width: 126px; }
 .w-ms { width: 96px; }
 .w-act { width: 84px; }
+
+/* 耗时是数值列，右对齐 + 等宽数字，38 ms 和 2140 ms 才咬得齐 */
+.table th.w-ms {
+  text-align: right;
+}
 
 .who {
   display: flex;

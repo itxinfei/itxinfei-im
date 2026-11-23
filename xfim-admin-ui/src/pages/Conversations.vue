@@ -696,8 +696,14 @@ async function dissolve() {
 }
 
 .num {
+  text-align: right;
   font-variant-numeric: tabular-nums;
   color: var(--t-2);
+}
+
+/* 成员 / 消息量是数值列，表头跟数字一起靠右才对得齐 */
+.table th.w-num {
+  text-align: right;
 }
 
 .muted {
