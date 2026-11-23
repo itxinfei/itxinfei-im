@@ -107,6 +107,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { onLoad } from '@dcloudio/uni-app'
 import { isDark } from '@/store/theme'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
@@ -114,6 +115,11 @@ import { DEPTS, ME, MESSAGES, SESSIONS } from '@/mock'
 
 const kw = ref('')
 const history = ref(['需求评审', '王五', '部署架构图'])
+
+/* 从聊天设置「查找聊天记录」进来时带 q，进来就直接是结果页 */
+onLoad((q) => {
+  if (q?.q) kw.value = String(q.q)
+})
 
 const allPeople = computed(() => [
   { name: ME.name, title: ME.title, dept: ME.dept },

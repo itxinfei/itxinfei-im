@@ -34,9 +34,9 @@
 
       <view class="sechead"><text class="sechead__txt">通用</text></view>
       <view class="card">
-        <view class="row" @tap="toast('字体大小')">
+        <view class="row" @tap="fontOpen = true">
           <text class="row__label">字体大小</text>
-          <text class="row__value">标准</text>
+          <text class="row__value">{{ fontLabel }}</text>
           <XIcon name="chevronRight" :size="14" color="var(--t-4)" />
         </view>
         <view class="row" @tap="clearCache">
@@ -61,11 +61,11 @@
           <text class="row__label">版本</text>
           <text class="row__value">v8.2.0</text>
         </view>
-        <view class="row" @tap="toast('用户协议')">
+        <view class="row" @tap="openDoc('agreement')">
           <text class="row__label">用户协议</text>
           <XIcon name="chevronRight" :size="14" color="var(--t-4)" />
         </view>
-        <view class="row" @tap="toast('隐私政策')">
+        <view class="row" @tap="openDoc('privacy')">
           <text class="row__label">隐私政策</text>
           <XIcon name="chevronRight" :size="14" color="var(--t-4)" />
         </view>
@@ -77,6 +77,20 @@
 
       <view class="body__foot" />
     </scroll-view>
+
+    <XSheet :visible="fontOpen" title="字体大小" @close="fontOpen = false">
+      <view
+        v-for="l in FONT_LEVELS"
+        :key="l"
+        class="opt"
+        :class="{ 'opt--on': l === fontLevel }"
+        @tap="pickFont(l)"
+      >
+        <text class="opt__label">{{ FONT_LABEL[l] }}</text>
+        <text class="opt__sample" :style="{ fontSize: SAMPLE[l] }">心飞 IM 消息预览</text>
+        <XIcon v-if="l === fontLevel" name="check" :size="16" color="var(--c-brand)" />
+      </view>
+    </XSheet>
   </view>
 </template>
 
@@ -86,6 +100,8 @@ import { isDark, followSystem, setMode } from '@/store/theme'
 import XNav from '@/components/XNav.vue'
 import XIcon from '@/components/XIcon.vue'
 import XSwitch from '@/components/XSwitch.vue'
+import XSheet from '@/components/XSheet.vue'
+import { FONT_LABEL, FONT_LEVELS, fontLabel, fontLevel, setFontLevel, type FontLevel } from '@/store/font'
 
 const notify = ref(true)
 const sound = ref(true)
@@ -93,6 +109,23 @@ const vibrate = ref(false)
 const verify = ref(true)
 const searchable = ref(true)
 const cache = ref('32.6 MB')
+
+const fontOpen = ref(false)
+/* 预览行用写死的 rpx，不跟随当前 scale，否则三档看起来一模一样 */
+const SAMPLE: Record<FontLevel, string> = {
+  standard: '26rpx',
+  large: '30rpx',
+  xlarge: '34rpx',
+}
+
+function pickFont(l: FontLevel) {
+  setFontLevel(l)
+  fontOpen.value = false
+}
+
+function openDoc(type: 'agreement' | 'privacy') {
+  uni.navigateTo({ url: `/pages/doc/doc?type=${type}` })
+}
 
 /** 跟随系统开关：关掉时落到明确的浅色，避免停在"既非跟随也非手选"的中间态 */
 function onFollow(v: boolean) {
@@ -223,5 +256,42 @@ function toast(t: string) {
 
 .body__foot {
   height: var(--sp-6);
+}
+
+/* 字体大小档位：左侧档名 + 右侧同款字号的预览，选中的打勾 */
+.opt {
+  height: 104rpx;
+  padding: 0 var(--sp-4);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  border-top: 1rpx solid var(--bd-2);
+}
+
+.opt:active {
+  background: var(--bg-soft);
+}
+
+.opt__label {
+  flex: none;
+  width: 120rpx;
+  font-size: var(--fs-14);
+  color: var(--t-1);
+}
+
+.opt__sample {
+  flex: 1;
+  min-width: 0;
+  color: var(--t-3);
+  line-height: 1.3;
+}
+
+.opt--on .opt__label {
+  color: var(--c-brand);
+  font-weight: 600;
+}
+
+.opt--on .opt__sample {
+  color: var(--t-1);
 }
 </style>
