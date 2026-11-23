@@ -90,7 +90,7 @@ Database and Redis are configured in `xfim-admin/src/main/resources/application.
 
 ## 4. Status
 
-Backend interfaces and domain model are laid out. The frontend is still at the prototype stage — designs live in `prototype/` and `design-artifacts/`, and the UI is being built against them.
+Backend interfaces and domain model are laid out. The frontend is still at the prototype stage — designs live in the local `prototype/` and `design-artifacts/` folders (not tracked), and the UI is being built against them.
 
 This is worth stating plainly: the repository contains a lot of tables and endpoints, which can read as "ready to ship". It isn't. The backend works; the interface is in progress.
 
