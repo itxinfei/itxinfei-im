@@ -102,17 +102,107 @@ export const conversations = [
   { id: 'C10240', name: '前端技术交流', type: 'group', members: 31, messages: 15672, owner: '陈亦然', last: '昨天 18:04', status: 'active' },
 ]
 
+export interface DeptNode {
+  id: string
+  name: string
+  head: string
+  staff: number
+  children?: DeptNode[]
+}
+
+/** 组织架构：全站唯一的部门名单，用户管理页的树也从这里取 */
+export const deptTree: DeptNode[] = [
+  {
+    id: 'D1',
+    name: '心飞科技',
+    head: '张启明',
+    staff: 1286,
+    children: [
+      {
+        id: 'D11',
+        name: '技术中心',
+        head: '徐立',
+        staff: 436,
+        children: [
+          { id: 'D111', name: '架构组', head: '张启明', staff: 36 },
+          { id: 'D112', name: 'IM 平台组', head: '孙皓', staff: 188 },
+          { id: 'D113', name: '移动端组', head: '李雯', staff: 92 },
+          { id: 'D114', name: '质量与运维', head: '何雨', staff: 120 },
+        ],
+      },
+      {
+        id: 'D12',
+        name: '产品与设计',
+        head: '赵敏',
+        staff: 126,
+        children: [
+          { id: 'D121', name: '产品组', head: '赵敏', staff: 48 },
+          { id: 'D122', name: '设计组', head: '陈曦', staff: 32 },
+          { id: 'D123', name: '用研组', head: '周扬', staff: 18 },
+        ],
+      },
+      {
+        id: 'D13',
+        name: '运营中心',
+        head: '王琳',
+        staff: 352,
+        children: [
+          { id: 'D131', name: '门店运营 · 华东', head: '何雨', staff: 260 },
+          { id: 'D132', name: '客户服务 · 一线', head: '郭启', staff: 62 },
+          { id: 'D133', name: '内容运营', head: '林深', staff: 30 },
+        ],
+      },
+      {
+        id: 'D14',
+        name: '交付中心',
+        head: '郭启',
+        staff: 218,
+        children: [
+          { id: 'D141', name: '实施组', head: '孙皓', staff: 96 },
+          { id: 'D142', name: '培训组', head: '周扬', staff: 24 },
+        ],
+      },
+      {
+        id: 'D15',
+        name: '职能中心',
+        head: '周扬',
+        staff: 154,
+        children: [
+          { id: 'D151', name: '人力行政', head: '王琳', staff: 52 },
+          { id: 'D152', name: '财务', head: '陈曦', staff: 26 },
+          { id: 'D153', name: '法务合规', head: '林深', staff: 18 },
+        ],
+      },
+    ],
+  },
+]
+
+/** 按部门 id 取「中心 / 组」路径；用户记录里的 dept 一律由它生成，别再手写部门名 */
+export function deptPath(id: string): string {
+  const walk = (nodes: DeptNode[], trail: string[]): string[] | null => {
+    for (const n of nodes) {
+      const t = [...trail, n.name]
+      if (n.id === id) return t
+      const hit = n.children ? walk(n.children, t) : null
+      if (hit) return hit
+    }
+    return null
+  }
+  const path = walk(deptTree, [])
+  return path ? path.slice(1).join(' / ') || path[0] : ''
+}
+
 export const users = [
-  { id: 'U0001', name: '张启明', dept: '技术中心 / 架构组', role: '超级管理员', phone: '138****2201', status: 'active', joined: '2024-03-11' },
-  { id: 'U0002', name: '李雯', dept: '产品中心 / 协作组', role: '产品经理', phone: '139****3442', status: 'active', joined: '2024-05-20' },
-  { id: 'U0003', name: '王琳', dept: '人力中心 / HRBP', role: '人事专员', phone: '137****1180', status: 'active', joined: '2024-08-02' },
-  { id: 'U0004', name: '陈亦然', dept: '技术中心 / 前端组', role: '研发工程师', phone: '136****5527', status: 'active', joined: '2024-09-14' },
-  { id: 'U0005', name: '赵敏', dept: '市场中心 / 品牌组', role: '运营专员', phone: '135****9033', status: 'disabled', joined: '2025-01-06' },
-  { id: 'U0006', name: '孙皓', dept: '技术中心 / 后端组', role: '研发工程师', phone: '134****7712', status: 'active', joined: '2025-02-18' },
-  { id: 'U0007', name: '周瑾', dept: '财务中心 / 结算组', role: '财务主管', phone: '133****4408', status: 'active', joined: '2025-04-21' },
-  { id: 'U0008', name: '林深', dept: '外部 / 合作方', role: '外部联系人', phone: '—', status: 'pending', joined: '2026-10-30' },
-  { id: 'U0009', name: '何雨', dept: '客服中心 / 华东区', role: '客服组长', phone: '132****6621', status: 'active', joined: '2025-06-09' },
-  { id: 'U0010', name: '郭启', dept: '技术中心 / 测试组', role: '测试工程师', phone: '131****8820', status: 'active', joined: '2025-07-15' },
+  { id: 'U0001', name: '张启明', dept: deptPath('D111'), role: '超级管理员', phone: '138****2201', status: 'active', joined: '2024-03-11' },
+  { id: 'U0002', name: '李雯', dept: deptPath('D121'), role: '产品经理', phone: '139****3442', status: 'active', joined: '2024-05-20' },
+  { id: 'U0003', name: '王琳', dept: deptPath('D151'), role: '人事专员', phone: '137****1180', status: 'active', joined: '2024-08-02' },
+  { id: 'U0004', name: '陈亦然', dept: deptPath('D112'), role: '研发工程师', phone: '136****5527', status: 'active', joined: '2024-09-14' },
+  { id: 'U0005', name: '赵敏', dept: deptPath('D121'), role: '运营专员', phone: '135****9033', status: 'disabled', joined: '2025-01-06' },
+  { id: 'U0006', name: '孙皓', dept: deptPath('D112'), role: '研发工程师', phone: '134****7712', status: 'active', joined: '2025-02-18' },
+  { id: 'U0007', name: '周瑾', dept: deptPath('D152'), role: '财务主管', phone: '133****4408', status: 'active', joined: '2025-04-21' },
+  { id: 'U0008', name: '林深', dept: deptPath('D153'), role: '外部联系人', phone: '—', status: 'pending', joined: '2026-10-30' },
+  { id: 'U0009', name: '何雨', dept: deptPath('D131'), role: '客服组长', phone: '132****6621', status: 'active', joined: '2025-06-09' },
+  { id: 'U0010', name: '郭启', dept: deptPath('D114'), role: '测试工程师', phone: '131****8820', status: 'active', joined: '2025-07-15' },
 ]
 
 /** 消息审计：status = normal | risk | recalled */
@@ -382,81 +472,6 @@ export const mailStats = [
   { label: '退信', value: '47', note: '较昨日 +9', icon: 'alert', tone: 'danger' },
 ]
 
-export interface DeptNode {
-  id: string
-  name: string
-  head: string
-  staff: number
-  children?: DeptNode[]
-}
-
-/** 组织架构树：staff 为该部门（含下级）在职人数 */
-export const deptTree: DeptNode[] = [
-  {
-    id: 'D1',
-    name: '心飞科技',
-    head: '张启明',
-    staff: 1286,
-    children: [
-      {
-        id: 'D11',
-        name: '技术中心',
-        head: '徐立',
-        staff: 436,
-        children: [
-          { id: 'D111', name: '架构组', head: '张启明', staff: 36 },
-          { id: 'D112', name: 'IM 平台组', head: '孙皓', staff: 188 },
-          { id: 'D113', name: '移动端组', head: '李雯', staff: 92 },
-          { id: 'D114', name: '质量与运维', head: '何雨', staff: 120 },
-        ],
-      },
-      {
-        id: 'D12',
-        name: '产品与设计',
-        head: '赵敏',
-        staff: 126,
-        children: [
-          { id: 'D121', name: '产品组', head: '赵敏', staff: 48 },
-          { id: 'D122', name: '设计组', head: '陈曦', staff: 32 },
-          { id: 'D123', name: '用研组', head: '周扬', staff: 18 },
-        ],
-      },
-      {
-        id: 'D13',
-        name: '运营中心',
-        head: '王琳',
-        staff: 352,
-        children: [
-          { id: 'D131', name: '门店运营 · 华东', head: '何雨', staff: 260 },
-          { id: 'D132', name: '客户服务 · 一线', head: '郭启', staff: 62 },
-          { id: 'D133', name: '内容运营', head: '林深', staff: 30 },
-        ],
-      },
-      {
-        id: 'D14',
-        name: '交付中心',
-        head: '郭启',
-        staff: 218,
-        children: [
-          { id: 'D141', name: '实施组', head: '孙皓', staff: 96 },
-          { id: 'D142', name: '培训组', head: '周扬', staff: 24 },
-        ],
-      },
-      {
-        id: 'D15',
-        name: '职能中心',
-        head: '周扬',
-        staff: 154,
-        children: [
-          { id: 'D151', name: '人力行政', head: '王琳', staff: 52 },
-          { id: 'D152', name: '财务', head: '陈曦', staff: 26 },
-          { id: 'D153', name: '法务合规', head: '林深', staff: 18 },
-        ],
-      },
-    ],
-  },
-]
-
 export const orgStats = [
   { label: '部门总数', value: '42', note: '较上月 +3', icon: 'building', tone: 'brand' },
   { label: '在职人数', value: '1,286', note: '含试用 96 人', icon: 'users', tone: 'success' },
@@ -501,16 +516,16 @@ export const permGroups: { group: string; icon: string; items: string[] }[] = [
 /** 在线会话：client = pc | mobile | web，abnormal 标记异地或新设备登录 */
 export const onlineUsers = [
   { id: 'T-8f3c21', name: '张启明', dept: '技术中心', ip: '10.12.3.48', place: '杭州', client: 'pc', ver: 'PC 3.8.2', at: '2026-11-22 08:12', last: '2 分钟前', abnormal: false, why: '' },
-  { id: 'T-4b1902', name: '李雯', dept: '产品中心', ip: '10.12.8.21', place: '杭州', client: 'pc', ver: 'PC 3.8.2', at: '2026-11-22 08:40', last: '5 分钟前', abnormal: false, why: '' },
-  { id: 'T-7c55ae', name: '王琳', dept: '法务中心', ip: '10.12.9.14', place: '杭州', client: 'web', ver: 'Web 3.8.2', at: '2026-11-22 09:03', last: '8 分钟前', abnormal: false, why: '' },
+  { id: 'T-4b1902', name: '李雯', dept: '产品与设计', ip: '10.12.8.21', place: '杭州', client: 'pc', ver: 'PC 3.8.2', at: '2026-11-22 08:40', last: '5 分钟前', abnormal: false, why: '' },
+  { id: 'T-7c55ae', name: '王琳', dept: '法务合规', ip: '10.12.9.14', place: '杭州', client: 'web', ver: 'Web 3.8.2', at: '2026-11-22 09:03', last: '8 分钟前', abnormal: false, why: '' },
   { id: 'T-2d77f0', name: '陈亦然', dept: '技术中心', ip: '10.12.3.66', place: '杭州', client: 'mobile', ver: 'iOS 3.8.1', at: '2026-11-22 09:15', last: '1 分钟前', abnormal: false, why: '' },
   { id: 'T-9e0184', name: '孙皓', dept: '交付中心', ip: '172.20.4.11', place: '武汉', client: 'pc', ver: 'PC 3.8.2', at: '2026-11-22 09:22', last: '12 分钟前', abnormal: true, why: '首次在武汉登录，常用地为杭州' },
-  { id: 'T-6a3b8d', name: '周瑾', dept: '客户服务', ip: '10.12.6.3', place: '杭州', client: 'mobile', ver: 'Android 3.8.1', at: '2026-11-22 09:48', last: '3 分钟前', abnormal: false, why: '' },
+  { id: 'T-6a3b8d', name: '周瑾', dept: '客户服务 · 一线', ip: '10.12.6.3', place: '杭州', client: 'mobile', ver: 'Android 3.8.1', at: '2026-11-22 09:48', last: '3 分钟前', abnormal: false, why: '' },
   { id: 'T-1f92c5', name: '何雨', dept: '门店运营 · 华东', ip: '10.20.1.77', place: '上海', client: 'pc', ver: 'PC 3.8.2', at: '2026-11-22 10:06', last: '6 分钟前', abnormal: false, why: '' },
   { id: 'T-5b6043', name: '郭启', dept: '技术中心', ip: '10.12.3.90', place: '杭州', client: 'web', ver: 'Web 3.8.2', at: '2026-11-22 10:19', last: '9 分钟前', abnormal: false, why: '' },
-  { id: 'T-3c881e', name: '赵敏', dept: '产品中心', ip: '10.12.8.33', place: '深圳', client: 'mobile', ver: 'iOS 3.8.1', at: '2026-11-22 10:31', last: '4 分钟前', abnormal: true, why: '异地登录，常用地为杭州' },
+  { id: 'T-3c881e', name: '赵敏', dept: '产品与设计', ip: '10.12.8.33', place: '深圳', client: 'mobile', ver: 'iOS 3.8.1', at: '2026-11-22 10:31', last: '4 分钟前', abnormal: true, why: '异地登录，常用地为杭州' },
   { id: 'T-0b4779', name: '林深', dept: '交付中心', ip: '172.20.4.28', place: '武汉', client: 'pc', ver: 'PC 3.8.1', at: '2026-11-22 10:44', last: '15 分钟前', abnormal: false, why: '' },
-  { id: 'T-2a7106', name: '唐棠', dept: '组织发展', ip: '10.12.5.12', place: '杭州', client: 'pc', ver: 'PC 3.8.2', at: '2026-11-22 11:02', last: '7 分钟前', abnormal: false, why: '' },
+  { id: 'T-2a7106', name: '唐棠', dept: '人力行政', ip: '10.12.5.12', place: '杭州', client: 'pc', ver: 'PC 3.8.2', at: '2026-11-22 11:02', last: '7 分钟前', abnormal: false, why: '' },
   { id: 'T-8d3057', name: '许扬', dept: '门店运营 · 华东', ip: '10.20.1.90', place: '上海', client: 'mobile', ver: 'Android 3.8.1', at: '2026-11-22 11:18', last: '11 分钟前', abnormal: false, why: '' },
 ]
 
@@ -526,12 +541,12 @@ export const logs = [
   { id: 'L-9241', at: '2026-11-22 11:42', who: '张启明', dept: '技术中心', mod: '角色', act: '新建角色「华东运营主管」', result: 'success', ip: '10.12.3.48', ms: 38, method: 'PUT', path: '/system/role', req: '{"name":"华东运营主管","code":"east_ops_lead","scope":"dept"}', res: '{"code":200,"data":{"roleId":"R010"}}', err: '' },
   { id: 'L-9238', at: '2026-11-22 11:31', who: '何雨', dept: '门店运营 · 华东', mod: '群组', act: '解散群「门店巡检临时群」', result: 'success', ip: '10.20.1.77', ms: 62, method: 'DELETE', path: '/im/group/G1012', req: '{"groupId":"G1012","reason":"巡检已结束"}', res: '{"code":200,"data":true}', err: '' },
   { id: 'L-9235', at: '2026-11-22 11:18', who: '孙皓', dept: '交付中心', mod: '文件', act: '删除过期文件「旧版客户端安装包.exe」', result: 'success', ip: '172.20.4.11', ms: 45, method: 'DELETE', path: '/im/file/F-20261015-002', req: '{"keepDays":0}', res: '{"code":200,"data":{"recycled":true}}', err: '' },
-  { id: 'L-9231', at: '2026-11-22 10:56', who: '赵敏', dept: '产品中心', mod: '消息', act: '导出聊天记录（12 条）', result: 'success', ip: '10.12.8.33', ms: 128, method: 'POST', path: '/im/message/export', req: '{"conversationId":"C-20261122-004","limit":12}', res: '{"code":200,"data":{"fileId":"F-20261122-020"}}', err: '' },
-  { id: 'L-9229', at: '2026-11-22 10:41', who: '王琳', dept: '法务中心', mod: '消息', act: '标记敏感消息风险', result: 'success', ip: '10.12.9.14', ms: 33, method: 'PATCH', path: '/im/message/M-20261122-011/risk', req: '{"risk":true,"words":["转账","私下"]}', res: '{"code":200,"data":true}', err: '' },
-  { id: 'L-9226', at: '2026-11-22 10:22', who: '李雯', dept: '产品中心', mod: '会话', act: '查看会话「产品中心 · 需求评审」详情', result: 'success', ip: '10.12.8.21', ms: 21, method: 'GET', path: '/im/conversation/C-20261122-006', req: '', res: '{"code":200,"data":{"members":24}}', err: '' },
-  { id: 'L-9221', at: '2026-11-22 09:58', who: '周瑾', dept: '客户服务', mod: '组织', act: '导入花名册 18 人', result: 'fail', ip: '10.12.6.3', ms: 2140, method: 'POST', path: '/system/user/import', req: '{"file":"花名册-1122.xlsx","deptSync":true}', res: '{"code":500,"msg":"部门「客户服务 · 二线」不存在"}', err: '第 7 行部门「客户服务 · 二线」在组织架构里找不到，整批回滚，未导入任何人。' },
+  { id: 'L-9231', at: '2026-11-22 10:56', who: '赵敏', dept: '产品与设计', mod: '消息', act: '导出聊天记录（12 条）', result: 'success', ip: '10.12.8.33', ms: 128, method: 'POST', path: '/im/message/export', req: '{"conversationId":"C-20261122-004","limit":12}', res: '{"code":200,"data":{"fileId":"F-20261122-020"}}', err: '' },
+  { id: 'L-9229', at: '2026-11-22 10:41', who: '王琳', dept: '法务合规', mod: '消息', act: '标记敏感消息风险', result: 'success', ip: '10.12.9.14', ms: 33, method: 'PATCH', path: '/im/message/M-20261122-011/risk', req: '{"risk":true,"words":["转账","私下"]}', res: '{"code":200,"data":true}', err: '' },
+  { id: 'L-9226', at: '2026-11-22 10:22', who: '李雯', dept: '产品与设计', mod: '会话', act: '查看会话「产品中心 · 需求评审」详情', result: 'success', ip: '10.12.8.21', ms: 21, method: 'GET', path: '/im/conversation/C-20261122-006', req: '', res: '{"code":200,"data":{"members":24}}', err: '' },
+  { id: 'L-9221', at: '2026-11-22 09:58', who: '周瑾', dept: '客户服务 · 一线', mod: '组织', act: '导入花名册 18 人', result: 'fail', ip: '10.12.6.3', ms: 2140, method: 'POST', path: '/system/user/import', req: '{"file":"花名册-1122.xlsx","deptSync":true}', res: '{"code":500,"msg":"部门「客户服务 · 二线」不存在"}', err: '第 7 行部门「客户服务 · 二线」在组织架构里找不到，整批回滚，未导入任何人。' },
   { id: 'L-9218', at: '2026-11-22 09:44', who: '郭启', dept: '技术中心', mod: '系统', act: '手动清理过期文件', result: 'success', ip: '10.12.3.90', ms: 302, method: 'POST', path: '/im/file/clean', req: '{"olderThan":90}', res: '{"code":200,"data":{"cleaned":24,"size":"1.8 GB"}}', err: '' },
-  { id: 'L-9214', at: '2026-11-22 09:30', who: '唐棠', dept: '组织发展', mod: '组织', act: '调整部门主管为「唐棠」', result: 'success', ip: '10.12.5.12', ms: 51, method: 'PATCH', path: '/system/dept/head', req: '{"deptId":"D0203","headUserId":"U0011"}', res: '{"code":200,"data":true}', err: '' },
+  { id: 'L-9214', at: '2026-11-22 09:30', who: '唐棠', dept: '人力行政', mod: '组织', act: '调整部门主管为「唐棠」', result: 'success', ip: '10.12.5.12', ms: 51, method: 'PATCH', path: '/system/dept/head', req: '{"deptId":"D0203","headUserId":"U0011"}', res: '{"code":200,"data":true}', err: '' },
   { id: 'L-9211', at: '2026-11-22 09:12', who: '林深', dept: '交付中心', mod: 'DING', act: '新建 DING「P0 支付网关超时」', result: 'success', ip: '172.20.4.28', ms: 44, method: 'POST', path: '/im/ding', req: '{"level":"P0","receivers":"运维值班 · 9 人"}', res: '{"code":200,"data":{"dingId":"D2412"}}', err: '' },
   { id: 'L-9208', at: '2026-11-22 08:47', who: '许扬', dept: '门店运营 · 华东', mod: '邮件', act: '重发失败邮件 M-20261121-052', result: 'fail', ip: '10.20.1.90', ms: 890, method: 'POST', path: '/im/email/resend/M-20261121-052', req: '{"mailId":"M-20261121-052"}', res: '{"code":502,"msg":"收件地址不存在"}', err: '收件人「lin.shen@wrong-domain.cn」域名不存在，重发没有成功。' },
   { id: 'L-9203', at: '2026-11-22 08:20', who: '张启明', dept: '技术中心', mod: '系统', act: '登录管理后台', result: 'success', ip: '10.12.3.48', ms: 12, method: 'POST', path: '/auth/login', req: '{"username":"zhangqm","captcha":true}', res: '{"code":200,"data":{"token":"eyJhbGciOi..."}}', err: '' },

@@ -33,7 +33,7 @@ const SHOTS = process.env.SHOTS || require('path').join(__dirname, 'shots')
   const techRows = await rowCount()
   ok('点技术中心筛出 4 人', techRows === 4, `${techRows} 行`)
   ok('树上的数字同步为 4', (await deptNum('技术中心')) === 4, `${await deptNum('技术中心')}`)
-  ok('筛选条件写进 URL', page.url().includes('dept=tech'), page.url())
+  ok('筛选条件写进 URL', page.url().includes('dept=D11'), page.url())
   ok('底部总数同步', (await footer()).includes('共 4 位'), await footer())
   await page.screenshot({ path: `${SHOTS}/dept-filter.png` })
 
@@ -45,23 +45,26 @@ const SHOTS = process.env.SHOTS || require('path').join(__dirname, 'shots')
   const name = (await page.locator('.table tbody tr').first().locator('.usr__name').innerText()).trim()
   ok('这个人是张启明', name === '张启明', name)
 
-  /* 中心级筛选：产品中心 1 人，点子组协作组仍是这 1 人 */
-  await deptNode('产品中心').click()
+  /* 树与组织架构页同源：只有组织架构数据里才有「交付中心」 */
+  const hasDelivery = (await deptNode('交付中心').count()) === 1
+  ok('部门树来自组织架构接口', hasDelivery && (await deptNode('交付中心').locator('.dept__n').innerText()).trim() === '0', `交付中心 ${hasDelivery}`)
+
+  /* 中心级筛选：产品与设计 2 人（李雯 + 赵敏），点子组产品组仍是这 2 人 */
+  await deptNode('产品与设计').click()
   await wait(400)
   const prodRows = await rowCount()
-  const prodName = (await page.locator('.table tbody tr').first().locator('.usr__name').innerText()).trim()
-  ok('中心节点能筛到下级的人', prodRows === 1 && prodName === '李雯', `${prodRows} 行 ${prodName}`)
-  ok('中心人数与子组之和自洽', (await deptNum('产品中心')) === 1, `${await deptNum('产品中心')}`)
-  await deptNode('协作组').click()
+  ok('中心节点能筛到下级的人', prodRows === 2, `${prodRows} 行`)
+  ok('中心人数等于子组之和', (await deptNum('产品与设计')) === 2, `${await deptNum('产品与设计')}`)
+  await deptNode('产品组').click()
   await wait(400)
-  const coopRows = await rowCount()
-  ok('新补的协作组节点有人', coopRows === 1, `${coopRows} 行`)
+  const prodGroupRows = await rowCount()
+  ok('产品组节点也是 2 人', prodGroupRows === 2, `${prodGroupRows} 行`)
 
-  /* 别名部门：外部联系人 <= 外部 / 合作方 */
-  await deptNode('外部联系人').click()
+  /* 部门归属跟着树走：林深从「外部/合作方」落到「职能中心 / 法务合规」 */
+  await deptNode('法务合规').click()
   await wait(400)
   const extRows = await rowCount()
-  ok('外部联系人按别名筛到林深', extRows === 1, `${extRows} 行`)
+  ok('法务合规筛到林深', extRows === 1, `${extRows} 行`)
 
   /* 组合筛选：技术中心 + 停用 = 0 */
   await deptNode('技术中心').click()
@@ -71,10 +74,10 @@ const SHOTS = process.env.SHOTS || require('path').join(__dirname, 'shots')
   const onlyUser = await page.locator('.table tbody .usr__name').count()
   ok('技术中心里没有停用的人', onlyUser === 0 && (await page.locator('.empty').count()) === 1, `${onlyUser} 位用户`)
   ok('空态提示的是当前筛选', (await page.locator('.empty p').innerText()).trim() === '该筛选条件下没有用户')
-  ok('URL 同时带上两个条件', page.url().includes('dept=tech') && page.url().includes('status=disabled'), page.url())
+  ok('URL 同时带上两个条件', page.url().includes('dept=D11') && page.url().includes('status=disabled'), page.url())
 
   /* 刷新后筛选不丢 */
-  await page.goto(BASE + '/users?dept=tech', { waitUntil: 'networkidle' })
+  await page.goto(BASE + '/users?dept=D11', { waitUntil: 'networkidle' })
   await wait(600)
   ok('带 dept 参数进来直接筛好', (await rowCount()) === 4, `${await rowCount()} 行`)
   const activeTree = (await page.locator('.dept__list li.is-on .dept__name').innerText()).trim()

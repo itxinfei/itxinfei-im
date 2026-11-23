@@ -16,28 +16,29 @@
           <span>组织架构</span>
           <button class="ibtn" title="按最新用户数据重算部门人数" @click="refreshDepts"><XIcon name="refresh" :size="15" /></button>
         </div>
-        <ul class="dept__list">
+        <ul v-if="depts.length" class="dept__list">
           <li
             v-for="d in flatDepts"
             :key="d.id"
-            :class="{ 'is-on': dept === d.id }"
+            :class="{ 'is-on': isOn(d) }"
             :style="{ paddingLeft: `${10 + d.depth * 14}px` }"
-            @click="dept = d.id"
+            @click="pickDept(d)"
           >
             <XIcon
               v-if="d.hasChildren"
               name="chevronDown"
               :size="13"
-              :color="dept === d.id ? 'var(--c-brand)' : 'var(--t-4)'"
+              :color="isOn(d) ? 'var(--c-brand)' : 'var(--t-4)'"
               :class="{ 'is-fold': folded.has(d.id) }"
               @click.stop="fold(d.id)"
             />
             <span v-else class="dept__gap" />
-            <XIcon :name="d.depth === 0 ? 'building' : 'folder'" :size="15" :color="dept === d.id ? 'var(--c-brand)' : 'var(--t-3)'" />
+            <XIcon :name="d.depth === 0 ? 'building' : 'folder'" :size="15" :color="isOn(d) ? 'var(--c-brand)' : 'var(--t-3)'" />
             <span class="dept__name">{{ d.name }}</span>
             <span class="dept__n">{{ countOf(d.id) }}</span>
           </li>
         </ul>
+        <div v-else class="dept__ph">{{ deptsLoading ? '部门加载中…' : '暂无部门数据' }}</div>
       </aside>
 
       <section class="card main">
@@ -70,7 +71,7 @@
                 <XCheck :checked="sel.allOn.value" :mixed="sel.partOn.value" @toggle="sel.toggleAll()" />
               </th>
               <th>用户</th>
-              <th>部门</th>
+              <th class="w-dept">部门</th>
               <th>角色</th>
               <th>手机号</th>
               <SortTh label="入职日期" k="joined" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('joined')" />
@@ -381,9 +382,7 @@ import XDialog from '@/components/XDialog.vue'
 import { toast } from '@/components/toast'
 import { exportCsv } from '@/components/download'
 import { users } from '@/mock'
-import { userApi } from '@/api'
-
-type Dept = { id: string; name: string; count: number; alias?: string[]; children?: Dept[] }
+import { orgApi, userApi } from '@/api'
 
 const router = useRouter()
 
@@ -393,67 +392,53 @@ function gotoRoles() {
   router.push('/roles')
 }
 
-const tree: Dept[] = [
-  {
-    id: 'root',
-    name: '心飞科技',
-    count: 268,
-    children: [
-      {
-        id: 'tech',
-        name: '技术中心',
-        count: 96,
-        children: [
-          { id: 'arch', name: '架构组', count: 12 },
-          { id: 'fe', name: '前端组', count: 22 },
-          { id: 'be', name: '后端组', count: 34 },
-          { id: 'qa', name: '测试组', count: 16 },
-        ],
-      },
-      {
-        id: 'product',
-        name: '产品中心',
-        count: 48,
-        children: [
-          { id: 'pm', name: '产品组', count: 18 },
-          { id: 'ui', name: '设计组', count: 14 },
-          { id: 'coop', name: '协作组', count: 16 },
-        ],
-      },
-      { id: 'hr', name: '人力中心', count: 21, children: [{ id: 'hrbp', name: 'HRBP', count: 21 }] },
-      { id: 'mkt', name: '市场中心', count: 25, children: [{ id: 'brand', name: '品牌组', count: 25 }] },
-      { id: 'fin', name: '财务中心', count: 18, children: [{ id: 'settle', name: '结算组', count: 18 }] },
-      { id: 'cs', name: '客服中心', count: 63, children: [{ id: 'cseast', name: '华东区', count: 63 }] },
-      {
-        id: 'ext',
-        name: '外部联系人',
-        count: 22,
-        alias: ['外部'],
-        children: [{ id: 'partner', name: '合作方', count: 22 }],
-      },
-    ],
-  },
-]
+/** 部门树来自组织架构接口，与「组织架构」页共用同一份数据 */
+type DeptNode = { id: string; name: string; head?: string; staff?: number; children?: DeptNode[] }
+type Dept = { id: string; name: string; alias?: string[]; children?: Dept[] }
 
-type FlatDept = { id: string; name: string; count: number; depth: number; hasChildren: boolean; parent: string }
+const depts = ref<Dept[]>([])
+const deptsLoading = ref(true)
+
+/** 页面只关心 id / 名称 / 下级，主管与人头数不参与筛选 */
+function slimDept(nodes: DeptNode[]): Dept[] {
+  return nodes.map((n) => ({
+    id: n.id,
+    name: n.name,
+    children: n.children?.length ? slimDept(n.children) : undefined,
+  }))
+}
+
+async function loadDepts() {
+  deptsLoading.value = true
+  try {
+    depts.value = slimDept((await orgApi.tree()) as unknown as DeptNode[])
+  } catch {
+    /* 接口失败时保留已加载的树，错误提示由 http 层统一给 */
+  } finally {
+    deptsLoading.value = false
+  }
+}
+
+const rootId = computed(() => depts.value[0]?.id ?? '')
+type FlatDept = { id: string; name: string; depth: number; hasChildren: boolean; parent: string }
 
 function flatten(nodes: Dept[], depth = 0, parent = ''): FlatDept[] {
   return nodes.flatMap((n) => [
-    { id: n.id, name: n.name, count: n.count, depth, hasChildren: !!n.children?.length, parent },
+    { id: n.id, name: n.name, depth, hasChildren: !!n.children?.length, parent },
     ...(n.children ? flatten(n.children, depth + 1, n.id) : []),
   ])
 }
 
-const flatAll = flatten(tree)
+const flatAll = computed(() => flatten(depts.value))
 const folded = ref(new Set<string>())
 
 const flatDepts = computed(() =>
-  flatAll.filter((d) => {
+  flatAll.value.filter((d) => {
     // 父级折叠时隐藏子孙
     let p = d.parent
     while (p) {
       if (folded.value.has(p)) return false
-      p = flatAll.find((x) => x.id === p)?.parent ?? ''
+      p = flatAll.value.find((x) => x.id === p)?.parent ?? ''
     }
     return true
   }),
@@ -465,7 +450,7 @@ function fold(id: string) {
   folded.value = s
 }
 
-const dept = ref('root')
+const dept = ref('')
 const kw = ref('')
 const status = ref('all')
 const statusTabs = [
@@ -492,10 +477,13 @@ async function load() {
   }
 }
 
-onMounted(load)
+onMounted(() => {
+  void loadDepts()
+  void load()
+})
 
 /** 筛选条件同步到 URL，刷新和分享都不丢 */
-useFilterQuery({ q: kw, status, dept }, { defaults: { dept: 'root' } })
+useFilterQuery({ q: kw, status, dept }, { defaults: { dept: '' } })
 
 /** 某个部门节点自己 + 所有下级的名称，用来把「技术中心」展开成四个组 */
 function deptNamesOf(id: string): string[] {
@@ -514,20 +502,27 @@ function deptNamesOf(id: string): string[] {
       }
     }
   }
-  walk(tree)
+  walk(depts.value)
   return [...out]
 }
 
-const deptScope = computed(() => (dept.value === 'root' ? [] : deptNamesOf(dept.value)))
+const deptScope = computed(() => (dept.value ? deptNamesOf(dept.value) : []))
 
 function countOf(id: string) {
-  if (id === 'root') return list.value.length
+  if (!id || id === rootId.value) return list.value.length
   const names = deptNamesOf(id)
   return list.value.filter((u) => names.some((n) => u.dept.includes(n))).length
 }
 
+/** 点根节点表示「全部」，其余按 id 筛 */
+function pickDept(d: FlatDept) {
+  dept.value = d.depth === 0 ? '' : d.id
+}
+
+const isOn = (d: FlatDept) => (d.depth === 0 ? !dept.value : dept.value === d.id)
+
 async function refreshDepts() {
-  await load()
+  await Promise.all([loadDepts(), load()])
   toast(`部门人数已按最新用户数据重算，共 ${list.value.length} 位`, 'success')
 }
 
@@ -536,7 +531,7 @@ const filtered = computed(() =>
     const okS = status.value === 'all' || u.status === status.value
     const q = kw.value.trim().toLowerCase()
     const okQ = !q || u.name.toLowerCase().includes(q) || u.phone.includes(q) || u.id.toLowerCase().includes(q)
-    const okD = dept.value === 'root' || deptScope.value.some((n) => u.dept.includes(n))
+    const okD = !dept.value || deptScope.value.some((n) => u.dept.includes(n))
     return okS && okQ && okD
   }),
 )
@@ -666,14 +661,23 @@ const roleOptions = [
   '外部联系人', '客服组长', '测试工程师', '前端开发', '后端开发', '运维', 'HRBP', '销售经理',
 ]
 
-const BASE_DEPTS = [
-  '技术中心 / 架构组', '技术中心 / 前端组', '技术中心 / 运维组',
-  '产品中心 / 协作组', '华东区 / 销售一部', '人力资源部', '财务中心',
-]
+/** 部门下拉直接用组织架构树的全路径，新增/调岗都落在真实部门上 */
+const deptPaths = computed(() => {
+  const out: string[] = []
+  const walk = (nodes: Dept[], trail: string[]) => {
+    for (const n of nodes) {
+      const t = [...trail, n.name]
+      if (t.length > 1) out.push(t.join(' / '))
+      if (n.children) walk(n.children, t)
+    }
+  }
+  walk(depts.value, [])
+  return out
+})
 
 const deptOptions = computed(() => {
   const d = cur.value?.dept
-  return d && !BASE_DEPTS.includes(d) ? [d, ...BASE_DEPTS] : BASE_DEPTS
+  return d && !deptPaths.value.includes(d) ? [d, ...deptPaths.value] : deptPaths.value
 })
 
 function startEdit() {
@@ -839,6 +843,12 @@ async function bulkSetStatus(to: 'active' | 'disabled') {
   overflow-y: auto;
   padding-right: 2px;
   scrollbar-width: thin;
+}
+
+.dept__ph {
+  padding: 12px 8px;
+  font-size: var(--fs-2);
+  color: var(--t-4);
 }
 
 .dept__list li {
@@ -1085,6 +1095,7 @@ async function bulkSetStatus(to: 'active' | 'disabled') {
 }
 
 .w-status { width: 100px; }
+.w-dept { width: 196px; }
 .w-act { width: 132px; }
 
 .table th,
