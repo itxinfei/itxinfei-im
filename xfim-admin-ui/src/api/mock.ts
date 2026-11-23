@@ -13,6 +13,7 @@ import {
   roles,
   users,
 } from '@/mock'
+import type { DeptNode } from '@/mock'
 import type { LoginResult, MessageRow } from './types'
 
 const clone = <T>(rows: T[]): T[] => rows.map((r) => ({ ...(r as object) })) as T[]
@@ -41,6 +42,8 @@ const store = {
   roles: clone(roles),
   online: clone(onlineUsers),
   logs: clone(logs),
+  /** 部门树唯一副本：增删改都在这里，读取一律深拷贝出去 */
+  depts: JSON.parse(JSON.stringify(deptTree)) as typeof deptTree,
 }
 
 const uid = (p: string) => `${p}-${Date.now().toString(36).slice(-5)}`
@@ -48,6 +51,38 @@ const uid = (p: string) => `${p}-${Date.now().toString(36).slice(-5)}`
 /** 列表返回副本，页面改动不会污染 store */
 const out = <T>(rows: T[]): T[] => clone(rows)
 const find = <T extends { id: string }>(rows: T[], id: string) => rows.find((r) => r.id === id)
+
+/** 按 id 找部门节点（返回 store 里的引用，改它等于改库） */
+function findDept(id: string, nodes: DeptNode[] = store.depts): DeptNode | null {
+  for (const n of nodes) {
+    if (n.id === id) return n
+    if (n.children) {
+      const hit = findDept(id, n.children)
+      if (hit) return hit
+    }
+  }
+  return null
+}
+
+/** 找部门并带回上级与「不含根」的路径，改名时用来同步用户身上的文本 */
+type DeptHit = { node: DeptNode; parent: DeptNode | null; path: string[] }
+
+function findDeptPath(
+  nodes: DeptNode[],
+  id: string,
+  trail: string[] = [],
+  parent: DeptNode | null = null,
+): DeptHit | null {
+  for (const n of nodes) {
+    const path = [...trail, n.name]
+    if (n.id === id) return { node: n, parent, path: path.slice(1) }
+    if (n.children) {
+      const hit: DeptHit | null = findDeptPath(n.children, id, path, n)
+      if (hit) return hit
+    }
+  }
+  return null
+}
 
 export const mockApi = {
   async login(body: { username: string; password: string }): Promise<LoginResult> {
@@ -333,7 +368,61 @@ export const mockApi = {
   /* ---------- 组织 ---------- */
   async orgTree() {
     await wait()
-    return JSON.parse(JSON.stringify(deptTree))
+    return JSON.parse(JSON.stringify(store.depts))
+  },
+
+  async deptCreate(body: { parentId: string; name: string; head?: string }) {
+    await wait()
+    const name = body.name.trim()
+    if (!name) throw new Error('请填写部门名称')
+    if (name.length > 20) throw new Error('部门名称不超过 20 个字')
+    const parent = findDept(body.parentId)
+    if (!parent) throw new Error('上级部门不存在')
+    if ((parent.children ?? []).some((c) => c.name === name)) throw new Error(`「${parent.name}」下已有同名部门`)
+    parent.children = [...(parent.children ?? []), { id: uid('D'), name, head: body.head?.trim() || '待指定', staff: 0 }]
+    return JSON.parse(JSON.stringify(store.depts))
+  },
+
+  async deptUpdate(body: { id: string; name?: string; head?: string }) {
+    await wait()
+    const hit = findDeptPath(store.depts, body.id)
+    if (!hit) throw new Error('部门不存在')
+    const { node, parent, path } = hit
+    const name = body.name?.trim() ?? node.name
+    if (!name) throw new Error('请填写部门名称')
+    if (name.length > 20) throw new Error('部门名称不超过 20 个字')
+    if (parent && (parent.children ?? []).some((c) => c.id !== node.id && c.name === name)) {
+      throw new Error(`「${parent.name}」下已有同名部门`)
+    }
+    /* 改名要顺带改用户身上的部门文本，否则用户管理页按部门筛不到人 */
+    const renaming = name !== node.name && path.length > 1
+    const oldPath = path.join(' / ')
+    node.name = name
+    if (renaming) {
+      const newPath = [...path.slice(0, -1), name].join(' / ')
+      store.users.forEach((u) => {
+        if (u.dept.startsWith(oldPath)) u.dept = newPath + u.dept.slice(oldPath.length)
+      })
+    }
+    node.head = body.head?.trim() || node.head
+    return JSON.parse(JSON.stringify(store.depts))
+  },
+
+  async deptRemove(id: string) {
+    await wait()
+    const root = store.depts[0]
+    if (root && root.id === id) throw new Error('根部门不能删除')
+    const hit = findDeptPath(store.depts, id)
+    if (!hit) throw new Error('部门不存在')
+    const { node, parent } = hit
+    if (node.children?.length) throw new Error(`「${node.name}」下还有 ${node.children.length} 个下级部门，先删下级`)
+    const holders = store.users.filter((u) => u.dept.split(' / ').pop() === node.name)
+    if (holders.length) throw new Error(`「${node.name}」还有 ${holders.length} 名成员，先调岗再删除`)
+    if (parent?.children) {
+      const idx = parent.children.findIndex((c) => c.id === node.id)
+      if (idx >= 0) parent.children.splice(idx, 1)
+    }
+    return JSON.parse(JSON.stringify(store.depts))
   },
 
   async dashboardOverview() {

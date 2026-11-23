@@ -6,12 +6,12 @@
       </div>
       <div class="pg-head__act">
         <button class="btn btn--ghost" @click="toast('已打开批量导入向导', 'info')"><XIcon name="upload" :size="15" /> 批量导入</button>
-        <button class="btn btn--primary" @click="toast('已打开新建部门表单', 'info')"><XIcon name="plus" :size="15" /> 新建部门</button>
+        <button class="btn btn--primary" @click="openCreate(tree[0]?.id ?? '')"><XIcon name="plus" :size="15" /> 新建部门</button>
       </div>
     </header>
 
     <section class="stats">
-      <div v-for="s in orgStats" :key="s.label" class="mini" :class="`is-${s.tone}`">
+      <div v-for="s in stats" :key="s.label" class="mini" :class="`is-${s.tone}`">
         <span class="mini__ic"><XIcon :name="s.icon" :size="16" color="#fff" /></span>
         <div class="mini__body">
           <span class="mini__label">{{ s.label }}</span>
@@ -25,7 +25,7 @@
       <aside class="card tree">
         <div class="tree__head">
           <h3>部门结构</h3>
-          <span class="muted">42 个部门</span>
+          <span class="muted">{{ deptTotal }} 个部门</span>
         </div>
         <label class="search tree__search">
           <XIcon name="search" :size="15" color="var(--t-4)" />
@@ -68,8 +68,8 @@
             </p>
           </div>
           <div class="dhead__act">
-            <button class="btn btn--sm btn--ghost" @click="toast('已打开部门设置', 'info')"><XIcon name="sliders" :size="14" /> 部门设置</button>
-            <button class="btn btn--sm btn--primary" @click="toast('已打开新建子部门表单', 'info')"><XIcon name="plus" :size="14" /> 子部门</button>
+            <button class="btn btn--sm btn--ghost" @click="openEdit(sel.id)"><XIcon name="sliders" :size="14" /> 部门设置</button>
+            <button class="btn btn--sm btn--primary" @click="openCreate(sel.id)"><XIcon name="plus" :size="14" /> 子部门</button>
           </div>
         </div>
 
@@ -94,6 +94,11 @@
             </tr>
           </thead>
           <tbody>
+            <tr v-if="!sortedMem.length">
+              <td colspan="6">
+                <div class="empty"><p>该部门还没有成员，等待成员调入</p></div>
+              </td>
+            </tr>
             <tr v-for="m in sortedMem" :key="m.id" @click="openMem(m)">
               <td>
                 <div class="mem">
@@ -212,6 +217,52 @@
         </button>
       </template>
     </XDrawer>
+
+    <XDrawer
+      v-model="deptDrawer"
+      :title="deptMode === 'create' ? '新建部门' : '部门设置'"
+      :subtitle="deptMode === 'create' ? '新部门挂在选中的上级下' : sel.name"
+      :width="460"
+    >
+      <div class="dfm">
+        <div class="fm">
+          <span class="fm__lb">部门名称</span>
+          <input
+            v-model="deptForm.name"
+            class="field"
+            :class="{ 'is-err': deptErr }"
+            maxlength="20"
+            placeholder="如：内容运营"
+            @input="deptErr = ''"
+          />
+          <span v-if="deptErr" class="fm__err">{{ deptErr }}</span>
+        </div>
+        <div v-if="deptMode === 'create'" class="fm">
+          <span class="fm__lb">上级部门</span>
+          <label class="field field--sel">
+            <select v-model="deptForm.parentId">
+              <option v-for="p in parentOptions" :key="p.id" :value="p.id">{{ p.label }}</option>
+            </select>
+            <XIcon name="chevronDown" :size="14" color="var(--t-3)" />
+          </label>
+        </div>
+        <div class="fm">
+          <span class="fm__lb">负责人</span>
+          <input v-model="deptForm.head" class="field" placeholder="姓名，留空则待指定" />
+        </div>
+        <p class="form__tip">保存后部门树、用户管理的部门筛选和部门人数一起更新。</p>
+      </div>
+      <template #footer>
+        <button v-if="deptMode === 'edit'" class="btn btn--ghost del" @click="askDelete">
+          <XIcon name="trash" :size="14" /> 删除部门
+        </button>
+        <span class="grow" />
+        <button class="btn btn--ghost" @click="deptDrawer = false">取消</button>
+        <button class="btn btn--primary" :disabled="saving" @click="submitDept">{{ deptMode === 'create' ? '创建部门' : '保存' }}</button>
+      </template>
+    </XDrawer>
+
+    <XDialog v-model="delOpen" title="删除部门" :desc="delDesc" confirm-text="删除" tone="danger" @confirm="doDelete" />
   </div>
 </template>
 
@@ -219,12 +270,13 @@
 import { useFilterQuery } from '@/composables/useFilterQuery'
 import { useTable } from '@/composables/useTable'
 import SortTh from '@/components/SortTh.vue'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
 import XDrawer from '@/components/XDrawer.vue'
+import XDialog from '@/components/XDialog.vue'
 import { toast } from '@/components/toast'
-import { deptTree, orgStats, orgPosts, type DeptNode } from '@/mock'
+import { deptTree, orgPosts, type DeptNode } from '@/mock'
 import { orgApi } from '@/api'
 
 /** 深拷贝，页面内改负责人 / 岗位不影响 mock 源数据 */
@@ -360,6 +412,8 @@ const { sorted: sortedMem, total: totalMem, sortKey, sortDir, sortBy } = useTabl
 })
 
 function build(dept: DeptNode) {
+  /* 新建部门还没有人，成员表就该是空的 */
+  if (!dept.staff) return []
   const h = fnv(dept.id)
   const total = Math.min(12, Math.max(5, Math.round(dept.staff / 14)))
   const pool = NAMES.filter((n) => n !== dept.head)
@@ -426,6 +480,161 @@ function setHead() {
   curMem.value.post = '部门负责人'
   draftPost.value = '部门负责人'
   toast(`${curMem.value.name} 已设为「${sel.value.name}」负责人，原负责人 ${old} 卸任`, 'success')
+}
+
+/* ---------- 指标：全部按当前树算，不再写死 ---------- */
+const deptTotal = computed(() => {
+  let n = 0
+  const walk = (nodes: DeptNode[]) =>
+    nodes.forEach((x) => {
+      n++
+      if (x.children) walk(x.children)
+    })
+  walk(tree.value[0]?.children ?? [])
+  return n
+})
+
+const leafGroups = computed(() => {
+  let n = 0
+  const walk = (nodes: DeptNode[]) =>
+    nodes.forEach((x) => {
+      if (x.children?.length) walk(x.children)
+      else n++
+    })
+  walk(tree.value[0]?.children ?? [])
+  return n
+})
+
+const pendingHeads = computed(() => {
+  let n = 0
+  const walk = (nodes: DeptNode[]) =>
+    nodes.forEach((x) => {
+      if (!x.head || x.head === '待指定') n++
+      if (x.children) walk(x.children)
+    })
+  walk(tree.value[0]?.children ?? [])
+  return n
+})
+
+const stats = computed(() => [
+  {
+    label: '部门总数',
+    value: String(deptTotal.value),
+    note: `含 ${tree.value[0]?.children?.length ?? 0} 个中心`,
+    icon: 'building',
+    tone: 'brand',
+  },
+  {
+    label: '在职人数',
+    value: (tree.value[0]?.staff ?? 0).toLocaleString(),
+    note: '按组织架构统计',
+    icon: 'users',
+    tone: 'success',
+  },
+  { label: '直属小组', value: String(leafGroups.value), note: '没有下级部门的组', icon: 'folder', tone: 'warn' },
+  {
+    label: '待指定负责人',
+    value: String(pendingHeads.value),
+    note: '新建部门默认待指定',
+    icon: 'alert',
+    tone: 'danger',
+  },
+])
+
+/* ---------- 部门增删改 ---------- */
+const deptDrawer = ref(false)
+const deptMode = ref<'create' | 'edit'>('create')
+const editingId = ref('')
+const deptErr = ref('')
+const saving = ref(false)
+const deptForm = reactive({ name: '', head: '', parentId: '' })
+const delOpen = ref(false)
+
+const parentOptions = computed(() => {
+  const out: { id: string; label: string }[] = []
+  const walk = (nodes: DeptNode[], trail: string[]) =>
+    nodes.forEach((n) => {
+      const p = [...trail, n.name]
+      out.push({ id: n.id, label: p.join(' / ') })
+      if (n.children) walk(n.children, p)
+    })
+  walk(tree.value, [])
+  return out
+})
+
+function openCreate(parentId: string) {
+  deptMode.value = 'create'
+  deptErr.value = ''
+  deptForm.name = ''
+  deptForm.head = ''
+  deptForm.parentId = parentId || tree.value[0]?.id || ''
+  deptDrawer.value = true
+}
+
+function openEdit(id: string) {
+  const n = allNodes.value.find((x) => x.id === id)
+  if (!n) return
+  deptMode.value = 'edit'
+  editingId.value = id
+  deptErr.value = ''
+  deptForm.name = n.name
+  deptForm.head = n.head === '待指定' ? '' : n.head
+  deptDrawer.value = true
+}
+
+async function submitDept() {
+  const name = deptForm.name.trim()
+  if (!name) {
+    deptErr.value = '请填写部门名称'
+    return
+  }
+  saving.value = true
+  try {
+    const res =
+      deptMode.value === 'create'
+        ? await orgApi.create({ parentId: deptForm.parentId, name, head: deptForm.head.trim() })
+        : await orgApi.update({ id: editingId.value, name, head: deptForm.head.trim() })
+    tree.value = res as unknown as DeptNode[]
+    if (deptMode.value === 'create') {
+      const parent = allNodes.value.find((n) => n.id === deptForm.parentId)
+      const made = parent?.children?.find((c) => c.name === name)
+      if (!expanded.value.includes(deptForm.parentId)) expanded.value.push(deptForm.parentId)
+      if (made) selId.value = made.id
+      toast(`已创建「${name}」`, 'success')
+    } else {
+      toast(`「${name}」已保存`, 'success')
+    }
+    deptDrawer.value = false
+  } catch (e) {
+    deptErr.value = (e as Error).message
+  } finally {
+    saving.value = false
+  }
+}
+
+const delDesc = computed(() => {
+  const n = sel.value
+  const sub = n.children?.length ?? 0
+  return sub
+    ? `「${n.name}」下还有 ${sub} 个下级部门，需要先删下级。`
+    : `删除后「${n.name}」从组织架构里移除，成员要先调岗。`
+})
+
+function askDelete() {
+  delOpen.value = true
+}
+
+async function doDelete() {
+  const name = sel.value.name
+  try {
+    const res = await orgApi.remove(selId.value)
+    tree.value = res as unknown as DeptNode[]
+    selId.value = tree.value[0]?.id ?? ''
+    deptDrawer.value = false
+    toast(`已删除「${name}」`, 'success')
+  } catch (e) {
+    toast((e as Error).message, 'danger')
+  }
 }
 </script>
 
@@ -864,5 +1073,39 @@ tr {
 
 .rel__v {
   color: var(--t-1);
+}
+
+/* ---------- 部门表单 ---------- */
+.dfm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.fm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fm__lb {
+  font-size: var(--fs-1);
+  font-weight: 600;
+  color: var(--t-2);
+}
+
+.fm__err {
+  font-size: var(--fs-1);
+  color: var(--c-danger);
+}
+
+.form__tip {
+  font-size: var(--fs-1);
+  line-height: 1.7;
+  color: var(--t-4);
+}
+
+.del {
+  color: var(--c-danger);
 }
 </style>
