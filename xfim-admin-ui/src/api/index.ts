@@ -99,6 +99,12 @@ export const logApi = {
 
 export const orgApi = {
   tree: () => (USE_MOCK ? mockApi.orgTree() : http.get<Record<string, unknown>[]>('/system/dept/tree')),
+  create: (body: { parentId: string; name: string; head?: string }) =>
+    USE_MOCK ? mockApi.deptCreate(body) : http.post<Record<string, unknown>[]>('/system/dept', body),
+  update: (body: { id: string; name?: string; head?: string }) =>
+    USE_MOCK ? mockApi.deptUpdate(body) : http.put<Record<string, unknown>[]>('/system/dept', body),
+  remove: (id: string) =>
+    USE_MOCK ? mockApi.deptRemove(id) : http.del<Record<string, unknown>[]>(`/system/dept/${id}`),
 }
 
 export const dashboardApi = {
