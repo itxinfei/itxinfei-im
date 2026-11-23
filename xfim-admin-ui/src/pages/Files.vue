@@ -84,7 +84,7 @@
             </td>
             <td class="muted"><span class="ell">{{ f.where }}</span></td>
             <td class="muted">{{ f.by }}</td>
-            <td class="mono muted">{{ f.size }}</td>
+            <td class="mono muted num">{{ f.size }}</td>
             <td class="muted">{{ typeText(f.type) }}</td>
             <td class="mono muted">{{ f.at.slice(5, 16) }}</td>
             <td><span class="status" :class="`is-${f.status}`"><i />{{ statusText(f.status) }}</span></td>
@@ -837,6 +837,11 @@ tr {
 .w-at { width: 108px; }
 .w-st { width: 96px; }
 .w-act { width: 92px; }
+
+/* 大小是数值列，表头跟着数字一起靠右 */
+.table th.w-size {
+  text-align: right;
+}
 
 /* ---------- 抽屉 ---------- */
 .fcard {
