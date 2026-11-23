@@ -78,12 +78,16 @@ test.describe('个人资料', () => {
     )
     expect(kv).toEqual([
       ['手机', '138****1024'],
-      ['邮箱', '产品@xinfei.com'],
+      ['邮箱', 'xf-1097@xinfei.com'],
       ['部门', '产品设计部'],
       ['职位', '产品经理'],
       ['工号', 'XF-1097'],
       ['汇报给', '徐静'],
     ])
+    // 邮箱必须由工号派生，避免两处各写一套假数据后漂移
+    const mail = kv.find((r) => r[0] === '邮箱')![1]
+    const empNo = kv.find((r) => r[0] === '工号')![1]
+    expect(mail).toBe(`${empNo.toLowerCase()}@xinfei.com`)
   })
 
   test('共同群组 4 个并显示计数', async ({ app }) => {

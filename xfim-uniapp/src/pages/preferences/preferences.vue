@@ -150,8 +150,8 @@ function toast(t: string) {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  padding: var(--sp-2) var(--sp-4);
-  min-height: 104rpx;
+  padding: 0 var(--sp-4);
+  min-height: var(--h-row);
   position: relative;
 }
 

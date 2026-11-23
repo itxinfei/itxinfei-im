@@ -314,6 +314,6 @@ function toSearch() {
 }
 
 .list__foot {
-  height: 40rpx;
+  height: 16rpx;
 }
 </style>

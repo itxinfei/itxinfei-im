@@ -118,11 +118,11 @@ function toast(t: string) {
   background: var(--bg-body);
 }
 
-/* 顶部渐变区 */
+/* 顶部主色区：纯色，不用渐变（11 规范与设计红线：禁止渐变底） */
 .hero {
   flex: none;
   padding: calc(var(--h-status) + env(safe-area-inset-top, 0px) + 20rpx) var(--sp-4) 40rpx;
-  background: linear-gradient(160deg, #2b8bff 0%, #1b7dff 46%, #0f6ae0 100%);
+  background: var(--c-brand);
   border-radius: 0 0 var(--r-4) var(--r-4);
 }
 
@@ -189,13 +189,12 @@ function toast(t: string) {
   background: #ff7d00;
 }
 
-/* 打卡卡 */
+/* 打卡卡：纯白实心 + 蓝底按钮，不用半透明玻璃 */
 .punch {
   margin-top: var(--sp-3);
   padding: var(--sp-3);
   border-radius: var(--r-3);
-  background: rgba(255, 255, 255, 0.14);
-  border: 1rpx solid rgba(255, 255, 255, 0.22);
+  background: #fff;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -212,14 +211,14 @@ function toast(t: string) {
 .punch__time {
   font-size: 38rpx;
   font-weight: 600;
-  color: #fff;
+  color: var(--t-1);
   line-height: 1.1;
   letter-spacing: 0.5rpx;
 }
 
 .punch__meta {
   font-size: var(--fs-12);
-  color: rgba(255, 255, 255, 0.82);
+  color: var(--t-2);
 }
 
 .punch__stats {
@@ -231,12 +230,12 @@ function toast(t: string) {
 
 .punch__stat {
   font-size: var(--fs-11);
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--t-3);
 }
 
 .punch__sep {
   font-size: var(--fs-11);
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--t-4);
 }
 
 .punch__btn {
@@ -244,7 +243,7 @@ function toast(t: string) {
   height: 68rpx;
   padding: 0 var(--sp-3);
   border-radius: var(--r-full);
-  background: #fff;
+  background: var(--c-brand);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -253,7 +252,7 @@ function toast(t: string) {
 .punch__btn-txt {
   font-size: var(--fs-13);
   font-weight: 600;
-  color: var(--c-brand);
+  color: #fff;
   line-height: 1;
 }
 
@@ -261,7 +260,7 @@ function toast(t: string) {
 .body {
   flex: 1;
   min-height: 0;
-  padding: var(--sp-3) var(--sp-4) 0;
+  padding: var(--sp-3) var(--sp-4) calc(var(--sp-3) + var(--safe-bottom));
 }
 
 .quick {
@@ -271,7 +270,6 @@ function toast(t: string) {
   border-radius: var(--r-3);
   display: flex;
   align-items: center;
-  box-shadow: 0 4rpx 20rpx rgba(31, 35, 41, 0.06);
 }
 
 .quick__item {
@@ -391,7 +389,8 @@ function toast(t: string) {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  padding: var(--sp-3) var(--sp-4);
+  min-height: var(--h-row);
+  padding: 0 var(--sp-4);
   position: relative;
 }
 
@@ -430,6 +429,6 @@ function toast(t: string) {
 }
 
 .body__foot {
-  height: 40rpx;
+  height: 16rpx;
 }
 </style>

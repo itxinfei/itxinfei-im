@@ -17,7 +17,7 @@
     <scroll-view scroll-y class="list" :show-scrollbar="false">
       <view class="card">
         <view class="row" @tap="toast('新的好友')">
-          <view class="row__ico" style="background: #eaf3ff">
+          <view class="row__ico">
             <XIcon name="user" :size="19" color="#1b7dff" />
           </view>
           <text class="row__label">新的好友</text>
@@ -25,16 +25,16 @@
           <XIcon name="chevronRight" :size="14" color="#c9cdd4" />
         </view>
         <view class="row" @tap="toast('我的群组')">
-          <view class="row__ico" style="background: #e8ffea">
-            <XIcon name="users" :size="19" color="#00b42a" />
+          <view class="row__ico">
+            <XIcon name="users" :size="19" color="#1b7dff" />
           </view>
           <text class="row__label">我的群组</text>
           <text class="row__value">5</text>
           <XIcon name="chevronRight" :size="14" color="#c9cdd4" />
         </view>
         <view class="row" @tap="toast('通讯录')">
-          <view class="row__ico" style="background: #fff3e8">
-            <XIcon name="building" :size="19" color="#ff7d00" />
+          <view class="row__ico">
+            <XIcon name="building" :size="19" color="#1b7dff" />
           </view>
           <text class="row__label">组织通讯录</text>
           <text class="row__value">32 位</text>
@@ -160,7 +160,7 @@ function toast(t: string) {
 .list {
   flex: 1;
   min-height: 0;
-  padding: var(--sp-3) var(--sp-4) 0;
+  padding: var(--sp-3) var(--sp-4) calc(var(--sp-3) + var(--safe-bottom));
 }
 
 .list__pad {
@@ -177,9 +177,9 @@ function toast(t: string) {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  padding: var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-3);
+  padding: 0 var(--sp-3);
   position: relative;
-  min-height: 104rpx;
+  min-height: var(--h-row);
 }
 
 .row:active {
@@ -205,6 +205,7 @@ function toast(t: string) {
   width: 64rpx;
   height: 64rpx;
   border-radius: var(--r-2);
+  background: var(--c-brand-light);
   display: flex;
   align-items: center;
   justify-content: center;
