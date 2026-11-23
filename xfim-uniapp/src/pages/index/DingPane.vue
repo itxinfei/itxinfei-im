@@ -19,9 +19,6 @@
     <scroll-view scroll-y class="list" :show-scrollbar="false">
       <view v-for="(d, i) in list" :key="i" class="ding" @tap="toast(d.title)">
         <view class="ding__row">
-          <view class="ding__mark" :class="d.status === 'pending' ? 'ding__mark--wait' : ''">
-            <XIcon :name="d.status === 'pending' ? 'clock' : 'check'" :size="14" :color="d.status === 'pending' ? '#ff7d00' : '#1b7dff'" />
-          </view>
           <text class="ding__title">{{ d.title }}</text>
         </view>
         <view class="ding__meta">
@@ -150,28 +147,11 @@ function toast(t: string) {
 .ding__row {
   display: flex;
   align-items: flex-start;
-  gap: var(--sp-2);
-}
-
-.ding__mark {
-  flex: none;
-  width: 36rpx;
-  height: 36rpx;
-  margin-top: 4rpx;
-  border-radius: 50%;
-  background: var(--c-brand-light);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.ding__mark--wait {
-  background: var(--c-warning-light);
 }
 
 .ding__title {
   flex: 1;
-  font-size: var(--fs-14);
+  font-size: var(--fs-15);
   font-weight: 500;
   color: var(--t-1);
   line-height: 1.45;
@@ -179,7 +159,6 @@ function toast(t: string) {
 
 .ding__meta {
   margin-top: var(--sp-2);
-  padding-left: 52rpx;
   display: flex;
   align-items: center;
   gap: 6rpx;

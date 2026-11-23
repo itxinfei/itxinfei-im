@@ -46,7 +46,8 @@
         </view>
         <view class="row">
           <text class="row__label">深色模式</text>
-          <XSwitch v-model="dark" />
+          <text class="row__value">暂未开放</text>
+          <XSwitch v-model="dark" disabled />
         </view>
       </view>
 
