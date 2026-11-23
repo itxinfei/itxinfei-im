@@ -55,6 +55,8 @@ const SHOTS = process.env.SHOTS || require('path').join(__dirname, 'shots')
   ok('候选区展开', await page.locator('.mpick').isVisible())
   const candNames = (await page.locator('.mpick__list li b').allInnerTexts()).map((t) => t.trim())
   ok('候选只剩不在群里的', candNames.join(' / ') === '李雯 / 王琳 / 林深', candNames.join(' / '))
+  ok('候选行数不超过预览上限 6', candNames.length <= 6, String(candNames.length))
+  ok('不足 6 位时不出现展开提示', (await page.locator('.mpick__more').count()) === 0, String(await page.locator('.mpick__more').count()))
 
   const joinBtn = page.locator('.mpick__act .btn--primary')
   const pickN = page.locator('.mpick__n')

@@ -261,7 +261,7 @@
             <button class="linkbtn" @click="memPick = false">收起</button>
           </div>
           <ul class="mpick__list">
-            <li v-for="c in cands" :key="c.id" :class="{ 'is-on': isPicked(c.id) }">
+            <li v-for="c in candView" :key="c.id" :class="{ 'is-on': isPicked(c.id) }">
               <XCheck :checked="isPicked(c.id)" :disabled="memBusy" @toggle="togglePick(c.id)" />
               <XAvatar :name="c.name" :seed="c.id" :size="30" />
               <div class="mpick__t" @click="togglePick(c.id)">
@@ -270,6 +270,11 @@
               </div>
             </li>
           </ul>
+          <p v-if="cands.length > CAND_PREVIEW" class="mpick__more">
+            <button class="linkbtn" @click="candOpen = !candOpen">
+              {{ candOpen ? '收起' : `还有 ${cands.length - CAND_PREVIEW} 位，展开全部` }}
+            </button>
+          </p>
           <p v-if="!cands.length" class="mpick__empty">通讯录里的人都已在群里了</p>
           <div v-else class="mpick__act">
             <button class="linkbtn" @click="pickAll">{{ allPicked ? '取消全选' : '全选' }}</button>
@@ -593,6 +598,10 @@ type Mem = { id: string; name: string; dept: string; role: string; at: string }
 const memberList = ref<Mem[]>([])
 const memPick = ref(false)
 const cands = ref<Mem[]>([])
+/** 候选超过 6 位时先只露 6 位，剩下的按需展开 */
+const CAND_PREVIEW = 6
+const candOpen = ref(false)
+const candView = computed(() => (candOpen.value ? cands.value : cands.value.slice(0, CAND_PREVIEW)))
 /** 候选区里勾中的人，攒够一批再一次提交 */
 const picks = ref<string[]>([])
 const memBusy = ref(false)
@@ -673,12 +682,12 @@ async function openPick() {
   if (!cur.value) return
   memPick.value = true
   picks.value = []
+  candOpen.value = false
   try {
     const all = (await userApi.list()) as { id: string; name: string; dept: string }[]
     const inGroup = new Set(memberList.value.map((m) => m.name))
     cands.value = all
       .filter((u) => !inGroup.has(u.name))
-      .slice(0, 6)
       .map((u) => ({ id: u.id, name: u.name, dept: u.dept, role: '成员', at: '待加入' }))
   } catch (e) {
     toast((e as Error).message || '通讯录拉取失败', 'danger')
@@ -1303,6 +1312,11 @@ tr {
   padding: 10px 0 2px;
   font-size: var(--fs-1);
   color: var(--t-4);
+}
+
+.mpick__more {
+  padding-top: 6px;
+  text-align: center;
 }
 
 .mpick__act {
