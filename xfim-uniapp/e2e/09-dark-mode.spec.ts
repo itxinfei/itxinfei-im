@@ -51,10 +51,40 @@ test.describe('深色模式 · 跟随系统', () => {
   test('跟随系统开启时，深色模式开关被禁用且点了不生效', async ({ app }) => {
     await openPrefs(app)
     await expect(sw(app, '深色模式'), '跟随时手动开关应灰化').toHaveClass(/x-switch--disabled/)
+    // 禁用态必须是灰轨道：留在开启态的品牌蓝再叠透明度会被读成「开了却没生效」
+    expect(
+      await sw(app, '深色模式').evaluate((el) => getComputedStyle(el).backgroundColor),
+      '禁用态轨道应退回 --sw-off 灰值',
+    ).toBe('rgb(213, 216, 221)') // #d5d8dd
+    expect(
+      await sw(app, '深色模式').evaluate((el) => getComputedStyle(el).opacity),
+      '禁用态整体应减淡但不消失',
+    ).toBe('0.55')
     await sw(app, '深色模式').click()
     await app.page.waitForTimeout(300)
     expect(await rootClass(app)).not.toContain('xf-app--dark')
     expect(await css(app.page, '.xf-app', 'background-color')).toBe(BG_BODY_LIGHT)
+  })
+
+  test('系统转深色后，被禁用的开关也不冒出品牌蓝', async ({ app }) => {
+    await openPrefs(app)
+    await app.page.emulateMedia({ colorScheme: 'dark' })
+    await app.page.waitForTimeout(400)
+
+    expect(await rootClass(app)).toContain('xf-app--dark')
+    await expect(sw(app, '深色模式')).toHaveClass(/x-switch--disabled/)
+    expect(
+      await sw(app, '深色模式').evaluate((el) => getComputedStyle(el).backgroundColor),
+      '暗色下禁用轨道同样取暗色 --sw-off',
+    ).toBe('rgb(59, 63, 71)') // #3b3f47
+    // 滑块仍停在右侧，表达「当前的值是开」，只是不由用户改
+    const knobX = await sw(app, '深色模式')
+      .locator('.x-switch__knob')
+      .evaluate((el) => {
+        const m = /matrix\(1, 0, 0, 1, ([-\d.]+)/.exec(getComputedStyle(el).transform || '')
+        return m ? parseFloat(m[1]) : 0
+      })
+    expect(knobX, '滑块应停在开启位（36rpx≈18.7px），不能被灰化推回左侧').toBeGreaterThan(15)
   })
 
   test('关掉跟随后手动开深色：背景 / 卡片 / 文字取暗色真实值', async ({ app }) => {
