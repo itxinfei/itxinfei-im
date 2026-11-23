@@ -145,13 +145,14 @@ function toast(t: string) {
   margin-top: 6rpx;
 }
 
+/* 状态标签统一成浅底彩字：在职用成功色，跟旁边的 VIP 才是一套 */
 .hero__tag {
   height: 36rpx;
   padding: 0 12rpx;
   border-radius: var(--r-full);
-  background: var(--bg-card);
+  background: var(--c-success-light);
   font-size: var(--fs-11);
-  color: var(--t-3);
+  color: var(--c-success);
   line-height: 36rpx;
 }
 

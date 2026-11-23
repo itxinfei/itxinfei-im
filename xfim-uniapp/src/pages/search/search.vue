@@ -84,12 +84,13 @@
           <text class="sechead__txt">聊天记录 · {{ hitMsgs.length }}</text>
         </view>
         <view v-if="hitMsgs.length" class="card">
-          <view v-for="(m, i) in hitMsgs" :key="i" class="row row--msg" @tap="openSession(0)">
-            <XAvatar :name="m.name || '我'" :size="36" />
+          <view v-for="(m, i) in hitMsgs" :key="i" class="row row--msg" @tap="openSession(m.sid)">
+            <XAvatar :name="m.convAvatar" :size="36" group />
             <view class="row__mid">
-              <text class="row__name">{{ m.name || '我' }}</text>
-              <text class="row__desc">{{ m.text }}</text>
+              <text class="row__name">{{ m.conv }}</text>
+              <text class="row__desc">{{ m.name ? m.name + '：' : '' }}{{ m.desc }}</text>
             </view>
+            <XIcon name="chevronRight" :size="14" color="var(--t-4)" />
           </view>
         </view>
 
@@ -132,10 +133,25 @@ const hitGroups = computed(() => {
   return SESSIONS.filter((s) => s.group && s.name.includes(k))
 })
 
+/* 聊天记录的命中项要以会话身份出现，只挂发送者名字会让人以为搜到了别的对话；
+   同一会话命中多条时只取最新一条做代表，不然列表里会连出几行同名会话 */
 const hitMsgs = computed(() => {
   const k = kw.value.trim()
   if (!k) return []
-  return MESSAGES.filter((m) => (m.text || '').includes(k) || (m.fileName || '').includes(k))
+  const conv = SESSIONS[0]
+  const hit = MESSAGES.filter((m) => `${m.text || ''}${m.fileName || ''}`.includes(k))
+  if (!hit.length) return []
+  const latest = hit[hit.length - 1]
+  return [
+    {
+      ...latest,
+      sid: conv.id,
+      conv: conv.name,
+      convAvatar: conv.avatar,
+      // 文件消息没有 text，不兜底就会渲染出「王五：」这种半句话
+      desc: latest.text || (latest.fileName ? `[文件] ${latest.fileName}` : '[消息]'),
+    },
+  ]
 })
 
 function remember() {
