@@ -136,6 +136,59 @@ test.describe('聊天页 · 发送与交互', () => {
     await expect(app.page.locator('.plus')).toHaveCount(0)
   })
 
+  test('展开加号面板把消息区压矮后，末条消息仍贴底不被切', async ({ app }) => {
+    await app.open(CHAT)
+    const scroller = '.msgs .uni-scroll-view-scrollbar-hidden'
+    await app.page.locator('.composer__plus').click()
+    await app.page.waitForTimeout(700)
+
+    const st = await app.page.locator(scroller).evaluate((el) => ({
+      top: el.scrollTop,
+      max: el.scrollHeight - el.clientHeight,
+    }))
+    expect(st.max, '内容应超出视口，这条用例才有意义').toBeGreaterThan(0)
+    expect(st.top, '面板展开后必须重新滚到底').toBeCloseTo(st.max, 0)
+
+    const last = app.page.locator('.mrow').last()
+    const bubble = await last.locator('.bubble').boundingBox()
+    const composer = await app.page.locator('.composer').boundingBox()
+    expect(bubble!.y + bubble!.height, '末条气泡不得钻到输入栏下面').toBeLessThanOrEqual(
+      composer!.y + 0.5,
+    )
+  })
+
+  test('多行输入把输入框限在 5 行内，不顶出屏幕', async ({ app }) => {
+    await app.open(CHAT)
+    const input = app.page.locator('.uni-textarea-textarea')
+    await input.fill('很长的一段输入内容，用来验证输入框长高之后的表现。'.repeat(6))
+    await app.page.waitForTimeout(700)
+
+    const box = await input.evaluate((el) => {
+      const r = el.getBoundingClientRect()
+      return {
+        max: getComputedStyle(el).maxHeight,
+        overflow: getComputedStyle(el).overflowY,
+        h: Math.round(r.height),
+        bottom: Math.round(r.bottom),
+        vh: window.innerHeight,
+      }
+    })
+    expect(box.max, '必须真的限高，否则一路长高会把消息区挤没').toBe('124.8px') // 240rpx
+    expect(box.overflow, '超出部分要能内部滚动，不能直接裁掉').toMatch(/auto|scroll/)
+    expect(box.h, '高度不越过限高').toBeLessThanOrEqual(126)
+    expect(box.bottom, '输入框底边不许超出视口').toBeLessThanOrEqual(box.vh)
+  })
+
+  test('图片预览是纯黑底，图片区撑满屏宽', async ({ app }) => {
+    await app.open(CHAT)
+    await app.page.locator('.imgmsg').first().click()
+    await expect(app.page.locator('.viewer')).toBeVisible()
+    const v = await app.page.locator('.viewer').evaluate((el) => getComputedStyle(el).backgroundColor)
+    expect(v, '预览遮罩必须不透明，否则下面的消息会透出来').toBe('rgb(11, 12, 14)')
+    const w = await app.page.locator('.viewer__ph').evaluate((el) => el.getBoundingClientRect().width)
+    expect(Math.round(w), '图片区要撑宽，不能是小方块').toBeGreaterThanOrEqual(360)
+  })
+
   test('头部显示会话名、在线人数，更多入口进入聊天设置', async ({ app }) => {
     await app.open(CHAT)
     await expect(app.page.locator('.nav__title')).toHaveText('产品需求评审群')

@@ -99,7 +99,7 @@
     <view v-if="plusOpen" class="plus">
       <view v-for="p in plusItems" :key="p.label" class="plus__item" @tap="plusTap(p.label)">
         <view class="plus__ico">
-          <XIcon :name="p.icon" :size="22" color="var(--t-2)" />
+          <XIcon :name="p.icon" :size="22" :color="p.color" />
         </view>
         <text class="plus__label">{{ p.label }}</text>
       </view>
@@ -168,7 +168,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { isDark } from '@/store/theme'
 import { onLoad } from '@dcloudio/uni-app'
 import XIcon from '@/components/XIcon.vue'
@@ -198,15 +198,16 @@ const EMOJIS = [
   '🤓', '😎', '🤯', '😳', '🥺', '😢', '😭', '😤', '😠',
 ]
 
+/* 图标按语义上色，底面统一，八个入口才分得清又不至于花 */
 const plusItems = [
-  { label: '相册', icon: 'image' },
-  { label: '拍摄', icon: 'camera' },
-  { label: '文件', icon: 'attach' },
-  { label: '位置', icon: 'pin' },
-  { label: '文档', icon: 'docs' },
-  { label: '待办', icon: 'checkCircle' },
-  { label: '会议', icon: 'video' },
-  { label: '妙记', icon: 'flame' },
+  { label: '相册', icon: 'image', color: 'var(--c-brand)' },
+  { label: '拍摄', icon: 'camera', color: 'var(--c-brand)' },
+  { label: '文件', icon: 'attach', color: 'var(--c-cyan)' },
+  { label: '位置', icon: 'pin', color: 'var(--c-purple)' },
+  { label: '文档', icon: 'docs', color: 'var(--c-brand)' },
+  { label: '待办', icon: 'checkCircle', color: 'var(--c-success)' },
+  { label: '会议', icon: 'video', color: 'var(--c-purple)' },
+  { label: '妙记', icon: 'flame', color: 'var(--c-pink)' },
 ]
 
 onLoad((q) => {
@@ -221,7 +222,9 @@ onLoad((q) => {
     // 单聊：换一套更贴近一对一的上下文，避免看起来像群聊
     msgs.value = MESSAGES.filter((m) => m.type !== 'system').slice(0, 5)
   }
-  setTimeout(() => (scrollTo.value = 'mEnd'), 60)
+  // 首帧渲染慢，隔一会儿再贴一次底，避免进会话时最后一行被输入栏压住
+  scrollToEnd(80)
+  setTimeout(() => scrollToEnd(0), 320)
 })
 
 function back() {
@@ -235,6 +238,33 @@ function toSettings() {
 function toProfile(n: string) {
   if (!n) return
   uni.navigateTo({ url: `/pages/profile/profile?name=${n}` })
+}
+
+/**
+ * H5 上 scroll-into-view 只滚到一小段（实测内容 907 只滚到 128，差 92px 没到位），
+ * 直接找滚动容器置底才可靠；App 端结构不同，走上面的 scroll-into-view
+ */
+function pinToBottom() {
+  if (typeof document === 'undefined') return
+  const root = document.querySelector('.msgs')
+  if (!root) return
+  // 只在真正的滚动容器上置底：内层 uni-text 也满足 scrollHeight > clientHeight，会取错
+  for (const el of Array.from(root.querySelectorAll('*'))) {
+    const e = el as HTMLElement
+    if (e.scrollHeight > e.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(e).overflowY)) {
+      e.scrollTop = e.scrollHeight
+      return
+    }
+  }
+}
+
+/** 滚到底：scroll-into-view 只在值变化时生效，先清空再设，否则第二次之后不再滚动 */
+function scrollToEnd(delay = 30) {
+  scrollTo.value = ''
+  setTimeout(() => {
+    scrollTo.value = 'mEnd'
+    pinToBottom()
+  }, delay)
 }
 
 function send() {
@@ -251,10 +281,22 @@ function send() {
   draft.value = ''
   plusOpen.value = false
   emojiOpen.value = false
-  // scroll-into-view 只在值变化时触发，先清空再设，否则第二条之后不再滚动
-  scrollTo.value = ''
-  setTimeout(() => (scrollTo.value = 'mEnd'), 30)
+  scrollToEnd()
 }
+
+/* 面板一展开消息区就变矮，滚动位置不跟过去会露出半行气泡，所以必须重新贴底 */
+watch([plusOpen, emojiOpen], ([plus, emoji]) => {
+  if (!plus && !emoji) return
+  nextTick(() => setTimeout(() => scrollToEnd(0), 80))
+})
+
+/* 输入框随内容长高同样会顶掉底部消息，跟着贴底；
+   等 uni-textarea 把高度算完再滚，连续打字时只保留最后一次 */
+let draftTimer: ReturnType<typeof setTimeout> | null = null
+watch(draft, () => {
+  if (draftTimer) clearTimeout(draftTimer)
+  draftTimer = setTimeout(() => scrollToEnd(0), 130)
+})
 
 function togglePlus() {
   plusOpen.value = !plusOpen.value
@@ -398,7 +440,7 @@ function toast(t: string) {
 .msgs {
   flex: 1;
   min-height: 0;
-  padding: var(--sp-3) var(--sp-3) 0;
+  padding: var(--sp-3) var(--sp-3) var(--sp-2);
 }
 
 .tips {
@@ -609,8 +651,9 @@ function toast(t: string) {
   color: var(--t-3);
 }
 
+/* 滚到底的落点：留够呼吸，不然最后一条的回执会顶在输入栏上 */
 .msgs__end {
-  height: var(--sp-3);
+  height: var(--sp-4);
 }
 
 /* 表情按钮收在输入框右侧内部，避免多行输入时浮在框外 */
@@ -715,7 +758,8 @@ function toast(t: string) {
   position: absolute;
   inset: 0;
   z-index: 30;
-  background: rgba(0, 0, 0, 0.92);
+  /* 全屏看图就该是纯黑底，留透明度会把下面的消息透出来，看着像没盖住 */
+  background: #0b0c0e;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -723,10 +767,11 @@ function toast(t: string) {
   gap: var(--sp-3);
 }
 
+/* 全屏预览就要撑住宽度，560rpx 的小方块看着像缩略图 */
 .viewer__ph {
-  width: 560rpx;
-  height: 560rpx;
-  border-radius: var(--r-3);
+  width: calc(100% - var(--sp-6));
+  height: 640rpx;
+  border-radius: var(--r-2);
   background: #2a2e35;
   display: flex;
   align-items: center;

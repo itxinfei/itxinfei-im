@@ -212,6 +212,13 @@ uni-input {
   color: var(--t-3);
 }
 
+/* 聊天输入框跟着内容长高，但最多 5 行（48rpx 行高 × 5），再多就在框内滚动，
+   否则一路长高会把消息区挤没、甚至把最后一行顶出屏幕 */
+.chat .uni-textarea-textarea {
+  max-height: 240rpx;
+  overflow-y: auto !important;
+}
+
 .xf-app {
   display: flex;
   flex-direction: column;
