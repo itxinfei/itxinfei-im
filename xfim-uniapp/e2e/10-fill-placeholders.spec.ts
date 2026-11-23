@@ -165,6 +165,77 @@ test.describe('群名称与群公告编辑', () => {
   })
 })
 
+test.describe('应用中心', () => {
+  test('三个分组共 20 个应用，点一个弹出详情面板', async ({ app }) => {
+    await app.open('/pages/apps/apps')
+    expect(await app.page.locator('.grp__h').count(), '分组数').toBe(3)
+    expect(await app.page.locator('.app').count(), '应用总数').toBe(20)
+    expect(await app.page.locator('.app__badge-txt').first().textContent(), '审批待办数').toBe('3')
+
+    await app.page.locator('.app').filter({ hasText: '审批' }).click()
+    await app.page.waitForTimeout(400)
+    await expect(app.page.locator('.det__name')).toHaveText('审批')
+    const desc = (await app.page.locator('.det__desc').textContent()) ?? ''
+    expect(desc.length, '详情要有真实用途说明').toBeGreaterThan(15)
+
+    await app.page.locator('.det__act').click()
+    await app.page.waitForTimeout(400)
+    await expect(app.page.locator('.sheet'), '打开应用后面板关闭').toHaveCount(0)
+  })
+
+  test('搜索走列表行、带用途说明，空格回到宫格', async ({ app }) => {
+    await app.open('/pages/apps/apps')
+    await app.page.locator('.sb__input input').first().fill('盘')
+    await app.page.waitForTimeout(500)
+    expect(await app.page.locator('.rrow').count(), '「盘」命中云盘与知识库').toBe(2)
+    expect(await app.page.locator('.app').count(), '搜索态不再显示宫格').toBe(0)
+
+    await app.page.locator('.sb__input input').first().fill('不存在的应用')
+    await app.page.waitForTimeout(500)
+    await expect(app.page.locator('.empty__txt')).toContainText('没有找到')
+
+    await app.page.locator('.sb__clear').click()
+    await app.page.waitForTimeout(400)
+    expect(await app.page.locator('.app').count(), '清空后回到宫格').toBe(20)
+  })
+
+  test('工作台点「全部」进入应用中心，点常用应用直接定位到详情', async ({ app }) => {
+    await app.open('')
+    await app.tab('工作台')
+    await app.page.locator('.sec__more').click()
+    await app.page.waitForTimeout(700)
+    expect(app.page.url()).toContain('pages/apps/apps')
+
+    await app.page.goto('about:blank')
+    await app.page.goto('/#', { waitUntil: 'networkidle' })
+    await app.page.waitForTimeout(800)
+    await app.tab('工作台')
+    await app.page.locator('.apps__item').first().click()
+    await app.page.waitForTimeout(800)
+    await expect(app.page.locator('.sheet'), '带着应用名进来直接弹详情').toHaveCount(1)
+
+    /* 逛过一次应用中心再返回点应用，也要能弹出来（页面复用不重跑 onLoad 的坑） */
+    await app.page.locator('.sheet__cancel').click()
+    await app.page.waitForTimeout(300)
+    await app.page.goBack()
+    await app.page.waitForTimeout(700)
+    await app.page.locator('.apps__item').nth(1).click()
+    await app.page.waitForTimeout(800)
+    await expect(app.page.locator('.det__name'), '第二次进来同样要弹').toBeVisible()
+  })
+
+  test('应用中心在暗色下不出现白底卡片', async ({ app }) => {
+    await app.page.goto('about:blank')
+    await app.page.emulateMedia({ colorScheme: 'dark' })
+    await app.open('/pages/apps/apps')
+    const card = await app.page
+      .locator('.cell')
+      .first()
+      .evaluate((e) => getComputedStyle(e).backgroundColor)
+    expect(card, '暗色卡片应取暗色令牌').not.toBe('rgb(255, 255, 255)')
+  })
+})
+
 test.describe('DING 确认', () => {
   test('待确认数量挂在收到的上，确认后徽标消失、状态改已确认', async ({ app }) => {
     await app.open('')
