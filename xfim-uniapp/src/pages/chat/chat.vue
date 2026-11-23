@@ -174,11 +174,14 @@ import { onLoad } from '@dcloudio/uni-app'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
 import { ME, MESSAGES, SESSIONS, type Msg } from '@/mock'
-import { markRead } from '@/store/im'
+import { markRead, sessions } from '@/store/im'
 
-const title = ref('产品需求评审群')
 const subtitle = ref('8 人 · 3 人在线')
 const currentId = ref(0)
+/* 标题从响应式会话表读，群改名后返回聊天页立刻能看到新名字 */
+const title = computed(
+  () => sessions.find((x) => x.id === currentId.value)?.name ?? '产品需求评审群',
+)
 const msgs = ref<Msg[]>([...MESSAGES])
 const draft = ref('')
 const plusOpen = ref(false)
@@ -216,7 +219,6 @@ onLoad((q) => {
   markRead(id)
   const s = SESSIONS.find((x) => x.id === id)
   if (!s) return
-  title.value = s.name
   subtitle.value = s.group ? '8 人 · 3 人在线' : '在线'
   if (!s.group) {
     // 单聊：换一套更贴近一对一的上下文，避免看起来像群聊

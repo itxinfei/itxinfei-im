@@ -20,14 +20,14 @@
 
       <!-- 群名称 / 群公告只对群有意义，单聊里出现这两行纯属胡说 -->
       <view v-if="isGroup" class="card">
-        <view class="row" @tap="toast('修改群名称')">
+        <view class="row" @tap="openEdit('name')">
           <text class="row__label">群名称</text>
-          <text class="row__value">{{ session.name }}</text>
+          <text class="row__value">{{ groupName }}</text>
           <XIcon name="chevronRight" :size="14" color="var(--t-4)" />
         </view>
-        <view class="row" @tap="toast('编辑群公告')">
+        <view class="row" @tap="openEdit('notice')">
           <text class="row__label">群公告</text>
-          <text class="row__value">本周五 16:00 需求评审，全员参加</text>
+          <text class="row__value">{{ notice }}</text>
           <XIcon name="chevronRight" :size="14" color="var(--t-4)" />
         </view>
       </view>
@@ -48,7 +48,7 @@
       </view>
 
       <view class="card">
-        <view class="row" @tap="toast('查找聊天记录')">
+        <view class="row" @tap="toSearch">
           <text class="row__label">查找聊天记录</text>
           <XIcon name="chevronRight" :size="14" color="var(--t-4)" />
         </view>
@@ -65,6 +65,26 @@
 
       <view class="body__foot" />
     </scroll-view>
+
+    <XSheet :visible="!!editKind" :title="editKind === 'name' ? '群名称' : '群公告'" @close="editKind = ''">
+      <view class="edit">
+        <textarea
+          v-model="editText"
+          class="edit__input"
+          :maxlength="editMax"
+          :auto-height="true"
+          placeholder="请输入内容"
+          placeholder-class="edit__ph"
+          :show-confirm-bar="false"
+        />
+        <view class="edit__foot">
+          <text class="edit__count">{{ editText.length }}/{{ editMax }}</text>
+          <view class="edit__save" :class="{ 'edit__save--on': editText.trim() }" @tap="saveEdit">
+            <text class="edit__save-txt">保存</text>
+          </view>
+        </view>
+      </view>
+    </XSheet>
   </view>
 </template>
 
@@ -76,15 +96,66 @@ import XNav from '@/components/XNav.vue'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
 import XSwitch from '@/components/XSwitch.vue'
+import XSheet from '@/components/XSheet.vue'
 import { SESSIONS, DEPTS } from '@/mock'
+import { sessions } from '@/store/im'
 
 const id = ref(0)
 const mute = ref(false)
 const pinned = ref(false)
 const saved = ref(false)
 
+/* 群名称 / 群公告可编辑：改动同时落到 mock 会话对象（聊天页标题读它）与本地存储 */
+const groupName = ref('')
+const notice = ref('本周五 16:00 需求评审，全员参加')
+const editKind = ref<'' | 'name' | 'notice'>('')
+const editText = ref('')
+const editMax = computed(() => (editKind.value === 'name' ? 20 : 120))
+
+function openEdit(kind: 'name' | 'notice') {
+  editKind.value = kind
+  editText.value = kind === 'name' ? groupName.value : notice.value
+}
+
+function saveEdit() {
+  const v = editText.value.trim()
+  if (!v) {
+    uni.showToast({ title: '内容不能为空', icon: 'none' })
+    return
+  }
+  if (editKind.value === 'name') {
+    groupName.value = v
+    const s = sessions.find((x) => x.id === id.value)
+    if (s) s.name = v
+    session.value.name = v
+  } else {
+    notice.value = v
+  }
+  try {
+    uni.setStorageSync(`xf-group-${id.value}-${editKind.value}`, v)
+  } catch {
+    // 存储失败不影响本次生效
+  }
+  editKind.value = ''
+  uni.showToast({ title: '已保存', icon: 'success' })
+}
+
+function toSearch() {
+  uni.navigateTo({ url: `/pages/search/search?q=${encodeURIComponent(groupName.value)}` })
+}
+
 onLoad((q) => {
   id.value = Number(q?.id ?? 0)
+  const s = sessions.find((x) => x.id === id.value) || SESSIONS[0]
+  groupName.value = s.name
+  try {
+    const n = uni.getStorageSync(`xf-group-${id.value}-name`)
+    if (typeof n === 'string' && n.trim()) groupName.value = n
+    const g = uni.getStorageSync(`xf-group-${id.value}-notice`)
+    if (typeof g === 'string' && g.trim()) notice.value = g
+  } catch {
+    // 读不到就用会话里的默认值
+  }
 })
 
 const session = computed(() => SESSIONS.find((s) => s.id === id.value) || SESSIONS[0])
@@ -244,5 +315,61 @@ function toast(t: string) {
 
 .body__foot {
   height: var(--sp-6);
+}
+
+/* 群名称 / 群公告编辑面板 */
+.edit {
+  padding: 0 var(--sp-4);
+}
+
+.edit__input {
+  width: 100%;
+  max-height: 300rpx;
+  padding: 26rpx var(--sp-2);
+  border-radius: var(--r-2);
+  background: var(--bg-soft);
+  font-size: var(--fs-14);
+  color: var(--t-1);
+  line-height: 44rpx;
+}
+
+.edit__ph {
+  color: var(--t-3);
+}
+
+.edit__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--sp-2) 0 var(--sp-1);
+}
+
+.edit__count {
+  font-size: var(--fs-11);
+  color: var(--t-3);
+}
+
+.edit__save {
+  height: 64rpx;
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-full);
+  background: var(--bg-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.edit__save--on {
+  background: var(--c-brand);
+}
+
+.edit__save-txt {
+  font-size: var(--fs-13);
+  font-weight: 500;
+  color: var(--t-3);
+}
+
+.edit__save--on .edit__save-txt {
+  color: #fff;
 }
 </style>

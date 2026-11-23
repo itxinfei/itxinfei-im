@@ -1,3 +1,9 @@
+/* 字号缩放：设置里的「字体大小」只改这一个倍率，下面所有字号令牌跟着走。
+   放在 :root 是为了能被运行时（html 元素）直接改写，page 层再定义会覆盖掉。 */
+:root {
+  --fs-scale: 1;
+}
+
 /* ==========================================================================
    设计变量（唯一源）。基准：750rpx 设计稿 = 375pt，1pt = 2rpx
    ========================================================================== */
@@ -52,15 +58,15 @@ page,
   /* 分段控件轨道（指示块用 --bg-card，轨道要比它暗一档） */
   --seg-track: #eceef1;
 
-  /* 字号 */
-  --fs-11: 22rpx;
-  --fs-12: 24rpx;
-  --fs-13: 26rpx;
-  --fs-14: 28rpx;
-  --fs-15: 30rpx;
-  --fs-16: 32rpx;
-  --fs-17: 34rpx;
-  --fs-20: 40rpx;
+  /* 字号（乘 --fs-scale，设置页的字体大小档位只动这一个倍率） */
+  --fs-11: calc(22rpx * var(--fs-scale));
+  --fs-12: calc(24rpx * var(--fs-scale));
+  --fs-13: calc(26rpx * var(--fs-scale));
+  --fs-14: calc(28rpx * var(--fs-scale));
+  --fs-15: calc(30rpx * var(--fs-scale));
+  --fs-16: calc(32rpx * var(--fs-scale));
+  --fs-17: calc(34rpx * var(--fs-scale));
+  --fs-20: calc(40rpx * var(--fs-scale));
 
   /* 间距 */
   --sp-1: 8rpx;

@@ -47,6 +47,14 @@
         "navigationBarTitleText": "设置",
         "app-plus": { "bounce": "none", "titleNView": false }
       }
+    },
+    {
+      "path": "pages/doc/doc",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "协议文档",
+        "app-plus": { "bounce": "none", "titleNView": false }
+      }
     }
   ],
   "globalStyle": {
