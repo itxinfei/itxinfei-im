@@ -261,16 +261,23 @@
             <button class="linkbtn" @click="memPick = false">收起</button>
           </div>
           <ul class="mpick__list">
-            <li v-for="c in cands" :key="c.id">
+            <li v-for="c in cands" :key="c.id" :class="{ 'is-on': isPicked(c.id) }">
+              <XCheck :checked="isPicked(c.id)" :disabled="memBusy" @toggle="togglePick(c.id)" />
               <XAvatar :name="c.name" :seed="c.id" :size="30" />
-              <div class="mpick__t">
+              <div class="mpick__t" @click="togglePick(c.id)">
                 <b>{{ c.name }}</b>
                 <span>{{ c.dept }}</span>
               </div>
-              <button class="btn btn--sm btn--ghost" :disabled="memBusy" @click="addOne(c)">加入</button>
             </li>
           </ul>
           <p v-if="!cands.length" class="mpick__empty">通讯录里的人都已在群里了</p>
+          <div v-else class="mpick__act">
+            <button class="linkbtn" @click="pickAll">{{ allPicked ? '取消全选' : '全选' }}</button>
+            <span class="mpick__n">已选 {{ picks.length }} 位</span>
+            <button class="btn btn--sm btn--primary" :disabled="!picks.length || memBusy" @click="addMany">
+              {{ memBusy ? '加入中…' : picks.length ? `加入 ${picks.length} 位` : '加入' }}
+            </button>
+          </div>
         </div>
 
         <div class="mm__bar">
@@ -336,6 +343,7 @@ import SortTh from '@/components/SortTh.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
+import XCheck from '@/components/XCheck.vue'
 import XDrawer from '@/components/XDrawer.vue'
 import XDialog from '@/components/XDialog.vue'
 import { toast } from '@/components/toast'
@@ -585,7 +593,23 @@ type Mem = { id: string; name: string; dept: string; role: string; at: string }
 const memberList = ref<Mem[]>([])
 const memPick = ref(false)
 const cands = ref<Mem[]>([])
+/** 候选区里勾中的人，攒够一批再一次提交 */
+const picks = ref<string[]>([])
 const memBusy = ref(false)
+
+const allPicked = computed(() => cands.value.length > 0 && picks.value.length === cands.value.length)
+
+function isPicked(id: string) {
+  return picks.value.includes(id)
+}
+
+function togglePick(id: string) {
+  picks.value = isPicked(id) ? picks.value.filter((x) => x !== id) : [...picks.value, id]
+}
+
+function pickAll() {
+  picks.value = allPicked.value ? [] : cands.value.map((c) => c.id)
+}
 
 /** 群成员数在列表、详情、抽屉三处都显示，改完统一回写 */
 function syncTotal(total: number) {
@@ -612,6 +636,7 @@ watch(
     memberList.value = []
     memPick.value = false
     cands.value = []
+    picks.value = []
     void loadMembers()
   },
   { immediate: true },
@@ -647,6 +672,7 @@ async function removeMem(m: Mem) {
 async function openPick() {
   if (!cur.value) return
   memPick.value = true
+  picks.value = []
   try {
     const all = (await userApi.list()) as { id: string; name: string; dept: string }[]
     const inGroup = new Set(memberList.value.map((m) => m.name))
@@ -659,16 +685,19 @@ async function openPick() {
   }
 }
 
-async function addOne(c: Mem) {
-  if (!cur.value || memBusy.value) return
+async function addMany() {
+  if (!cur.value || memBusy.value || !picks.value.length) return
   memBusy.value = true
+  const ids = [...picks.value]
+  const names = cands.value.filter((c) => ids.includes(c.id)).map((c) => c.name)
   try {
-    const res = (await groupApi.memberAdd({ groupId: cur.value.id, userIds: [c.id] })) as { total: number; members: Mem[] }
+    const res = (await groupApi.memberAdd({ groupId: cur.value.id, userIds: ids })) as { total: number; members: Mem[] }
     memberList.value = res.members
     syncTotal(res.total)
-    cands.value = cands.value.filter((x) => x.id !== c.id)
+    cands.value = cands.value.filter((c) => !ids.includes(c.id))
+    picks.value = []
     if (!cands.value.length) memPick.value = false
-    toast(`已把「${c.name}」加进群`, 'success')
+    toast(names.length > 1 ? `已把 ${names.length} 位成员加进群` : `已把「${names[0]}」加进群`, 'success')
   } catch (e) {
     toast((e as Error).message || '加入失败', 'danger')
   } finally {
@@ -1237,7 +1266,14 @@ tr {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 0;
+  padding: 8px 6px;
+  margin: 0 -6px;
+  border-radius: var(--r-1);
+  transition: background 0.15s;
+}
+
+.mpick__list li.is-on {
+  background: var(--c-brand-50);
 }
 
 .mpick__t {
@@ -1246,6 +1282,7 @@ tr {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  cursor: pointer;
 }
 
 .mpick__t b {
@@ -1266,5 +1303,20 @@ tr {
   padding: 10px 0 2px;
   font-size: var(--fs-1);
   color: var(--t-4);
+}
+
+.mpick__act {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 10px;
+  margin-top: 2px;
+  border-top: 1px solid var(--bd-2);
+}
+
+.mpick__n {
+  flex: 1;
+  font-size: var(--fs-1);
+  color: var(--t-3);
 }
 </style>
