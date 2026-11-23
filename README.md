@@ -133,14 +133,13 @@ java -jar xfim-admin/target/xfim-admin.jar
 
 | 路径 | 内容 |
 |---|---|
-| `docs/`、`doc/` | 设计与接口文档 |
-| `prototype/`、`design-artifacts/` | 原型与设计产物 |
+| `docs/`、`doc/`、`prototype/`、`design-artifacts/` | 需求、接口与原型资料，本地保留，不入库 |
 | `archive/legacy-src/` | 改造前旧源码，仅作对照，不参与构建 |
 | `bin/` | 启动脚本 |
 
 ## 六、现状
 
-后端接口和领域模型已经铺开，前端还停在原型阶段——设计稿在 `prototype/` 和 `design-artifacts/` 里，界面正在按稿推进。
+后端接口和领域模型已经铺开，前端还停在原型阶段——设计稿放在本地 `prototype/` 和 `design-artifacts/` 目录（不入库），界面正在按稿推进。
 
 说清楚这一点，是因为仓库里能看到大量表和接口，容易误以为整套已经能上线。能用的是后端，界面还在做。
 
