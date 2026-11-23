@@ -1,14 +1,15 @@
 <template>
-  <view class="x-switch" :class="{ 'x-switch--on': modelValue }" @tap="toggle">
+  <view class="x-switch" :class="{ 'x-switch--on': modelValue, 'x-switch--off': disabled }" @tap="toggle">
     <view class="x-switch__knob" />
   </view>
 </template>
 
 <script setup lang="ts">
-const props = defineProps<{ modelValue: boolean }>()
+const props = defineProps<{ modelValue: boolean; disabled?: boolean }>()
 const emit = defineEmits<{ (e: 'update:modelValue', v: boolean): void }>()
 
 function toggle() {
+  if (props.disabled) return
   emit('update:modelValue', !props.modelValue)
 }
 </script>
@@ -26,6 +27,11 @@ function toggle() {
 
 .x-switch--on {
   background: var(--c-brand);
+}
+
+/* 未开放的功能：灰化并吞掉点击，不做「点了没反应」的假开关 */
+.x-switch--off {
+  opacity: 0.4;
 }
 
 .x-switch__knob {

@@ -213,8 +213,8 @@ function toSearch() {
 .sess__name {
   flex: 1;
   min-width: 0;
-  font-size: var(--fs-15);
-  font-weight: 500;
+  font-size: var(--fs-16);
+  font-weight: 600;
   color: var(--t-1);
   line-height: 1.2;
   overflow: hidden;
@@ -224,7 +224,7 @@ function toSearch() {
 
 .sess__time {
   flex: none;
-  font-size: var(--fs-11);
+  font-size: var(--fs-12);
   color: var(--t-3);
 }
 
