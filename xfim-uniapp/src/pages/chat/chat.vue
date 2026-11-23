@@ -153,9 +153,9 @@
           :show-confirm-bar="false"
           @confirm="send"
         />
-      </view>
-      <view class="composer__emoji" @tap="toggleEmoji">
-        <XIcon name="smile" :size="20" color="#4e5969" />
+        <view class="composer__emoji" @tap="toggleEmoji">
+          <XIcon name="smile" :size="20" color="#4e5969" />
+        </view>
       </view>
       <view class="composer__send" :class="{ 'composer__send--on': draft.trim() }" @tap="send">
         <text class="composer__send-txt">发送</text>
@@ -388,7 +388,7 @@ function toast(t: string) {
 .msgs {
   flex: 1;
   min-height: 0;
-  padding: var(--sp-2) var(--sp-3) 0;
+  padding: var(--sp-3) var(--sp-3) 0;
 }
 
 .tips {
@@ -548,7 +548,7 @@ function toast(t: string) {
   width: 100%;
   height: 200rpx;
   border-radius: var(--r-2);
-  background: linear-gradient(135deg, #7ea6ff 0%, #4d7cff 100%);
+  background: #4d7cff;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -605,7 +605,7 @@ function toast(t: string) {
   height: var(--sp-3);
 }
 
-/* 加号面板 */
+/* 表情按钮收在输入框右侧内部，避免多行输入时浮在框外 */
 .composer__emoji {
   flex: none;
   width: 88rpx;
@@ -719,7 +719,7 @@ function toast(t: string) {
   width: 560rpx;
   height: 560rpx;
   border-radius: var(--r-3);
-  background: linear-gradient(135deg, #5b8cff, #7a6cff);
+  background: #4d7cff;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -790,7 +790,8 @@ function toast(t: string) {
 .composer__plus {
   flex: none;
   width: 88rpx;
-  height: 88rpx;  display: flex;
+  height: 88rpx;
+  display: flex;
   align-items: center;
   justify-content: center;
 }
@@ -798,16 +799,17 @@ function toast(t: string) {
 .composer__field {
   flex: 1;
   min-width: 0;
-  min-height: 72rpx;
-  padding: 12rpx var(--sp-2);
+  padding: 6rpx 0 6rpx var(--sp-2);
   border-radius: var(--r-2);
   background: var(--bg-soft);
   display: flex;
-  align-items: center;
+  align-items: flex-end;
+  gap: 8rpx;
 }
 
 .composer__input {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   height: 48rpx;
   min-height: 48rpx;
   font-size: var(--fs-14);
@@ -827,6 +829,7 @@ function toast(t: string) {
   padding: 0 var(--sp-3);
   border-radius: var(--r-2);
   background: var(--bg-soft);
+  border: 1rpx solid var(--bd-1);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -835,6 +838,7 @@ function toast(t: string) {
 
 .composer__send--on {
   background: var(--c-brand);
+  border-color: var(--c-brand);
 }
 
 .composer__send-txt {

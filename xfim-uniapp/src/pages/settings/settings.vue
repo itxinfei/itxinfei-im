@@ -57,10 +57,7 @@
         <view class="row row--danger" @tap="confirmClear">
           <text class="row__label row__label--danger">清空聊天记录</text>
         </view>
-      </view>
-
-      <view v-if="isGroup" class="card">
-        <view class="row row--danger row--center" @tap="confirmQuit">
+        <view v-if="isGroup" class="row row--danger row--center" @tap="confirmQuit">
           <text class="row__label row__label--danger">退出群聊</text>
         </view>
       </view>
@@ -190,8 +187,8 @@ function toast(t: string) {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  padding: var(--sp-2) var(--sp-4);
-  min-height: 104rpx;
+  padding: 0 var(--sp-4);
+  min-height: var(--h-row);
   position: relative;
 }
 

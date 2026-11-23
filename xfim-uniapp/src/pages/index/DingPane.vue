@@ -117,7 +117,6 @@ function toast(t: string) {
 
 .seg__item--on {
   background: #fff;
-  box-shadow: 0 2rpx 8rpx rgba(31, 35, 41, 0.08);
 }
 
 .seg__txt {
@@ -134,7 +133,7 @@ function toast(t: string) {
 .list {
   flex: 1;
   min-height: 0;
-  padding: var(--sp-2) var(--sp-4) 0;
+  padding: var(--sp-2) var(--sp-4) calc(var(--sp-3) + var(--safe-bottom));
 }
 
 .ding {

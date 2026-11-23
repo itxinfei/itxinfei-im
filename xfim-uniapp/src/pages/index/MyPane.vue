@@ -63,17 +63,21 @@ import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
 import { ME } from '@/mock'
 
+/* 图标统一为品牌单色底，避免一页出现五种色块（11 规范：纯色、统一圆角） */
+const ICON_COLOR = '#1b7dff'
+const ICON_BG = '#eaf3ff'
+
 const list1 = [
-  { label: '个人资料', icon: 'user', color: '#1b7dff', bg: '#eaf3ff', value: '' },
-  { label: '账号与安全', icon: 'lock', color: '#00b42a', bg: '#e8ffea', value: '' },
-  { label: '消息通知', icon: 'bell', color: '#ff7d00', bg: '#fff3e8', value: '已开启' },
-  { label: '主题与外观', icon: 'grid', color: '#7e5bff', bg: '#f0edff', value: '品牌蓝' },
-  { label: '通用设置', icon: 'settings', color: '#8f959e', bg: '#f2f3f5', value: '' },
+  { label: '个人资料', icon: 'user', color: ICON_COLOR, bg: ICON_BG, value: '' },
+  { label: '账号与安全', icon: 'lock', color: ICON_COLOR, bg: ICON_BG, value: '' },
+  { label: '消息通知', icon: 'bell', color: ICON_COLOR, bg: ICON_BG, value: '已开启' },
+  { label: '主题与外观', icon: 'grid', color: ICON_COLOR, bg: ICON_BG, value: '品牌蓝' },
+  { label: '通用设置', icon: 'settings', color: ICON_COLOR, bg: ICON_BG, value: '' },
 ]
 
 const list2 = [
-  { label: '帮助与反馈', icon: 'award', color: '#1b7dff', bg: '#eaf3ff', value: '' },
-  { label: '关于 心飞IM', icon: 'info', color: '#8f959e', bg: '#f2f3f5', value: 'v8.2.0' },
+  { label: '帮助与反馈', icon: 'award', color: ICON_COLOR, bg: ICON_BG, value: '' },
+  { label: '关于 心飞IM', icon: 'info', color: ICON_COLOR, bg: ICON_BG, value: 'v8.2.0' },
 ]
 
 function toast(t: string) {
@@ -136,7 +140,7 @@ function toProfile() {
 .list {
   flex: 1;
   min-height: 0;
-  padding: var(--sp-3) var(--sp-4) 0;
+  padding: var(--sp-3) var(--sp-4) calc(var(--sp-3) + var(--safe-bottom));
 }
 
 .profile {
@@ -206,8 +210,8 @@ function toProfile() {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  padding: var(--sp-2) var(--sp-3);
-  min-height: 104rpx;
+  padding: 0 var(--sp-3);
+  min-height: var(--h-row);
   position: relative;
 }
 

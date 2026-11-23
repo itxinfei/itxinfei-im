@@ -80,12 +80,16 @@ const leader = computed(() => {
   return d ? d.leader : '—'
 })
 
+const empNo = computed(
+  () => 'XF-10' + String(member.value.name.charCodeAt(0) % 99).padStart(2, '0'),
+)
+
 const fields = computed(() => [
   { k: '手机', v: member.value.phone },
-  { k: '邮箱', v: `${member.value.dept.slice(0, 2)}@xinfei.com` },
+  { k: '邮箱', v: `${empNo.value.toLowerCase()}@xinfei.com` },
   { k: '部门', v: member.value.dept },
   { k: '职位', v: member.value.title },
-  { k: '工号', v: 'XF-10' + String(member.value.name.charCodeAt(0) % 99).padStart(2, '0') },
+  { k: '工号', v: empNo.value },
   { k: '汇报给', v: leader.value },
 ])
 
@@ -167,8 +171,8 @@ function toast(t: string) {
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-3);
-  padding: var(--sp-3) var(--sp-4);
-  min-height: 104rpx;
+  padding: 0 var(--sp-4);
+  min-height: var(--h-row);
   position: relative;
 }
 
