@@ -11,6 +11,35 @@
       href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%231b7dff'/><path d='M9 12a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v4a4 4 0 0 1-4 4h-5l-4 4v-4a4 4 0 0 1-1-2.4z' fill='%23ffffff'/></svg>"
     />
     <title>心飞IM</title>
+    <script>
+      /* 首帧底色：Vue 挂载前先把 html 底色定死，否则暗色用户每次冷启动都要先白闪一下。
+         判定口径必须和 src/store/theme.ts 一致（含旧键 xf-theme-dark 兜底），
+         否则老用户的首屏照样会闪。这里只读不写，迁移仍由 theme.ts 负责。 */
+      (function () {
+        var mode = 'system';
+        try {
+          var cur = localStorage.getItem('xf-theme-mode');
+          if (cur === '"light"' || cur === '"dark"' || cur === '"system"') cur = cur.slice(1, -1);
+          if (cur === 'light' || cur === 'dark' || cur === 'system') {
+            mode = cur;
+          } else {
+            var legacy = localStorage.getItem('xf-theme-dark');
+            if (legacy === '"1"' || legacy === '"0"') legacy = legacy.slice(1, -1);
+            if (legacy === '1') mode = 'dark';
+            else if (legacy === '0') mode = 'light';
+          }
+        } catch (e) {
+          /* 存储不可用时按跟随系统走 */
+        }
+        var dark =
+          mode === 'dark' ||
+          (mode === 'system' &&
+            !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches));
+        document.documentElement.style.backgroundColor = dark ? '#121317' : '#f5f6f7';
+        document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      })();
+    </script>
   </head>
   <body>
     <div id="app"></div>

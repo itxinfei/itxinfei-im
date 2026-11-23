@@ -157,3 +157,47 @@ test.describe('深色模式 · 旧版本键迁移', () => {
     expect(await app.page.evaluate(() => localStorage.getItem('xf-theme-mode'))).toBe('light')
   })
 })
+
+test.describe('深色模式 · 首帧底色', () => {
+  /**
+   * index.html 里的内联脚本负责在 Vue 挂载前定底色，data-theme 只有它写，
+   * 断言它等于 dark 才能证明「打开就是暗的」，而不是先白闪一帧再变暗。
+   */
+  const firstFrameTheme = (app: any) =>
+    app.page.evaluate(() => document.documentElement.getAttribute('data-theme'))
+
+  test('显式深色的用户冷启动，首帧就是暗底', async ({ app }) => {
+    await openPrefs(app)
+    await app.page.evaluate(() => {
+      localStorage.clear()
+      localStorage.setItem('xf-theme-mode', 'dark')
+    })
+    await app.page.reload({ waitUntil: 'domcontentloaded' })
+
+    expect(await firstFrameTheme(app), '首帧应直接是暗色，不能等 Vue 挂载').toBe('dark')
+    expect(
+      await app.page.evaluate(() => document.documentElement.style.backgroundColor),
+      'html 底色应是暗色令牌值',
+    ).toBe('rgb(18, 19, 23)')
+  })
+
+  test('旧版本深色的用户冷启动，首帧判定同样要给暗底', async ({ app }) => {
+    await openPrefs(app)
+    await app.page.evaluate(() => {
+      localStorage.clear()
+      localStorage.setItem('xf-theme-dark', '1')
+    })
+    await app.page.reload({ waitUntil: 'domcontentloaded' })
+
+    expect(await firstFrameTheme(app), '首帧判定要带旧键兜底，和老用户感知一致').toBe('dark')
+  })
+
+  test('跟随系统 + 系统深色，首帧就是暗底', async ({ app }) => {
+    await openPrefs(app)
+    await app.page.emulateMedia({ colorScheme: 'dark' })
+    await app.page.evaluate(() => localStorage.clear())
+    await app.page.reload({ waitUntil: 'domcontentloaded' })
+
+    expect(await firstFrameTheme(app), '跟随系统分支也要在挂载前定好').toBe('dark')
+  })
+})

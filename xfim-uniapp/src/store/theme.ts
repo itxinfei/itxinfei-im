@@ -44,18 +44,47 @@ function readSystem() {
 }
 
 /**
+ * 各端 uni storage 的返回形态不统一：H5 是明文，App / 小程序可能给带引号的字符串
+ * 甚至 {"type":"string","data":"dark"} 这种包装，布尔值也可能原样回来。
+ * 统一剥成裸值再比较，否则一旦哪端包装了就会被当成「没存过」，用户的选择每
+ * 次冷启动都被静默重置回跟随系统。
+ */
+function unwrap(v: any): any {
+  if (typeof v !== 'string') return v
+  const s = v.trim()
+  if (s === '') return ''
+  if (s[0] === '{' || s[0] === '"') {
+    try {
+      const parsed = JSON.parse(s)
+      if (typeof parsed === 'string') return parsed
+      if (parsed && typeof parsed === 'object' && 'data' in parsed) return (parsed as any).data
+    } catch {
+      /* 不是 JSON 就按普通字符串处理 */
+    }
+  }
+  return s
+}
+
+/**
  * 旧键迁移：老用户手动开/关过深色，升级后要原样延续，不能被「跟随系统」吞掉。
- * 迁移完立刻删旧键，只留一个真相来源；旧值不是 '1'/'0' 的当脏数据清掉，不猜意图。
+ * 迁移完立刻删旧键，只留一个真相来源；旧值不是 1/0 的当脏数据清掉，不猜意图。
  */
 function migrateLegacy(): ThemeMode | null {
   let raw: any = ''
   try {
-    raw = uni.getStorageSync(LEGACY_KEY)
+    raw = unwrap(uni.getStorageSync(LEGACY_KEY))
   } catch {
     return null
   }
 
-  if (raw !== '1' && raw !== '0') {
+  const flag =
+    raw === '1' || raw === 1 || raw === true
+      ? '1'
+      : raw === '0' || raw === 0 || raw === false
+        ? '0'
+        : ''
+
+  if (!flag) {
     if (raw !== '' && raw !== null && raw !== undefined) {
       try {
         uni.removeStorageSync(LEGACY_KEY)
@@ -66,7 +95,7 @@ function migrateLegacy(): ThemeMode | null {
     return null
   }
 
-  const next: ThemeMode = raw === '1' ? 'dark' : 'light'
+  const next: ThemeMode = flag === '1' ? 'dark' : 'light'
   try {
     uni.setStorageSync(KEY, next)
   } catch {
@@ -83,7 +112,7 @@ function migrateLegacy(): ThemeMode | null {
 
 let savedMode: any = ''
 try {
-  savedMode = uni.getStorageSync(KEY)
+  savedMode = unwrap(uni.getStorageSync(KEY))
 } catch {
   savedMode = ''
 }
