@@ -135,7 +135,7 @@ java -jar xfim-admin/target/xfim-admin.jar
 |---|---|
 | `docs/`、`doc/`、`prototype/`、`design-artifacts/` | 需求、接口与原型资料，本地保留，不入库 |
 | `archive/legacy-src/` | 改造前旧源码，仅作对照，不参与构建 |
-| `bin/` | 启动脚本 |
+| `electron/` | PC 客户端外壳，加载 `xfim-web/dist` |
 
 ## 六、现状
 
