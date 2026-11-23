@@ -50,7 +50,7 @@ test.describe('深色模式 · 跟随系统', () => {
 
   test('跟随系统开启时，深色模式开关被禁用且点了不生效', async ({ app }) => {
     await openPrefs(app)
-    await expect(sw(app, '深色模式'), '跟随时手动开关应灰化').toHaveClass(/x-switch--off/)
+    await expect(sw(app, '深色模式'), '跟随时手动开关应灰化').toHaveClass(/x-switch--disabled/)
     await sw(app, '深色模式').click()
     await app.page.waitForTimeout(300)
     expect(await rootClass(app)).not.toContain('xf-app--dark')
@@ -111,5 +111,49 @@ test.describe('深色模式 · 跟随系统', () => {
     expect(await rootClass(app)).not.toContain('xf-app--dark')
     expect(await css(app.page, '.xf-app', 'background-color')).toBe(BG_BODY_LIGHT)
     expect(await css(app.page, '.card', 'background-color')).toBe(BG_CARD_LIGHT)
+  })
+})
+
+test.describe('深色模式 · 旧版本键迁移', () => {
+  test('旧键开过深色，升级后延续深色并清掉旧键', async ({ app }) => {
+    await openPrefs(app)
+
+    await app.page.evaluate(() => {
+      localStorage.clear()
+      localStorage.setItem('xf-theme-dark', '1') // 上一版用户手动打开的深色
+    })
+    await app.page.reload({ waitUntil: 'networkidle' })
+    await app.page.waitForSelector('.row', { timeout: 15000 })
+    await app.page.waitForTimeout(500)
+
+    expect(await rootClass(app), '旧键 1 应恢复深色而不是退回跟随系统').toContain('xf-app--dark')
+    expect(await css(app.page, '.xf-app', 'background-color')).toBe(BG_BODY_DARK)
+    // 迁移结果是显式 dark，所以跟随系统为关、深色开关为开
+    await expect(sw(app, '跟随系统外观'), '迁移后不应处于跟随系统').not.toHaveClass(/x-switch--on/)
+    await expect(sw(app, '深色模式'), '迁移后深色开关应为开').toHaveClass(/x-switch--on/)
+
+    const stored = await app.page.evaluate(() => ({
+      mode: localStorage.getItem('xf-theme-mode'),
+      legacy: localStorage.getItem('xf-theme-dark'),
+    }))
+    expect(stored.mode, '新键应写入 dark').toBe('dark')
+    expect(stored.legacy, '旧键迁移后应被删除').toBeNull()
+  })
+
+  test('旧键关着深色，系统为暗时仍保持亮色', async ({ app }) => {
+    await openPrefs(app)
+    await app.page.emulateMedia({ colorScheme: 'dark' })
+
+    await app.page.evaluate(() => {
+      localStorage.clear()
+      localStorage.setItem('xf-theme-dark', '0') // 上一版用户明确没开深色
+    })
+    await app.page.reload({ waitUntil: 'networkidle' })
+    await app.page.waitForSelector('.row', { timeout: 15000 })
+    await app.page.waitForTimeout(500)
+
+    expect(await rootClass(app), '系统暗色下也不能把用户选的亮色改掉').not.toContain('xf-app--dark')
+    expect(await css(app.page, '.xf-app', 'background-color')).toBe(BG_BODY_LIGHT)
+    expect(await app.page.evaluate(() => localStorage.getItem('xf-theme-mode'))).toBe('light')
   })
 })
