@@ -104,7 +104,7 @@ function toast(t: string) {
 
 .seg__item {
   flex: 1;
-  height: 60rpx;
+  height: 68rpx;
   border-radius: var(--r-full);
   display: flex;
   align-items: center;
@@ -151,7 +151,7 @@ function toast(t: string) {
 
 .ding__title {
   flex: 1;
-  font-size: var(--fs-15);
+  font-size: var(--fs-16);
   font-weight: 500;
   color: var(--t-1);
   line-height: 1.45;

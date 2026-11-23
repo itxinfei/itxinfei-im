@@ -11,7 +11,7 @@
       <view class="hero">
         <XAvatar :name="member.name" :size="56" />
         <text class="hero__name">{{ member.name }}</text>
-        <text class="hero__sub">{{ member.title }} · {{ member.dept }}</text>
+        <text class="hero__sub">{{ member.dept }} · {{ member.title }}</text>
         <view class="hero__tags">
           <view class="hero__tag">在职</view>
           <view class="hero__tag hero__tag--vip">VIP</view>
@@ -117,8 +117,8 @@ function toast(t: string) {
 }
 
 .hero {
-  padding: var(--sp-5) var(--sp-4) var(--sp-4);
-  background: var(--bg-card);
+  padding: var(--sp-4) var(--sp-4) var(--sp-4);
+  background: var(--bg-body);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -148,9 +148,9 @@ function toast(t: string) {
   height: 36rpx;
   padding: 0 12rpx;
   border-radius: var(--r-full);
-  background: var(--c-success-light);
+  background: var(--bg-card);
   font-size: var(--fs-11);
-  color: var(--c-success);
+  color: var(--t-3);
   line-height: 36rpx;
 }
 

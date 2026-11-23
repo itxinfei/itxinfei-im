@@ -69,7 +69,7 @@ test.describe('个人资料', () => {
   test('6 行字段值全部为真实数据', async ({ app }) => {
     await app.open('/pages/profile/profile?name=张三')
     await expect(app.page.locator('.hero__name')).toHaveText('张三')
-    await expect(app.page.locator('.hero__sub')).toHaveText('产品经理 · 产品设计部')
+    await expect(app.page.locator('.hero__sub')).toHaveText('产品设计部 · 产品经理')
     const kv = await app.page.locator('.kv').evaluateAll((els) =>
       els.map((e) => [
         e.querySelector('.kv__k')?.textContent?.trim(),
