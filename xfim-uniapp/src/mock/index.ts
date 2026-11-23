@@ -269,3 +269,86 @@ export const ME = {
   vip: '高级版',
   avatar: '架构师',
 }
+
+export type NoticeKind = 'approve' | 'todo' | 'meeting' | 'system' | 'security'
+
+export interface Notice {
+  id: number
+  kind: NoticeKind
+  title: string
+  body: string
+  time: string
+  /** 今天 / 更早，决定分组 */
+  group: 'today' | 'earlier'
+  read: boolean
+}
+
+/** 通知中心：审批、待办、会议、系统各一条以上，未读留 3 条，红点才有意义 */
+export const NOTICES: Notice[] = [
+  {
+    id: 1,
+    kind: 'approve',
+    title: '有一条审批待你处理',
+    body:
+      '王五 提交的「差旅报销 · 上海出差 3 天」金额 2,480 元，已等 6 小时。' +
+      '附件包含高铁票 2 张、酒店发票 1 张，超出自付限额 180 元的部分需要你确认是否报销。' +
+      '流程走到部门负责人这一签，超过 24 小时未处理会自动转给上级。',
+    time: '10:24',
+    group: 'today',
+    read: false,
+  },
+  {
+    id: 2,
+    kind: 'todo',
+    title: '待办今天到期',
+    body:
+      '评审纪要里的 3 条行动项约定今天下班前完成，还剩「登录态超时复测」。' +
+      '另外两条「消息气泡间距回归」「暗色下徽标对比度」已经完成，可以直接关掉。' +
+      '如果你今天不方便，建议把到期日改到明天下班，别让它一直挂在逾期里。',
+    time: '09:12',
+    group: 'today',
+    read: false,
+  },
+  {
+    id: 3,
+    kind: 'meeting',
+    title: '会议 15 分钟后开始',
+    body:
+      '产品需求评审 · 会议室 A301，参与人 8 位，议程已更新到第 3 版。' +
+      '本次要过的是「消息模块」和「考勤打卡」两段交互，评审后当天出结论。' +
+      '线上会议室已建好，如果来不及去 A301 可以直接从日历进会议。',
+    time: '08:45',
+    group: 'today',
+    read: false,
+  },
+  {
+    id: 4,
+    kind: 'system',
+    title: '客户端已升级到 8.2.0',
+    body: '本次更新修复了群公告编辑不生效的问题，重启后生效。',
+    time: '昨天 18:30',
+    group: 'earlier',
+    read: true,
+  },
+  {
+    id: 5,
+    kind: 'approve',
+    title: '审批已通过',
+    body: '你提交的「加班调休申请」已由 李四 通过，可在考勤页核对调休余额。',
+    time: '昨天 15:02',
+    group: 'earlier',
+    read: true,
+  },
+  {
+    id: 6,
+    kind: 'security',
+    title: '安全提醒：新设备登录',
+    body:
+      '有一台 iPhone 从武汉登录了你的账号，如非本人操作请到账号与安全里下线设备。' +
+      '登录时间 20:38，IP 归属武汉电信，客户端版本 8.2.0。' +
+      '最近 30 天你的账号共在 3 台设备上登录过，其中 1 台超过 60 天没有活跃。',
+    time: '周一 20:41',
+    group: 'earlier',
+    read: true,
+  },
+]

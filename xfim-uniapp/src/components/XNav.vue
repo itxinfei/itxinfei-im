@@ -51,6 +51,14 @@ function back() {
 
 .nav__side--right {
   justify-content: flex-end;
+  width: auto;
+  min-width: 88rpx;
+  padding: 0 8rpx;
+}
+
+/* 右侧常放文字按钮，圆形按压底色套在方按钮上会变成椭圆，交给内容自己给反馈 */
+.nav__side--right:active {
+  background: transparent;
 }
 
 .nav__title {

@@ -368,6 +368,97 @@ test.describe('密聊模式', () => {
   })
 })
 
+test.describe('工作台通知中心', () => {
+  test('铃铛红点挂在真实未读数，通知页按今天/更早分组', async ({ app }) => {
+    await app.open('')
+    await app.tab('工作台')
+
+    await expect(app.page.locator('.hero__dot'), '有未读才有红点').toHaveCount(1)
+    await app.page.locator('.hero__bell').click()
+    await app.page.waitForTimeout(500)
+
+    await expect(app.page.locator('.bar__txt')).toContainText('3 条未读')
+    await expect(app.page.locator('.grp'), '两段分组').toHaveCount(2)
+    await expect(app.page.locator('.nt'), '共 6 条通知').toHaveCount(6)
+    await expect(app.page.locator('.nt__dot'), '3 条未读小点').toHaveCount(3)
+
+    // 已读与未读在视觉上要能分开：标题字重不同
+    const readW = await app.page.locator('.nt--read .nt__title').first().evaluate(
+      (el) => getComputedStyle(el as HTMLElement).fontWeight,
+    )
+    const unreadW = await app.page.locator('.nt:not(.nt--read) .nt__title').first().evaluate(
+      (el) => getComputedStyle(el as HTMLElement).fontWeight,
+    )
+    expect(readW, '已读标题不加粗').toBe('400')
+    expect(Number(unreadW), '未读标题加粗').toBeGreaterThan(500)
+  })
+
+  test('点开一条通知即变已读、计数减一，详情里的「去审批」真跳到应用中心', async ({ app }) => {
+    await app.open('')
+    await app.tab('工作台')
+    await app.page.locator('.hero__bell').click()
+    await app.page.waitForTimeout(500)
+
+    await app.page.locator('.nt').first().click()
+    await app.page.waitForTimeout(400)
+
+    await expect(app.page.locator('.sheet'), '详情面板弹出').toBeVisible()
+    await expect(app.page.locator('.sheet__title')).toHaveText('通知详情')
+    await expect(app.page.locator('.det__btn'), '审批类要有去处理按钮').toHaveText('去审批')
+    await expect(app.page.locator('.bar__txt')).toContainText('2 条未读')
+    await expect(app.page.locator('.nt__dot'), '未读小点少一个').toHaveCount(2)
+    await expect(app.page.locator('.nt').first().locator('.nt__dot'), '刚点的那条不再未读').toHaveCount(0)
+
+    await app.page.locator('.det__btn').click()
+    await app.page.waitForTimeout(600)
+    expect(app.page.url(), '跳到应用中心').toContain('/pages/apps/apps')
+    await expect(app.page.locator('.sheet'), '应用中心直接弹出审批详情').toBeVisible()
+    await expect(app.page.locator('.sheet')).toContainText('审批')
+  })
+
+  test('全部已读后回首页，铃铛红点消失', async ({ app }) => {
+    await app.open('')
+    await app.tab('工作台')
+    await app.page.locator('.hero__bell').click()
+    await app.page.waitForTimeout(500)
+
+    await app.page.locator('.allbtn').click()
+    await app.page.waitForTimeout(400)
+
+    await expect(app.page.locator('.bar__txt')).toHaveText('已全部读完')
+    await expect(app.page.locator('.nt__dot')).toHaveCount(0)
+    const offColor = await app.page.locator('.allbtn__txt').evaluate(
+      (el) => getComputedStyle(el as HTMLElement).color,
+    )
+    expect(offColor, '没有未读后按钮应退成灰').not.toBe('rgb(27, 125, 255)')
+
+    await app.page.locator('.nav__side').first().click()
+    await app.page.waitForTimeout(500)
+    await expect(app.page.locator('.hero__dot'), '红点必须真的消失').toHaveCount(0)
+  })
+
+  test('点已读的安全提醒不再增加未读，详情能直达账号与安全页', async ({ app }) => {
+    await app.open('')
+    await app.tab('工作台')
+    await app.page.locator('.hero__bell').click()
+    await app.page.waitForTimeout(500)
+
+    await app.page.locator('.nt').filter({ hasText: '安全提醒' }).click()
+    await app.page.waitForTimeout(400)
+    // 这条本来就是已读，点开只该看详情，不能凭空多一条未读
+    await expect(app.page.locator('.bar__txt')).toHaveText('3 条未读')
+    await expect(app.page.locator('.det__btn')).toHaveText('去检查设备')
+
+    await app.page.locator('.det__btn').click()
+    await app.page.waitForTimeout(600)
+    expect(app.page.url(), '跳到账号与安全页').toContain('/pages/security/security')
+    await expect(
+      app.page.locator('.row').filter({ hasText: '登录设备管理' }),
+      '真到账号与安全页，而不是回应用中心',
+    ).toHaveCount(1)
+  })
+})
+
 test.describe('列表直接清未读', () => {
   test('点未读徽标即标为已读，徽标消失且未读筛选条数同步减少', async ({ app }) => {
     await app.open('')

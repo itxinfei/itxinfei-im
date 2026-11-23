@@ -79,6 +79,14 @@
         "navigationBarTitleText": "账号与安全",
         "app-plus": { "bounce": "none", "titleNView": false }
       }
+    },
+    {
+      "path": "pages/notice/notice",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "通知",
+        "app-plus": { "bounce": "none", "titleNView": false }
+      }
     }
   ],
   "globalStyle": {
