@@ -171,6 +171,43 @@
       </view>
     </XSheet>
 
+    <XSheet :visible="forwardOpen" title="转发给" @close="closeForward">
+      <view class="fwd">
+        <view class="fwd__search">
+          <XIcon name="search" :size="16" color="var(--t-3)" />
+          <input v-model="fq" class="fwd__input" placeholder="搜索会话" placeholder-class="fwd__ph" />
+        </view>
+
+        <scroll-view
+          scroll-y
+          class="fwd__list"
+          :style="{ height: fwdListH + 'rpx' }"
+          :show-scrollbar="false"
+        >
+          <view v-for="s in fwdList" :key="s.id" class="fwd__row" @tap="toggleTo(s.id)">
+            <XAvatar :name="s.avatar" :size="34" :group="s.group" />
+            <text class="fwd__name">{{ s.name }}</text>
+            <view class="fwd__box" :class="{ 'fwd__box--on': forwardTo.includes(s.id) }">
+              <XIcon v-if="forwardTo.includes(s.id)" name="check" :size="13" color="#ffffff" />
+            </view>
+          </view>
+          <view v-if="!fwdList.length" class="fwd__empty">
+            <text class="fwd__empty-txt">没有匹配的会话</text>
+          </view>
+        </scroll-view>
+
+        <view v-if="forwardTo.length" class="fwd__chosen">
+          <text class="fwd__chosen-txt">已选：{{ chosenNames }}</text>
+        </view>
+
+        <view class="fwd__btn" :class="{ 'fwd__btn--off': !forwardTo.length }" @tap="doForward">
+          <text class="fwd__btn-txt">
+            发送{{ forwardTo.length ? `（${forwardTo.length}）` : '' }}
+          </text>
+        </view>
+      </view>
+    </XSheet>
+
     <view class="composer">
       <view class="composer__plus" @tap="togglePlus">
         <XIcon :name="plusOpen ? 'close' : 'plus'" :size="20" color="var(--t-1)" :stroke-width="2" />
@@ -223,6 +260,17 @@ const viewer = ref<Msg | null>(null)
 const scrollTo = ref('')
 const secretOpen = ref(false)
 const secretOn = ref(false)
+const forwardOpen = ref(false)
+const forwardTo = ref<number[]>([])
+const fq = ref('')
+
+/* 会话选择器：转发给自己所在的会话没有意义，先排掉；搜索按名字过滤 */
+const fwdList = computed(() => {
+  const base = sessions.filter((s) => s.id !== currentId.value)
+  const k = fq.value.trim()
+  if (!k) return base
+  return base.filter((s) => s.name.includes(k))
+})
 
 const SECRET_TIPS = ['消息仅在当前两台设备间加密传输', '发出后 60 秒自动销毁，不落云端', '对方截屏会在本会话内提示']
 
@@ -268,6 +316,18 @@ onLoad((q) => {
 function back() {
   uni.navigateBack()
 }
+
+/* 列表高度按条数算，最多 6 行；搜索命中一两条时不该留一大片空白 */
+const fwdListH = computed(() =>
+  fwdList.value.length ? Math.min(fwdList.value.length * 96, 560) : 140,
+)
+
+/* 搜索会把已选项过滤到看不见，所以按钮上方单独回显已选会话名 */
+const chosenNames = computed(() => {
+  const sel = sessions.filter((s) => forwardTo.value.includes(s.id)).map((s) => s.name)
+  if (sel.length <= 3) return sel.join('、')
+  return `${sel.slice(0, 3).join('、')} 等 ${sel.length} 个`
+})
 
 function openSecret() {
   secretOpen.value = true
@@ -374,8 +434,44 @@ function actCopy() {
 }
 
 function actForward() {
+  forwardOpen.value = true
+  forwardTo.value = []
+  fq.value = ''
+}
+
+function toggleTo(id: number) {
+  const at = forwardTo.value.indexOf(id)
+  if (at >= 0) forwardTo.value.splice(at, 1)
+  else forwardTo.value.push(id)
+}
+
+function closeForward() {
+  forwardOpen.value = false
+  forwardTo.value = []
   actMsg.value = null
-  toast('转发给…')
+}
+
+/** 转发真改会话摘要：回到列表能看到「[转发] …」和时间更新，不是只在原地弹个提示 */
+function doForward() {
+  const m = actMsg.value
+  if (!m || !forwardTo.value.length) return
+  const txt =
+    m.type === 'image'
+      ? '[图片]'
+      : m.type === 'file'
+        ? `[文件] ${m.fileName ?? ''}`
+        : (m.text ?? '')
+  const t = nowTime()
+  const n = forwardTo.value.length
+  for (const s of sessions) {
+    if (!forwardTo.value.includes(s.id)) continue
+    s.summary = `[转发] ${txt}`
+    s.time = t
+  }
+  forwardOpen.value = false
+  forwardTo.value = []
+  actMsg.value = null
+  uni.showToast({ title: `已转发给 ${n} 个会话`, icon: 'none' })
 }
 
 function actRecall() {
@@ -405,10 +501,6 @@ function nowTime() {
 function plusTap(label: string) {
   plusOpen.value = false
   uni.showToast({ title: `正在打开「${label}」`, icon: 'none' })
-}
-
-function toast(t: string) {
-  uni.showToast({ title: `正在打开「${t}」`, icon: 'none' })
 }
 </script>
 
@@ -1074,5 +1166,120 @@ function toast(t: string) {
 
 .sc__btn--off .sc__btn-txt {
   color: var(--t-2);
+}
+
+/* 转发会话选择器 */
+.fwd {
+  padding: 0 var(--sp-3) var(--sp-3);
+}
+
+.fwd__search {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  height: 72rpx;
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-2);
+  background: var(--bg-soft);
+}
+
+.fwd__input {
+  flex: 1;
+  min-width: 0;
+  height: 72rpx;
+  font-size: var(--fs-13);
+  color: var(--t-1);
+}
+
+.fwd__ph {
+  color: var(--t-4);
+}
+
+.fwd__list {
+  margin-top: var(--sp-2);
+}
+
+.fwd__row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  height: 96rpx;
+}
+
+.fwd__row:active {
+  background: var(--bg-soft);
+}
+
+.fwd__name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-14);
+  color: var(--t-1);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.fwd__box {
+  flex: none;
+  width: 44rpx;
+  height: 44rpx;
+  border-radius: 50%;
+  border: 2rpx solid var(--bd-1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fwd__box--on {
+  background: var(--c-brand);
+  border-color: var(--c-brand);
+}
+
+.fwd__empty {
+  padding: var(--sp-4) 0;
+  text-align: center;
+}
+
+.fwd__empty-txt {
+  font-size: var(--fs-13);
+  color: var(--t-3);
+}
+
+.fwd__chosen {
+  margin-top: var(--sp-2);
+  padding: 0 4rpx;
+}
+
+.fwd__chosen-txt {
+  font-size: var(--fs-12);
+  color: var(--t-3);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.fwd__btn {
+  height: 104rpx;
+  margin-top: var(--sp-2);
+  border-radius: var(--r-2);
+  background: var(--c-brand);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fwd__btn--off {
+  background: var(--c-brand-light);
+}
+
+.fwd__btn-txt {
+  font-size: var(--fs-15);
+  font-weight: 600;
+  color: #fff;
+}
+
+.fwd__btn--off .fwd__btn-txt {
+  color: var(--t-3);
 }
 </style>

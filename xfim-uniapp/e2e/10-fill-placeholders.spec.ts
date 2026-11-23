@@ -459,6 +459,76 @@ test.describe('工作台通知中心', () => {
   })
 })
 
+test.describe('转发到其他会话', () => {
+  test('长按消息点转发，弹会话选择器，搜索能过滤也能清空恢复', async ({ app }) => {
+    await app.open('/pages/chat/chat?id=0')
+
+    await app.page.locator('.bubble').filter({ hasText: '需求文档更新' }).click({ button: 'right' })
+    await expect(app.page.locator('.acts')).toBeVisible()
+    await app.page.getByText('转发', { exact: true }).click()
+    await app.page.waitForTimeout(400)
+
+    await expect(app.page.locator('.sheet')).toBeVisible()
+    await expect(app.page.locator('.sheet__title')).toHaveText('转发给')
+    // 9 个会话，当前会话自身不算，所以 8 条
+    await expect(app.page.locator('.fwd__row'), '列出除当前会话外的全部会话').toHaveCount(8)
+    await expect(app.page.locator('.fwd__row').filter({ hasText: '产品需求评审群' }), '不能转发给自己').toHaveCount(0)
+    await expect(app.page.locator('.fwd__btn-txt'), '没选就是裸的发送').toHaveText('发送')
+
+    await app.page.locator('.fwd__input input').fill('设计')
+    await app.page.waitForTimeout(300)
+    await expect(app.page.locator('.fwd__row')).toHaveCount(1)
+    await expect(app.page.locator('.fwd__name')).toHaveText('产品设计部')
+
+    await app.page.locator('.fwd__input input').fill('不存在的会话')
+    await app.page.waitForTimeout(300)
+    await expect(app.page.locator('.fwd__empty-txt')).toHaveText('没有匹配的会话')
+
+    await app.page.locator('.fwd__input input').fill('')
+    await app.page.waitForTimeout(300)
+    await expect(app.page.locator('.fwd__row'), '清空搜索恢复全部').toHaveCount(8)
+  })
+
+  test('勾两个会话发送，回列表能看到这两条的摘要变成「[转发]」', async ({ app }) => {
+    await app.open('')
+    await app.page.locator('.sess').filter({ hasText: '产品需求评审群' }).click()
+    await app.page.waitForTimeout(700)
+
+    await app.page.locator('.bubble').filter({ hasText: '需求文档更新' }).click({ button: 'right' })
+    await app.page.getByText('转发', { exact: true }).click()
+    await app.page.waitForTimeout(400)
+
+    // 没勾选时按钮是禁用态，点了也不该发出去
+    await expect(app.page.locator('.fwd__btn')).toHaveClass(/fwd__btn--off/)
+    await app.page.locator('.fwd__btn').click()
+    await app.page.waitForTimeout(300)
+    await expect(app.page.locator('.sheet'), '没选不该关面板').toBeVisible()
+
+    await app.page.locator('.fwd__row').filter({ hasText: '李四' }).click()
+    await app.page.locator('.fwd__row').filter({ hasText: '技术架构组' }).click()
+    await expect(app.page.locator('.fwd__box--on'), '两个都勾上').toHaveCount(2)
+    await expect(app.page.locator('.fwd__btn-txt')).toHaveText('发送（2）')
+    await expect(
+      app.page.locator('.fwd__chosen-txt'),
+      '搜索会遮住已选项，按钮上方要回显',
+    ).toHaveText('已选：李四、技术架构组')
+
+    await app.page.locator('.fwd__btn').click()
+    await app.page.waitForTimeout(500)
+    await expect(app.page.locator('.sheet')).toHaveCount(0)
+
+    await app.page.locator('.nav__back').click()
+    await app.page.waitForTimeout(700)
+
+    for (const name of ['李四', '技术架构组']) {
+      await expect(
+        app.page.locator('.sess').filter({ hasText: name }).locator('.sess__sum'),
+        `${name} 的摘要应变成转发内容`,
+      ).toContainText('[转发] 需求文档更新')
+    }
+  })
+})
+
 test.describe('列表直接清未读', () => {
   test('点未读徽标即标为已读，徽标消失且未读筛选条数同步减少', async ({ app }) => {
     await app.open('')
