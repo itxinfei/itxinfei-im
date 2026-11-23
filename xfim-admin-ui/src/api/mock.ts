@@ -27,6 +27,80 @@ export const USE_MOCK = (import.meta.env.VITE_USE_MOCK ?? 'true') !== 'false'
 const BASE_DELAY = 160
 const wait = (ms = BASE_DELAY) => new Promise<void>((r) => setTimeout(r, ms))
 
+/** 组织成员。mock 里按部门 id 稳定生成一份，缓存进 store，岗位与负责人的改动都落在这份缓存上 */
+export type DeptStaff = { id: string; name: string; post: string; phone: string; at: string; state: string }
+
+const STAFF_NAMES = ['李雯', '何雨', '王琳', '孙皓', '赵敏', '林深', '郭启', '周扬', '陈曦', '郑霖', '夏野', '苏禾', '程亦', '唐棠']
+
+/** 部门名关键词 → 岗位序列，越靠前越先命中；「门店」放在「运营」前面，免得被运营抢走 */
+const STAFF_POSTS: Record<string, string[]> = {
+  架构: ['技术专家', '架构师', '资深工程师'],
+  平台: ['工程师', '高级工程师', '技术专家', 'IM 后端工程师'],
+  移动: ['工程师', '高级工程师', 'Flutter 工程师'],
+  质量: ['测试工程师', '自动化工程师', '质量主管'],
+  运维: ['运维工程师', 'SRE', '值班主管'],
+  技术: ['高级工程师', '工程师', '资深工程师', '技术专家'],
+  产品: ['产品经理', '高级产品经理', '产品专家'],
+  设计: ['设计师', '高级设计师', '交互设计师'],
+  用研: ['用户研究员', '体验分析师'],
+  门店: ['门店运营', '区域主管', '督导'],
+  客服: ['客服专员', '客服主管'],
+  内容: ['内容运营', '编辑'],
+  实施: ['实施顾问', '实施主管'],
+  培训: ['培训讲师', '培训主管'],
+  人力: ['HRBP', '招聘专员', '行政专员'],
+  财务: ['会计', '财务主管'],
+  法务: ['法务专员', '合规经理'],
+  运营: ['运营专员', '高级运营', '数据运营'],
+}
+
+const postsOfDept = (dept: DeptNode): string[] => {
+  const key = Object.keys(STAFF_POSTS).find((k) => dept.name.includes(k))
+  return key ? STAFF_POSTS[key] : ['专员']
+}
+
+const fnv = (s: string) => {
+  let h = 0x811c9dc5
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i)
+    h = Math.imul(h, 0x01000193)
+  }
+  return Math.abs(h)
+}
+
+function makeStaff(dept: DeptNode): DeptStaff[] {
+  /* 新建部门还没有人，成员表就该是空的 */
+  if (!dept.staff) return []
+  const h = fnv(dept.id)
+  const posts = postsOfDept(dept)
+  const total = Math.min(12, Math.max(5, Math.round(dept.staff / 14)))
+  const pool = STAFF_NAMES.filter((n) => n !== dept.head)
+  const list: DeptStaff[] = [
+    {
+      id: `XF${1000 + (h % 8000)}`,
+      name: dept.head,
+      post: '部门负责人',
+      phone: `139****${String(1000 + (h % 9000)).slice(-4)}`,
+      at: '2021-04-12',
+      state: '在职',
+    },
+  ]
+  for (let i = 1; i < total; i++) {
+    list.push({
+      id: `XF${1000 + ((h + i * 137) % 8000)}`,
+      name: pool[(h + i * 3) % pool.length],
+      post: posts[(i - 1) % posts.length],
+      phone: `138****${String(1000 + ((h + i * 41) % 9000)).slice(-4)}`,
+      at: `202${(h + i) % 4}-0${1 + ((h + i) % 9)}-1${(h + i) % 9}`,
+      state: i === total - 1 ? '试用' : '在职',
+    })
+  }
+  const uniq = new Map<string, DeptStaff>()
+  list.forEach((m) => uniq.set(m.name, m))
+  return [...uniq.values()]
+}
+
+
 /**
  * mock 的「库」。读写都在这份内存副本上，页面里点删除、撤回、停用都能看到真实变化；
  * 刷新浏览器就回到初始数据，不会把假数据写进任何存储。
@@ -44,6 +118,8 @@ const store = {
   logs: clone(logs),
   /** 部门树唯一副本：增删改都在这里，读取一律深拷贝出去 */
   depts: JSON.parse(JSON.stringify(deptTree)) as typeof deptTree,
+  /** 部门成员缓存：按部门 id 存，岗位与负责人改动落在这里 */
+  deptStaff: {} as Record<string, DeptStaff[]>,
 }
 
 const uid = (p: string) => `${p}-${Date.now().toString(36).slice(-5)}`
@@ -82,6 +158,14 @@ function findDeptPath(
     }
   }
   return null
+}
+
+/** 某部门的成员：首次访问时生成并缓存，之后岗位改动都读这份 */
+function staffOf(dept: DeptNode): DeptStaff[] {
+  const cur = store.deptStaff[dept.id]
+  if (cur) return cur
+  store.deptStaff[dept.id] = makeStaff(dept)
+  return store.deptStaff[dept.id]
 }
 
 export const mockApi = {
@@ -404,7 +488,10 @@ export const mockApi = {
         if (u.dept.startsWith(oldPath)) u.dept = newPath + u.dept.slice(oldPath.length)
       })
     }
+    const prevHead = node.head
     node.head = body.head?.trim() || node.head
+    /* 负责人换了就让成员表重建，否则列表里会同时出现两个「部门负责人」 */
+    if (node.head !== prevHead) delete store.deptStaff[node.id]
     return JSON.parse(JSON.stringify(store.depts))
   },
 
@@ -422,7 +509,47 @@ export const mockApi = {
       const idx = parent.children.findIndex((c) => c.id === node.id)
       if (idx >= 0) parent.children.splice(idx, 1)
     }
+    delete store.deptStaff[node.id]
     return JSON.parse(JSON.stringify(store.depts))
+  },
+
+  async orgStaff(id: string) {
+    await wait()
+    const dept = findDept(id)
+    if (!dept) throw new Error('部门不存在')
+    return clone(staffOf(dept))
+  },
+
+  async deptMemberPost(body: { deptId: string; memberId: string; post: string }) {
+    await wait()
+    const dept = findDept(body.deptId)
+    if (!dept) throw new Error('部门不存在')
+    const post = body.post.trim()
+    if (!post) throw new Error('请填写岗位名称')
+    if (post.length > 20) throw new Error('岗位名称不超过 20 个字')
+    const staff = staffOf(dept)
+    const mem = staff.find((s) => s.id === body.memberId)
+    if (!mem) throw new Error('成员不在该部门')
+    if (mem.post === '部门负责人') throw new Error('部门负责人不能直接改岗位，先换负责人')
+    mem.post = post
+    return { tree: JSON.parse(JSON.stringify(store.depts)), staff: clone(staff) }
+  },
+
+  async deptLeader(body: { deptId: string; memberId: string }) {
+    await wait()
+    const dept = findDept(body.deptId)
+    if (!dept) throw new Error('部门不存在')
+    const staff = staffOf(dept)
+    const mem = staff.find((s) => s.id === body.memberId)
+    if (!mem) throw new Error('成员不在该部门')
+    const prevHead = dept.head
+    if (prevHead !== mem.name) {
+      const old = staff.find((s) => s.name === prevHead)
+      if (old) old.post = postsOfDept(dept)[0]
+      dept.head = mem.name
+      mem.post = '部门负责人'
+    }
+    return { tree: JSON.parse(JSON.stringify(store.depts)), staff: clone(staff), prevHead }
   },
 
   async dashboardOverview() {

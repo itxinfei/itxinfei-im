@@ -181,11 +181,11 @@
           <div class="post-row">
             <label class="field field--sel">
               <select v-model="draftPost">
-                <option v-for="p in orgPosts" :key="p" :value="p">{{ p }}</option>
+                <option v-for="p in postOptions" :key="p" :value="p">{{ p }}</option>
               </select>
               <XIcon name="chevronDown" :size="14" color="var(--t-3)" />
             </label>
-            <button class="btn btn--sm btn--primary" :disabled="draftPost === curMem.post" @click="savePost">保存岗位</button>
+            <button class="btn btn--sm btn--primary" :disabled="draftPost === curMem.post || memBusy" @click="savePost">保存岗位</button>
           </div>
         </section>
 
@@ -210,7 +210,7 @@
         <button
           class="btn"
           :class="curMem?.name === sel.head ? 'btn--ghost' : 'btn--primary'"
-          :disabled="curMem?.name === sel.head"
+          :disabled="curMem?.name === sel.head || memBusy"
           @click="setHead"
         >
           <XIcon name="shield" :size="14" /> {{ curMem?.name === sel.head ? '当前主管' : '设为主管' }}
@@ -357,7 +357,7 @@ function pick(id: string) {
   if (n?.children?.length && !expanded.value.includes(id)) expanded.value.push(id)
 }
 
-/* ---------- 成员：按部门稳定派生 ---------- */
+/* ---------- 成员：数据走 orgApi.staff()，岗位与负责人改动走接口 ---------- */
 interface Mem {
   id: string
   name: string
@@ -367,43 +367,18 @@ interface Mem {
   state: string
 }
 
-const NAMES = ['李雯', '何雨', '王琳', '孙皓', '赵敏', '林深', '郭启', '周扬', '陈曦', '郑霖', '夏野', '苏禾', '程亦', '唐棠']
-/** 部门名关键词 → 岗位序列（越靠前越先命中；门店放在运营前面，避免被「运营」抢走） */
-const POSTS: Record<string, string[]> = {
-  架构: ['技术专家', '架构师', '资深工程师'],
-  平台: ['工程师', '高级工程师', '技术专家', 'IM 后端工程师'],
-  移动: ['工程师', '高级工程师', 'Flutter 工程师'],
-  质量: ['测试工程师', '自动化工程师', '质量主管'],
-  运维: ['运维工程师', 'SRE', '值班主管'],
-  技术: ['高级工程师', '工程师', '资深工程师', '技术专家'],
-  产品: ['产品经理', '高级产品经理', '产品专家'],
-  设计: ['设计师', '高级设计师', '交互设计师'],
-  用研: ['用户研究员', '体验分析师'],
-  门店: ['门店运营', '区域主管', '督导'],
-  客服: ['客服专员', '客服主管'],
-  内容: ['内容运营', '编辑'],
-  实施: ['实施顾问', '实施主管'],
-  培训: ['培训讲师', '培训主管'],
-  人力: ['HRBP', '招聘专员', '行政专员'],
-  财务: ['会计', '财务主管'],
-  法务: ['法务专员', '合规经理'],
-  运营: ['运营专员', '高级运营', '数据运营'],
-}
-const postsOf = (dept: DeptNode) => {
-  const key = Object.keys(POSTS).find((k) => dept.name.includes(k))
-  return key ? POSTS[key] : ['专员']
-}
-
-const fnv = (s: string) => {
-  let h = 0x811c9dc5
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i)
-    h = Math.imul(h, 0x01000193)
-  }
-  return Math.abs(h)
-}
-
 const members = ref<Mem[]>([])
+const drawer = ref(false)
+const curMem = ref<Mem | null>(null)
+const curMemId = ref('')
+const draftPost = ref('')
+const memBusy = ref(false)
+
+/** 岗位下拉：接口来的岗位可能不在固定清单里（架构师、SRE、HRBP 等），先补上当前这个人自己的 */
+const postOptions = computed(() => {
+  const cur = curMem.value?.post
+  return cur && !orgPosts.includes(cur) ? [cur, ...orgPosts] : orgPosts
+})
 
 /** 成员表不分页，只接排序 */
 const { sorted: sortedMem, total: totalMem, sortKey, sortDir, sortBy } = useTable(members, {
@@ -411,75 +386,68 @@ const { sorted: sortedMem, total: totalMem, sortKey, sortDir, sortBy } = useTabl
   sorters: { at: (m) => m.at },
 })
 
-function build(dept: DeptNode) {
-  /* 新建部门还没有人，成员表就该是空的 */
-  if (!dept.staff) return []
-  const h = fnv(dept.id)
-  const total = Math.min(12, Math.max(5, Math.round(dept.staff / 14)))
-  const pool = NAMES.filter((n) => n !== dept.head)
-  const list: Mem[] = [
-    {
-      id: `XF${1000 + (h % 8000)}`,
-      name: dept.head,
-      post: '部门负责人',
-      phone: `139****${String(1000 + (h % 9000)).slice(-4)}`,
-      at: '2021-04-12',
-      state: '在职',
-    },
-  ]
-  for (let i = 1; i < total; i++) {
-    const name = pool[(h + i * 3) % pool.length]
-    const posts = postsOf(dept)
-    list.push({
-      id: `XF${1000 + ((h + i * 137) % 8000)}`,
-      name,
-      post: posts[(i - 1) % posts.length],
-      phone: `138****${String(1000 + ((h + i * 41) % 9000)).slice(-4)}`,
-      at: `202${(h + i) % 4}-0${1 + ((h + i) % 9)}-1${(h + i) % 9}`,
-      state: i === total - 1 ? '试用' : '在职',
-    })
-  }
-  // 去重（姓名池小于需要人数时）
-  const uniq = new Map<string, Mem>()
-  list.forEach((m) => uniq.set(m.name, m))
-  return [...uniq.values()]
+async function loadStaff() {
+  const rows = (await orgApi.staff(sel.value.id)) as unknown as Mem[]
+  members.value = rows
+  if (curMemId.value) curMem.value = rows.find((m) => m.id === curMemId.value) ?? null
 }
 
 watch(
   () => sel.value.id,
   () => {
-    members.value = build(sel.value)
+    curMemId.value = ''
     tab.value = 'members'
+    void loadStaff()
   },
   { immediate: true }
 )
 
-const drawer = ref(false)
-const curMem = ref<Mem | null>(null)
-const draftPost = ref('')
-
 function openMem(m: Mem) {
+  curMemId.value = m.id
   curMem.value = m
   draftPost.value = m.post
   drawer.value = true
 }
 
-function savePost() {
-  if (!curMem.value) return
-  curMem.value.post = draftPost.value
-  toast(`${curMem.value.name} 的岗位已更新为「${draftPost.value}」`, 'success')
+async function savePost() {
+  const mem = curMem.value
+  if (!mem || memBusy.value || draftPost.value === mem.post) return
+  memBusy.value = true
+  try {
+    const res = await orgApi.memberPost({ deptId: sel.value.id, memberId: mem.id, post: draftPost.value })
+    members.value = res.staff as unknown as Mem[]
+    curMem.value = members.value.find((m) => m.id === mem.id) ?? null
+    toast(`${mem.name} 的岗位已更新为「${draftPost.value}」`, 'success')
+  } catch (e) {
+    toast((e as Error).message, 'danger')
+  } finally {
+    memBusy.value = false
+  }
 }
 
-function setHead() {
-  if (!curMem.value) return
-  const old = sel.value.head
-  if (old === curMem.value.name) return
-  const oldMem = members.value.find((m) => m.name === old)
-  if (oldMem) oldMem.post = postsOf(sel.value)[0]
-  sel.value.head = curMem.value.name
-  curMem.value.post = '部门负责人'
-  draftPost.value = '部门负责人'
-  toast(`${curMem.value.name} 已设为「${sel.value.name}」负责人，原负责人 ${old} 卸任`, 'success')
+async function setHead() {
+  const mem = curMem.value
+  if (!mem || memBusy.value) return
+  const prev = sel.value.head
+  if (prev === mem.name) return
+  memBusy.value = true
+  try {
+    const res = await orgApi.leader({ deptId: sel.value.id, memberId: mem.id })
+    tree.value = res.tree as unknown as DeptNode[]
+    members.value = res.staff as unknown as Mem[]
+    curMem.value = members.value.find((m) => m.id === mem.id) ?? null
+    draftPost.value = curMem.value?.post ?? ''
+    toast(
+      prev && prev !== '待指定'
+        ? `${mem.name} 已设为「${sel.value.name}」负责人，原负责人 ${prev} 卸任`
+        : `${mem.name} 已设为「${sel.value.name}」负责人`,
+      'success'
+    )
+  } catch (e) {
+    toast((e as Error).message, 'danger')
+  } finally {
+    memBusy.value = false
+  }
 }
 
 /* ---------- 指标：全部按当前树算，不再写死 ---------- */
@@ -1031,15 +999,19 @@ tr {
   position: relative;
   flex: 1;
   padding: 0;
+  display: flex;
+  align-items: center;
 }
 
 .field--sel select {
   width: 100%;
-  height: 100%;
+  height: 34px;
   padding: 0 34px 0 12px;
   font-size: var(--fs-2);
   color: var(--t-1);
   background: none;
+  border: 0;
+  outline: none;
   appearance: none;
   cursor: pointer;
 }
@@ -1047,6 +1019,8 @@ tr {
 .field--sel svg {
   position: absolute;
   right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
   pointer-events: none;
 }
 

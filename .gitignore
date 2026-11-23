@@ -71,3 +71,11 @@ xfim-uniapp/h5-dev*.log
 xfim-uniapp/playwright-report/
 xfim-uniapp/test-results/
 xfim-uniapp/blob-report/
+
+######################################################################
+# 管理后台工程（xfim-admin-ui）
+
+xfim-admin-ui/node_modules/
+xfim-admin-ui/dist/
+xfim-admin-ui/shots/
+xfim-admin-ui/scripts/shots/

@@ -1,6 +1,6 @@
 const { chromium } = require('playwright')
 const BASE = process.env.BASE || 'http://127.0.0.1:5180'
-const SHOTS = process.env.SHOTS || 'shots'
+const SHOTS = process.env.SHOTS || require('path').join(__dirname, 'shots')
 let pass = 0
 let fail = 0
 function ok(name, cond, extra = '') {

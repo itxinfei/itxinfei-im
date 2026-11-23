@@ -105,6 +105,11 @@ export const orgApi = {
     USE_MOCK ? mockApi.deptUpdate(body) : http.put<Record<string, unknown>[]>('/system/dept', body),
   remove: (id: string) =>
     USE_MOCK ? mockApi.deptRemove(id) : http.del<Record<string, unknown>[]>(`/system/dept/${id}`),
+  staff: (id: string) => (USE_MOCK ? mockApi.orgStaff(id) : http.get<Record<string, unknown>[]>(`/system/dept/${id}/staff`)),
+  memberPost: (body: { deptId: string; memberId: string; post: string }) =>
+    USE_MOCK ? mockApi.deptMemberPost(body) : http.put<Record<string, unknown>>('/system/dept/member/post', body),
+  leader: (body: { deptId: string; memberId: string }) =>
+    USE_MOCK ? mockApi.deptLeader(body) : http.put<Record<string, unknown>>('/system/dept/leader', body),
 }
 
 export const dashboardApi = {
