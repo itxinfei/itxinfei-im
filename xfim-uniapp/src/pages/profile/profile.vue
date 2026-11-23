@@ -1,9 +1,9 @@
 <template>
-  <view class="xf-app">
+  <view class="xf-app" :class="{ 'xf-app--dark': isDark }">
     <view class="status" />
     <XNav title="个人资料">
       <template #right>
-        <XIcon name="more" :size="20" color="#1f2329" />
+        <XIcon name="more" :size="20" color="var(--t-1)" />
       </template>
     </XNav>
 
@@ -32,7 +32,7 @@
 
       <view class="chips">
         <view v-for="g in groups" :key="g" class="chip">
-          <XIcon name="users" :size="14" color="#4e5969" />
+          <XIcon name="users" :size="14" color="var(--t-2)" />
           <text class="chip__txt">{{ g }}</text>
         </view>
       </view>
@@ -46,7 +46,7 @@
         <text class="btn__txt btn__txt--primary">发消息</text>
       </view>
       <view class="btn" @tap="toast('视频通话')">
-        <XIcon name="video" :size="18" color="#1b7dff" />
+        <XIcon name="video" :size="18" color="var(--c-brand)" />
         <text class="btn__txt">视频通话</text>
       </view>
     </view>
@@ -55,6 +55,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { isDark } from '@/store/theme'
 import { onLoad } from '@dcloudio/uni-app'
 import XNav from '@/components/XNav.vue'
 import XIcon from '@/components/XIcon.vue'

@@ -4,10 +4,10 @@
       <text class="head__title">消息</text>
       <view class="head__acts">
         <view class="ibtn" @tap="toSearch">
-          <XIcon name="search" :size="20" color="#1f2329" />
+          <XIcon name="search" :size="20" color="var(--t-1)" />
         </view>
         <view class="ibtn" @tap="toSearch">
-          <XIcon name="plus" :size="20" color="#1f2329" :stroke-width="2" />
+          <XIcon name="plus" :size="20" color="var(--t-1)" :stroke-width="2" />
         </view>
       </view>
     </view>
@@ -46,7 +46,7 @@
       </view>
 
       <view v-if="!filtered.length" class="empty">
-        <XIcon name="search" :size="40" color="#c9cdd4" />
+        <XIcon name="search" :size="40" color="var(--t-4)" />
         <text class="empty__txt">该筛选下暂无会话</text>
       </view>
 
@@ -191,7 +191,7 @@ function toSearch() {
 }
 
 .sess:active {
-  background: #f2f3f5;
+  background: var(--bd-2);
 }
 
 .sess__main {
@@ -264,7 +264,7 @@ function toSearch() {
   height: 32rpx;
   padding: 0 6rpx;
   border-radius: var(--r-full);
-  background: var(--c-danger);
+  background: var(--c-badge);
   display: flex;
   align-items: center;
   justify-content: center;

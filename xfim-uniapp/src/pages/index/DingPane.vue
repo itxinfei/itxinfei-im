@@ -3,7 +3,7 @@
     <view class="head">
       <text class="head__title">DING</text>
       <view class="ibtn" @tap="toast('新建 DING')">
-        <XIcon name="plus" :size="20" color="#1f2329" :stroke-width="2" />
+        <XIcon name="plus" :size="20" color="var(--t-1)" :stroke-width="2" />
       </view>
     </view>
 
@@ -32,7 +32,7 @@
       </view>
 
       <view v-if="!list.length" class="empty">
-        <XIcon name="bell" :size="40" color="#c9cdd4" />
+        <XIcon name="bell" :size="40" color="var(--t-4)" />
         <text class="empty__txt">暂无 DING</text>
       </view>
 
@@ -97,7 +97,7 @@ function toast(t: string) {
   margin: var(--sp-2) var(--sp-4) var(--sp-1);
   padding: 4rpx;
   border-radius: var(--r-full);
-  background: #eceef1;
+  background: var(--seg-track);
   display: flex;
   align-items: center;
 }
@@ -113,7 +113,7 @@ function toast(t: string) {
 }
 
 .seg__item--on {
-  background: #fff;
+  background: var(--bg-card);
 }
 
 .seg__txt {
@@ -141,7 +141,7 @@ function toast(t: string) {
 }
 
 .ding:active {
-  background: #fbfbfc;
+  background: var(--bg-soft);
 }
 
 .ding__row {

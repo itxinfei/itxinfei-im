@@ -49,7 +49,7 @@
         <text class="sec__title">常用应用</text>
         <view class="sec__more" @tap="toast('全部应用')">
           <text class="sec__more-txt">全部</text>
-          <XIcon name="chevronRight" :size="13" color="#86909c" />
+          <XIcon name="chevronRight" :size="13" color="var(--t-3)" />
         </view>
       </view>
 
@@ -71,18 +71,18 @@
 
       <view class="recent">
         <view class="recent__item" @tap="toast('日常审批')">
-          <view class="recent__ico" style="background: #eaf3ff">
-            <XIcon name="edit" :size="20" color="#1b7dff" />
+          <view class="recent__ico" style="background: var(--c-brand-light)">
+            <XIcon name="edit" :size="20" color="var(--c-brand)" />
           </view>
           <text class="recent__label">日常审批</text>
-          <XIcon name="chevronRight" :size="14" color="#c9cdd4" />
+          <XIcon name="chevronRight" :size="14" color="var(--t-4)" />
         </view>
         <view class="recent__item" @tap="toast('团队日志')">
-          <view class="recent__ico" style="background: #e8ffea">
-            <XIcon name="file" :size="20" color="#00b42a" />
+          <view class="recent__ico" style="background: var(--c-success-light)">
+            <XIcon name="file" :size="20" color="var(--c-success)" />
           </view>
           <text class="recent__label">团队日志</text>
-          <XIcon name="chevronRight" :size="14" color="#c9cdd4" />
+          <XIcon name="chevronRight" :size="14" color="var(--t-4)" />
         </view>
       </view>
 
@@ -122,7 +122,7 @@ function toast(t: string) {
 .hero {
   flex: none;
   padding: calc(var(--h-status) + env(safe-area-inset-top, 0px) + 20rpx) var(--sp-4) var(--sp-4);
-  background: var(--c-brand);
+  background: var(--c-hero);
   border-radius: 0 0 var(--r-4) var(--r-4);
 }
 
@@ -186,7 +186,7 @@ function toast(t: string) {
   width: 10rpx;
   height: 10rpx;
   border-radius: 50%;
-  background: #ff7d00;
+  background: var(--c-warning);
 }
 
 /* 打卡卡：纯白实心 + 蓝底按钮，不用半透明玻璃 */
@@ -194,7 +194,7 @@ function toast(t: string) {
   margin-top: var(--sp-3);
   padding: var(--sp-3);
   border-radius: var(--r-3);
-  background: #fff;
+  background: var(--bg-card);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -359,7 +359,7 @@ function toast(t: string) {
   height: 28rpx;
   padding: 0 6rpx;
   border-radius: var(--r-full);
-  background: var(--c-danger);
+  background: var(--c-badge);
   display: flex;
   align-items: center;
   justify-content: center;

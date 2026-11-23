@@ -1,5 +1,5 @@
 <template>
-  <view class="xf-app">
+  <view class="xf-app" :class="{ 'xf-app--dark': isDark }">
     <view v-if="tab !== 'wb'" class="xf-status" />
 
     <view class="xf-body">
@@ -16,6 +16,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import { isDark } from '@/store/theme'
 import TabBar from '@/components/TabBar.vue'
 import MsgPane from './MsgPane.vue'
 import WorkPane from './WorkPane.vue'

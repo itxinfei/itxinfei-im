@@ -1,7 +1,7 @@
 <template>
   <view class="nav">
     <view class="nav__side" @tap="back">
-      <XIcon name="chevronLeft" :size="22" color="#1f2329" :stroke-width="2.2" />
+      <XIcon name="chevronLeft" :size="22" color="var(--t-1)" :stroke-width="2.2" />
     </view>
     <text class="nav__title">{{ title }}</text>
     <view class="nav__side nav__side--right">

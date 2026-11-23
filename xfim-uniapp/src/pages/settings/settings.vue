@@ -1,5 +1,5 @@
 <template>
-  <view class="xf-app">
+  <view class="xf-app" :class="{ 'xf-app--dark': isDark }">
     <view class="status" />
     <XNav title="聊天设置" />
 
@@ -12,7 +12,7 @@
         </view>
         <view class="members__item" @tap="toast('邀请成员')">
           <view class="members__add">
-            <XIcon name="plus" :size="20" color="#86909c" />
+            <XIcon name="plus" :size="20" color="var(--t-3)" />
           </view>
           <text class="members__name">添加</text>
         </view>
@@ -22,12 +22,12 @@
         <view class="row" @tap="toast('修改群名称')">
           <text class="row__label">群名称</text>
           <text class="row__value">{{ session.name }}</text>
-          <XIcon name="chevronRight" :size="14" color="#c9cdd4" />
+          <XIcon name="chevronRight" :size="14" color="var(--t-4)" />
         </view>
         <view class="row" @tap="toast('编辑群公告')">
           <text class="row__label">群公告</text>
           <text class="row__value">本周五 16:00 需求评审，全员参加</text>
-          <XIcon name="chevronRight" :size="14" color="#c9cdd4" />
+          <XIcon name="chevronRight" :size="14" color="var(--t-4)" />
         </view>
       </view>
 
@@ -49,7 +49,7 @@
       <view class="card">
         <view class="row" @tap="toast('查找聊天记录')">
           <text class="row__label">查找聊天记录</text>
-          <XIcon name="chevronRight" :size="14" color="#c9cdd4" />
+          <XIcon name="chevronRight" :size="14" color="var(--t-4)" />
         </view>
       </view>
 
@@ -69,6 +69,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { isDark } from '@/store/theme'
 import { onLoad } from '@dcloudio/uni-app'
 import XNav from '@/components/XNav.vue'
 import XIcon from '@/components/XIcon.vue'
