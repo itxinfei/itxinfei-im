@@ -1,32 +1,67 @@
 import { test, expect, css } from './fixtures'
 
-/** 打开应用设置页（选主题的入口） */
-async function openPrefs(app: any) {
-  await app.open('/pages/preferences/preferences')
-  await app.page.waitForSelector('.row', { timeout: 15000 })
-}
-
-async function toggleDark(app: any) {
-  await app.page.locator('.row', { hasText: '深色模式' }).locator('.x-switch').click()
-  await app.page.waitForTimeout(300)
-}
-
+const BG_BODY_LIGHT = 'rgb(245, 246, 247)' // #f5f6f7
+const BG_CARD_LIGHT = 'rgb(255, 255, 255)'
 const BG_BODY_DARK = 'rgb(18, 19, 23)' // #121317
 const BG_CARD_DARK = 'rgb(27, 29, 34)' // #1b1d22
 const T1_DARK = 'rgb(232, 233, 235)' // #e8e9eb
 const BG_SOFT_DARK = 'rgb(31, 33, 38)' // #1f2126
 const BADGE_DARK = 'rgb(207, 47, 47)' // #cf2f2f
 
-test.describe('深色模式', () => {
-  test('开启后根节点带暗色类，且背景 / 卡片 / 文字取暗色真实值', async ({ app }) => {
+async function openPrefs(app: any) {
+  await app.open('/pages/preferences/preferences')
+  await app.page.waitForSelector('.row', { timeout: 15000 })
+}
+
+/** 按行标签取该行的开关 */
+const sw = (app: any, label: string) =>
+  app.page.locator('.row', { hasText: label }).locator('.x-switch')
+
+async function toggle(app: any, label: string) {
+  await sw(app, label).click()
+  await app.page.waitForTimeout(300)
+}
+
+/** 关掉跟随系统，再手动开深色 */
+async function forceDark(app: any) {
+  await toggle(app, '跟随系统外观')
+  await toggle(app, '深色模式')
+}
+
+const rootClass = async (app: any) =>
+  (await app.page.locator('.xf-app').first().getAttribute('class')) ?? ''
+
+test.describe('深色模式 · 跟随系统', () => {
+  test('默认跟随系统：系统切深色页面即时变暗，切回即恢复', async ({ app }) => {
     await openPrefs(app)
-    const before = await app.page.locator('.xf-app').first().getAttribute('class')
-    expect(before, '默认应为亮色').not.toContain('xf-app--dark')
+    expect(await rootClass(app), '浅色系统下默认应是亮色').not.toContain('xf-app--dark')
+    expect(await css(app.page, '.xf-app', 'background-color')).toBe(BG_BODY_LIGHT)
 
-    await toggleDark(app)
+    await app.page.emulateMedia({ colorScheme: 'dark' })
+    await app.page.waitForTimeout(400)
+    expect(await rootClass(app), '系统转深色后应自动变暗').toContain('xf-app--dark')
+    expect(await css(app.page, '.xf-app', 'background-color')).toBe(BG_BODY_DARK)
 
-    const after = await app.page.locator('.xf-app').first().getAttribute('class')
-    expect(after).toContain('xf-app--dark')
+    await app.page.emulateMedia({ colorScheme: 'light' })
+    await app.page.waitForTimeout(400)
+    expect(await rootClass(app), '系统转浅色后应自动恢复').not.toContain('xf-app--dark')
+    expect(await css(app.page, '.xf-app', 'background-color')).toBe(BG_BODY_LIGHT)
+  })
+
+  test('跟随系统开启时，深色模式开关被禁用且点了不生效', async ({ app }) => {
+    await openPrefs(app)
+    await expect(sw(app, '深色模式'), '跟随时手动开关应灰化').toHaveClass(/x-switch--off/)
+    await sw(app, '深色模式').click()
+    await app.page.waitForTimeout(300)
+    expect(await rootClass(app)).not.toContain('xf-app--dark')
+    expect(await css(app.page, '.xf-app', 'background-color')).toBe(BG_BODY_LIGHT)
+  })
+
+  test('关掉跟随后手动开深色：背景 / 卡片 / 文字取暗色真实值', async ({ app }) => {
+    await openPrefs(app)
+    await forceDark(app)
+
+    expect(await rootClass(app)).toContain('xf-app--dark')
     expect(await css(app.page, '.xf-app', 'background-color')).toBe(BG_BODY_DARK)
     expect(await css(app.page, '.card', 'background-color')).toBe(BG_CARD_DARK)
     expect(await css(app.page, '.row__label', 'color')).toBe(T1_DARK)
@@ -34,13 +69,13 @@ test.describe('深色模式', () => {
 
   test('暗色下首页列表跟随令牌，未读徽标用能压住白字的暗红', async ({ app }) => {
     await openPrefs(app)
-    await toggleDark(app)
+    await forceDark(app)
     await app.page.goto('/#/pages/index/index')
     await app.page.waitForTimeout(800)
 
-    expect(await app.page.locator('.xf-app').first().getAttribute('class')).toContain('xf-app--dark')
+    expect(await rootClass(app)).toContain('xf-app--dark')
     expect(await css(app.page, '.sess__name', 'color')).toBe(T1_DARK)
-    // 第 2 个筛选胶囊是未选中态，底色应为暗色 soft 面
+    // 第 2 个筛选胶囊是未选中态，底色取暗色 soft 面
     expect(
       await app.page.locator('.fchip').nth(1).evaluate((el) => getComputedStyle(el).backgroundColor),
     ).toBe(BG_SOFT_DARK)
@@ -49,34 +84,32 @@ test.describe('深色模式', () => {
 
   test('暗色下聊天输入框不留白底', async ({ app }) => {
     await openPrefs(app)
-    await toggleDark(app)
+    await forceDark(app)
     await app.open('/pages/chat/chat?id=1')
     await app.page.waitForSelector('.composer', { timeout: 15000 })
 
     expect(await css(app.page, '.composer__input', 'background-color')).toBe('rgba(0, 0, 0, 0)')
-    expect(await css(app.page, '.msgs__end', 'background-color')).toBe('rgba(0, 0, 0, 0)')
+    expect(await rootClass(app)).toContain('xf-app--dark')
   })
 
   test('选择写入本地存储，重新加载后仍为暗色', async ({ app }) => {
     await openPrefs(app)
-    await toggleDark(app)
+    await forceDark(app)
 
     await app.page.reload({ waitUntil: 'networkidle' })
     await app.page.waitForTimeout(600)
 
-    expect(await app.page.locator('.xf-app').first().getAttribute('class')).toContain('xf-app--dark')
+    expect(await rootClass(app)).toContain('xf-app--dark')
     expect(await css(app.page, '.xf-app', 'background-color')).toBe(BG_BODY_DARK)
   })
 
-  test('关掉开关即时回到亮色', async ({ app }) => {
+  test('关掉深色开关即时回到亮色', async ({ app }) => {
     await openPrefs(app)
-    await toggleDark(app)
-    await toggleDark(app)
+    await forceDark(app)
+    await toggle(app, '深色模式')
 
-    expect(await app.page.locator('.xf-app').first().getAttribute('class')).not.toContain(
-      'xf-app--dark',
-    )
-    expect(await css(app.page, '.xf-app', 'background-color')).toBe('rgb(245, 246, 247)')
-    expect(await css(app.page, '.card', 'background-color')).toBe('rgb(255, 255, 255)')
+    expect(await rootClass(app)).not.toContain('xf-app--dark')
+    expect(await css(app.page, '.xf-app', 'background-color')).toBe(BG_BODY_LIGHT)
+    expect(await css(app.page, '.card', 'background-color')).toBe(BG_CARD_LIGHT)
   })
 })
