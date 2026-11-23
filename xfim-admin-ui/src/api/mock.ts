@@ -120,6 +120,8 @@ const store = {
   depts: JSON.parse(JSON.stringify(deptTree)) as typeof deptTree,
   /** 部门成员缓存：按部门 id 存，岗位与负责人改动落在这里 */
   deptStaff: {} as Record<string, DeptStaff[]>,
+  /** 群成员缓存：按群 id 存，成员增删落在这里 */
+  groupStaff: {} as Record<string, GroupMem[]>,
 }
 
 const uid = (p: string) => `${p}-${Date.now().toString(36).slice(-5)}`
@@ -166,6 +168,58 @@ function findDeptPath(
     }
   }
   return null
+}
+
+/** 群成员：库里按群缓存，成员增删都改这份 */
+export type GroupMem = { id: string; name: string; dept: string; role: string; at: string }
+
+const GROUP_MEM_POOL: GroupMem[] = [
+  { id: 'U10242', name: '李雯', dept: '产品与设计', role: '成员', at: '2025-03-12' },
+  { id: 'U10318', name: '王琳', dept: '职能中心', role: '成员', at: '2025-04-02' },
+  { id: 'U10407', name: '陈亦然', dept: '技术中心', role: '成员', at: '2025-04-18' },
+  { id: 'U10536', name: '孙皓', dept: '技术中心', role: '成员', at: '2025-05-06' },
+  { id: 'U10611', name: '周瑾', dept: '职能中心', role: '成员', at: '2025-05-21' },
+  { id: 'U10729', name: '何雨', dept: '运营中心', role: '成员', at: '2025-06-09' },
+  { id: 'U10834', name: '郭启', dept: '技术中心', role: '成员', at: '2025-06-25' },
+  { id: 'U10902', name: '林致远', dept: '技术中心', role: '成员', at: '2025-07-14' },
+  { id: 'U11015', name: '赵敏', dept: '产品与设计', role: '成员', at: '2025-08-01' },
+  { id: 'U11127', name: '吴忧', dept: '交付中心', role: '成员', at: '2025-08-19' },
+  { id: 'U11203', name: '郑凯', dept: '运营中心', role: '成员', at: '2025-09-02' },
+  { id: 'U11349', name: '钱多多', dept: '产品与设计', role: '成员', at: '2025-09-23' },
+]
+
+/** 群成员示例：群主 + 至多 11 个成员，够说明结构，不是全量 */
+function makeGroupMembers(g: { id: string; owner: string; members: number; createdAt?: string }): GroupMem[] {
+  const head: GroupMem = {
+    id: `U${g.id.slice(-5)}`,
+    name: g.owner,
+    dept:
+      GROUP_MEM_POOL.find((m) => m.name === g.owner)?.dept ??
+      store.users.find((u) => u.name === g.owner)?.dept ??
+      (/系统|值班|机器人|秘书|中心/.test(g.owner) ? '系统账号' : '产品与设计'),
+    role: '群主',
+    at: g.createdAt || '2025-01-08',
+  }
+  const n = Math.max(0, Math.min((g.members ?? 1) - 1, 11))
+  const seed = Number(g.id.slice(-1)) || 0
+  const rest: GroupMem[] = Array.from({ length: n }, (_, i) => ({
+    ...GROUP_MEM_POOL[(seed + i) % GROUP_MEM_POOL.length],
+    role: i === 0 ? '管理员' : '成员',
+  }))
+  const uniq = new Map<string, GroupMem>()
+  ;[head, ...rest].forEach((m) => {
+    if (!uniq.has(m.name)) uniq.set(m.name, m)
+  })
+  return [...uniq.values()]
+}
+
+
+/** 某群的成员：首次访问时生成并缓存 */
+function groupMemOf(g: { id: string; owner: string; members: number; createdAt?: string }): GroupMem[] {
+  const cur = store.groupStaff[g.id]
+  if (cur) return cur
+  store.groupStaff[g.id] = makeGroupMembers(g)
+  return store.groupStaff[g.id]
 }
 
 /** 某部门的成员：首次访问时生成并缓存，之后岗位改动都读这份 */
@@ -376,7 +430,47 @@ export const mockApi = {
     const i = store.groups.findIndex((g) => g.id === id)
     if (i < 0) throw new Error('群组不存在')
     store.groups.splice(i, 1)
+    delete store.groupStaff[id]
     return true
+  },
+
+  async groupMembers(id: string) {
+    await wait()
+    const g = find(store.groups, id)
+    if (!g) throw new Error('群组不存在')
+    return { total: g.members, members: clone(groupMemOf(g)) }
+  },
+
+  async groupMemberAdd(body: { groupId: string; userIds: string[] }) {
+    await wait(180)
+    const g = find(store.groups, body.groupId)
+    if (!g) throw new Error('群组不存在')
+    if (!body.userIds?.length) throw new Error('没有选择成员')
+    const list = groupMemOf(g)
+    body.userIds.forEach((id) => {
+      const u = find(store.users, id)
+      if (!u) throw new Error('用户不存在')
+      if (list.some((m) => m.name === u.name)) return
+      list.push({ id: u.id, name: u.name, dept: u.dept, role: '成员', at: new Date().toISOString().slice(0, 10) })
+      g.members += 1
+    })
+    return { total: g.members, members: clone(list) }
+  },
+
+  async groupMemberRemove(body: { groupId: string; userIds: string[] }) {
+    await wait(180)
+    const g = find(store.groups, body.groupId)
+    if (!g) throw new Error('群组不存在')
+    if (!body.userIds?.length) throw new Error('没有选择成员')
+    const list = groupMemOf(g)
+    body.userIds.forEach((id) => {
+      const idx = list.findIndex((m) => m.id === id)
+      if (idx < 0) return
+      if (list[idx].role === '群主') throw new Error('群主不能移出，先转让群主')
+      list.splice(idx, 1)
+      g.members = Math.max(1, g.members - 1)
+    })
+    return { total: g.members, members: clone(list) }
   },
 
   /* ---------- 云盘 ---------- */

@@ -142,8 +142,9 @@
 | GET | `/im/group/{id}` | - | 详情 + `announcements[]`（每条带 `readCount`、`readRate`）+ `members[]` |
 | POST | `/im/group` | `{ name,type,members,muteAll,desc }` | 新建的群 |
 | POST | `/im/group/announcement` | `{ groupId,title,body,withDing }` | `{ notified }`，`notified` = 实际推送人数 |
-| POST | `/im/group/member/add` | `{ groupId, userIds[] }` | `null` |
-| POST | `/im/group/member/remove` | `{ groupId, userIds[] }` | `null`（群主不可移出，后端判） |
+| GET | `/im/group/{id}/members` | `pageNum,pageSize` | `{ total, members[] }`，成员字段 `id,name,dept,role,at`，`role` 为 `群主 \| 管理员 \| 成员` |
+| POST | `/im/group/member/add` | `{ groupId, userIds[] }` | `{ total, members[] }`，已在群里的不重复计数 |
+| POST | `/im/group/member/remove` | `{ groupId, userIds[] }` | `{ total, members[] }`（群主不可移出，后端判） |
 | DELETE | `/im/group/{id}` | - | `null` |
 | GET | `/im/group/export` | 同列表筛选 | CSV 文件流 |
 

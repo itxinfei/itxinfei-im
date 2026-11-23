@@ -64,6 +64,11 @@ export const groupApi = {
   create: (body: unknown) =>
     USE_MOCK ? mockApi.groupCreate(body as Record<string, unknown>) : http.post<Record<string, unknown>>('/im/group', body),
   remove: (id: string) => (USE_MOCK ? mockApi.groupRemove(id) : http.del<void>(`/im/group/${id}`)),
+  members: (id: string) => (USE_MOCK ? mockApi.groupMembers(id) : http.get<Record<string, unknown>>(`/im/group/${id}/members`)),
+  memberAdd: (body: { groupId: string; userIds: string[] }) =>
+    USE_MOCK ? mockApi.groupMemberAdd(body) : http.post<Record<string, unknown>>('/im/group/member/add', body),
+  memberRemove: (body: { groupId: string; userIds: string[] }) =>
+    USE_MOCK ? mockApi.groupMemberRemove(body) : http.post<Record<string, unknown>>('/im/group/member/remove', body),
 }
 
 export const fileApi = {

@@ -279,8 +279,8 @@
             <span class="tag" :class="`tag--${roleTone(m.role)}`">{{ m.role }}</span>
             <button
               class="linkbtn"
-              :disabled="m.role === '群主'"
-              @click="removeMem(m.name)"
+              :disabled="m.role === '群主' || memBusy"
+              @click="removeMem(m)"
             >
               移出
             </button>
@@ -288,13 +288,30 @@
         </ul>
         <div v-if="!memFiltered.length" class="empty">没有匹配的成员</div>
 
-        <button class="mm__add" @click="addMem">
+        <button v-if="!memPick" class="mm__add" @click="openPick">
           <XIcon name="plus" :size="14" /> 添加成员
         </button>
+
+        <div v-else class="mpick">
+          <div class="mpick__head">
+            <span>从通讯录选人</span>
+            <button class="linkbtn" @click="memPick = false">收起</button>
+          </div>
+          <ul class="mpick__list">
+            <li v-for="c in cands" :key="c.id">
+              <XAvatar :name="c.name" :seed="c.id" :size="30" />
+              <div class="mpick__t">
+                <b>{{ c.name }}</b>
+                <span>{{ c.dept }}</span>
+              </div>
+              <button class="btn btn--sm btn--ghost" :disabled="memBusy" @click="addOne(c)">加入</button>
+            </li>
+          </ul>
+          <p v-if="!cands.length" class="mpick__empty">通讯录里的人都已在群里了</p>
+        </div>
       </div>
 
       <template #footer>
-        <span class="muted">群主与管理员可在客户端直接管理</span>
         <span class="grow" />
         <button class="btn btn--ghost" @click="memDrawer = false">关闭</button>
       </template>
@@ -324,7 +341,7 @@ import XDialog from '@/components/XDialog.vue'
 import { toast } from '@/components/toast'
 import { exportCsv } from '@/components/download'
 import { groups, groupStats, announcements } from '@/mock'
-import { groupApi } from '@/api'
+import { groupApi, userApi } from '@/api'
 
 const kw = ref('')
 const type = ref('all')
@@ -443,14 +460,8 @@ function readColor(r: number) {
   return r >= 0.9 ? 'var(--c-success)' : r >= 0.6 ? 'var(--c-brand)' : 'var(--c-warn)'
 }
 
-const MEMBERS = ['张启明', '李雯', '王琳', '陈亦然', '孙皓', '周瑾', '何雨', '郭启']
-const memberPreview = computed(() => {
-  const g = cur.value
-  if (!g) return []
-  const seed = Number(g.id.slice(-1))
-  const n = Math.min(g.members, 6)
-  return Array.from({ length: n }, (_, i) => MEMBERS[(seed + i) % MEMBERS.length])
-})
+/** 详情里的头像用成员管理同一份数据，两处名单不会打架 */
+const memberPreview = computed(() => memberList.value.slice(0, 6).map((m) => m.name))
 
 async function dissolve() {
   const g = cur.value
@@ -558,7 +569,7 @@ async function publish() {
   }
 }
 
-/* ---------- 成员管理 ---------- */
+/* ---------- 成员管理：名单走 groupApi.members()，增删走 memberAdd / memberRemove ---------- */
 const memDrawer = ref(false)
 const memKw = ref('')
 const memRole = ref('all')
@@ -571,49 +582,40 @@ const memRoles = [
 
 type Mem = { id: string; name: string; dept: string; role: string; at: string }
 
-const MEM_POOL: Mem[] = [
-  { id: 'U10242', name: '李雯', dept: '产品中心', role: '成员', at: '2025-03-12' },
-  { id: 'U10318', name: '王琳', dept: '客户成功', role: '成员', at: '2025-04-02' },
-  { id: 'U10407', name: '陈亦然', dept: '供应链', role: '成员', at: '2025-04-18' },
-  { id: 'U10536', name: '孙皓', dept: '技术中心', role: '成员', at: '2025-05-06' },
-  { id: 'U10611', name: '周瑾', dept: '运维部', role: '成员', at: '2025-05-21' },
-  { id: 'U10729', name: '何雨', dept: '人力资源', role: '成员', at: '2025-06-09' },
-  { id: 'U10834', name: '郭启', dept: '财务部', role: '成员', at: '2025-06-25' },
-  { id: 'U10902', name: '林致远', dept: '技术中心', role: '成员', at: '2025-07-14' },
-  { id: 'U11015', name: '赵敏', dept: '行政部', role: '成员', at: '2025-08-01' },
-  { id: 'U11127', name: '吴忧', dept: '供应链', role: '成员', at: '2025-08-19' },
-  { id: 'U11203', name: '郑凯', dept: '客户成功', role: '成员', at: '2025-09-02' },
-  { id: 'U11349', name: '钱多多', dept: '市场部', role: '成员', at: '2025-09-23' },
-]
-
 const memberList = ref<Mem[]>([])
+const memPick = ref(false)
+const cands = ref<Mem[]>([])
+const memBusy = ref(false)
 
-function buildMembers(): Mem[] {
-  const g = cur.value
-  if (!g) return []
-  const head: Mem = {
-    id: `U${g.id.slice(-5)}`,
-    name: g.owner,
-    dept:
-      MEM_POOL.find((m) => m.name === g.owner)?.dept ??
-      (/系统|值班|机器人|秘书|中心/.test(g.owner) ? '系统账号' : '产品中心'),
-    role: '群主',
-    at: g.createdAt || '2025-01-08',
-  }
-  const n = Math.min(g.members - 1, 11)
-  const seed = Number(g.id.slice(-1))
-  const rest = Array.from({ length: n }, (_, i) => {
-    const p = MEM_POOL[(seed + i) % MEM_POOL.length]
-    return { ...p, role: i === 0 ? '管理员' : '成员' }
-  })
-  return [head, ...rest]
+/** 群成员数在列表、详情、抽屉三处都显示，改完统一回写 */
+function syncTotal(total: number) {
+  const g = list.value.find((x) => x.id === cur.value?.id)
+  if (g) g.members = total
 }
 
-watch(curId, () => {
-  memberList.value = buildMembers()
-  memKw.value = ''
-  memRole.value = 'all'
-})
+async function loadMembers() {
+  if (!cur.value) return
+  try {
+    const res = (await groupApi.members(cur.value.id)) as { total: number; members: Mem[] }
+    memberList.value = res.members
+    syncTotal(res.total)
+  } catch (e) {
+    toast((e as Error).message || '成员拉取失败', 'danger')
+  }
+}
+
+watch(
+  curId,
+  () => {
+    memKw.value = ''
+    memRole.value = 'all'
+    memberList.value = []
+    memPick.value = false
+    cands.value = []
+    void loadMembers()
+  },
+  { immediate: true },
+)
 
 const memFiltered = computed(() => {
   const q = memKw.value.trim().toLowerCase()
@@ -626,26 +628,52 @@ function roleTone(r: string) {
   return ({ 群主: 'brand', 管理员: 'violet', 成员: 'neutral' } as Record<string, string>)[r] ?? 'neutral'
 }
 
-function removeMem(name: string) {
-  const g = cur.value
-  if (!g) return
-  memberList.value = memberList.value.filter((m) => m.name !== name)
-  g.members -= 1
-  toast(`已把「${name}」移出群`, 'info')
+async function removeMem(m: Mem) {
+  if (!cur.value || memBusy.value) return
+  memBusy.value = true
+  try {
+    const res = (await groupApi.memberRemove({ groupId: cur.value.id, userIds: [m.id] })) as { total: number; members: Mem[] }
+    memberList.value = res.members
+    syncTotal(res.total)
+    toast(`已把「${m.name}」移出群`, 'info')
+  } catch (e) {
+    toast((e as Error).message || '移出失败', 'danger')
+  } finally {
+    memBusy.value = false
+  }
 }
 
-function addMem() {
-  const g = cur.value
-  if (!g) return
-  const used = new Set(memberList.value.map((m) => m.name))
-  const p = MEM_POOL.find((m) => !used.has(m.name))
-  if (!p) {
-    toast('通讯录里适合这个群的人都已在群里了', 'info')
-    return
+/** 候选来自用户表，已经在该群里的人不再列出来 */
+async function openPick() {
+  if (!cur.value) return
+  memPick.value = true
+  try {
+    const all = (await userApi.list()) as { id: string; name: string; dept: string }[]
+    const inGroup = new Set(memberList.value.map((m) => m.name))
+    cands.value = all
+      .filter((u) => !inGroup.has(u.name))
+      .slice(0, 6)
+      .map((u) => ({ id: u.id, name: u.name, dept: u.dept, role: '成员', at: '待加入' }))
+  } catch (e) {
+    toast((e as Error).message || '通讯录拉取失败', 'danger')
   }
-  memberList.value.push({ ...p })
-  g.members += 1
-  toast(`已把「${p.name}」加进群`, 'success')
+}
+
+async function addOne(c: Mem) {
+  if (!cur.value || memBusy.value) return
+  memBusy.value = true
+  try {
+    const res = (await groupApi.memberAdd({ groupId: cur.value.id, userIds: [c.id] })) as { total: number; members: Mem[] }
+    memberList.value = res.members
+    syncTotal(res.total)
+    cands.value = cands.value.filter((x) => x.id !== c.id)
+    if (!cands.value.length) memPick.value = false
+    toast(`已把「${c.name}」加进群`, 'success')
+  } catch (e) {
+    toast((e as Error).message || '加入失败', 'danger')
+  } finally {
+    memBusy.value = false
+  }
 }
 </script>
 
@@ -1185,5 +1213,58 @@ tr {
   border-color: var(--c-brand-300);
   color: var(--c-brand);
   background: var(--c-brand-50);
+}
+
+.mpick {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--bd-1);
+  border-radius: var(--r-2);
+  background: #fbfcff;
+}
+
+.mpick__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--bd-2);
+  font-size: var(--fs-1);
+  color: var(--t-3);
+}
+
+.mpick__list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+}
+
+.mpick__t {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mpick__t b {
+  font-size: var(--fs-2);
+  font-weight: 600;
+  color: var(--t-1);
+}
+
+.mpick__t span {
+  font-size: var(--fs-1);
+  color: var(--t-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mpick__empty {
+  padding: 10px 0 2px;
+  font-size: var(--fs-1);
+  color: var(--t-4);
 }
 </style>

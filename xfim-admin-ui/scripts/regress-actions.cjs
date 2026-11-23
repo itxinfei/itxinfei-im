@@ -106,9 +106,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
   await lastDr().locator('.mm__add').click()
   await sleep(400)
+  ok('添加成员展开候选区', await lastDr().locator('.mpick').isVisible())
+  await lastDr().locator('.mpick__list li').first().locator('.btn').click()
+  await sleep(400)
   const addToast = await lastToast()
   ok('添加成员有提示', addToast.includes('加进群'), addToast)
   ok('成员行数 +1', (await lastDr().locator('.mlist li').count()) === memRows0)
+  ok('详情成员数回到原值', Number(await kvMembers()) === mBefore, `${mBefore} → ${await kvMembers()}`)
 
   /* ================= Ding：催办 / 撤回 / 复制 ================= */
   await page.goto(BASE + '/ding', { waitUntil: 'networkidle' })
