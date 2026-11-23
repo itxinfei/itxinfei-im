@@ -38,7 +38,12 @@
               <text v-if="s.atMe" class="sess__at">[有人@你] </text>
               <text class="sess__sum">{{ s.summary }}</text>
             </view>
-            <view v-if="s.unread" class="sess__unread" :class="{ 'sess__unread--mute': s.mute }">
+            <view
+              v-if="s.unread"
+              class="sess__unread"
+              :class="{ 'sess__unread--mute': s.mute }"
+              @tap.stop="clear(s)"
+            >
               <text class="sess__unread-txt">{{ s.unread > 99 ? '99+' : s.unread }}</text>
             </view>
           </view>
@@ -60,23 +65,31 @@ import { computed, ref } from 'vue'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
 import type { Session } from '@/mock'
-import { sessions } from '@/store/im'
+import { clearUnread, sessions } from '@/store/im'
 
 const cur = ref('all')
+
+/** 文件会话的判定：筛选和徽标都走它，避免两处口径不一致导致「文件 0」却是满屏 */
+const isFile = (s: Session) => /\.(mp4|docx|pdf|zip)|图片|文件/.test(s.summary)
 
 const filters = computed(() => [
   { key: 'all', label: '全部', badge: sessions.length },
   { key: 'at', label: '@我', badge: sessions.filter((s) => s.atMe).length },
   { key: 'unread', label: '未读', badge: sessions.filter((s) => (s.unread || 0) > 0).length },
-  { key: 'file', label: '文件', badge: 0 },
+  { key: 'file', label: '文件', badge: sessions.filter(isFile).length },
 ])
 
 const filtered = computed<Session[]>(() => {
   if (cur.value === 'all') return sessions
   if (cur.value === 'at') return sessions.filter((s) => s.atMe)
   if (cur.value === 'unread') return sessions.filter((s) => (s.unread || 0) > 0)
-  return sessions.filter((s) => /\.(mp4|docx|pdf|zip)|图片|文件/.test(s.summary))
+  return sessions.filter(isFile)
 })
+
+function clear(s: Session) {
+  clearUnread(s.id)
+  uni.showToast({ title: '已标为已读', icon: 'none' })
+}
 
 function openChat(s: Session) {
   uni.navigateTo({ url: `/pages/chat/chat?id=${s.id}` })
@@ -268,6 +281,12 @@ function toSearch() {
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: transform 0.12s;
+}
+
+/* 能点才敢给按压反馈：点一下把这条会话标成已读 */
+.sess__unread:active {
+  transform: scale(0.92);
 }
 
 /* 免打扰会话的未读是弱一档，但还得是个徽标：透明底会让它看起来只是一串灰数字 */

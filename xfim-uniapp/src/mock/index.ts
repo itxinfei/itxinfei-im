@@ -107,6 +107,8 @@ export interface Msg {
   fileSize?: string
   read?: boolean
   readCount?: string
+  /** 密聊消息，60 秒后销毁 */
+  secret?: boolean
 }
 
 export const MESSAGES: Msg[] = [

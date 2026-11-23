@@ -6,17 +6,25 @@
         <XIcon name="chevronLeft" :size="22" color="var(--t-1)" :stroke-width="2.2" />
       </view>
       <view class="nav__mid">
-        <text class="nav__title">{{ title }}</text>
+        <view class="nav__row">
+          <text class="nav__title">{{ title }}</text>
+          <text v-if="secretOn" class="nav__badge">密聊</text>
+        </view>
         <text class="nav__sub" :class="{ 'nav__sub--online': !isGroupChat }">{{ subtitle }}</text>
       </view>
       <view class="nav__acts">
-        <view class="ibtn" @tap="toast('密聊')">
-          <XIcon name="lock" :size="19" color="var(--t-1)" />
+        <view class="ibtn" @tap="openSecret">
+          <XIcon name="lock" :size="19" :color="secretOn ? 'var(--c-brand)' : 'var(--t-1)'" />
         </view>
         <view class="ibtn" @tap="toSettings">
           <XIcon name="more" :size="19" color="var(--t-1)" />
         </view>
       </view>
+    </view>
+
+    <view v-if="secretOn" class="secretbar">
+      <XIcon name="lock" :size="13" color="var(--c-brand)" />
+      <text class="secretbar__txt">密聊已开启 · 新消息 60 秒后自动销毁</text>
     </view>
 
     <scroll-view
@@ -81,6 +89,7 @@
           </view>
 
           <view v-if="m.mine" class="mbody__meta">
+            <text v-if="m.secret" class="mbody__secret">密聊</text>
             <text class="mbody__time">{{ m.time }}</text>
             <text v-if="m.readCount" class="mbody__read">
               {{ m.readCount === '未读' ? '未读' : `已读 ${m.readCount}` }}
@@ -139,6 +148,29 @@
       </view>
     </view>
 
+    <XSheet :visible="secretOpen" title="密聊模式" @close="secretOpen = false">
+      <view class="sc">
+        <view class="sc__head">
+          <view class="sc__ico">
+            <XIcon name="lock" :size="26" color="#ffffff" />
+          </view>
+          <view class="sc__info">
+            <text class="sc__ttl">一对一加密会话</text>
+            <text class="sc__cur">{{ secretOn ? '当前已开启' : '当前未开启' }}</text>
+          </view>
+        </view>
+
+        <view v-for="it in SECRET_TIPS" :key="it" class="sc__tip">
+          <XIcon name="checkCircle" :size="14" color="var(--c-success)" />
+          <text class="sc__tip-txt">{{ it }}</text>
+        </view>
+
+        <view class="sc__btn" :class="{ 'sc__btn--off': secretOn }" @tap="toggleSecret">
+          <text class="sc__btn-txt">{{ secretOn ? '关闭密聊' : '开启密聊' }}</text>
+        </view>
+      </view>
+    </XSheet>
+
     <view class="composer">
       <view class="composer__plus" @tap="togglePlus">
         <XIcon :name="plusOpen ? 'close' : 'plus'" :size="20" color="var(--t-1)" :stroke-width="2" />
@@ -149,9 +181,8 @@
           class="composer__input"
           :auto-height="true"
           :maxlength="5000"
-          placeholder="输入消息…"
-          placeholder-class="composer__ph"
-          confirm-type="send"
+          :placeholder="secretOn ? '密聊消息，60 秒后销毁' : '输入消息…'"
+          placeholder-class="composer__ph"          confirm-type="send"
           :show-confirm-bar="false"
           @confirm="send"
         />
@@ -173,6 +204,7 @@ import { isDark } from '@/store/theme'
 import { onLoad } from '@dcloudio/uni-app'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
+import XSheet from '@/components/XSheet.vue'
 import { ME, MESSAGES, SESSIONS, type Msg } from '@/mock'
 import { markRead, sessions } from '@/store/im'
 
@@ -189,6 +221,10 @@ const emojiOpen = ref(false)
 const actMsg = ref<Msg | null>(null)
 const viewer = ref<Msg | null>(null)
 const scrollTo = ref('')
+const secretOpen = ref(false)
+const secretOn = ref(false)
+
+const SECRET_TIPS = ['消息仅在当前两台设备间加密传输', '发出后 60 秒自动销毁，不落云端', '对方截屏会在本会话内提示']
 
 /** 单聊的副标题是「在线」，用绿色表达；群聊的「N 人在线」保持次要灰 */
 const isGroupChat = computed(() => !!SESSIONS.find((x) => x.id === currentId.value)?.group)
@@ -233,8 +269,17 @@ function back() {
   uni.navigateBack()
 }
 
-function toSettings() {
-  uni.navigateTo({ url: `/pages/settings/settings?id=${currentId.value}` })
+function openSecret() {
+  secretOpen.value = true
+}
+
+function toggleSecret() {
+  secretOn.value = !secretOn.value
+  secretOpen.value = false
+  uni.showToast({ title: secretOn.value ? '密聊已开启' : '已关闭密聊', icon: 'none' })
+}
+
+function toSettings() {  uni.navigateTo({ url: `/pages/settings/settings?id=${currentId.value}` })
 }
 
 function toProfile(n: string) {
@@ -279,6 +324,7 @@ function send() {
     type: 'text',
     text: t,
     readCount: '未读',
+    secret: secretOn.value,
   })
   draft.value = ''
   plusOpen.value = false
@@ -412,6 +458,24 @@ function toast(t: string) {
   gap: 2rpx;
   /* 左侧 1 个 88rpx 按钮、右侧 2 个，补偿 (176-88)/2 = 44rpx，保证标题真正居中 */
   margin-right: -88rpx;
+}
+
+.nav__row {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  min-width: 0;
+}
+
+.nav__badge {
+  flex: none;
+  height: 30rpx;
+  padding: 0 10rpx;
+  border-radius: var(--r-full);
+  background: var(--c-brand);
+  color: #fff;
+  font-size: var(--fs-11);
+  line-height: 30rpx;
 }
 
 .nav__title {
@@ -589,6 +653,11 @@ function toast(t: string) {
 .mbody__read {
   font-size: var(--fs-12);
   color: var(--t-3);
+}
+
+.mbody__secret {
+  font-size: var(--fs-11);
+  color: var(--c-brand);
 }
 
 /* 图片消息 */
@@ -906,5 +975,104 @@ function toast(t: string) {
 
 .composer__send--on .composer__send-txt {
   color: #fff;
+}
+
+/* 密聊状态条：贴在导航下的一条提示，不占消息区滚动空间 */
+.secretbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  height: 64rpx;
+  background: var(--c-brand-light);
+  border-bottom: 1rpx solid var(--bd-2);
+}
+
+.secretbar__txt {
+  font-size: var(--fs-12);
+  color: var(--c-brand);
+}
+
+/* 密聊面板 */
+.sc {
+  padding: 0 var(--sp-4) var(--sp-3);
+}
+
+.sc__head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) 0 var(--sp-3);
+}
+
+.sc__ico {
+  flex: none;
+  width: 88rpx;
+  height: 88rpx;
+  border-radius: var(--r-3);
+  background: var(--c-brand);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sc__info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+}
+
+.sc__ttl {
+  font-size: var(--fs-15);
+  font-weight: 600;
+  color: var(--t-1);
+}
+
+.sc__cur {
+  font-size: var(--fs-12);
+  color: var(--t-3);
+}
+
+.sc__tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 10rpx;
+  padding: 10rpx 0;
+}
+
+.sc__tip-txt {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-13);
+  color: var(--t-2);
+  line-height: 1.45;
+}
+
+.sc__btn {
+  height: 104rpx;
+  margin-top: var(--sp-2);
+  border-radius: var(--r-2);
+  background: var(--c-brand);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sc__btn--off {
+  background: var(--bg-soft);
+  border: 1rpx solid var(--bd-1);
+}
+
+.sc__btn-txt {
+  font-size: var(--fs-15);
+  font-weight: 600;
+  color: #fff;
+}
+
+.sc__btn--off .sc__btn-txt {
+  color: var(--t-2);
 }
 </style>

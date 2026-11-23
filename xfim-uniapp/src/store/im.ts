@@ -12,3 +12,11 @@ export function markRead(id: number) {
   const s = sessions.find((x) => x.id === id)
   if (s) s.unread = 0
 }
+
+/** 列表上直接点未读徽标清红点：未读和 @我 一起清，否则徽标没了 @ 还挂着更费解 */
+export function clearUnread(id: number) {
+  const s = sessions.find((x) => x.id === id)
+  if (!s) return
+  s.unread = 0
+  s.atMe = false
+}
