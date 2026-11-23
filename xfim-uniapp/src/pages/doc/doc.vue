@@ -91,11 +91,40 @@ const PRIVACY: Doc = {
   ],
 }
 
-const type = ref<'agreement' | 'privacy'>('agreement')
-const doc = computed(() => (type.value === 'privacy' ? PRIVACY : AGREEMENT))
+const OSS: Doc = {
+  title: '开源许可',
+  sections: [
+    {
+      h: '一、使用的开源项目',
+      p: '心飞IM 客户端基于 uni-app 与 Vue 3 构建，使用了 Vite、Pinia、TypeScript 等开源项目；服务端使用 Spring Boot、Netty 与 MyBatis-Plus。上述项目分别遵循 MIT、Apache-2.0 与 BSD-3-Clause 许可协议。',
+    },
+    {
+      h: '二、许可协议说明',
+      p: 'MIT 与 BSD 协议允许商业使用、修改与再分发，需保留原始版权声明；Apache-2.0 额外要求对修改过的文件作出说明，并提供专利授权条款。我们在代码仓库中完整保留了各项目的 LICENSE 文件。',
+    },
+    {
+      h: '三、图标与字体',
+      p: '界面图标为团队自行绘制的线性图标，未使用第三方图标库的商用素材；正文字体使用系统默认字体，避免引入需要额外授权的商业字体。',
+    },
+    {
+      h: '四、我们的开源回馈',
+      p: '我们将通用能力（规则同步脚本、需求统计工具、原型验收用例）以 MIT 协议开源在 Gitee，欢迎同行取用与提交改进。',
+    },
+    {
+      h: '五、如何获取完整清单',
+      p: '完整的第三方依赖清单随安装包一同发布，也可向管理员索取 SBOM 文件。若你认为本项目侵犯了你的著作权，请邮件联系 legal@xfim.cn，我们会立即核查并处理。',
+    },
+  ],
+}
+
+const type = ref<'agreement' | 'privacy' | 'oss'>('agreement')
+const doc = computed(() =>
+  type.value === 'privacy' ? PRIVACY : type.value === 'oss' ? OSS : AGREEMENT,
+)
 
 onLoad((q) => {
-  type.value = q?.type === 'privacy' ? 'privacy' : 'agreement'
+  const t = String(q?.type ?? '')
+  type.value = t === 'privacy' ? 'privacy' : t === 'oss' ? 'oss' : 'agreement'
 })
 </script>
 

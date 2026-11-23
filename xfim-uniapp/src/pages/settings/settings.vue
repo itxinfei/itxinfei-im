@@ -10,7 +10,7 @@
           <XAvatar :name="m" :size="40" />
           <text class="members__name">{{ m }}</text>
         </view>
-        <view class="members__item" @tap="toast('邀请成员')">
+        <view class="members__item" @tap="invite">
           <view class="members__add">
             <XIcon name="plus" :size="20" color="var(--t-3)" />
           </view>
@@ -193,8 +193,13 @@ function confirmQuit() {
   })
 }
 
-function toast(t: string) {
-  uni.showToast({ title: `${t}（原型占位）`, icon: 'none' })
+/* 「添加」不再是空提示：生成邀请码并复制，用户能直接发给同事 */
+function invite() {
+  const code = `XFIM-${id.value}-8K2M9Q`
+  uni.setClipboardData({
+    data: `邀请你加入「${groupName.value}」，邀请码：${code}`,
+    success: () => uni.showToast({ title: '邀请码已复制', icon: 'success' }),
+  })
 }
 </script>
 

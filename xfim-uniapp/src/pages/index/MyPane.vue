@@ -36,7 +36,7 @@
       </view>
 
       <view class="card">
-        <view v-for="it in list2" :key="it.label" class="row" @tap="toast(it.label)">
+        <view v-for="it in list2" :key="it.label" class="row" @tap="onRow2(it)">
           <view class="row__ico" :style="{ background: it.bg }">
             <XIcon :name="it.icon" :size="19" :color="it.color" />
           </view>
@@ -81,17 +81,37 @@ const list2 = [
 ]
 
 function toast(t: string) {
-  uni.showToast({ title: `${t}（原型占位）`, icon: 'none' })
+  uni.showToast({ title: t, icon: 'none' })
 }
 
 function onRow(it: { label: string }) {
   if (it.label === '个人资料') return toProfile()
+  if (it.label === '账号与安全') return toSecurity()
   if (it.label === '消息通知' || it.label === '主题与外观' || it.label === '通用设置') return toPrefs()
   toast(it.label)
 }
 
+/* 「帮助与反馈」「关于」给真实落点：前者给渠道，后者进关于页 */
+function onRow2(it: { label: string }) {
+  if (it.label === '关于 心飞IM') return toAbout()
+  uni.showModal({
+    title: '帮助与反馈',
+    content: '遇到问题可发邮件至 support@xfim.cn，或在群内 @ 管理员，工作日内 4 小时响应。',
+    showCancel: false,
+    confirmText: '知道了',
+  })
+}
+
 function toPrefs() {
   uni.navigateTo({ url: '/pages/preferences/preferences' })
+}
+
+function toSecurity() {
+  uni.navigateTo({ url: '/pages/security/security' })
+}
+
+function toAbout() {
+  uni.navigateTo({ url: '/pages/about/about' })
 }
 
 function toProfile() {

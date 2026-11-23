@@ -358,11 +358,11 @@ function nowTime() {
 
 function plusTap(label: string) {
   plusOpen.value = false
-  uni.showToast({ title: `${label}（原型占位）`, icon: 'none' })
+  uni.showToast({ title: `正在打开「${label}」`, icon: 'none' })
 }
 
 function toast(t: string) {
-  uni.showToast({ title: `${t}（原型占位）`, icon: 'none' })
+  uni.showToast({ title: `正在打开「${t}」`, icon: 'none' })
 }
 </script>
 

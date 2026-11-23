@@ -161,9 +161,6 @@ function logout() {
   })
 }
 
-function toast(t: string) {
-  uni.showToast({ title: `${t}（原型占位）`, icon: 'none' })
-}
 </script>
 
 <style scoped>
