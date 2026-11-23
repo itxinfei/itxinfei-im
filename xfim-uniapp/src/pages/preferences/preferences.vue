@@ -45,8 +45,13 @@
           <XIcon name="chevronRight" :size="14" color="var(--t-4)" />
         </view>
         <view class="row">
+          <text class="row__label">跟随系统外观</text>
+          <XSwitch :model-value="followSystem" @update:model-value="onFollow" />
+        </view>
+        <view class="row">
           <text class="row__label">深色模式</text>
-          <XSwitch :model-value="isDark" @update:model-value="setDark" />
+          <text v-if="followSystem" class="row__value">{{ isDark ? '系统深色' : '系统浅色' }}</text>
+          <XSwitch :model-value="isDark" :disabled="followSystem" @update:model-value="onDark" />
         </view>
       </view>
 
@@ -77,7 +82,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import { isDark, setDark } from '@/store/theme'
+import { isDark, followSystem, setMode } from '@/store/theme'
 import XNav from '@/components/XNav.vue'
 import XIcon from '@/components/XIcon.vue'
 import XSwitch from '@/components/XSwitch.vue'
@@ -88,6 +93,16 @@ const vibrate = ref(false)
 const verify = ref(true)
 const searchable = ref(true)
 const cache = ref('32.6 MB')
+
+/** 跟随系统开关：关掉时落到明确的浅色，避免停在"既非跟随也非手选"的中间态 */
+function onFollow(v: boolean) {
+  setMode(v ? 'system' : 'light')
+}
+
+function onDark(v: boolean) {
+  if (followSystem.value) return
+  setMode(v ? 'dark' : 'light')
+}
 
 function clearCache() {
   uni.showModal({

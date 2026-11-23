@@ -105,11 +105,11 @@ test.describe('个人资料', () => {
 })
 
 test.describe('设置', () => {
-  test('四组设置齐全，11 行、6 个开关', async ({ app }) => {
+  test('四组设置齐全，12 行、7 个开关', async ({ app }) => {
     await app.open('/pages/preferences/preferences')
     await expect(app.page.locator('.sechead__txt')).toHaveText(['消息通知', '隐私', '通用', '关于'])
-    expect(await app.page.locator('.row').count(), '设置行数').toBe(11)
-    expect(await app.page.locator('.x-switch').count(), '开关数').toBe(6)
+    expect(await app.page.locator('.row').count(), '设置行数').toBe(12)
+    expect(await app.page.locator('.x-switch').count(), '开关数').toBe(7)
     await expect(app.page.getByText('v8.2.0')).toBeVisible()
   })
 
