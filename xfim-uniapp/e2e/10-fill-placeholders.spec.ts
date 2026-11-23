@@ -318,3 +318,81 @@ test.describe('DING 确认', () => {
     await expect(app.page.locator('.sheet')).toHaveCount(0)
   })
 })
+
+test.describe('密聊模式', () => {
+  test('开启后导航出密聊徽标、顶部提示条、输入提示与消息标记都是真实状态', async ({ app }) => {
+    await app.open('/pages/chat/chat?id=1')
+
+    // 开启前没有这些痕迹
+    await expect(app.page.locator('.nav__badge'), '开启前不该有密聊徽标').toHaveCount(0)
+    await expect(app.page.locator('.secretbar')).toHaveCount(0)
+
+    await app.page.locator('.nav__acts .ibtn').first().click()
+    await app.page.waitForTimeout(300)
+
+    await expect(app.page.locator('.sheet'), '密聊面板应弹出').toBeVisible()
+    await expect(app.page.locator('.sheet__title')).toHaveText('密聊模式')
+    await expect(app.page.locator('.sc__tip'), '三条说明').toHaveCount(3)
+    await expect(app.page.locator('.sc__cur')).toHaveText('当前未开启')
+
+    await app.page.locator('.sc__btn').click()
+    await app.page.waitForTimeout(300)
+
+    // 面板收起 + 三处 UI 全部变成开启态
+    await expect(app.page.locator('.sheet')).toHaveCount(0)
+    await expect(app.page.locator('.nav__badge')).toHaveText('密聊')
+    await expect(app.page.locator('.secretbar')).toBeVisible()
+    expect(
+      await app.page.locator('.secretbar__txt').innerText(),
+      '提示条要写明销毁时长',
+    ).toContain('60 秒')
+
+    // uni 的 placeholder 是独立占位层，不是 textarea 的 attribute
+    const ph = await app.page.locator('.uni-textarea-placeholder').innerText()
+    expect(ph, '输入提示换成密聊口径').toBe('密聊消息，60 秒后销毁')
+
+    // 发一条，消息下应有密聊标记
+    await app.page.locator('.composer__input textarea').fill('这条 60 秒后消失')
+    await app.page.locator('.composer__send').click()
+    await app.page.waitForTimeout(400)
+    await expect(app.page.locator('.mbody__secret'), '密聊消息带标记').toHaveCount(1)
+
+    // 再点一次关闭，状态要能退回
+    await app.page.locator('.nav__acts .ibtn').first().click()
+    await app.page.waitForTimeout(300)
+    await expect(app.page.locator('.sc__cur')).toHaveText('当前已开启')
+    await app.page.locator('.sc__btn--off').click()
+    await app.page.waitForTimeout(300)
+    await expect(app.page.locator('.nav__badge')).toHaveCount(0)
+    await expect(app.page.locator('.secretbar')).toHaveCount(0)
+  })
+})
+
+test.describe('列表直接清未读', () => {
+  test('点未读徽标即标为已读，徽标消失且未读筛选条数同步减少', async ({ app }) => {
+    await app.open('')
+
+    const chip = app.page.locator('.fchip').filter({ hasText: '未读' })
+    const before = Number(await chip.locator('.fchip__badge').innerText())
+
+    // 取固定下标的行：用 filter({has}) 会把「第一个仍有未读的行」当成同一行，清完后又指向别人
+    const idx = await app.page
+      .locator('.sess')
+      .evaluateAll((els) => els.findIndex((el) => el.querySelector('.sess__unread')))
+    expect(idx, '列表里应有带未读的会话').toBeGreaterThan(-1)
+    const row = app.page.locator('.sess').nth(idx)
+    await expect(row.locator('.sess__unread-txt'), '该会话原本有未读').toHaveCount(1)
+    await row.locator('.sess__unread').click()
+    await app.page.waitForTimeout(400)
+
+    // 只清红点，不应跳进会话
+    await expect(app.page.locator('.composer'), '点徽标不该进入会话').toHaveCount(0)
+    await expect(row.locator('.sess__unread'), '徽标应被清掉').toHaveCount(0)
+    expect(Number(await chip.locator('.fchip__badge').innerText()), '未读条数减一').toBe(before - 1)
+
+    // 「文件」筛选的数量不能是恒 0
+    const fileChip = app.page.locator('.fchip').filter({ hasText: '文件' })
+    const fileBadge = fileChip.locator('.fchip__badge')
+    expect(await fileBadge.count(), '文件筛选要有真实条数').toBeGreaterThan(0)
+  })
+})
