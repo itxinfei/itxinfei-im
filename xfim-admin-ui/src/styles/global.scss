@@ -123,6 +123,18 @@ svg {
   padding: var(--sp-4);
 }
 
+/* 表格列宽是固定的，窄屏一定比卡片宽：让卡片自己横向滚动，
+   否则整页跟着横向溢出（1440 下 mail 就撑出 1px，1280 下 files 撑出 59px） */
+.card:has(> .table) {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* 横向滚动条贴住卡片下沿，别把表格底部行切出半个圆角 */
+.card:has(> .table) .table {
+  border-radius: 0 0 var(--r-3) var(--r-3);
+}
+
 .btn {
   display: inline-flex;
   align-items: center;
@@ -396,8 +408,20 @@ svg {
   transition: background 0.16s;
 }
 
-.table tbody tr:hover {
-  background: #fafcff;
+/* 整行可点开详情的页（12 页里 11 页都是），行本身要能看出可点：
+   原来 #fafcff 几乎和卡片白底没差别，鼠标移上去像没反应 */
+.table tbody tr:not(:has(.empty)) {
+  cursor: pointer;
+}
+
+.table tbody tr:hover:not(:has(.empty)) {
+  background: #f5f8ff;
+}
+
+/* 数值列（大小、条数、百分比）统一右对齐 + 等宽数字，扫读时小数点对齐 */
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .table th:first-child,

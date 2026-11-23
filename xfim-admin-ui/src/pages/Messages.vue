@@ -648,13 +648,13 @@ tr {
   white-space: nowrap;
 }
 
-.w-id { width: 108px; }
+.w-id { width: 96px; }
 .w-from { width: 92px; }
-.w-conv { width: 172px; }
+.w-conv { width: 162px; }
 .w-type { width: 84px; }
 .w-at { width: 108px; }
-.w-st { width: 104px; }
-.w-act { width: 92px; }
+.w-st { width: 92px; }
+.w-act { width: 80px; }
 
 /* ---------- 抽屉 ---------- */
 .det__hero {

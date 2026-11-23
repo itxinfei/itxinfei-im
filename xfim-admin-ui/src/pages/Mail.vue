@@ -46,8 +46,7 @@
       <table class="table">
         <thead>
           <tr>
-            <th class="w-id">邮件 ID</th>
-            <th class="w-subj">主题</th>
+            <th>主题</th>
             <th class="w-to">收件人</th>
             <th class="w-tg">触发来源</th>
             <th class="w-rd">送达</th>
@@ -58,12 +57,12 @@
         </thead>
         <tbody>
                     <tr v-if="loading">
-            <td colspan="8">
+            <td colspan="7">
               <div class="empty"><p>加载中…</p></div>
             </td>
           </tr>
           <tr v-else-if="failed">
-            <td colspan="8">
+            <td colspan="7">
               <div class="empty">
                 <XIcon name="alert" :size="30" color="var(--t-4)" />
                 <p>没取到数据</p>
@@ -71,7 +70,6 @@
               </div>
             </td>
           </tr><tr v-for="m in paged" :key="m.id" @click="open(m)">
-            <td class="mono muted">{{ m.id }}</td>
             <td>
               <div class="mname">
                 <span class="mic" :class="`is-${m.trigger}`">
@@ -94,12 +92,11 @@
             <td>
               <div class="acts">
                 <button class="linkbtn" @click.stop="open(m)">详情</button>
-                <button class="linkbtn is-muted" @click.stop><XIcon name="more" :size="14" /></button>
               </div>
             </td>
           </tr>
           <tr v-if="!loading && !failed && !paged.length">
-            <td colspan="8">
+            <td colspan="7">
               <div class="empty">
                 <XIcon name="mail" :size="30" color="var(--t-4)" />
                 <p>没有匹配的邮件</p>
@@ -406,8 +403,8 @@ async function resend() {
 }
 
 .mname__t {
+  flex: 1;
   min-width: 0;
-  max-width: 236px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -465,22 +462,30 @@ async function resend() {
   color: var(--t-3);
 }
 
-.w-id { width: 118px; }
-.w-subj { width: 300px; }
-.w-to { width: 150px; }
-.w-tg { width: 92px; }
-.w-rd { width: 112px; }
-.w-st { width: 88px; }
-.w-at { width: 100px; }
-.w-act { width: 84px; }
+/* 列宽合计要落在卡片可用宽度（1440 视口下 1144）以内，否则操作列被推到横向滚动里 */
+.w-to { width: 172px; }
+.w-tg { width: 108px; }
+.w-rd { width: 132px; }
+.w-st { width: 96px; }
+.w-at { width: 118px; }
+.w-act { width: 72px; }
 
 tr {
   cursor: pointer;
 }
 
+/* 8 列固定宽度相加本来就超过卡片（1168 vs 1144），auto 布局还会被 nowrap 内容继续撑，
+   改固定布局后列宽按设定比例分配、总宽等于容器，任何视口都不横向溢出 */
+.table {
+  table-layout: fixed;
+  width: 100%;
+}
+
 .table th,
 .table td {
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* ---------- 抽屉 ---------- */

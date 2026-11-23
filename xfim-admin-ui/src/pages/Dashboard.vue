@@ -382,6 +382,19 @@ function toneColor(t: string) {
   white-space: nowrap;
 }
 
+/* 概览里这张表只有半幅宽度（696px），默认 18px 内边距会把 7 列挤出去 41px，
+   收窄内边距再让「事项」列可截断，列就全在卡片里了 */
+.grid--b .table th,
+.grid--b .table td {
+  padding: 0 10px;
+}
+
+.grid--b .table td:nth-child(2) {
+  max-width: 168px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .muted {
   color: var(--t-3);
 }
