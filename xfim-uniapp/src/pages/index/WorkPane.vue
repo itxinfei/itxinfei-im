@@ -11,7 +11,7 @@
             <text class="hero__dept">{{ ME.dept }} · {{ ME.title }}</text>
           </view>
         </view>
-        <view class="hero__bell" @tap="toast('通知中心')">
+        <view class="hero__bell" @tap="notice">
           <XIcon name="bell" :size="20" color="#ffffff" />
           <view class="hero__dot" />
         </view>
@@ -41,7 +41,7 @@
       </view>
 
       <view class="quick">
-        <view v-for="q in QUICK_ACTIONS" :key="q.label" class="quick__item" @tap="toast(q.label)">
+        <view v-for="q in QUICK_ACTIONS" :key="q.label" class="quick__item" @tap="openApps(q.label)">
           <view class="quick__ico" :style="{ background: q.bg }">
             <XIcon :name="q.icon" :size="22" :color="q.color" />
           </view>
@@ -51,14 +51,14 @@
 
       <view class="sec">
         <text class="sec__title">常用应用</text>
-        <view class="sec__more" @tap="toast('全部应用')">
+        <view class="sec__more" @tap="openApps()">
           <text class="sec__more-txt">全部</text>
           <XIcon name="chevronRight" :size="13" color="var(--t-3)" />
         </view>
       </view>
 
       <view class="apps">
-        <view v-for="a in COMMON_APPS" :key="a.label" class="apps__item" @tap="toast(a.label)">
+        <view v-for="a in COMMON_APPS" :key="a.label" class="apps__item" @tap="openApps(a.label)">
           <view class="apps__ico" :style="{ background: a.bg }">
             <XIcon :name="a.icon" :size="24" :color="a.color" />
             <view v-if="a.badge" class="apps__badge">
@@ -74,14 +74,14 @@
       </view>
 
       <view class="recent">
-        <view class="recent__item" @tap="toast('日常审批')">
+        <view class="recent__item" @tap="openApps('审批')">
           <view class="recent__ico" style="background: var(--c-brand-light)">
             <XIcon name="edit" :size="20" color="var(--c-brand)" />
           </view>
           <text class="recent__label">日常审批</text>
           <XIcon name="chevronRight" :size="14" color="var(--t-4)" />
         </view>
-        <view class="recent__item" @tap="toast('团队日志')">
+        <view class="recent__item" @tap="openApps('文档')">
           <view class="recent__ico" style="background: var(--c-success-light)">
             <XIcon name="file" :size="20" color="var(--c-success)" />
           </view>
@@ -100,6 +100,7 @@ import { ref } from 'vue'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
 import { COMMON_APPS, ME, QUICK_ACTIONS } from '@/mock'
+import { openAppCenter } from '@/store/apps'
 
 const punched = ref(false)
 
@@ -108,8 +109,13 @@ function punch() {
   uni.showToast({ title: punched.value ? '已下班打卡 18:06' : '已上班打卡 09:02', icon: 'none' })
 }
 
-function toast(t: string) {
-  uni.showToast({ title: `${t}（原型占位）`, icon: 'none' })
+/* 点应用直接进应用中心并定位到该应用，找不到就停在列表 */
+function openApps(name?: string) {
+  openAppCenter(name)
+}
+
+function notice() {
+  uni.showToast({ title: '暂无新通知', icon: 'none' })
 }
 </script>
 
