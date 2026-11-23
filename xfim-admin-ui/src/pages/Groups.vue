@@ -251,6 +251,28 @@
     <!-- 成员管理 -->
     <XDrawer v-model="memDrawer" title="成员管理" :subtitle="cur ? `${cur.name} · ${cur.members} 人` : ''" :width="480">
       <div class="mm">
+        <button v-if="!memPick" class="mm__add" @click="openPick">
+          <XIcon name="plus" :size="14" /> 添加成员
+        </button>
+
+        <div v-else class="mpick">
+          <div class="mpick__head">
+            <span>从通讯录选人</span>
+            <button class="linkbtn" @click="memPick = false">收起</button>
+          </div>
+          <ul class="mpick__list">
+            <li v-for="c in cands" :key="c.id">
+              <XAvatar :name="c.name" :seed="c.id" :size="30" />
+              <div class="mpick__t">
+                <b>{{ c.name }}</b>
+                <span>{{ c.dept }}</span>
+              </div>
+              <button class="btn btn--sm btn--ghost" :disabled="memBusy" @click="addOne(c)">加入</button>
+            </li>
+          </ul>
+          <p v-if="!cands.length" class="mpick__empty">通讯录里的人都已在群里了</p>
+        </div>
+
         <div class="mm__bar">
           <label class="search">
             <XIcon name="search" :size="15" color="var(--t-3)" />
@@ -287,28 +309,6 @@
           </li>
         </ul>
         <div v-if="!memFiltered.length" class="empty">没有匹配的成员</div>
-
-        <button v-if="!memPick" class="mm__add" @click="openPick">
-          <XIcon name="plus" :size="14" /> 添加成员
-        </button>
-
-        <div v-else class="mpick">
-          <div class="mpick__head">
-            <span>从通讯录选人</span>
-            <button class="linkbtn" @click="memPick = false">收起</button>
-          </div>
-          <ul class="mpick__list">
-            <li v-for="c in cands" :key="c.id">
-              <XAvatar :name="c.name" :seed="c.id" :size="30" />
-              <div class="mpick__t">
-                <b>{{ c.name }}</b>
-                <span>{{ c.dept }}</span>
-              </div>
-              <button class="btn btn--sm btn--ghost" :disabled="memBusy" @click="addOne(c)">加入</button>
-            </li>
-          </ul>
-          <p v-if="!cands.length" class="mpick__empty">通讯录里的人都已在群里了</p>
-        </div>
       </div>
 
       <template #footer>
@@ -1196,7 +1196,7 @@ tr {
 .mm__add {
   width: 100%;
   height: 38px;
-  margin-top: 12px;
+  margin-bottom: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1216,7 +1216,7 @@ tr {
 }
 
 .mpick {
-  margin-top: 12px;
+  margin-bottom: 12px;
   padding: 10px 12px;
   border: 1px solid var(--bd-1);
   border-radius: var(--r-2);
