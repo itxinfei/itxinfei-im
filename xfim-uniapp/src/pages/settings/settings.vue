@@ -18,7 +18,8 @@
         </view>
       </view>
 
-      <view class="card">
+      <!-- 群名称 / 群公告只对群有意义，单聊里出现这两行纯属胡说 -->
+      <view v-if="isGroup" class="card">
         <view class="row" @tap="toast('修改群名称')">
           <text class="row__label">群名称</text>
           <text class="row__value">{{ session.name }}</text>

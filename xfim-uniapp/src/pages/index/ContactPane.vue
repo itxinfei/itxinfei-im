@@ -226,12 +226,14 @@ function toast(t: string) {
   color: var(--t-3);
 }
 
+/* 与消息列表的未读徽标、TabBar 角标保持同一套：实心 --c-badge + 白字，
+   不用浅底红字——同一屏里出现两种徽标样式会被当成两种含义 */
 .row__badge {
   min-width: 32rpx;
   height: 32rpx;
-  padding: 0 8rpx;
+  padding: 0 6rpx;
   border-radius: var(--r-full);
-  background: var(--c-danger-light);
+  background: var(--c-badge);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -240,7 +242,7 @@ function toast(t: string) {
 .row__badge-txt {
   font-size: var(--fs-11);
   font-weight: 600;
-  color: var(--c-danger);
+  color: #fff;
   line-height: 1;
 }
 

@@ -222,11 +222,12 @@ function back() {
   justify-content: center;
 }
 
+/* 「取消」是这一步的主操作，用主色而不是正文灰，不然分不清能不能点 */
 .sb__cancel {
   flex: none;
   padding: 0 var(--sp-2);
   font-size: var(--fs-13);
-  color: var(--t-2);
+  color: var(--c-brand);
   line-height: 68rpx;
 }
 

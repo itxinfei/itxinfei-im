@@ -138,7 +138,7 @@ export const MESSAGES: Msg[] = [
     type: 'text',
     text: '交互稿已经更新完了，@李四 你看下有没有需要调整的～',
   },
-  { id: 8, mine: true, time: '14:36', type: 'todo', text: '明天 10:00 需求评审会，记得带电脑', readCount: '已读 3/8' },
+  { id: 8, mine: true, time: '14:36', type: 'todo', text: '明天 10:00 需求评审会，记得带电脑', readCount: '3/8' },
 ]
 
 export interface OrgMember {
@@ -239,11 +239,8 @@ export interface AppItem {
   badge?: number
 }
 
+/** 常用应用只放「快捷操作」里没有的入口，避免同一屏上下重复四遍 */
 export const COMMON_APPS: AppItem[] = [
-  { label: '日志', icon: 'file', color: 'var(--c-brand)', bg: 'var(--c-brand-light)' },
-  { label: '考勤打卡', icon: 'clock', color: 'var(--c-success)', bg: 'var(--c-success-light)' },
-  { label: '审批', icon: 'edit', color: 'var(--c-warning)', bg: 'var(--c-warning-light)' },
-  { label: '待办', icon: 'checkCircle', color: 'var(--c-purple)', bg: 'var(--c-purple-light)' },
   { label: '邮箱', icon: 'mail', color: 'var(--c-danger)', bg: 'var(--c-danger-light)', badge: 2 },
   { label: '日历', icon: 'calendar', color: 'var(--c-warning)', bg: 'var(--c-warning-light)' },
   { label: '文档', icon: 'docs', color: 'var(--c-brand)', bg: 'var(--c-brand-light)' },
@@ -254,11 +251,12 @@ export const COMMON_APPS: AppItem[] = [
   { label: '知识库', icon: 'briefcase', color: 'var(--c-purple)', bg: 'var(--c-purple-light)' },
 ]
 
+/** 图标与标签必须对得上：考勤是时钟，待办是勾选 */
 export const QUICK_ACTIONS: AppItem[] = [
   { label: '日志', icon: 'file', color: 'var(--c-brand)', bg: 'var(--c-brand-light)' },
-  { label: '考勤', icon: 'check', color: 'var(--c-success)', bg: 'var(--c-success-light)' },
+  { label: '考勤', icon: 'clock', color: 'var(--c-success)', bg: 'var(--c-success-light)' },
   { label: '审批', icon: 'edit', color: 'var(--c-warning)', bg: 'var(--c-warning-light)' },
-  { label: '待办', icon: 'clock', color: 'var(--c-purple)', bg: 'var(--c-purple-light)' },
+  { label: '待办', icon: 'checkCircle', color: 'var(--c-purple)', bg: 'var(--c-purple-light)' },
 ]
 
 export const ME = {

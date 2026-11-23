@@ -145,6 +145,34 @@ test.describe('聊天页 · 发送与交互', () => {
     await expect(app.page).toHaveURL(/\/pages\/settings\/settings\?id=0/)
   })
 
+  test('单聊头部「在线」是绿的，群聊的人数仍是次要灰', async ({ app }) => {
+    await app.page.goto('about:blank')
+    await app.open('/pages/chat/chat?id=1')
+    await expect(app.page.locator('.nav__sub')).toHaveText('在线')
+    expect(
+      await app.page.locator('.nav__sub').evaluate((el) => getComputedStyle(el).color),
+      '在线状态要用成功色，不能和群聊人数一样灰',
+    ).toBe('rgb(0, 180, 42)') // --c-success #00b42a
+
+    // 同一 hash 路由下换 id 不会重跑 onLoad，必须先回空白页再进
+    await app.page.goto('about:blank')
+    await app.open(CHAT)
+    expect(
+      await app.page.locator('.nav__sub').evaluate((el) => getComputedStyle(el).color),
+      '群聊的人数是次要信息，保持 t-3',
+    ).toBe('rgb(134, 144, 156)')
+  })
+
+  test('自己的气泡下写「已读 2/8」，元信息不小于 12pt', async ({ app }) => {
+    await app.open(CHAT)
+    const read = app.page.locator('.mbody__read').first()
+    await expect(read).toHaveText('已读 2/8')
+    expect(
+      await read.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)),
+      '已读回执要能看清，24rpx≈12px',
+    ).toBeGreaterThanOrEqual(12)
+  })
+
   test('点击他人头像进入个人资料，姓名一致', async ({ app }) => {
     await app.open(CHAT)
     const name = (await app.page.locator('.mbody__name').first().textContent())!.trim()
