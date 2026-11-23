@@ -1,4 +1,4 @@
-import { http, upload } from './http'
+import { downloadFile, http, upload } from './http'
 import { mockApi, USE_MOCK } from './mock'
 import type { LoginResult, MessageRow } from './types'
 
@@ -86,6 +86,8 @@ export const fileApi = {
     return upload<Record<string, unknown>>('/im/cloudDrive/upload', form, onProgress)
   },
   remove: (id: string) => (USE_MOCK ? mockApi.fileRemove(id) : http.del<void>(`/im/cloudDrive/${id}`)),
+  download: (id: string): Promise<Blob> =>
+    USE_MOCK ? mockApi.fileDownload(id) : downloadFile(`/im/cloudDrive/${id}/download`),
   share: (id: string) =>
     USE_MOCK ? mockApi.fileShare(id) : http.post<{ url: string; expireAt: string }>('/im/cloudDrive/share', { id }),
   cleanExpired: () =>

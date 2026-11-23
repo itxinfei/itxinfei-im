@@ -5,7 +5,7 @@
         <h1>组织架构</h1>
       </div>
       <div class="pg-head__act">
-        <button class="btn btn--ghost" @click="toast('已打开批量导入向导', 'info')"><XIcon name="upload" :size="15" /> 批量导入</button>
+        <button class="btn btn--ghost" @click="openImp"><XIcon name="upload" :size="15" /> 批量导入</button>
         <button class="btn btn--primary" @click="openCreate(tree[0]?.id ?? '')"><XIcon name="plus" :size="15" /> 新建部门</button>
       </div>
     </header>
@@ -263,6 +263,58 @@
     </XDrawer>
 
     <XDialog v-model="delOpen" title="删除部门" :desc="delDesc" confirm-text="删除" tone="danger" @confirm="doDelete" />
+
+    <XDrawer v-model="impOpen" title="批量导入部门" :width="700">
+      <div class="imp">
+        <div class="imp__bar">
+          <button class="btn btn--sm btn--ghost" @click="downloadTpl"><XIcon name="download" :size="14" /> 下载模板</button>
+          <button class="btn btn--sm btn--primary" @click="impFileInput?.click()">
+            <XIcon name="upload" :size="14" color="#fff" /> 选择文件
+          </button>
+          <input ref="impFileInput" type="file" accept=".csv,text/csv" class="imp__file" @change="onImpFile" />
+          <span v-if="impFileName" class="imp__name mono">{{ impFileName }}</span>
+          <span class="grow" />
+          <span v-if="impRows.length" class="imp__sum">{{ impGood }} 条可导入 · {{ impBad }} 条待修正</span>
+        </div>
+
+        <table v-if="impRows.length" class="table table--imp">
+          <thead>
+            <tr>
+              <th class="w-i">#</th>
+              <th>部门名称</th>
+              <th>上级部门</th>
+              <th class="w-head">负责人</th>
+              <th class="w-chk">校验</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="r in impRows" :key="r.idx" :class="{ 'is-bad': r.err }">
+              <td class="mono muted">{{ r.idx }}</td>
+              <td>{{ r.name || '—' }}</td>
+              <td class="muted"><span class="imp__dept">{{ r.parent || '—' }}</span></td>
+              <td class="muted">{{ r.head || '待指定' }}</td>
+              <td>
+                <span v-if="r.err" class="imp__err">{{ r.err }}</span>
+                <span v-else class="status is-success"><i />可导入</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div v-else class="empty empty--imp">
+          <XIcon name="upload" :size="28" color="var(--t-4)" />
+          <p>选一个 CSV，每行一个部门，逐行先校验</p>
+        </div>
+      </div>
+
+      <template #footer>
+        <button class="btn btn--ghost" @click="impOpen = false">取消</button>
+        <span class="grow" />
+        <button class="btn btn--primary" :disabled="!impGood || impBusy" @click="doImp">
+          {{ impBusy ? '导入中…' : `导入 ${impGood} 条` }}
+        </button>
+      </template>
+    </XDrawer>
   </div>
 </template>
 
@@ -276,8 +328,10 @@ import XAvatar from '@/components/XAvatar.vue'
 import XDrawer from '@/components/XDrawer.vue'
 import XDialog from '@/components/XDialog.vue'
 import { toast } from '@/components/toast'
+import { exportCsv } from '@/components/download'
+import { parseCsv } from '@/components/csv'
 import { deptTree, orgPosts, type DeptNode } from '@/mock'
-import { orgApi } from '@/api'
+import { orgApi, userApi } from '@/api'
 
 /** 深拷贝，页面内改负责人 / 岗位不影响 mock 源数据 */
 const tree = ref<DeptNode[]>(JSON.parse(JSON.stringify(deptTree)))
@@ -603,6 +657,190 @@ async function doDelete() {
   } catch (e) {
     toast((e as Error).message, 'danger')
   }
+}
+
+/* ---------- 部门批量导入：CSV 三列，先校验再落库 ---------- */
+interface ImpRow {
+  idx: number
+  name: string
+  parent: string
+  parentPath: string
+  head: string
+  err: string
+}
+
+const impOpen = ref(false)
+const impFileInput = ref<HTMLInputElement | null>(null)
+const impFileName = ref('')
+const impRows = ref<ImpRow[]>([])
+const impBusy = ref(false)
+const contactNames = ref<string[]>([])
+
+const impGood = computed(() => impRows.value.filter((r) => !r.err).length)
+const impBad = computed(() => impRows.value.filter((r) => r.err).length)
+
+const normPath = (s: string) => s.replace(/\s+/g, '').replace(/／/g, '/')
+
+/** 路径索引：path（'心飞科技/技术中心'）→ id，末级名 → id[]，父 id → 已有子部门名 */
+function makeIndex() {
+  const byPath = new Map<string, string>()
+  const byName = new Map<string, string[]>()
+  const children = new Map<string, Set<string>>()
+  const walk = (nodes: DeptNode[], trail: string[]) =>
+    nodes.forEach((n) => {
+      const p = [...trail, n.name]
+      byPath.set(p.join('/'), n.id)
+      byName.set(n.name, [...(byName.get(n.name) ?? []), n.id])
+      const set = children.get(n.id) ?? new Set<string>()
+      ;(n.children ?? []).forEach((c) => set.add(c.name))
+      children.set(n.id, set)
+      if (n.children) walk(n.children, p)
+    })
+  walk(tree.value, [])
+  return { byPath, byName, children }
+}
+
+function pathOfId(byPath: Map<string, string>, id: string) {
+  for (const [p, v] of byPath) if (v === id) return p
+  return ''
+}
+
+/** 上级留空挂根；写全路径按路径查（允许省略根节点名）；只写末级名时要求全树唯一 */
+function resolveParent(raw: string, idx: ReturnType<typeof makeIndex>) {
+  const root = tree.value[0]
+  const rootName = root?.name ?? ''
+  const text = normPath(raw)
+  if (!text) return { ok: true, id: root?.id ?? '', path: rootName }
+  const direct = idx.byPath.get(text) ?? (rootName ? idx.byPath.get(`${rootName}/${text}`) : undefined)
+  if (direct) {
+    return { ok: true, id: direct, path: pathOfId(idx.byPath, direct) || `${rootName}/${text}` }
+  }
+  const ids = idx.byName.get(raw.trim()) ?? []
+  if (ids.length === 1) return { ok: true, id: ids[0], path: pathOfId(idx.byPath, ids[0]) }
+  return { ok: false, id: '', path: raw.trim() }
+}
+
+function openImp() {
+  impRows.value = []
+  impFileName.value = ''
+  impOpen.value = true
+  if (!contactNames.value.length) {
+    void userApi.list().then((rows) => {
+      contactNames.value = (rows as unknown as { name: string }[]).map((u) => u.name)
+    })
+  }
+}
+
+async function onImpFile(e: Event) {
+  const input = e.target as HTMLInputElement
+  const f = input.files?.[0]
+  if (!f) return
+  impFileName.value = f.name
+  try {
+    const grid = parseCsv(await f.text())
+    const body = grid[0] && grid[0].join('').includes('部门') ? grid.slice(1) : grid
+    const index = makeIndex()
+    const out: ImpRow[] = []
+    body.forEach((cells, i) => {
+      const [nameRaw = '', parentRaw = '', headRaw = ''] = cells.map((c) => c.trim())
+      const base = { idx: i + 1, name: nameRaw, parent: parentRaw, parentPath: '', head: headRaw, err: '' }
+      if (!nameRaw) {
+        out.push({ ...base, err: '缺部门名称' })
+        return
+      }
+      if (nameRaw.length > 20) {
+        out.push({ ...base, err: '名称超过 20 字' })
+        return
+      }
+      const p = resolveParent(parentRaw, index)
+      if (!p.ok) {
+        out.push({ ...base, err: '上级部门不存在' })
+        return
+      }
+      const kids = index.children.get(p.id) ?? new Set<string>()
+      if (kids.has(nameRaw)) {
+        out.push({ ...base, parent: p.path, err: '同级已有同名部门' })
+        return
+      }
+      if (headRaw && contactNames.value.length && !contactNames.value.includes(headRaw)) {
+        out.push({ ...base, parent: p.path, err: '负责人不在通讯录' })
+        return
+      }
+      /* 通过的行先登记进索引，让后面的行能把它当上级 */
+      kids.add(nameRaw)
+      index.children.set(p.id, kids)
+      const parentFull = normPath(p.path) || normPath(tree.value[0]?.name ?? '')
+      const path = parentFull ? `${parentFull}/${nameRaw}` : nameRaw
+      index.byPath.set(path, `tmp-${i}`)
+      index.byName.set(nameRaw, [...(index.byName.get(nameRaw) ?? []), `tmp-${i}`])
+      out.push({ ...base, parent: p.path ? p.path.replace(/\//g, ' / ') : '', parentPath: normPath(p.path), err: '' })
+    })
+    impRows.value = out
+  } catch {
+    toast('文件读不出来，确认是 CSV 吗', 'danger')
+  } finally {
+    input.value = ''
+  }
+}
+
+async function doImp() {
+  const good = impRows.value.filter((r) => !r.err)
+  if (!good.length) {
+    toast('没有可导入的行', 'danger')
+    return
+  }
+  impBusy.value = true
+  let added = 0
+  let failed = 0
+  let firstNew: { parentId: string; name: string } | null = null
+  const touchedParents = new Set<string>()
+  try {
+    for (const r of good) {
+      const index = makeIndex()
+      const parentId = r.parentPath ? index.byPath.get(normPath(r.parentPath)) : tree.value[0]?.id
+      if (!parentId) {
+        failed++
+        continue
+      }
+      try {
+        tree.value = (await orgApi.create({ parentId, name: r.name, head: r.head })) as unknown as DeptNode[]
+        if (!firstNew) firstNew = { parentId, name: r.name }
+        touchedParents.add(parentId)
+        added++
+      } catch {
+        failed++
+      }
+    }
+    /* 导入完把新部门所在的父级都展开，结果立刻看得见 */
+    touchedParents.forEach((id) => {
+      if (!expanded.value.includes(id)) expanded.value.push(id)
+    })
+    const anchor = firstNew as { parentId: string; name: string } | null
+    if (anchor) {
+      const parent = allNodes.value.find((n) => n.id === anchor.parentId)
+      const made = parent?.children?.find((c) => c.name === anchor.name)
+      if (!expanded.value.includes(anchor.parentId)) expanded.value.push(anchor.parentId)
+      if (made) selId.value = made.id
+    }
+    impOpen.value = false
+    impRows.value = []
+    impFileName.value = ''
+    toast(
+      failed ? `已导入 ${added} 个部门，${failed} 个没能建（上级或名称冲突）` : `已导入 ${added} 个部门`,
+      failed ? 'warn' : 'success',
+    )
+  } catch (e) {
+    toast((e as Error).message || '导入失败，稍后再试', 'danger')
+  } finally {
+    impBusy.value = false
+  }
+}
+
+function downloadTpl() {
+  exportCsv('部门导入模板.csv', ['部门名称', '上级部门', '负责人'], [
+    ['智能硬件部', '技术中心', '郭启'],
+    ['硬件测试组', '技术中心 / 智能硬件部', ''],
+  ])
 }
 </script>
 

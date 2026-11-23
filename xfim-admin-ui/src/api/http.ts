@@ -105,6 +105,26 @@ export const http = {
 }
 
 /**
+ * 下载文件：后端直接回二进制流，不走 { code, msg, data } 包装。
+ */
+export async function downloadFile(path: string): Promise<Blob> {
+  const token = getToken()
+  const res = await fetch(BASE + path, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  })
+  if (res.status === 401) {
+    clearToken()
+    window.location.href = '/login'
+    throw new HttpError('登录已过期，请重新登录', 401)
+  }
+  if (!res.ok) {
+    toast('下载失败，稍后再试', 'danger')
+    throw new HttpError(`下载失败（HTTP ${res.status}）`, res.status)
+  }
+  return res.blob()
+}
+
+/**
  * 文件上传。用 XHR 是为了拿到真实上传进度（fetch 没有上传进度）。
  * 后端同样返回 { code, msg, data }。
  */

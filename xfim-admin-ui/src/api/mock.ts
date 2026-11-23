@@ -533,6 +533,24 @@ export const mockApi = {
     return true
   },
 
+  async fileDownload(id: string) {
+    await wait(220)
+    const f = find(store.files, id)
+    if (!f) throw new Error('文件不存在')
+    if (f.status === 'deleted') throw new Error('文件已删除，不能下载')
+    if (f.status === 'expired') throw new Error('文件已过期，先清理或恢复')
+    const text =
+      `xfim 云盘演示文件\n` +
+      `文件名：${f.name}\n` +
+      `文件 ID：${f.id}\n` +
+      `大小：${f.size}\n` +
+      `所属：${f.where}\n` +
+      `上传人：${f.by}（${f.at}）\n\n` +
+      `mock 阶段没有真实文件内容，这里放的是一段说明文本，用来验证下载动作与文件名。\n` +
+      `把 VITE_USE_MOCK 关掉后，这个请求会走 /im/cloudDrive/{id}/download 拿真实二进制。\n`
+    return new Blob([text], { type: 'text/plain;charset=utf-8' })
+  },
+
   async fileShare(id: string) {
     await wait(120)
     const f = find(store.files, id)
