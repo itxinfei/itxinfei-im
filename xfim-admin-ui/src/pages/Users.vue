@@ -14,7 +14,7 @@
       <aside class="card dept">
         <div class="dept__head">
           <span>组织架构</span>
-          <button class="ibtn" title="刷新部门" @click="toast('部门树已刷新', 'success')"><XIcon name="refresh" :size="15" /></button>
+          <button class="ibtn" title="按最新用户数据重算部门人数" @click="refreshDepts"><XIcon name="refresh" :size="15" /></button>
         </div>
         <ul class="dept__list">
           <li
@@ -35,7 +35,7 @@
             <span v-else class="dept__gap" />
             <XIcon :name="d.depth === 0 ? 'building' : 'folder'" :size="15" :color="dept === d.id ? 'var(--c-brand)' : 'var(--t-3)'" />
             <span class="dept__name">{{ d.name }}</span>
-            <span class="dept__n">{{ d.count }}</span>
+            <span class="dept__n">{{ countOf(d.id) }}</span>
           </li>
         </ul>
       </aside>
@@ -383,7 +383,7 @@ import { exportCsv } from '@/components/download'
 import { users } from '@/mock'
 import { userApi } from '@/api'
 
-type Dept = { id: string; name: string; count: number; children?: Dept[] }
+type Dept = { id: string; name: string; count: number; alias?: string[]; children?: Dept[] }
 
 const router = useRouter()
 
@@ -417,12 +417,20 @@ const tree: Dept[] = [
         children: [
           { id: 'pm', name: '产品组', count: 18 },
           { id: 'ui', name: '设计组', count: 14 },
+          { id: 'coop', name: '协作组', count: 16 },
         ],
       },
-      { id: 'hr', name: '人力中心', count: 21 },
-      { id: 'fin', name: '财务中心', count: 18 },
-      { id: 'cs', name: '客服中心', count: 63 },
-      { id: 'ext', name: '外部联系人', count: 22 },
+      { id: 'hr', name: '人力中心', count: 21, children: [{ id: 'hrbp', name: 'HRBP', count: 21 }] },
+      { id: 'mkt', name: '市场中心', count: 25, children: [{ id: 'brand', name: '品牌组', count: 25 }] },
+      { id: 'fin', name: '财务中心', count: 18, children: [{ id: 'settle', name: '结算组', count: 18 }] },
+      { id: 'cs', name: '客服中心', count: 63, children: [{ id: 'cseast', name: '华东区', count: 63 }] },
+      {
+        id: 'ext',
+        name: '外部联系人',
+        count: 22,
+        alias: ['外部'],
+        children: [{ id: 'partner', name: '合作方', count: 22 }],
+      },
     ],
   },
 ]
@@ -489,12 +497,47 @@ onMounted(load)
 /** 筛选条件同步到 URL，刷新和分享都不丢 */
 useFilterQuery({ q: kw, status, dept }, { defaults: { dept: 'root' } })
 
+/** 某个部门节点自己 + 所有下级的名称，用来把「技术中心」展开成四个组 */
+function deptNamesOf(id: string): string[] {
+  const out = new Set<string>()
+  const walk = (nodes: Dept[]) => {
+    for (const n of nodes) {
+      if (n.id === id) {
+        const grab = (x: Dept) => {
+          out.add(x.name)
+          x.alias?.forEach((a) => out.add(a))
+          x.children?.forEach(grab)
+        }
+        grab(n)
+      } else if (n.children) {
+        walk(n.children)
+      }
+    }
+  }
+  walk(tree)
+  return [...out]
+}
+
+const deptScope = computed(() => (dept.value === 'root' ? [] : deptNamesOf(dept.value)))
+
+function countOf(id: string) {
+  if (id === 'root') return list.value.length
+  const names = deptNamesOf(id)
+  return list.value.filter((u) => names.some((n) => u.dept.includes(n))).length
+}
+
+async function refreshDepts() {
+  await load()
+  toast(`部门人数已按最新用户数据重算，共 ${list.value.length} 位`, 'success')
+}
+
 const filtered = computed(() =>
   list.value.filter((u) => {
     const okS = status.value === 'all' || u.status === status.value
     const q = kw.value.trim().toLowerCase()
     const okQ = !q || u.name.toLowerCase().includes(q) || u.phone.includes(q) || u.id.toLowerCase().includes(q)
-    return okS && okQ
+    const okD = dept.value === 'root' || deptScope.value.some((n) => u.dept.includes(n))
+    return okS && okQ && okD
   }),
 )
 
@@ -792,6 +835,10 @@ async function bulkSetStatus(to: 'active' | 'disabled') {
   display: flex;
   flex-direction: column;
   gap: 1px;
+  max-height: calc(100vh - 310px);
+  overflow-y: auto;
+  padding-right: 2px;
+  scrollbar-width: thin;
 }
 
 .dept__list li {

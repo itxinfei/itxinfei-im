@@ -145,6 +145,7 @@ src/
 - 消息审计精简后回归 6 项全通过：统计条已删除 / 页头整块删除（无 h1） / 筛选条顶部留白 24px / 操作列只剩「详情」/ 抽屉可开 / 无 console error
 - 接口层回归 11 项全通过：空账号拦（走表单校验）/ 5 位密码由接口层拒绝（`密码至少 6 位`）/ 登录成功跳概览 / token 写进 localStorage / 列表异步取到首页 8 条 / 分页总数来自接口数据 / 抽屉打开 / 标记风险走接口后状态转「命中风险」/ 按钮随即禁用 / 刷新回到初始数据（mock 不写库）/ 无 console error
 - 异步渲染回归 9 项全通过：角色权限 8 行 / 在线用户 8 行 / 操作日志 8 行 / 组织架构成员 12 行都能在 12s 内出结果，无 console error（列表改为接口异步后没有出现空白卡住）
+- 用户管理部门联动回归 19 项全通过：默认 10 行 / 根节点数字等于总数 / 点技术中心筛 4 行且树数字同步 / `?dept=tech` 写进 URL / 底部「共 4 位」/ 点架构组只剩张启明 / 中心节点能筛到下级（产品中心 → 李雯）/ 中心数字与子组自洽 / 新补的协作组节点有人 / 外部联系人按别名命中林深 / 技术中心无停用者时出空态（不是空行）/ 空态文案是当前筛选 / 双条件 URL / 带参直进保持筛选且树高亮 / 刷新按钮按真实数据重算并提示「共 10 位」/ 无 console error
 
 回归脚本在 `scripts/`，`.cjs` 后缀（工程是 ESM），用 Playwright 真点真填，先确保 `npm run dev` 起着：
 
@@ -155,6 +156,12 @@ node scripts/regress-new-entries.cjs    # 16 项：新增用户、导出下载�
 node scripts/regress-messages.cjs       # 6 项：消息审计精简后的布局
 node scripts/regress-api.cjs            # 11 项：接口层（登录 token、异步列表、标记风险）
 node scripts/regress-dashboard.cjs      # 7 项：概览时间范围真切数据
+node scripts/regress-tables.cjs         # 71 项：13 页排序、分页、每页条数
+node scripts/regress-query.cjs          # 16 项：筛选条件与 URL 双向同步
+node scripts/regress-search.cjs         # 15 项：⌘K 全局搜索与实体跳转
+node scripts/regress-bulk.cjs           # 19 项：消息审计、用户管理批量操作
+node scripts/regress-ding-bulk.cjs      # 16 项：DING 批量催办
+node scripts/regress-dept.cjs           # 19 项：用户管理页部门树筛选与人数联动
 node scripts/shot-async-pages.cjs       # 9 项：四个异步页能出数据不白屏
 ```
 

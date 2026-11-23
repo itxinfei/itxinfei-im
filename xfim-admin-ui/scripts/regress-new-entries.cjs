@@ -75,7 +75,7 @@ const SHOTS = process.env.SHOTS || require('path').join(__dirname, 'shots')
   ok('模板已下载', downloads.length === dl0 + 1, downloads[downloads.length - 1])
 
   /* 4. 刷新部门 */
-  await page.locator('.ibtn[title="刷新部门"]').click()
+  await page.locator('.dept__head .ibtn').click()
   await page.waitForTimeout(400)
   ok('刷新部门有反馈', (await page.locator('.ts__item').count()) > 0, await page.locator('.ts__item').last().innerText())
 
