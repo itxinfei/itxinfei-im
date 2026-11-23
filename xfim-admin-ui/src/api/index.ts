@@ -40,6 +40,10 @@ export const userApi = {
     USE_MOCK ? mockApi.userSetStatus(id, status) : http.put<void>('/system/user/status', { id, status }),
   resetPwd: (id: string) =>
     USE_MOCK ? mockApi.userResetPwd(id) : http.post<{ expireHours: number }>('/system/user/resetPwd', { id }),
+  import: (rows: { name: string; dept: string; role: string; phone: string }[]) =>
+    USE_MOCK
+      ? mockApi.userImport(rows)
+      : http.post<{ added: number; skipped: number }>('/system/user/import', { rows }),
 }
 
 export const dingApi = {

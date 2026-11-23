@@ -5,7 +5,7 @@
         <h1>用户管理</h1>
       </div>
       <div class="pg-head__act">
-        <button class="btn btn--ghost" @click="downloadTpl"><XIcon name="upload" :size="15" /> 批量导入</button>
+        <button class="btn btn--ghost" @click="openImport"><XIcon name="upload" :size="15" /> 批量导入</button>
         <button class="btn btn--primary" @click="openNew"><XIcon name="plus" :size="15" color="#fff" /> 新增用户</button>
       </div>
     </header>
@@ -364,6 +364,55 @@
         <button class="btn btn--primary" @click="createUser">新增并发送激活</button>
       </template>
     </XDrawer>
+
+    <XDrawer v-model="impOpen" title="批量导入用户" subtitle="先校验，再导入" :width="760">
+      <div class="imp">
+        <div class="imp__bar">
+          <button class="btn btn--sm btn--ghost" @click="downloadTpl"><XIcon name="download" :size="14" /> 下载模板</button>
+          <button class="btn btn--sm btn--primary" @click="pickFile"><XIcon name="upload" :size="14" color="#fff" /> 选择文件</button>
+          <input ref="fileInput" type="file" accept=".csv,text/csv" class="imp__file" @change="onFile" />
+          <span v-if="impFile" class="imp__name mono">{{ impFile }}</span>
+          <span class="grow" />
+          <span v-if="impRows.length" class="imp__sum">{{ impGood }} 条可导入 · {{ impBad }} 条待修正</span>
+        </div>
+
+        <table v-if="impRows.length" class="table table--imp">
+          <thead>
+            <tr>
+              <th class="w-i">#</th>
+              <th class="w-name">姓名</th>
+              <th>部门</th>
+              <th class="w-role">角色</th>
+              <th class="w-tel">手机号</th>
+              <th class="w-chk">校验</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="r in impRows" :key="r.idx" :class="{ 'is-bad': r.err }">
+              <td class="mono muted">{{ r.idx }}</td>
+              <td>{{ r.name || '—' }}</td>
+              <td><span class="imp__dept">{{ r.dept || '—' }}</span></td>
+              <td class="muted">{{ r.role || '普通成员' }}</td>
+              <td class="mono muted">{{ r.phone || '—' }}</td>
+              <td>
+                <span v-if="r.err" class="imp__err">{{ r.err }}</span>
+                <span v-else class="status is-success"><i />可导入</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div v-else class="empty empty--imp">
+          <XIcon name="upload" :size="28" color="var(--t-4)" />
+          <p>选一个 CSV 文件，这里会先列出每一行的问题</p>
+        </div>
+      </div>
+      <template #footer>
+        <button class="btn btn--ghost" @click="impOpen = false">取消</button>
+        <span class="grow" />
+        <button class="btn btn--primary" :disabled="!impGood || impBusy" @click="doImport">导入 {{ impGood }} 条</button>
+      </template>
+    </XDrawer>
   </div>
 </template>
 
@@ -381,6 +430,7 @@ import XDrawer from '@/components/XDrawer.vue'
 import XDialog from '@/components/XDialog.vue'
 import { toast } from '@/components/toast'
 import { exportCsv } from '@/components/download'
+import { parseCsv } from '@/components/csv'
 import { users } from '@/mock'
 import { orgApi, userApi } from '@/api'
 
@@ -558,13 +608,139 @@ async function resetPwd() {
   }
 }
 
-/* ---------- 页头：批量导入模板 / 新增用户 ---------- */
+/* ---------- 批量导入：下载模板 / 读 CSV / 逐行校验 / 导入 ---------- */
+const impOpen = ref(false)
+const impFile = ref('')
+const impBusy = ref(false)
+const impRows = ref<ImpRow[]>([])
+const fileInput = ref<HTMLInputElement | null>(null)
+
+interface ImpRow {
+  idx: number
+  name: string
+  dept: string
+  role: string
+  phone: string
+  err: string
+}
+
+const impGood = computed(() => impRows.value.filter((r) => !r.err).length)
+const impBad = computed(() => impRows.value.filter((r) => r.err).length)
+
+/** 部门树展开成「全路径」和「名称 → 路径」，导入表的部门列两种写法都认 */
+const deptIndex = computed(() => {
+  const byPath = new Map<string, string>()
+  const byName = new Map<string, string[]>()
+  const walk = (nodes: Dept[], trail: string[]) => {
+    nodes.forEach((n) => {
+      const path = [...trail, n.name].slice(1)
+      if (path.length) byPath.set(path.join('/').replace(/\s+/g, ''), path.join(' / '))
+      const arr = byName.get(n.name) ?? []
+      if (path.length) arr.push(path.join(' / '))
+      byName.set(n.name, arr)
+      if (n.children) walk(n.children, [...trail, n.name])
+    })
+  }
+  walk(depts.value, [])
+  return { byPath, byName }
+})
+
+function deptCheck(raw: string): { ok: boolean; path: string } {
+  const text = raw.trim()
+  const hit = deptIndex.value.byPath.get(text.replace(/\s+/g, '').replace(/／/g, '/'))
+  if (hit) return { ok: true, path: hit }
+  const names = deptIndex.value.byName.get(text) ?? []
+  if (names.length === 1) return { ok: true, path: names[0] }
+  return { ok: false, path: text }
+}
+
+/** 库里手机号是脱敏的（138****2201），去重要按前 3 后 4 比 */
+function phoneLike(masked: string, phone: string): boolean {
+  if (!masked || masked === '—') return false
+  if (!masked.includes('*')) return masked === phone
+  const [pre, post] = masked.split('****')
+  return phone.startsWith(pre) && phone.endsWith(post)
+}
+
+function validateCells(cells: string[], idx: number): ImpRow {
+  const [name = '', deptRaw = '', role = '', phone = ''] = cells.map((c) => c.trim())
+  const base: ImpRow = { idx, name, dept: deptRaw, role: role || '普通成员', phone, err: '' }
+  if (!name) return { ...base, err: '缺姓名' }
+  if (name.length > 20) return { ...base, err: '姓名超过 20 字' }
+  if (!/^1[3-9]\d{9}$/.test(phone)) return { ...base, err: '手机号格式不对' }
+  if (list.value.some((u) => phoneLike(u.phone, phone))) return { ...base, err: '手机号已存在' }
+  const d = deptCheck(deptRaw)
+  if (!d.ok) return { ...base, err: '部门不存在' }
+  return { ...base, dept: d.path }
+}
+
+function openImport() {
+  impRows.value = []
+  impFile.value = ''
+  impOpen.value = true
+}
+
+function pickFile() {
+  fileInput.value?.click()
+}
+
+async function onFile(e: Event) {
+  const input = e.target as HTMLInputElement
+  const f = input.files?.[0]
+  if (!f) return
+  impFile.value = f.name
+  try {
+    const grid = parseCsv(await f.text())
+    /* 首行是表头就跳过，不是也照常当数据 */
+    const body = grid[0] && grid[0].join('').includes('姓名') ? grid.slice(1) : grid
+    const seen = new Set<string>()
+    impRows.value = body.map((cells, i) => {
+      const row = validateCells(cells, i + 1)
+      if (!row.err && seen.has(row.phone)) return { ...row, err: '文件里手机号重复' }
+      if (!row.err) seen.add(row.phone)
+      return row
+    })
+  } catch {
+    toast('文件读不出来，确认是 CSV 吗', 'danger')
+  } finally {
+    /* 清空 value，重选同一个文件也能触发 change */
+    input.value = ''
+  }
+}
+
+async function doImport() {
+  const good = impRows.value.filter((r) => !r.err)
+  if (!good.length) {
+    toast('没有可导入的行', 'danger')
+    return
+  }
+  impBusy.value = true
+  try {
+    const res = (await userApi.import(good.map(({ name, dept, role, phone }) => ({ name, dept, role, phone })))) as {
+      added: number
+      skipped: number
+    }
+    await load()
+    impOpen.value = false
+    impRows.value = []
+    impFile.value = ''
+    toast(
+      res.skipped ? `已导入 ${res.added} 个用户，${res.skipped} 条因手机号重复被跳过` : `已导入 ${res.added} 个用户`,
+      'success',
+    )
+  } catch (e) {
+    toast((e as Error).message || '导入失败，稍后再试', 'danger')
+  } finally {
+    impBusy.value = false
+  }
+}
+
 function downloadTpl() {
   exportCsv('用户导入模板.csv', ['姓名', '部门', '角色', '手机号'], [
-    ['张三', '技术中心 / 前端组', '前端开发', '13800000000'],
-    ['李四', '产品中心 / 产品组', '产品经理', '13900000000'],
+    ['张三', '技术中心 / IM 平台组', '研发工程师', '13800000000'],
+    ['李四', '产品与设计 / 产品组', '产品经理', '13900000000'],
   ])
-  toast('模板已下载，填好再上传就能批量导入', 'success')
+  toast('模板已下载，填完选文件就能导入', 'success')
 }
 
 function openNew() {
@@ -1360,5 +1536,91 @@ async function bulkSetStatus(to: 'active' | 'disabled') {
   color: var(--t-4);
   line-height: 1.6;
   padding-top: 2px;
+}
+
+/* ---------- 批量导入 ---------- */
+.imp__bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 14px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--bd-2);
+}
+
+.imp__file {
+  display: none;
+}
+
+.imp__name {
+  font-size: var(--fs-2);
+  color: var(--t-3);
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.imp__sum {
+  font-size: var(--fs-2);
+  color: var(--t-3);
+}
+
+.table--imp {
+  margin-top: 8px;
+  table-layout: fixed;
+}
+
+.table--imp tbody td {
+  height: 56px;
+  padding: 0 12px;
+  vertical-align: middle;
+}
+
+.imp__dept {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--t-2);
+}
+
+.table--imp .w-i {
+  width: 40px;
+}
+
+.table--imp .w-name {
+  width: 84px;
+}
+
+.table--imp .w-role {
+  width: 104px;
+}
+
+.table--imp .w-tel {
+  width: 124px;
+}
+
+.table--imp .w-chk {
+  width: 148px;
+}
+
+.table--imp tbody tr.is-bad td {
+  background: #fff7f7;
+}
+
+.imp__err {
+  font-size: var(--fs-1);
+  color: var(--c-danger);
+}
+
+.empty--imp {
+  padding: 56px 0;
+  gap: 10px;
+}
+
+.empty--imp p {
+  font-size: var(--fs-2);
+  color: var(--t-4);
 }
 </style>
