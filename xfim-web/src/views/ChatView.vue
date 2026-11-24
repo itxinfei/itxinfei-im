@@ -7,18 +7,35 @@ import DModal from '@/components/base/DModal.vue'
 import SessionItem from '@/components/chat/SessionItem.vue'
 import MessageBubble from '@/components/chat/MessageBubble.vue'
 import Composer from '@/components/chat/Composer.vue'
-import { messagesOf, sessions, TODAY, type ChatMessage } from '@/mock'
+import { messagesOf, sessions as seedSessions, TODAY, type ChatMessage, type Session } from '@/mock'
+import { USE_MOCK, chatApi } from '@/api'
 import type { RootState } from '@/store'
 
 const store = useStore<RootState>()
 const activeId = computed(() => store.state.ui.activeSessionId)
-const activeSession = computed(() => sessions.find((s) => s.id === activeId.value) ?? sessions[0])
+/** 会话列表：mock 模式用 seed 常量，真实模式由 /api/im/conversation/list 覆盖 */
+const sessionList = ref<Session[]>([...seedSessions])
+/** 列表为空时（真实模式接口返回空）的兜底，避免模板取属性报错 */
+const EMPTY_SESSION: Session = { id: '', name: '暂无会话', group: false, subtitle: '', preview: '', time: '' }
+const activeSession = computed(
+  () => sessionList.value.find((s) => s.id === activeId.value) ?? sessionList.value[0] ?? EMPTY_SESSION,
+)
 
-/** 本地消息副本，发送时追加（后续替换为接口） */
-const feed = ref<ChatMessage[]>(messagesOf(activeId.value))
+/** 本地消息副本，发送时追加；真实模式下从 /api/im/message/list/{id} 拉取 */
+const feed = ref<ChatMessage[]>(USE_MOCK ? messagesOf(activeId.value) : [])
 
-watch(activeId, (id) => {
-  feed.value = messagesOf(id)
+async function fetchMessages(id: string): Promise<ChatMessage[]> {
+  if (USE_MOCK) return messagesOf(id)
+  try {
+    return await chatApi.messages(id)
+  } catch (e) {
+    console.warn('[chat] 拉取消息失败', e)
+    return []
+  }
+}
+
+watch(activeId, async (id) => {
+  feed.value = await fetchMessages(id)
   nextTick(scrollToBottom)
 })
 
@@ -30,21 +47,36 @@ function scrollToBottom() {
 }
 
 // 首次进入直接定位到最新一条，避免露出被输入区裁掉的半条消息
-onMounted(scrollToBottom)
+onMounted(async () => {
+  if (!USE_MOCK) {
+    try {
+      sessionList.value = await chatApi.conversations()
+      // 本地 store 里的会话 id 来自 mock，真实模式下要切到列表里的第一个
+      if (sessionList.value.length && !sessionList.value.some((s) => s.id === activeId.value)) {
+        store.commit('ui/SET_ACTIVE_SESSION', sessionList.value[0].id)
+      }
+    } catch (e) {
+      console.warn('[chat] 拉取会话列表失败，保持本地种子数据', e)
+    }
+    feed.value = await fetchMessages(activeId.value)
+  }
+  scrollToBottom()
+})
 
 const tab = ref<'all' | 'unread' | 'at' | 'draft'>('all')
-const tabs = [
-  { key: 'all', label: '全部', count: sessions.length },
-  { key: 'unread', label: '未读', count: sessions.filter((s) => s.unread).length },
-  { key: 'at', label: '@我', count: sessions.filter((s) => s.at).length },
-  { key: 'draft', label: '草稿', count: sessions.filter((s) => s.draft).length },
-] as const
+const tabs = computed(() => [
+  { key: 'all' as const, label: '全部', count: sessionList.value.length },
+  { key: 'unread' as const, label: '未读', count: sessionList.value.filter((s) => s.unread).length },
+  { key: 'at' as const, label: '@我', count: sessionList.value.filter((s) => s.at).length },
+  { key: 'draft' as const, label: '草稿', count: sessionList.value.filter((s) => s.draft).length },
+])
 
 const visibleSessions = computed(() => {
-  if (tab.value === 'unread') return sessions.filter((s) => s.unread)
-  if (tab.value === 'at') return sessions.filter((s) => s.at)
-  if (tab.value === 'draft') return sessions.filter((s) => s.draft)
-  return sessions
+  const all = sessionList.value
+  if (tab.value === 'unread') return all.filter((s) => s.unread)
+  if (tab.value === 'at') return all.filter((s) => s.at)
+  if (tab.value === 'draft') return all.filter((s) => s.draft)
+  return all
 })
 
 const pinned = computed(() => visibleSessions.value.filter((s) => s.pinned))
@@ -54,9 +86,18 @@ function select(id: string) {
   store.commit('ui/SET_ACTIVE_SESSION', id)
 }
 
+/** 同一个人连续发的消息折叠展示：不重复头像与昵称，只保留气泡 */
+function condense(index: number): boolean {
+  const cur = feed.value[index]
+  const prev = feed.value[index - 1]
+  if (!cur || !prev) return false
+  if (cur.kind === 'system' || prev.kind === 'system') return false
+  return Boolean(cur.author) && cur.author === prev.author && Boolean(cur.self) === Boolean(prev.self)
+}
+
 let seq = 100
-function send(text: string) {
-  feed.value.push({
+async function send(text: string) {
+  const optimistic: ChatMessage = {
     id: `m-${seq++}`,
     sessionId: activeId.value,
     author: '我',
@@ -65,8 +106,16 @@ function send(text: string) {
     text,
     time: '刚刚',
     read: '送达',
-  })
+  }
+  feed.value.push(optimistic)
   nextTick(scrollToBottom)
+  if (USE_MOCK) return
+  try {
+    await chatApi.send(activeId.value, text)
+  } catch (e) {
+    console.warn('[chat] 发送失败', e)
+    optimistic.read = '发送失败'
+  }
 }
 
 /* ---------- DING ---------- */
@@ -178,7 +227,12 @@ const infoOpen = ref(false)
       <div ref="scroller" class="feed" role="log" aria-live="polite">
         <div class="spacer" />
         <div class="date-divider">{{ TODAY.label }} {{ TODAY.weekday }}</div>
-        <MessageBubble v-for="m in feed" :key="m.id" :message="m" />
+        <MessageBubble
+          v-for="(m, i) in feed"
+          :key="m.id"
+          :message="m"
+          :compact="condense(i)"
+        />
       </div>
 
       <Composer @send="send" />

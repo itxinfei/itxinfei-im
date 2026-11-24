@@ -22,6 +22,17 @@ export interface UserProfile {
   avatar?: string
 }
 
+/** 会话里嵌的"最后一条消息"（后端直接返回完整消息对象） */
+export interface RawLastMessage {
+  id?: string | number
+  content?: string
+  type?: string
+  sendTime?: string
+  senderName?: string | null
+  fileName?: string
+  isRevoked?: number | boolean
+}
+
 /** 会话（对应 /api/im/conversation/list） */
 export interface RawConversation {
   id: string | number
@@ -30,12 +41,22 @@ export interface RawConversation {
   type?: string
   isGroup?: boolean | number
   memberCount?: number
-  lastMessage?: string
+  /** 可能是纯文本，也可能是完整消息对象 */
+  lastMessage?: string | RawLastMessage | null
   lastMessageTime?: string
+  lastMessageType?: string
   unreadCount?: number
+  pinned?: boolean | number
+  muted?: boolean | number
   isPinned?: boolean | number
   isMuted?: boolean | number
   hasDraft?: boolean | number
+  draft?: unknown
+  hasMention?: boolean | number
+  peerName?: string
+  peerAvatar?: string
+  peerOnline?: boolean | number
+  avatar?: string
 }
 
 /** 消息（对应 /api/im/message/list/{conversationId}） */
@@ -43,11 +64,12 @@ export interface RawMessage {
   id: string | number
   conversationId?: string | number
   senderId?: string | number
-  senderName?: string
+  senderName?: string | null
   senderAvatar?: string
   content?: string
   contentType?: string
   type?: string
+  isSelf?: boolean | number
   createdAt?: string
   sendTime?: string
   isEdited?: boolean | number
@@ -55,6 +77,7 @@ export interface RawMessage {
   memberCount?: number
   fileName?: string
   fileSize?: number | string
+  isRevoked?: boolean | number
 }
 
 export interface RawUser {
