@@ -53,7 +53,15 @@ const props = withDefaults(
 const uid = Math.random().toString(36).slice(2, 6)
 
 /** 多序列时各自独立归一化（左右双轴），避免量级差把短线压平 */
-const maxes = computed(() => props.series.map((s) => Math.max(...s.values, 1) * 1.16))
+const maxes = computed(() => props.series.map((s) => niceCeil(Math.max(...s.values, 1))))
+
+/** 把轴顶取整到 1/2/2.5/5/10 的整数倍，刻度才能整除成整数，不会出现 66k、33k 这种读数 */
+function niceCeil(v: number) {
+  const mag = Math.pow(10, Math.floor(Math.log10(Math.max(v, 1))))
+  const n = v / mag
+  const s = n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10
+  return s * mag
+}
 
 const xLimit = computed(() => (props.series.length > 1 ? 92 : 100))
 const TOP = 6
@@ -62,13 +70,22 @@ const PLOT = BASE - TOP
 
 function fmt(v: number) {
   if (v >= 10000) return `${Math.round(v / 1000)}k`
-  if (v >= 1000) return `${(v / 1000).toFixed(1)}k`
+  if (v >= 1000) {
+    const k = v / 1000
+    // 5.0k / 7.5k 混排很难看，整数千位直接写 5k
+    return Number.isInteger(k) ? `${k}k` : `${k.toFixed(1)}k`
+  }
   return String(Math.round(v))
 }
 
 function ticks(i: number) {
   const m = maxes.value[i] ?? 1
-  return [m, m * 0.66, m * 0.33, 0].map(fmt)
+  // 千级以上切四段（100k/75k/50k/25k/0），小数量级切三段，避免出现 0.8k 之类的碎读数
+  if (m >= 1000) {
+    const q = m / 4
+    return [m, m - q, m - q * 2, m - q * 3, 0].map(fmt)
+  }
+  return [m, m * 0.66, m * 0.33, 0].map((v) => String(Math.round(v)))
 }
 
 function point(i: number, v: number, n: number, si: number) {
