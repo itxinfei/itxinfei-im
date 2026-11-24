@@ -23,6 +23,8 @@ export interface ApprovalItem {
   submittedAt: string
   status: ApprovalStatus
   urgent?: boolean
+  /** 真实后端返回的"我发起的"列表用它标记，mock 数据不设置 */
+  mine?: boolean
   flow: FlowNode[]
 }
 

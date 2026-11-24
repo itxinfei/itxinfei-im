@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import DAvatar from '@/components/base/DAvatar.vue'
 import DButton from '@/components/base/DButton.vue'
 import DIcon from '@/components/base/DIcon.vue'
 import DModal from '@/components/base/DModal.vue'
 import { APPROVAL_ITEMS, APPROVAL_TYPE, TEMPLATES, type ApprovalItem } from '@/mock/approval'
+import { USE_MOCK, approvalApi } from '@/api'
 
 type Scope = 'pending' | 'mine' | 'done'
 
@@ -18,12 +19,12 @@ const SCOPES: { key: Scope; label: string; icon: 'checkCircle' | 'edit' | 'check
   { key: 'done', label: '已处理', icon: 'check' },
 ]
 
-const pendingCount = computed(() => items.value.filter((i) => i.status === 'pending').length)
+const pendingCount = computed(() => items.value.filter((i) => i.status === 'pending' && !i.mine).length)
 
 const visible = computed<ApprovalItem[]>(() => {
   let list = items.value
-  if (scope.value === 'pending') list = list.filter((i) => i.status === 'pending')
-  else if (scope.value === 'mine') list = list.filter((i) => i.applicant === '张三')
+  if (scope.value === 'pending') list = list.filter((i) => i.status === 'pending' && !i.mine)
+  else if (scope.value === 'mine') list = list.filter((i) => (USE_MOCK ? i.applicant === '张三' : i.mine))
   else list = list.filter((i) => i.status !== 'pending')
 
   const k = keyword.value.trim().toLowerCase()
@@ -33,16 +34,48 @@ const visible = computed<ApprovalItem[]>(() => {
 
 const scopeLabel = computed(() => SCOPES.find((s) => s.key === scope.value)?.label ?? '审批')
 
+/** 左栏底部统计：mock 用固定文案，真实模式按当前数据算，避免假数字 */
+const footSummary = computed(() => {
+  if (USE_MOCK) return '本月已处理 12 条 · 平均耗时 3.2 小时'
+  const waiting = items.value.filter((i) => i.status === 'pending' && !i.mine).length
+  const mine = items.value.filter((i) => i.mine).length
+  const done = items.value.filter((i) => i.status !== 'pending').length
+  return `待我审批 ${waiting} 条 · 我发起 ${mine} 条 · 已处理 ${done} 条`
+})
+
 const active = ref<ApprovalItem | null>(null)
 
 function open(item: ApprovalItem) {
   active.value = item
 }
 
-/** 同意 / 拒绝：直接改状态并关掉详情，列表随之刷新 */
-function decide(result: 'approved' | 'rejected') {
+/** 同意 / 拒绝：真实模式先提交后端，再就地改状态并关掉详情，列表随之刷新 */
+async function decide(result: 'approved' | 'rejected') {
   const target = active.value
   if (!target) return
+
+  if (!USE_MOCK) {
+    try {
+      if (result === 'approved') await approvalApi.approve(target.id)
+      else await approvalApi.reject(target.id)
+    } catch {
+      return
+    }
+    target.status = result
+    target.flow = [
+      ...target.flow,
+      {
+        name: '我',
+        role: '审批人',
+        action: result === 'approved' ? '同意' : '拒绝',
+        time: '刚刚',
+        state: 'done' as const,
+      },
+    ]
+    active.value = null
+    return
+  }
+
   target.status = result
   target.flow = target.flow.map((n, i) => {
     if (i === 1) return { ...n, action: result === 'approved' ? '同意' : '拒绝', time: '刚刚', state: 'done' as const }
@@ -52,22 +85,47 @@ function decide(result: 'approved' | 'rejected') {
   active.value = null
 }
 
+/* 真实后端模式：拉待办 / 我发起 / 已处理 */
+onMounted(async () => {
+  if (USE_MOCK) return
+  try {
+    items.value = await approvalApi.list()
+  } catch {
+    items.value = []
+  }
+})
+
 /* 新建审批 */
 const createOpen = ref(false)
 const form = ref({ type: 'leave', reason: '' })
 
-function submitCreate() {
+async function submitCreate() {
   const reason = form.value.reason.trim()
   if (!reason) return
   const meta = APPROVAL_TYPE[form.value.type as ApprovalItem['type']]
+  const title = `${meta.label}申请 · ${reason.slice(0, 12)}`
+
+  if (!USE_MOCK) {
+    try {
+      await approvalApi.create({ title, type: form.value.type, params: { 申请类型: meta.label, 申请事由: reason } })
+      items.value = await approvalApi.list()
+    } catch {
+      return
+    }
+    createOpen.value = false
+    scope.value = 'mine'
+    return
+  }
+
   items.value.unshift({
     id: `local-ap-${items.value.length + 10}`,
     type: form.value.type as ApprovalItem['type'],
-    title: `${meta.label}申请 · ${reason.slice(0, 12)}`,
+    title,
     applicant: '张三',
     dept: '产品设计部',
     submittedAt: '刚刚',
     status: 'pending',
+    mine: true,
     fields: [
       { label: '申请类型', value: meta.label },
       { label: '申请事由', value: reason },
@@ -78,7 +136,7 @@ function submitCreate() {
     ],
   })
   createOpen.value = false
-  scope.value = 'pending'
+  scope.value = 'mine'
 }
 
 function statusText(s: ApprovalItem['status']) {
@@ -130,7 +188,7 @@ function statusText(s: ApprovalItem['status']) {
         </div>
       </div>
 
-      <div class="l2-foot">本月已处理 12 条 · 平均耗时 3.2 小时</div>
+      <div class="l2-foot">{{ footSummary }}</div>
     </aside>
 
     <main class="l3">
@@ -166,7 +224,7 @@ function statusText(s: ApprovalItem['status']) {
               {{ i.title }}
               <span v-if="i.urgent" class="urgent">加急</span>
             </span>
-            <span class="ap-meta">{{ i.applicant }} · {{ i.dept }} · {{ i.submittedAt }}</span>
+            <span class="ap-meta">{{ i.applicant }}<span v-if="i.dept"> · {{ i.dept }}</span> · {{ i.submittedAt }}</span>
           </span>
 
           <span class="ap-amount">{{ i.fields.find((f) => f.label === '金额' || f.label === '预算')?.value ?? '' }}</span>
@@ -210,16 +268,17 @@ function statusText(s: ApprovalItem['status']) {
             <DAvatar :name="active.applicant" size="md" />
             <div>
               <div class="ap-name">{{ active.applicant }}</div>
-              <div class="ap-dept">{{ active.dept }}</div>
+              <div v-if="active.dept" class="ap-dept">{{ active.dept }}</div>
             </div>
           </div>
 
-          <dl class="fields">
+          <dl v-if="active.fields.length" class="fields">
             <div v-for="f in active.fields" :key="f.label" class="field">
               <dt>{{ f.label }}</dt>
               <dd>{{ f.value }}</dd>
             </div>
           </dl>
+          <div v-else class="fields-empty">该审批未填写表单明细</div>
 
           <div class="flow-title">审批流程</div>
           <ol class="flow">
@@ -710,6 +769,15 @@ function statusText(s: ApprovalItem['status']) {
   padding: var(--dt-space-2) var(--dt-space-3);
   border-radius: var(--dt-radius-lg);
   background: var(--dt-bg-panel);
+}
+
+.fields-empty {
+  padding: var(--dt-space-3);
+  border-radius: var(--dt-radius-lg);
+  background: var(--dt-bg-panel);
+  color: var(--dt-text-secondary);
+  font-size: var(--dt-fs-xs);
+  text-align: center;
 }
 
 .field {
