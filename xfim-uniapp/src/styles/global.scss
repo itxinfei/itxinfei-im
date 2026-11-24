@@ -26,6 +26,8 @@ page,
   --bg-body: #f5f6f7;
   --bg-soft: #f7f8fa;
   --bg-card: #ffffff;
+  /* 图标底板：比卡片深、比页面底浅，彩色线稿图标压在上面才不飘 */
+  --bg-chip: #f2f4f8;
   --bd-1: #e5e6eb;
   --bd-2: #f2f3f5;
 
@@ -122,6 +124,7 @@ page,
   --bg-body: #121317;
   --bg-soft: #1f2126;
   --bg-card: #1b1d22;
+  --bg-chip: #26282e;
   --bd-1: #2f3138;
   --bd-2: #26282e;
 

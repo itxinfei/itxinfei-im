@@ -177,12 +177,13 @@ function logout() {
 }
 
 .sechead {
-  padding: var(--sp-3) var(--sp-2) var(--sp-1);
+  padding: var(--sp-4) 4rpx var(--sp-2);
 }
 
 .sechead__txt {
-  font-size: var(--fs-11);
-  color: var(--t-3);
+  font-size: var(--fs-13);
+  font-weight: 600;
+  color: var(--t-1);
 }
 
 .card {
