@@ -157,7 +157,21 @@ const overview = ref(overviewSeed)
 
 onMounted(async () => {
   try {
-    overview.value = (await dashboardApi.overview()) as typeof overviewSeed
+    const raw = (await dashboardApi.overview()) as typeof overviewSeed & Record<string, unknown>
+    /* mock 与真实两种返回形状：mock 带 kpis/trend；真实只有 5 个数字，按名字覆盖 KPI 值 */
+    if (raw && Array.isArray((raw as { kpis?: unknown[] }).kpis)) {
+      overview.value = raw
+    } else if (raw) {
+      overview.value = {
+        ...overviewSeed,
+        kpis: [
+          { ...overviewSeed.kpis[0], value: Number(raw.totalUsers ?? 0).toLocaleString() },
+          { ...overviewSeed.kpis[1], value: Number(raw.todayMessages ?? 0).toLocaleString() },
+          { ...overviewSeed.kpis[2] },
+          { ...overviewSeed.kpis[3], value: Number(raw.totalGroups ?? 0).toLocaleString() },
+        ],
+      }
+    }
   } catch {
     /* 失败时保留本地数据，错误提示已由 http 层给出 */
   }
@@ -170,8 +184,9 @@ useFilterQuery({ range }, { defaults: { range: '近 7 天' } })
 
 /** 切范围就换一组数据，不是只换按钮高亮 */
 const trend = computed(() => {
-  const map = overview.value.trendByRange as Record<string, typeof overviewSeed.trend>
-  return map[range.value] ?? overview.value.trend
+  /* 真实后端只返回总量指标，没有 trendByRange，这里必须兜底，否则整页崩 */
+  const map = (overview.value.trendByRange ?? {}) as Record<string, typeof overviewSeed.trend>
+  return map[range.value] ?? overview.value.trend ?? overviewSeed.trend
 })
 
 /** 导出当前时间范围的关键指标，给周会用 */

@@ -1,7 +1,9 @@
 import { toast } from '@/components/toast'
 import type { ApiResult } from './types'
 
-const BASE = (import.meta.env.VITE_API_BASE as string) || '/api'
+/* 后端前缀不统一（/api/admin/*、/api/im/*、/system/*、/monitor/*），
+   BASE 留空，路径一律写全量真路径，由 vite proxy 按前缀转发。 */
+const BASE = (import.meta.env.VITE_API_BASE as string) || ''
 const TOKEN_KEY = 'xfim-admin.token'
 const TIMEOUT = 15000
 
@@ -78,7 +80,9 @@ export async function request<T>(path: string, opts: Options = {}): Promise<T> {
       if (!silent) toast(json.msg || '操作没成功', 'danger')
       throw new HttpError(json.msg || '操作没成功', json.code)
     }
-    return json.data
+    /* 大多数接口把业务数据放 data；/login、/getInfo 直接放顶层，此时回整包 */
+    const payload = json as unknown as Record<string, unknown>
+    return (payload.data !== undefined ? payload.data : payload) as T
   } catch (e) {
     const err = e as Error
     if (err instanceof HttpError) throw err
