@@ -1272,9 +1272,9 @@ async function bulkSetStatus(to: 'active' | 'disabled') {
   font-weight: 600;
 }
 
-.w-status { width: 84px; }
-.w-dept { width: 168px; }
-.w-act { width: 104px; }
+.w-status { width: 80px; }
+.w-dept { width: 156px; }
+.w-act { width: 96px; }
 
 .table th,
 .table td {
@@ -1288,8 +1288,26 @@ async function bulkSetStatus(to: 'active' | 'disabled') {
   overflow-y: hidden;
 }
 
+/* 1366 的笔记本上右侧列表卡只有 802px 内宽，8 列按 18px 内边距排不下会横滚；
+   这页单独收到 12px，首末列留 18px 贴卡片边 */
+.tbl-scroll .table th,
+.tbl-scroll .table td {
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+.tbl-scroll .table th:first-child,
+.tbl-scroll .table td:first-child {
+  padding-left: 18px;
+}
+
+.tbl-scroll .table th:last-child,
+.tbl-scroll .table td:last-child {
+  padding-right: 18px;
+}
+
 .tbl-scroll .table {
-  min-width: 860px;
+  min-width: 800px;
 }
 
 /* ---------- 抽屉内容 ---------- */
