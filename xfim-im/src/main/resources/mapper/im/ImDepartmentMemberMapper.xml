@@ -38,7 +38,8 @@
 
     <select id="selectMembersByDepartmentId" resultMap="MemberVOResultMap">
         SELECT dm.id, dm.department_id, d.name AS department_name,
-               dm.user_id, u.user_name, u.nick_name, u.avatar, u.email, u.phonenumber,
+               dm.user_id, u.user_name AS username, u.nick_name AS nickname,
+               u.avatar, u.email, u.phonenumber AS mobile,
                dm.is_primary, dm.position, dm.join_time, dm.status, dm.create_time
         FROM im_department_member dm
         LEFT JOIN im_department d ON dm.department_id = d.id
