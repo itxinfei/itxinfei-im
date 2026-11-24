@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import DAvatar from '@/components/base/DAvatar.vue'
 import DButton from '@/components/base/DButton.vue'
 import DIcon from '@/components/base/DIcon.vue'
 import DModal from '@/components/base/DModal.vue'
 import { MAILS, type MailItem } from '@/mock/mail'
+import { USE_MOCK, mailApi } from '@/api'
 
 type Folder = 'inbox' | 'star' | 'sent' | 'draft' | 'trash'
 
@@ -41,15 +42,21 @@ const selected = computed<MailItem | undefined>(() => mails.value.find((m) => m.
 
 function openMail(m: MailItem) {
   selectedId.value = m.id
-  m.unread = false
+  if (m.unread) {
+    m.unread = false
+    if (!USE_MOCK) mailApi.markRead(m.id).catch(() => undefined)
+  }
 }
 
 function markAllRead() {
+  const unread = mails.value.filter((m) => m.unread)
   mails.value.forEach((m) => (m.unread = false))
+  if (!USE_MOCK) unread.forEach((m) => mailApi.markRead(m.id).catch(() => undefined))
 }
 
 function toggleStar(m: MailItem) {
   m.starred = !m.starred
+  if (!USE_MOCK) mailApi.star(m.id).catch(() => undefined)
 }
 
 /* ---------- 回复 ---------- */
@@ -58,18 +65,39 @@ const replies = ref<Record<string, string[]>>({})
 
 function sendReply() {
   const text = reply.value.trim()
-    const id = selectedId.value
+  const id = selectedId.value
   if (!text || !id) return
   replies.value[id] = [...(replies.value[id] ?? []), text]
   reply.value = ''
+  if (!USE_MOCK) mailApi.reply(id, text).catch(() => undefined)
 }
 
 /* ---------- 写邮件 ---------- */
 const composeOpen = ref(false)
 const compose = ref({ to: '', subject: '', body: '' })
 
-function sendCompose() {
+async function sendCompose() {
   if (!compose.value.to.trim() || !compose.value.subject.trim()) return
+
+  if (!USE_MOCK) {
+    try {
+      await mailApi.send({
+        to: compose.value.to,
+        subject: compose.value.subject,
+        content: compose.value.body,
+      })
+      mails.value = await mailApi.page()
+    } catch {
+      return
+    }
+    composeOpen.value = false
+    compose.value = { to: '', subject: '', body: '' }
+    folder.value = 'sent'
+    const sent = mails.value.find((m) => m.folder === 'sent')
+    if (sent) selectedId.value = sent.id
+    return
+  }
+
   const id = `local-${mails.value.length + 20}`
   mails.value.unshift({
     id,
@@ -93,6 +121,19 @@ function sendCompose() {
 }
 
 const folderLabel = computed(() => FOLDERS.find((f) => f.key === folder.value)?.label ?? '收件箱')
+
+/* 真实后端模式：拉邮件列表并选中第一封 */
+onMounted(async () => {
+  if (USE_MOCK) return
+  try {
+    const list = await mailApi.page()
+    mails.value = list
+    selectedId.value = list[0]?.id ?? ''
+  } catch {
+    mails.value = []
+    selectedId.value = ''
+  }
+})
 </script>
 
 <template>
@@ -133,8 +174,11 @@ const folderLabel = computed(() => FOLDERS.find((f) => f.key === folder.value)?.
       </div>
 
       <div class="l2-foot">
-        <div class="quota-head"><span>邮箱容量</span><span>12.4 / 30 GB</span></div>
-        <div class="quota-bar"><span /></div>
+        <div class="quota-head">
+          <span>{{ USE_MOCK ? '邮箱容量' : '邮件统计' }}</span>
+          <span>{{ USE_MOCK ? '12.4 / 30 GB' : `共 ${mails.length} 封 · 未读 ${unreadCount} 封` }}</span>
+        </div>
+        <div v-if="USE_MOCK" class="quota-bar"><span /></div>
       </div>
     </aside>
 

@@ -82,22 +82,41 @@ export interface RawMessage {
 
 export interface RawUser {
   userId: string | number
+  /** 部门成员记录 id（成员接口返回） */
+  id?: string | number
   nickName?: string
+  nickname?: string
   userName?: string
+  username?: string
   deptName?: string
+  departmentName?: string
+  departmentId?: string | number
   postName?: string
-  phone?: string
-  email?: string
-  avatar?: string
+  position?: string
+  phone?: string | null
+  mobile?: string | null
+  email?: string | null
+  avatar?: string | null
+  online?: boolean
   status?: string | number
+  signature?: string | null
+  lastOnlineTime?: string
 }
 
 export interface RawDeptNode {
   id: string | number
   deptName?: string
   name?: string
+  parentId?: string | number
+  ancestors?: string
+  leaderId?: string | number
+  leaderName?: string | null
   memberCount?: number
-  children?: RawDeptNode[]
+  email?: string
+  phone?: string
+  orderNum?: number
+  status?: number
+  children?: RawDeptNode[] | string
 }
 
 export interface RawScheduleEvent {
@@ -115,15 +134,31 @@ export interface RawApproval {
   id: string | number
   title?: string
   type?: string
+  templateId?: string | number
   applicantId?: string | number
   applicantName?: string
   deptName?: string
   status?: string
   urgent?: boolean | number
   amount?: number | string
+  /** 申请时间 */
+  applyTime?: string
   submitTime?: string
-  /** 后端动态表单字段，键值对形式 */
+  /** 后端动态表单字段 */
+  params?: Record<string, unknown>
   formData?: Record<string, unknown>
+}
+
+/** 审批模板（/api/im/approval/templates） */
+export interface RawApprovalTemplate {
+  id: string | number
+  name?: string
+  code?: string
+  category?: string
+  description?: string
+  formSchema?: string
+  flowConfig?: string
+  status?: string
 }
 
 export interface RawDocument {
@@ -142,15 +177,27 @@ export interface RawEmail {
   subject?: string
   senderName?: string
   senderAddress?: string
+  /** 后端实际字段 */
+  senderEmail?: string
   receiverAddress?: string
+  receiverName?: string
   cc?: string
   summary?: string
   content?: string
+  /** 后端实际字段：纯文本 / HTML 正文 */
+  textContent?: string
+  htmlContent?: string
   sentAt?: string
+  /** 后端实际字段：收发时间 */
+  receiveTime?: string
+  sendTime?: string
+  createTime?: string
   isRead?: boolean | number
   starred?: boolean | number
+  isStarred?: boolean | number
   attachmentCount?: number
   folder?: string
+  isDeleted?: boolean | number
 }
 
 export interface RawDing {

@@ -1,9 +1,28 @@
 <script setup lang="ts">
+import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { USE_MOCK, chatApi } from '@/api'
 
 defineProps<{ active: string }>()
 
 const router = useRouter()
+
+/** 消息未读总数：mock 保持设计稿的 24，真实模式按会话列表求和 */
+const unreadTotal = ref(24)
+
+onMounted(async () => {
+  if (USE_MOCK) return
+  try {
+    const list = await chatApi.conversations()
+    unreadTotal.value = list.reduce((n, s) => n + (s.unread ?? 0), 0)
+  } catch {
+    unreadTotal.value = 0
+  }
+})
+
+function badgeOf(item: NavItem): number | undefined {
+  return item.key === 'chat' ? unreadTotal.value || undefined : item.badge
+}
 
 interface NavItem {
   key: string
@@ -19,7 +38,6 @@ const items: NavItem[] = [
     key: 'chat',
     label: '消息',
     to: '/chat',
-    badge: 24,
     icon: 'M21 11.5a8.4 8.4 0 0 1-9 8.4 8.9 8.9 0 0 1-3.9-.9L3 20.5l1.5-4.2A8.4 8.4 0 0 1 12 3.5a8.4 8.4 0 0 1 9 8z',
   },
   {
@@ -85,7 +103,7 @@ const items: NavItem[] = [
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
               <path :d="item.icon" />
             </svg>
-            <span v-if="item.badge" class="rail-badge">{{ item.badge }}</span>
+            <span v-if="badgeOf(item)" class="rail-badge">{{ badgeOf(item) }}</span>
           </span>
           <span class="rail-label">{{ item.label }}</span>
         </RouterLink>

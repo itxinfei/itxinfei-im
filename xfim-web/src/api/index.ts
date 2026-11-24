@@ -19,6 +19,7 @@ import type {
   RawDeptNode,
   RawScheduleEvent,
   RawApproval,
+  RawApprovalTemplate,
   RawDocument,
   RawEmail,
   RawDing,
@@ -26,10 +27,13 @@ import type {
 } from './types'
 import { sessions, messagesOf, messages, me } from '@/mock'
 import { DEPARTMENTS, ALL_PEOPLE, MY_GROUPS, findPerson } from '@/mock/org'
+import type { Person, Department } from '@/mock/org'
 import { EVENTS, WEEK } from '@/mock/calendar'
 import { APPROVAL_ITEMS, TEMPLATES } from '@/mock/approval'
+import type { ApprovalItem } from '@/mock/approval'
 import { DOCS, PERSON_SPACES, STORAGE } from '@/mock/docs'
 import { MAILS } from '@/mock/mail'
+import type { MailItem } from '@/mock/mail'
 import { ATTENDANCE, SHORTCUTS, TODOS, APPROVALS, RECENTS, APPS } from '@/mock/workbench'
 
 /** 只有显式写 false 才走真实后端，避免本地误连 */
@@ -152,7 +156,7 @@ export const authApi = {
       name: u.nickName ?? u.userName ?? '',
       dept: u.deptName,
       title: u.postName,
-      avatar: u.avatar,
+      avatar: u.avatar ?? undefined,
     }
   },
 
@@ -227,7 +231,98 @@ export const chatApi = {
 
 // ---------------- 通讯录 ----------------
 
+/**
+ * 后端部门树里存在大量重复同名节点（同一 name+parentId 被反复写入），
+ * 这里按 name+parentId 去重并拍平成部门列表，避免左栏出现十条同名部门。
+ */
+function dedupeDepts(tree: RawDeptNode[]): RawDeptNode[] {
+  const seen = new Set<string>()
+  const out: RawDeptNode[] = []
+  const walk = (list: RawDeptNode[]) => {
+    for (const node of list) {
+      const label = node.name ?? node.deptName ?? ''
+      const key = `${node.parentId ?? ''}|${label}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      out.push(node)
+      if (Array.isArray(node.children)) walk(node.children)
+    }
+  }
+  walk(tree)
+  return out
+}
+
+/** 成员接口 / 用户接口的字段名不一致，统一映射成页面 Person */
+function mapPerson(raw: RawUser, deptName: string): Person {
+  const uid = String(raw.userId ?? raw.id ?? '')
+  return {
+    name: raw.nickname || raw.nickName || raw.username || raw.userName || `用户${uid}`,
+    title: raw.position || raw.postName || '',
+    dept: raw.departmentName || raw.deptName || deptName,
+    id: uid,
+    email: raw.email ?? '',
+    phone: raw.mobile ?? raw.phone ?? '',
+    station: '',
+    reportsTo: '',
+    online: Boolean(raw.online),
+  }
+}
+
 export const contactApi = {
+  /** 页面直用数据：部门树（带成员）+ 我的群组 */
+  async page(): Promise<{ departments: Department[]; groups: typeof MY_GROUPS }> {
+    if (USE_MOCK) {
+      await wait()
+      return { departments: DEPARTMENTS, groups: MY_GROUPS }
+    }
+
+    const nodes = dedupeDepts(
+      listOf<RawDeptNode>(await http.get<ListResult<RawDeptNode>>('/api/im/organization/department/tree')),
+    )
+
+    const departments: Department[] = await Promise.all(
+      nodes.map(async (node) => {
+        const name = node.name ?? node.deptName ?? '未命名部门'
+        let members: RawUser[] = []
+        try {
+          members = listOf<RawUser>(
+            await http.get<ListResult<RawUser>>(`/api/im/organization/department/${node.id}/members`),
+          )
+        } catch {
+          members = []
+        }
+        // 同一部门里同一 userId 出现多次是重复写入，按人去重后再映射
+        const seen = new Set<string>()
+        const people: Person[] = []
+        for (const u of members) {
+          const uid = String(u.userId ?? u.id ?? '')
+          if (seen.has(uid)) continue
+          seen.add(uid)
+          people.push(mapPerson(u, name))
+        }
+        return { name, head: node.leaderName ?? '', people }
+      }),
+    )
+
+    // 所有部门都没挂人时退回全员列表，避免整页空白
+    if (departments.every((d) => d.people.length === 0)) {
+      try {
+        const users = listOf<RawUser>(await http.get<ListResult<RawUser>>('/api/im/user/list'))
+        if (users.length) {
+          departments.unshift({
+            name: '未分配成员',
+            head: '',
+            people: users.map((u) => mapPerson(u, '未分配成员')),
+          })
+        }
+      } catch {
+        /* 忽略，保持空态 */
+      }
+    }
+
+    return { departments, groups: MY_GROUPS }
+  },
+
   async deptTree(): Promise<RawDeptNode[]> {
     if (USE_MOCK) {
       await wait()
@@ -308,7 +403,87 @@ export const calendarApi = {
 
 // ---------------- 审批 ----------------
 
+/** 后端模板 category（中文）→ 页面审批类型 */
+const APPROVAL_TYPE_BY_CATEGORY: Record<string, ApprovalItem['type']> = {
+  请假: 'leave',
+  报销: 'expense',
+  出差: 'travel',
+  采购: 'purchase',
+}
+
+/** "2026-11-18 12:11:20" → "11/18 12:11" */
+function shortStamp(input?: string): string {
+  if (!input) return ''
+  const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(input)
+  return m ? `${m[2]}/${m[3]} ${m[4]}:${m[5]}` : input
+}
+
+function mapApproval(
+  raw: RawApproval,
+  typeById: Map<string, ApprovalItem['type']>,
+  mine = false,
+): ApprovalItem {
+  const params = (raw.params ?? raw.formData ?? {}) as Record<string, unknown>
+  const st = String(raw.status ?? '').toLowerCase()
+  const status: ApprovalItem['status'] = st === 'approved' ? 'approved' : st === 'rejected' ? 'rejected' : 'pending'
+  const time = shortStamp(raw.applyTime ?? raw.submitTime)
+  return {
+    id: String(raw.id),
+    type: typeById.get(String(raw.templateId)) ?? 'leave',
+    title: raw.title || '未命名审批',
+    applicant: raw.applicantName || '',
+    dept: raw.deptName || '',
+    fields: Object.entries(params)
+      .filter(([, v]) => v !== null && v !== undefined && v !== '')
+      .map(([k, v]) => ({ label: k, value: String(v) })),
+    submittedAt: time,
+    status,
+    urgent: Boolean(raw.urgent),
+    mine,
+    flow: [{ name: raw.applicantName || '发起人', role: '发起人', action: '提交申请', time, state: 'done' }],
+  }
+}
+
 export const approvalApi = {
+  /** 三个列表合并成页面用的 ApprovalItem[]；mine 项带 mine 标记 */
+  async list(): Promise<ApprovalItem[]> {
+    if (USE_MOCK) {
+      await wait()
+      return APPROVAL_ITEMS.map((a) => ({ ...a }))
+    }
+
+    const [pendingRes, mineRes, doneRes, tplRes] = await Promise.allSettled([
+      http.get<ListResult<RawApproval>>('/api/im/approval/pending'),
+      http.get<ListResult<RawApproval>>('/api/im/approval/my'),
+      http.get<ListResult<RawApproval>>('/api/im/approval/processed'),
+      http.get<ListResult<RawApprovalTemplate>>('/api/im/approval/templates'),
+    ])
+
+    const typeById = new Map<string, ApprovalItem['type']>()
+    if (tplRes.status === 'fulfilled') {
+      for (const t of listOf<RawApprovalTemplate>(tplRes.value)) {
+        const mapped = APPROVAL_TYPE_BY_CATEGORY[t.category ?? '']
+        if (mapped) typeById.set(String(t.id), mapped)
+      }
+    }
+
+    const byId = new Map<string, ApprovalItem>()
+    const take = (res: PromiseSettledResult<ListResult<RawApproval>>, mine: boolean) => {
+      if (res.status !== 'fulfilled') return
+      for (const raw of listOf<RawApproval>(res.value)) {
+        const id = String(raw.id)
+        const existing = byId.get(id)
+        if (existing && (mine || !existing.mine)) continue
+        byId.set(id, mapApproval(raw, typeById, mine))
+      }
+    }
+    take(mineRes, true)
+    take(pendingRes, false)
+    take(doneRes, false)
+
+    return [...byId.values()].sort((a, b) => (a.submittedAt < b.submittedAt ? 1 : -1))
+  },
+
   async pending(): Promise<RawApproval[]> {
     if (USE_MOCK) {
       await wait()
@@ -433,7 +608,45 @@ export const docsApi = {
 
 // ---------------- 邮件 ----------------
 
+function mapMail(raw: RawEmail): MailItem {
+  const text = (raw.textContent ?? raw.content ?? raw.summary ?? '').trim()
+  const paragraphs = text
+    ? text
+        .split(/\n+/)
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : []
+  const folderRaw = String(raw.folder ?? '').toUpperCase()
+  const mailbox: MailItem['folder'] = folderRaw === 'SENT' ? 'sent' : folderRaw === 'DRAFT' ? 'draft' : 'inbox'
+  return {
+    id: String(raw.id),
+    from: raw.senderName || raw.senderEmail || '未知发件人',
+    email: raw.senderEmail || raw.senderAddress || '',
+    to: raw.receiverName || '我',
+    subject: raw.subject || '（无主题）',
+    summary: text.slice(0, 40),
+    body: paragraphs.length ? paragraphs : ['（无正文）'],
+    time: shortStamp(raw.receiveTime ?? raw.sentAt ?? raw.sendTime ?? raw.createTime),
+    unread: !raw.isRead,
+    starred: Boolean(raw.isStarred ?? raw.starred),
+    folder: mailbox,
+    attachments: raw.attachmentCount
+      ? [{ name: `附件 × ${raw.attachmentCount}`, size: '' }]
+      : [],
+    ccs: raw.cc ? [raw.cc] : [],
+  }
+}
+
 export const mailApi = {
+  /** 页面用的 MailItem[]：mock 直接返回常量，真实模式把邮件列表映射成阅读区结构 */
+  async page(): Promise<MailItem[]> {
+    if (USE_MOCK) {
+      await wait()
+      return MAILS.map((m) => ({ ...m }))
+    }
+    return listOf<RawEmail>(await http.get<ListResult<RawEmail>>('/api/im/email/list')).map(mapMail)
+  },
+
   async list(folder = 'inbox'): Promise<RawEmail[]> {
     if (USE_MOCK) {
       await wait()

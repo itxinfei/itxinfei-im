@@ -1,22 +1,34 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 import DAvatar from '@/components/base/DAvatar.vue'
 import DButton from '@/components/base/DButton.vue'
 import DIcon from '@/components/base/DIcon.vue'
-import { ALL_PEOPLE, COMPANY, DEPARTMENTS, MY_GROUPS, type Person } from '@/mock/org'
+import { COMPANY, DEPARTMENTS, MY_GROUPS, type Department, type Person } from '@/mock/org'
 import { sessions } from '@/mock'
+import { USE_MOCK, contactApi } from '@/api'
 import type { RootState } from '@/store'
 
 type Tab = 'org' | 'groups'
+type GroupCard = (typeof MY_GROUPS)[number]
 const tab = ref<Tab>('org')
 const keyword = ref('')
+
+/** 部门树 / 群组 / 全员：mock 用常量初始化，真实模式加载后整体替换 */
+const depts = ref<Department[]>([...DEPARTMENTS])
+const groups = ref<GroupCard[]>([...MY_GROUPS])
+const allPeople = computed<Person[]>(() => depts.value.flatMap((d) => d.people))
+
+/** 公司人数：mock 用常量，真实模式按去重后的人员计 */
+const companyTotal = computed(() =>
+  USE_MOCK ? COMPANY.total : new Set(allPeople.value.map((p) => p.id)).size,
+)
 
 /** 当前查看的部门：决定中间列表与标题口径 */
 const activeDept = ref(DEPARTMENTS[0].name)
 
-const department = computed(() => DEPARTMENTS.find((d) => d.name === activeDept.value))
+const department = computed(() => depts.value.find((d) => d.name === activeDept.value))
 
 /** 展开的部门：默认展开第一个，避免右侧空置 */
 const openDepts = ref<string[]>([DEPARTMENTS[0].name])
@@ -25,8 +37,8 @@ const openDepts = ref<string[]>([DEPARTMENTS[0].name])
 function setDept(name: string) {
   activeDept.value = name
   if (!openDepts.value.includes(name)) openDepts.value = [...openDepts.value, name]
-  const d = DEPARTMENTS.find((x) => x.name === name)
-  if (d && !d.people.some((p) => p.id === selected.value.id)) selected.value = d.people[0]
+  const d = depts.value.find((x) => x.name === name)
+  if (d && !d.people.some((p) => p.id === selected.value.id)) selected.value = d.people[0] ?? selected.value
 }
 
 const selected = ref<Person>(DEPARTMENTS[0].people[0])
@@ -38,7 +50,7 @@ function selectPerson(p: Person) {
 const results = computed<Person[]>(() => {
   const k = keyword.value.trim().toLowerCase()
   if (!k) return []
-  return ALL_PEOPLE.filter(
+  return allPeople.value.filter(
     (p) =>
       p.name.toLowerCase().includes(k) ||
       p.title.toLowerCase().includes(k) ||
@@ -55,7 +67,7 @@ const viewTitle = computed(() =>
 )
 
 const viewCount = computed(() =>
-  tab.value === 'groups' ? `${MY_GROUPS.length} 个群` : `${listPeople.value.length} 人`,
+  tab.value === 'groups' ? `${groups.value.length} 个群` : `${listPeople.value.length} 人`,
 )
 
 /* 群组卡片 → 直接进入会话 */
@@ -71,9 +83,9 @@ function enterGroup(name: string) {
 /** 搜索命中时把命中部门自动展开 */
 const visibleDepts = computed(() => {
   const k = keyword.value.trim().toLowerCase()
-  if (!k) return DEPARTMENTS
+  if (!k) return depts.value
   const hit = new Set(results.value.map((p) => p.dept))
-  return DEPARTMENTS.filter((d) => hit.has(d.name) || d.name.toLowerCase().includes(k))
+  return depts.value.filter((d) => hit.has(d.name) || d.name.toLowerCase().includes(k))
 })
 
 function isOpen(name: string) {
@@ -81,6 +93,26 @@ function isOpen(name: string) {
   if (!k) return openDepts.value.includes(name)
   return true
 }
+
+/** 真实后端模式：拉部门树 + 各部门成员 + 我的群组 */
+onMounted(async () => {
+  if (USE_MOCK) return
+  try {
+    const page = await contactApi.page()
+    depts.value = page.departments
+    groups.value = page.groups
+
+    const first = page.departments[0]
+    activeDept.value = first?.name ?? '全部成员'
+    openDepts.value = first ? [first.name] : []
+
+    const firstPerson = page.departments.flatMap((d) => d.people)[0]
+    if (firstPerson) selected.value = firstPerson
+  } catch {
+    depts.value = []
+    groups.value = []
+  }
+})
 </script>
 
 <template>
@@ -118,7 +150,7 @@ function isOpen(name: string) {
           <div class="company">
             <span class="company-icon"><DIcon name="building" :size="14" /></span>
             <span class="company-name">{{ COMPANY.name }}</span>
-            <span class="company-count">{{ COMPANY.total }} 人</span>
+            <span class="company-count">{{ companyTotal }} 人</span>
           </div>
 
           <div v-for="d in visibleDepts" :key="d.name" class="dept">
@@ -146,7 +178,7 @@ function isOpen(name: string) {
         </template>
 
         <div v-else class="group-list">
-          <button v-for="g in MY_GROUPS" :key="g.name" class="group-row" type="button" @click="keyword = g.name">
+          <button v-for="g in groups" :key="g.name" class="group-row" type="button" @click="keyword = g.name">
             <DAvatar :name="g.name" size="md" square />
             <span class="group-main">
               <span class="group-name ellipsis">{{ g.name }}</span>
@@ -179,7 +211,7 @@ function isOpen(name: string) {
 
       <!-- 群组卡片视图 -->
       <div v-if="tab === 'groups' && !keyword" class="group-cards">
-        <button v-for="g in MY_GROUPS" :key="g.name" class="group-card" type="button" @click="enterGroup(g.name)">
+        <button v-for="g in groups" :key="g.name" class="group-card" type="button" @click="enterGroup(g.name)">
           <DAvatar :name="g.name" size="lg" square />
           <span class="gc-main">
             <span class="gc-name">{{ g.name }}</span>
@@ -259,12 +291,12 @@ function isOpen(name: string) {
       </div>
 
       <dl class="info">
-        <div class="info-row"><dt>部门</dt><dd>{{ selected.dept }}</dd></div>
-        <div class="info-row"><dt>工号</dt><dd>{{ selected.id }}</dd></div>
-        <div class="info-row"><dt>手机</dt><dd>{{ selected.phone }}</dd></div>
-        <div class="info-row"><dt>邮箱</dt><dd class="ellipsis" :title="selected.email">{{ selected.email }}</dd></div>
-        <div class="info-row"><dt>工位</dt><dd>{{ selected.station }}</dd></div>
-        <div class="info-row"><dt>汇报给</dt><dd>{{ selected.reportsTo }}</dd></div>
+        <div class="info-row"><dt>部门</dt><dd>{{ selected.dept || '—' }}</dd></div>
+        <div class="info-row"><dt>工号</dt><dd>{{ selected.id || '—' }}</dd></div>
+        <div class="info-row"><dt>手机</dt><dd>{{ selected.phone || '—' }}</dd></div>
+        <div class="info-row"><dt>邮箱</dt><dd class="ellipsis" :title="selected.email">{{ selected.email || '—' }}</dd></div>
+        <div class="info-row"><dt>工位</dt><dd>{{ selected.station || '—' }}</dd></div>
+        <div class="info-row"><dt>汇报给</dt><dd>{{ selected.reportsTo || '—' }}</dd></div>
       </dl>
 
       <section class="side-block">
@@ -273,7 +305,7 @@ function isOpen(name: string) {
           <span class="sb-icon"><DIcon name="folder" :size="14" /></span>
           <span class="sb-main">
             <span class="sb-name">{{ selected.dept }}</span>
-            <span class="sb-meta">{{ DEPARTMENTS.find((d) => d.name === selected.dept)?.people.length ?? 0 }} 人 · 负责人 {{ DEPARTMENTS.find((d) => d.name === selected.dept)?.head }}</span>
+            <span class="sb-meta">{{ depts.find((d) => d.name === selected.dept)?.people.length ?? 0 }} 人<template v-if="depts.find((d) => d.name === selected.dept)?.head"> · 负责人 {{ depts.find((d) => d.name === selected.dept)?.head }}</template></span>
           </span>
           <DIcon class="sb-arrow" name="chevronRight" :size="14" />
         </button>
