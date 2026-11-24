@@ -75,14 +75,14 @@
 
       <view class="recent">
         <view class="recent__item" @tap="openApps('审批')">
-          <view class="recent__ico" style="background: var(--c-brand-light)">
+          <view class="recent__ico" style="background: var(--bg-chip)">
             <XIcon name="edit" :size="20" color="var(--c-brand)" />
           </view>
           <text class="recent__label">日常审批</text>
           <XIcon name="chevronRight" :size="14" color="var(--t-4)" />
         </view>
         <view class="recent__item" @tap="openApps('文档')">
-          <view class="recent__ico" style="background: var(--c-success-light)">
+          <view class="recent__ico" style="background: var(--bg-chip)">
             <XIcon name="file" :size="20" color="var(--c-success)" />
           </view>
           <text class="recent__label">团队日志</text>
