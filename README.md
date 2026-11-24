@@ -6,7 +6,7 @@
   <a href="https://gitee.com/itxinfei/xfim/stargazers"><img src="https://gitee.com/itxinfei/xfim/badge/star.svg?theme=gvp" alt="star"></a>
   <a href="https://gitee.com/itxinfei/xfim/members"><img src="https://gitee.com/itxinfei/xfim/badge/fork.svg?theme=gvp" alt="fork"></a>
   <img src="https://img.shields.io/badge/JDK-25-orange.svg" alt="jdk">
-  <img src="https://img.shields.io/badge/Spring%20Boot-4.1.2-6DB33F.svg?logo=springboot&logoColor=white" alt="spring">
+  <img src="https://img.shields.io/badge/Spring%20Boot-4.1.3-6DB33F.svg?logo=springboot&logoColor=white" alt="spring">
   <img src="https://img.shields.io/badge/WebSocket-realtime-4A90D9.svg?logo=websocket&logoColor=white" alt="ws">
   <img src="https://img.shields.io/badge/Redis-broadcast-DC382D.svg?logo=redis&logoColor=white" alt="redis">
   <img src="https://img.shields.io/badge/%E4%B8%9A%E5%8A%A1-IM%20%7C%20%E5%8D%8F%E5%90%8C%E5%8A%9E%E5%85%AC-important.svg" alt="business">
@@ -108,13 +108,15 @@ xfim/
 | 层 | 选型 |
 |---|---|
 | JDK | 25 |
-| 框架 | Spring Boot 4.1.2 |
+| 框架 | Spring Boot 4.1.3 |
 | 认证 | Spring Security + JWT |
 | ORM | MyBatis-Plus |
 | 连接池 | Druid |
 | 缓存 / 广播 | Redis |
 | 调度 | Quartz |
 | 实时通道 | WebSocket |
+
+> 版本基线（2026-11-24 冻结）：后端 Spring Boot **4.1.3** / JDK 25。**禁止回退到 4.1.1/4.1.2**，也禁止擅自改到 4.2.x（4.2.0 刚 GA、Spring Cloud 2026.0 仍 RC）。详细基线见 docs/需求文档/21-前后端组件与技术锁定清单.md §2.1（该 docs/ 目录当前未纳入版本库）。
 
 ## 四、快速开始
 
