@@ -87,6 +87,14 @@
         "navigationBarTitleText": "通知",
         "app-plus": { "bounce": "none", "titleNView": false }
       }
+    },
+    {
+      "path": "pages/login/login",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "登录",
+        "app-plus": { "bounce": "none", "titleNView": false }
+      }
     }
   ],
   "globalStyle": {
