@@ -833,8 +833,9 @@ async function createDing() {
 
 .bar {
   display: block;
-  width: 46px;
-  height: 4px;
+  flex: none;
+  width: 52px;
+  height: 5px;
   border-radius: 999px;
   background: var(--bg-soft);
   overflow: hidden;

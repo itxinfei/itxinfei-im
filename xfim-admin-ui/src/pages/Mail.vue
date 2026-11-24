@@ -83,8 +83,8 @@
             <td><span class="tag" :class="`tag--${triggerTag(m.trigger)}`">{{ triggerText(m.trigger) }}</span></td>
             <td>
               <div class="rd">
-                <span class="rd__bar"><i :style="{ width: pct(m) + '%' }" /></span>
                 <span class="mono">{{ m.read }}/{{ m.total }}</span>
+                <span class="rd__bar"><i :style="{ width: pct(m) + '%' }" /></span>
               </div>
             </td>
             <td><span class="status" :class="`is-${statusTone(m.status)}`"><i />{{ statusText(m.status) }}</span></td>
@@ -440,9 +440,14 @@ async function resend() {
   gap: 8px;
 }
 
+/* 数字宽度不一（1/1 和 12/12 差 8px），给个下限让后面的进度条左端对齐 */
+.rd .mono {
+  min-width: 32px;
+}
+
 .rd__bar {
   display: block;
-  width: 56px;
+  width: 52px;
   height: 5px;
   border-radius: 99px;
   background: var(--bg-soft);
