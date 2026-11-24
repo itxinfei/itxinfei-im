@@ -16,10 +16,18 @@ const activeDay = ref(WEEK.findIndex((d) => d.isToday) >= 0 ? WEEK.findIndex((d)
 const days = computed(() => (view.value === 'week' ? WEEK.map((_, i) => i) : [activeDay.value]))
 
 const scroller = ref<HTMLElement | null>(null)
+/** 与 .grid-scroll 的 padding-top 保持一致，用于把滚动位置对齐到整点线 */
+const GRID_PAD_TOP = 16
 
 function scrollToWorkHours() {
   nextTick(() => {
-    if (scroller.value) scroller.value.scrollTop = 8 * HOUR_H
+    const el = scroller.value
+    if (!el) return
+    const max = el.scrollHeight - el.clientHeight
+    const want = Math.min(8 * HOUR_H, max)
+    // 对齐到整点线，否则首行刻度会被容器边缘裁掉一半
+    const aligned = Math.floor(Math.max(0, want - GRID_PAD_TOP) / HOUR_H) * HOUR_H + GRID_PAD_TOP
+    el.scrollTop = Math.max(0, aligned)
   })
 }
 
@@ -487,6 +495,8 @@ const detail = ref<CalEvent | null>(null)
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
+  /* 时间标签用 translateY(-6px) 骑在整点线上，容器留白避免首行刻度被裁 */
+  padding-top: 16px;
 }
 
 .grid {

@@ -504,7 +504,7 @@ function statusText(s: ApprovalItem['status']) {
 
 .ap-row {
   display: grid;
-  grid-template-columns: 40px minmax(200px, 1fr) 120px 72px 132px;
+  grid-template-columns: 40px minmax(200px, 1fr) 180px 72px 132px;
   align-items: center;
   gap: var(--dt-space-3);
   width: 100%;
@@ -572,6 +572,8 @@ function statusText(s: ApprovalItem['status']) {
   font-size: var(--dt-fs-sm);
   color: var(--dt-text-regular);
   font-variant-numeric: tabular-nums;
+  text-align: right;
+  padding-right: var(--dt-space-2);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
