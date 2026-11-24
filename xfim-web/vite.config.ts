@@ -24,6 +24,21 @@ export default defineConfig({
         target: 'ws://localhost:8080',
         ws: true,
       },
+      // 登录/退出/用户信息是若依原生接口，不带 /api 前缀；GET 请求交还给前端自己渲染
+      ...Object.fromEntries(
+        ['/login', '/logout', '/getInfo', '/captchaImage'].map((p) => [
+          p,
+          {
+            target: 'http://localhost:8080',
+            changeOrigin: true,
+            bypass(req: { method?: string; headers: Record<string, string | undefined> }) {
+              const accept = req.headers?.accept ?? ''
+              if (req.method === 'GET' && accept.includes('text/html')) return '/index.html'
+              return undefined
+            },
+          },
+        ]),
+      ),
     },
   },
   build: {

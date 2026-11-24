@@ -51,21 +51,38 @@ function toClock(value?: string): string {
   return v.slice(11, 16) || v.slice(0, 5)
 }
 
+/** 会话列表里 lastMessage 可能是纯文本，也可能是完整消息对象，统一压成一行预览 */
+function previewOf(raw: RawConversation): string {
+  const lm = raw.lastMessage
+  if (!lm) return ''
+  if (typeof lm === 'string') return lm
+  if (lm.isRevoked) return '[消息已撤回]'
+  const type = (lm.type ?? raw.lastMessageType ?? 'TEXT').toUpperCase()
+  if (type.includes('IMAGE')) return '[图片]'
+  if (type.includes('FILE')) return lm.fileName ? `[文件] ${lm.fileName}` : '[文件]'
+  if (type.includes('SYSTEM')) return lm.content ?? '[系统消息]'
+  return lm.content ?? ''
+}
+
 /** 会话：后端字段 → 页面 Session */
 export function mapConversation(raw: RawConversation): Session {
-  const group = raw.isGroup === undefined ? raw.type === 'group' : Boolean(raw.isGroup)
+  const type = (raw.type ?? '').toUpperCase()
+  const isPrivate = type === 'PRIVATE' || type === ''
+  const preview = previewOf(raw)
   return {
     id: String(raw.id),
-    name: raw.name ?? raw.title ?? `会话 ${raw.id}`,
-    group,
+    name: raw.name || raw.peerName || `会话 ${raw.id}`,
+    group: raw.isGroup === undefined ? !isPrivate : Boolean(raw.isGroup),
     members: raw.memberCount,
-    subtitle: raw.lastMessage ?? '',
-    preview: raw.lastMessage ?? '',
+    online: raw.peerOnline === undefined || raw.peerOnline === null ? undefined : Boolean(raw.peerOnline),
+    subtitle: preview,
+    preview,
     time: toClock(raw.lastMessageTime),
     unread: raw.unreadCount || undefined,
-    pinned: Boolean(raw.isPinned),
-    muted: Boolean(raw.isMuted),
-    draft: Boolean(raw.hasDraft),
+    at: Boolean(raw.hasMention),
+    pinned: Boolean(raw.pinned ?? raw.isPinned),
+    muted: Boolean(raw.muted ?? raw.isMuted),
+    draft: Boolean(raw.hasDraft ?? raw.draft),
   }
 }
 
@@ -79,17 +96,27 @@ export function mapMessage(raw: RawMessage): ChatMessage {
       : type.includes('system')
         ? 'system'
         : 'text'
+  const self =
+    raw.isSelf === undefined || raw.isSelf === null
+      ? String(raw.senderId ?? '') === String(me.account ?? '')
+      : Boolean(raw.isSelf)
+  const fileSize =
+    raw.fileSize === undefined || raw.fileSize === null
+      ? undefined
+      : typeof raw.fileSize === 'number'
+        ? `${Math.round(raw.fileSize / 1024)} KB`
+        : raw.fileSize
   return {
     id: String(raw.id),
     sessionId: String(raw.conversationId ?? ''),
-    author: raw.senderName ?? '',
-    self: String(raw.senderId ?? '') === String(me.account ?? ''),
+    author: raw.senderName ?? (self ? '我' : ''),
+    self,
     kind,
     text: kind === 'text' ? raw.content ?? '' : undefined,
     time: toClock(raw.createdAt ?? raw.sendTime),
     edited: Boolean(raw.isEdited),
     fileName: raw.fileName,
-    fileSize: raw.fileSize === undefined ? undefined : `${raw.fileSize}`,
+    fileSize,
   }
 }
 

@@ -2,7 +2,7 @@
 import DAvatar from '@/components/base/DAvatar.vue'
 import type { ChatMessage } from '@/mock'
 
-const props = defineProps<{ message: ChatMessage }>()
+const props = defineProps<{ message: ChatMessage; compact?: boolean }>()
 
 const hue = props.message.imageHue ?? 210
 </script>
@@ -14,11 +14,13 @@ const hue = props.message.imageHue ?? 210
   </div>
 
   <!-- 普通消息 -->
-  <div v-else class="msg" :class="{ self: message.self }">
-    <DAvatar :name="message.author" size="md" class="msg-avatar" />
+  <div v-else class="msg" :class="{ self: message.self, compact }">
+    <DAvatar v-if="!compact" :name="message.author" size="md" class="msg-avatar" />
+    <!-- 同一人连续发言时只占位不重复头像，保证气泡左缘对齐 -->
+    <span v-else class="msg-avatar ghost" aria-hidden="true" />
 
     <div class="msg-body">
-      <div v-if="!message.self" class="sender">
+      <div v-if="!message.self && !compact" class="sender">
         {{ message.author }}
         <span v-if="message.role" class="role">{{ message.role }}</span>
       </div>
@@ -79,6 +81,18 @@ const hue = props.message.imageHue ?? 210
 
 .msg-avatar {
   margin-top: 2px;
+}
+
+/* 连续消息的头像占位，宽度与 md 头像一致（32px） */
+.msg-avatar.ghost {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+}
+
+/* 同一发送者的连续消息收紧间距，避免每条都像独立话题 */
+.msg.compact {
+  margin-top: -8px;
 }
 
 .msg-body {
