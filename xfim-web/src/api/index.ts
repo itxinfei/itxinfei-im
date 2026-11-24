@@ -24,20 +24,26 @@ import type {
   RawEmail,
   RawDing,
   RawWorkbenchOverview,
+  RawTodo,
+  RawApp,
 } from './types'
 import { sessions, messagesOf, messages, me } from '@/mock'
 import { DEPARTMENTS, ALL_PEOPLE, MY_GROUPS, findPerson } from '@/mock/org'
 import type { Person, Department } from '@/mock/org'
 import { EVENTS, WEEK } from '@/mock/calendar'
+import type { CalEvent, EventTone, WeekDay } from '@/mock/calendar'
 import { APPROVAL_ITEMS, TEMPLATES } from '@/mock/approval'
 import type { ApprovalItem } from '@/mock/approval'
 import { DOCS, PERSON_SPACES, STORAGE } from '@/mock/docs'
+import type { DocItem } from '@/mock/docs'
 import { MAILS } from '@/mock/mail'
 import type { MailItem } from '@/mock/mail'
 import { ATTENDANCE, SHORTCUTS, TODOS, APPROVALS, RECENTS, APPS } from '@/mock/workbench'
+import type { TodoItem, RecentItem, AppItem, ApprovalItem as WbApprovalItem } from '@/mock/workbench'
+import type { IconName } from '@/components/base/icons'
 
-/** 只有显式写 false 才走真实后端，避免本地误连 */
-export const USE_MOCK = (import.meta.env.VITE_USE_MOCK ?? 'true') !== 'false'
+/** 默认走真实后端；只有显式写 VITE_USE_MOCK=true 才用本地 mock 数据演示 */
+export const USE_MOCK = (import.meta.env.VITE_USE_MOCK ?? 'false') === 'true'
 
 function wait(ms = 120): Promise<void> {
   return new Promise((r) => setTimeout(() => r(), ms))
@@ -368,7 +374,72 @@ export const contactApi = {
 
 // ---------------- 日历 ----------------
 
+/** 后端色值 → 页面 5 档色调；缺失或不认识时按 id 稳定散列 */
+const TONE_BY_COLOR: Record<string, EventTone> = {
+  '#1b7dff': 'brand',
+  '#00b42a': 'success',
+  '#ff7d00': 'warning',
+  '#722ed1': 'purple',
+  '#f5319d': 'pink',
+}
+const TONE_LIST: EventTone[] = ['brand', 'success', 'warning', 'purple', 'pink']
+
+function toneOf(color: string | undefined, seed: string): EventTone {
+  const hit = color ? TONE_BY_COLOR[color.toLowerCase()] : undefined
+  if (hit) return hit
+  const n = seed.split('').reduce((a, c) => a + c.charCodeAt(0), 0)
+  return TONE_LIST[n % TONE_LIST.length]
+}
+
+/** 'yyyy-MM-dd HH:mm:ss' → 小数小时 */
+function hourOf(raw: string): number {
+  const [h, m] = raw.slice(11, 16).split(':').map(Number)
+  return (h || 0) + (m || 0) / 60
+}
+
+/** 日程 → 页面事件块；不在本周的（day = -1）丢弃 */
+function mapSchedule(raw: RawScheduleEvent, week: WeekDay[]): CalEvent | null {
+  const startAt = String(raw.startTime ?? '')
+  const day = week.findIndex((w) => w.iso === startAt.slice(0, 10))
+  if (day < 0) return null
+  const start = hourOf(startAt)
+  const end = Math.max(hourOf(String(raw.endTime ?? startAt)), start + 0.5)
+  return {
+    id: String(raw.id),
+    day,
+    start,
+    end,
+    title: raw.title || '未命名日程',
+    tone: toneOf(raw.color, String(raw.id)),
+    place: raw.location || undefined,
+    owner: raw.userName || undefined,
+  }
+}
+
+/** 真实后端：按时间区间拉日程（签名是 startTime/endTime，格式 yyyy-MM-dd HH:mm:ss） */
+function fetchScheduleRange(start: string, end: string): Promise<RawScheduleEvent[]> {
+  const withTime = (d: string, tail: string) => (d.length === 10 ? `${d} ${tail}` : d)
+  return http
+    .get<ListResult<RawScheduleEvent>>('/api/im/schedule/range', {
+      startTime: withTime(start, '00:00:00'),
+      endTime: withTime(end, '23:59:59'),
+    })
+    .then((res) => listOf<RawScheduleEvent>(res))
+}
+
 export const calendarApi = {
+  /** 页面直用数据：本周日程块 */
+  async page(): Promise<CalEvent[]> {
+    if (USE_MOCK) {
+      await wait()
+      return EVENTS.map((e) => ({ ...e }))
+    }
+    const first = WEEK[0]?.iso ?? ''
+    const last = WEEK[6]?.iso ?? first
+    const list = await fetchScheduleRange(first, last)
+    return list.map((raw) => mapSchedule(raw, WEEK)).filter((e): e is CalEvent => e !== null)
+  },
+
   async range(start: string, end: string): Promise<RawScheduleEvent[]> {
     if (USE_MOCK) {
       await wait()
@@ -382,13 +453,7 @@ export const calendarApi = {
       }))
     }
     // 后端签名是 startTime/endTime，格式 yyyy-MM-dd HH:mm:ss；只给日期时补时分秒
-    const withTime = (d: string, tail: string) => (d.length === 10 ? `${d} ${tail}` : d)
-    return listOf<RawScheduleEvent>(
-      await http.get<ListResult<RawScheduleEvent>>('/api/im/schedule/range', {
-        startTime: withTime(start, '00:00:00'),
-        endTime: withTime(end, '23:59:59'),
-      }),
-    )
+    return fetchScheduleRange(start, end)
   },
 
   async detail(id: string): Promise<RawScheduleEvent | null> {
@@ -559,7 +624,47 @@ export const approvalApi = {
 
 // ---------------- 云文档 ----------------
 
+const DOC_TYPES = ['doc', 'sheet', 'slide', 'pdf', 'mind']
+
+/** 后端文档没有"空间"概念，统一挂全员共享；owner 名称未 join 时用当前用户昵称兜底 */
+function mapDoc(raw: RawDocument, meId: string, meName: string): DocItem {
+  const ownerId = String(raw.ownerId ?? '')
+  const isMine = Boolean(meId) && ownerId === meId
+  const owner = raw.ownerName || (isMine ? meName : ownerId ? `用户${ownerId}` : '他人')
+  const t = String(raw.docType ?? 'doc').toLowerCase()
+  const type = (DOC_TYPES.includes(t) ? t : 'doc') as DocItem['type']
+  return {
+    id: String(raw.id),
+    name: raw.title || '未命名文档',
+    type,
+    space: '全员共享',
+    owner,
+    updated: shortStamp(raw.lastModifiedTime ?? raw.updatedAt ?? raw.createTime),
+    size: raw.version ? `v${raw.version}` : '',
+    starred: Boolean(raw.isStarred ?? raw.starred),
+    shared: false,
+    mine: isMine,
+  }
+}
+
 export const docsApi = {
+  /** 页面直用数据：mock 直接给常量，真实模式拉列表并补当前用户 id 判断归属 */
+  async page(): Promise<DocItem[]> {
+    if (USE_MOCK) {
+      await wait()
+      return DOCS.map((d) => ({ ...d }))
+    }
+    const info = await http.get<{ user?: RawUser } & RawUser>('/getInfo').catch(() => null)
+    const meId = String((info as { user?: RawUser } | null)?.user?.userId ?? (info as RawUser | null)?.userId ?? '')
+    const meName =
+      (info as { user?: RawUser } | null)?.user?.nickName ||
+      (info as RawUser | null)?.nickName ||
+      (info as { user?: RawUser } | null)?.user?.userName ||
+      '我'
+    const list = await http.get<ListResult<RawDocument>>('/api/im/document/list', { type: 'all' })
+    return listOf<RawDocument>(list).map((d) => mapDoc(d, meId, meName))
+  },
+
   async list(): Promise<RawDocument[]> {
     if (USE_MOCK) {
       await wait()
@@ -592,12 +697,13 @@ export const docsApi = {
     return listOf<RawDocument>(await http.get<ListResult<RawDocument>>('/api/im/document/search', { keyword }))
   },
 
-  async star(id: string): Promise<void> {
+  async star(id: string, starred = true): Promise<void> {
     if (USE_MOCK) {
       await wait()
       return
     }
-    await http.post(`/api/im/document/${id}/star`)
+    // 后端 starred 是必填 query 参数
+    await http.post(`/api/im/document/${id}/star`, undefined, { starred })
   },
 
   async share(payload: Record<string, unknown>): Promise<void> {
@@ -762,6 +868,43 @@ export const dingApi = {
 
 // ---------------- 工作台 ----------------
 
+/** 工作台页面直用数据：mock 直接给常量，真实模式拼真实接口 */
+export interface WorkbenchPage {
+  meName: string
+  dept: string
+  stats: {
+    todayMessages: number
+    unread: number
+    todoCount: number
+    approvalCount: number
+    conversations: number
+    ding: number
+    online: boolean
+  }
+  todos: TodoItem[]
+  approvals: WbApprovalItem[]
+  recents: RecentItem[]
+  apps: AppItem[]
+}
+
+const WORKBENCH_ICONS: IconName[] = ['grid', 'docs', 'file', 'calendar', 'message', 'clock', 'briefcase', 'users', 'star', 'checkCircle']
+const WORKBENCH_TONES: AppItem['tone'][] = ['brand', 'warning', 'purple', 'success', 'pink', 'brown']
+
+/** 'yyyy-MM-dd' → 相对日文案：今天 / 明天 / M/D（过期标红靠 tone 表达） */
+function dueOf(raw?: string): { dueShort: string; overdue: boolean } {
+  if (!raw) return { dueShort: '', overdue: false }
+  const iso = raw.slice(0, 10)
+  const today = new Date()
+  const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+  const diff = Math.round((new Date(`${iso}T00:00:00`).getTime() - new Date(`${todayIso}T00:00:00`).getTime()) / 86400000)
+  if (diff === 0) return { dueShort: '今天', overdue: false }
+  if (diff === 1) return { dueShort: '明天', overdue: false }
+  return { dueShort: `${Number(iso.slice(5, 7))}/${Number(iso.slice(8, 10))}`, overdue: diff < 0 }
+}
+
+const DOC_ICON: Record<string, IconName> = { doc: 'docs', sheet: 'grid', slide: 'video', pdf: 'file', mind: 'star' }
+const DOC_TONE: Record<string, RecentItem['tone']> = { doc: 'warning', sheet: 'success', slide: 'purple', pdf: 'brand', mind: 'brown' }
+
 export const workbenchApi = {
   async overview(): Promise<RawWorkbenchOverview> {
     if (USE_MOCK) {
@@ -769,6 +912,102 @@ export const workbenchApi = {
       return { todos: TODOS, approvals: APPROVALS, recents: RECENTS, apps: APPS, attendance: { ...ATTENDANCE } }
     }
     return http.get<RawWorkbenchOverview>('/api/im/workbench/overview')
+  },
+
+  /** 页面直用数据：概览统计 + 真实待办/待审/最近文档/应用 */
+  async page(): Promise<WorkbenchPage> {
+    if (USE_MOCK) {
+      await wait()
+      return {
+        meName: me.name,
+        dept: '心飞科技 · 产品设计部',
+        stats: {
+          todayMessages: 0,
+          unread: 0,
+          todoCount: TODOS.length,
+          approvalCount: APPROVALS.length,
+          conversations: 0,
+          ding: 0,
+          online: true,
+        },
+        todos: [...TODOS],
+        approvals: [...APPROVALS],
+        recents: [...RECENTS],
+        apps: [...APPS],
+      }
+    }
+
+    const [overview, rawTodos, rawApps, info, approvals, docs] = await Promise.all([
+      http.get<RawWorkbenchOverview>('/api/im/workbench/overview').catch(() => ({}) as RawWorkbenchOverview),
+      http.get<ListResult<RawTodo>>('/api/im/workbench/todos').catch(() => [] as RawTodo[]),
+      http.get<ListResult<RawApp>>('/api/im/workbench/apps').catch(() => [] as RawApp[]),
+      http.get<{ user?: RawUser } & RawUser>('/getInfo').catch(() => null),
+      approvalApi.list().catch(() => [] as ApprovalItem[]),
+      docsApi.page().catch(() => [] as DocItem[]),
+    ])
+
+    const todoList = listOf<RawTodo>(rawTodos)
+      .filter((t) => String(t.status ?? '').toUpperCase() !== 'COMPLETED')
+      .map<WorkbenchPage['todos'][number]>((t) => {
+        const { dueShort, overdue } = dueOf(t.dueDate)
+        const p = Number(t.priority ?? 2)
+        return {
+          id: String(t.id),
+          title: t.title || '未命名待办',
+          due: t.dueDate ? `截止: ${t.dueDate}` : (t.description || ''),
+          dueShort,
+          tone: overdue || p >= 3 ? 'danger' : p === 2 ? 'warning' : 'brand',
+        }
+      })
+
+    const approvalList = approvals
+      .filter((a) => !a.mine)
+      .slice(0, 4)
+      .map<WorkbenchPage['approvals'][number]>((a) => ({
+        id: a.id,
+        title: a.title,
+        from: a.dept ? `${a.dept} · ${a.applicant}` : a.applicant,
+        ago: a.submittedAt,
+        agoShort: a.submittedAt.slice(0, 5),
+        status: 'pending',
+      }))
+
+    const recentList = docs.slice(0, 4).map<WorkbenchPage['recents'][number]>((d) => ({
+      id: d.id,
+      name: d.name,
+      icon: DOC_ICON[d.type] ?? 'docs',
+      tone: DOC_TONE[d.type] ?? 'brand',
+      time: d.updated,
+    }))
+
+    const appList = listOf<RawApp>(rawApps).map<WorkbenchPage['apps'][number]>((a, i) => ({
+      key: a.code || String(a.id),
+      name: a.name || '应用',
+      icon: WORKBENCH_ICONS[i % WORKBENCH_ICONS.length],
+      tone: WORKBENCH_TONES[i % WORKBENCH_TONES.length],
+    }))
+
+    const user = (info as { user?: RawUser } | null)?.user ?? (info as RawUser | null)
+    const meName = user?.nickName || user?.userName || '我'
+    const dept = (user as RawUser | null)?.departmentName
+
+    return {
+      meName,
+      dept: dept ? `心飞科技 · ${dept}` : '心飞科技',
+      stats: {
+        todayMessages: Number(overview.todayMessageCount ?? 0),
+        unread: Number(overview.unreadMessageCount ?? 0),
+        todoCount: Number(overview.todoCount ?? todoList.length),
+        approvalCount: Number(overview.approvalCount ?? approvalList.length),
+        conversations: Number(overview.conversationCount ?? 0),
+        ding: Number(overview.dingCount ?? 0),
+        online: Boolean(overview.isOnline),
+      },
+      todos: todoList,
+      approvals: approvalList,
+      recents: recentList,
+      apps: appList,
+    }
   },
 
   async todos(): Promise<unknown[]> {

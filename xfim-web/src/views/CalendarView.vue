@@ -4,13 +4,15 @@ import DButton from '@/components/base/DButton.vue'
 import DIcon from '@/components/base/DIcon.vue'
 import DModal from '@/components/base/DModal.vue'
 import { EVENTS, WEEK, WEEK_TITLE, eventsOn, fmtHour, type CalEvent } from '@/mock/calendar'
+import { USE_MOCK, calendarApi } from '@/api'
 
 /** 每小时像素高度，24 小时共 1056px，由容器滚动 */
 const HOUR_H = 44
 const HOURS = Array.from({ length: 24 }, (_, i) => i)
 
 const view = ref<'week' | 'day'>('week')
-const events = ref<CalEvent[]>([...EVENTS])
+/** 事件块：mock 用常量，真实模式按本周区间从后端拉 */
+const events = ref<CalEvent[]>(USE_MOCK ? [...EVENTS] : [])
 const activeDay = ref(WEEK.findIndex((d) => d.isToday) >= 0 ? WEEK.findIndex((d) => d.isToday) : 0)
 
 const days = computed(() => (view.value === 'week' ? WEEK.map((_, i) => i) : [activeDay.value]))
@@ -31,7 +33,19 @@ function scrollToWorkHours() {
   })
 }
 
-onMounted(scrollToWorkHours)
+/** 真实模式：拉本周日程块 */
+async function loadEvents() {
+  try {
+    events.value = await calendarApi.page()
+  } catch {
+    events.value = []
+  }
+}
+
+onMounted(() => {
+  scrollToWorkHours()
+  if (!USE_MOCK) void loadEvents()
+})
 
 function selectDay(i: number) {
   activeDay.value = i
@@ -68,6 +82,7 @@ function isCompact(e: CalEvent) {
 
 /* ---------- 新建日程 ---------- */
 const createOpen = ref(false)
+const creating = ref(false)
 const form = ref({ title: '', day: activeDay.value, start: '09:00', end: '10:00', place: '' })
 let seq = 20
 
@@ -81,11 +96,40 @@ function toHour(t: string): number {
   return (h || 0) + (m || 0) / 60
 }
 
-function saveEvent() {
+async function saveEvent() {
   const title = form.value.title.trim()
-  if (!title) return
+  if (!title || creating.value) return
   const start = toHour(form.value.start)
   const end = Math.max(toHour(form.value.end), start + 0.5)
+  activeDay.value = form.value.day
+
+  if (!USE_MOCK) {
+    const iso = WEEK[form.value.day]?.iso
+    if (!iso) return
+    creating.value = true
+    try {
+      await calendarApi.create({
+        title,
+        location: form.value.place.trim() || undefined,
+        // LocalDateTime 走 ISO：yyyy-MM-ddTHH:mm:ss
+        startTime: `${iso}T${fmtHour(start)}:00`,
+        endTime: `${iso}T${fmtHour(end)}:00`,
+        isAllDay: false,
+        recurrenceType: 'NONE',
+        color: '#1b7dff',
+        visibility: 'PUBLIC',
+        reminderMinutes: 10,
+      })
+      createOpen.value = false
+      await loadEvents()
+    } catch {
+      /* 失败保留弹窗，用户可重试 */
+    } finally {
+      creating.value = false
+    }
+    return
+  }
+
   events.value.push({
     id: `local-${seq++}`,
     day: form.value.day,
@@ -96,7 +140,6 @@ function saveEvent() {
     place: form.value.place.trim() || undefined,
     owner: '我',
   })
-  activeDay.value = form.value.day
   createOpen.value = false
 }
 

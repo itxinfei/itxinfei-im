@@ -1,10 +1,23 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import DButton from '@/components/base/DButton.vue'
 import DIcon from '@/components/base/DIcon.vue'
 import { APPS, APPROVALS, ATTENDANCE, RECENTS, SHORTCUTS, TODOS } from '@/mock/workbench'
+import { USE_MOCK, workbenchApi } from '@/api'
+import { TODAY } from '@/mock'
 
 const checkedOut = ref(false)
+
+/** 真实模式的数据：加载后整体替换，mock 保持常量 */
+const page = ref({
+  meName: '心飞',
+  dept: USE_MOCK ? '心飞科技 · 产品设计部' : '心飞科技',
+  stats: { todayMessages: 0, unread: 0, todoCount: 0, approvalCount: 0, conversations: 0, ding: 0, online: false },
+  todos: TODOS,
+  approvals: APPROVALS,
+  recents: RECENTS,
+  apps: APPS,
+})
 
 const greeting = computed(() => {
   const h = new Date().getHours()
@@ -19,6 +32,23 @@ const now = new Date()
 const clock = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
 
 const toneClass = (tone: string) => `tone-${tone}`
+
+/** 快捷入口徽标：真实模式取接口计数，mock 用常量 */
+function badgeOf(s: { key: string; badge?: number }): number | undefined {
+  if (s.key === 'todo') return USE_MOCK ? s.badge : page.value.stats.todoCount || undefined
+  if (s.key === 'approval') return USE_MOCK ? s.badge : page.value.stats.approvalCount || undefined
+  return s.badge
+}
+
+/** 真实模式：概览 + 待办 + 待审 + 最近文档 + 应用 */
+onMounted(async () => {
+  if (USE_MOCK) return
+  try {
+    page.value = await workbenchApi.page()
+  } catch {
+    /* 保持空态 */
+  }
+})
 </script>
 
 <template>
@@ -26,7 +56,7 @@ const toneClass = (tone: string) => `tone-${tone}`
     <header class="view-head">
       <div class="head-main">
         <h1>工作台</h1>
-        <span class="head-sub">心飞科技 · 产品设计部</span>
+        <span class="head-sub">{{ page.dept }}</span>
       </div>
       <div class="head-actions">
         <div class="search">
@@ -45,30 +75,44 @@ const toneClass = (tone: string) => `tone-${tone}`
         <!-- 考勤卡 -->
         <section class="att-card" aria-label="考勤打卡">
           <div class="att-left">
-            <div class="att-greet">{{ greeting }}，心飞</div>
+            <div class="att-greet">{{ greeting }}，{{ page.meName }}</div>
             <div class="att-time">
-              {{ checkedOut ? '18:06' : ATTENDANCE.checkIn }}
-              <span class="att-unit">{{ checkedOut ? '已下班打卡' : '已上班打卡' }}</span>
+              {{ checkedOut ? '18:06' : (USE_MOCK ? ATTENDANCE.checkIn : clock) }}
+              <span class="att-unit">{{ USE_MOCK ? (checkedOut ? '已下班打卡' : '已上班打卡') : '当前时间' }}</span>
             </div>
             <div class="att-meta">
               <DIcon name="pin" :size="13" />
-              {{ ATTENDANCE.location }}
+              <template v-if="USE_MOCK">{{ ATTENDANCE.location }}</template>
+              <template v-else>{{ page.stats.online ? '在线 · 桌面端已连接' : '离线 · 桌面端未连接' }}</template>
               <span class="att-sep">·</span>
-              {{ ATTENDANCE.date }} {{ ATTENDANCE.weekday }}
+              {{ TODAY.label }} {{ TODAY.weekday }}
             </div>
           </div>
 
           <div class="att-action">
-            <button class="punch-btn" type="button" @click="checkedOut = !checkedOut">
-              {{ checkedOut ? '上班打卡' : '下班打卡' }}
+            <button
+              class="punch-btn"
+              type="button"
+              :disabled="!USE_MOCK"
+              :title="USE_MOCK ? '' : '考勤打卡接口尚未接入'"
+              @click="checkedOut = !checkedOut"
+            >
+              {{ USE_MOCK ? (checkedOut ? '上班打卡' : '下班打卡') : '考勤待接入' }}
             </button>
-            <span class="att-hint">当前 {{ clock }} · 标准工时 09:00–18:00</span>
+            <span class="att-hint">
+              {{ USE_MOCK ? `当前 ${clock} · 标准工时 09:00–18:00` : '当前时间 ' + clock + ' · 后端暂无考勤打卡接口' }}
+            </span>
           </div>
 
-          <dl class="att-stats">
+          <dl v-if="USE_MOCK" class="att-stats">
             <div class="stat"><dd>{{ ATTENDANCE.late }}</dd><dt>迟到次数</dt></div>
             <div class="stat"><dd>{{ ATTENDANCE.early }}</dd><dt>早退次数</dt></div>
             <div class="stat"><dd>{{ ATTENDANCE.leaveDays }}</dd><dt>请假天数</dt></div>
+          </dl>
+          <dl v-else class="att-stats">
+            <div class="stat"><dd>{{ page.stats.conversations }}</dd><dt>会话数</dt></div>
+            <div class="stat"><dd>{{ page.stats.unread }}</dd><dt>未读消息</dt></div>
+            <div class="stat"><dd>{{ page.stats.todoCount }}</dd><dt>待办事项</dt></div>
           </dl>
         </section>
 
@@ -82,7 +126,7 @@ const toneClass = (tone: string) => `tone-${tone}`
             <button v-for="s in SHORTCUTS" :key="s.key" class="quick-item" type="button">
               <span class="quick-icon" :class="toneClass(s.tone)">
                 <DIcon :name="s.icon" :size="20" />
-                <span v-if="s.badge" class="quick-badge">{{ s.badge }}</span>
+                <span v-if="badgeOf(s)" class="quick-badge">{{ badgeOf(s) }}</span>
               </span>
               <span class="quick-label">{{ s.label }}</span>
             </button>
@@ -97,10 +141,10 @@ const toneClass = (tone: string) => `tone-${tone}`
                 <DIcon name="check" :size="15" />
                 待办事项
               </h2>
-              <button class="head-link" type="button">全部 {{ TODOS.length }}</button>
+              <button class="head-link" type="button">全部 {{ page.todos.length }}</button>
             </div>
             <div class="list">
-              <button v-for="t in TODOS" :key="t.id" class="list-item" type="button">
+              <button v-for="t in page.todos" :key="t.id" class="list-item" type="button">
                 <span class="dot" :class="`dot-${t.tone}`" />
                 <span class="item-main">
                   <span class="item-name">{{ t.title }}</span>
@@ -108,6 +152,7 @@ const toneClass = (tone: string) => `tone-${tone}`
                 </span>
                 <span class="item-time">{{ t.dueShort }}</span>
               </button>
+              <p v-if="!page.todos.length" class="list-empty">暂无待办</p>
             </div>
           </section>
 
@@ -117,10 +162,10 @@ const toneClass = (tone: string) => `tone-${tone}`
                 <DIcon name="checkCircle" :size="15" />
                 待我审批
               </h2>
-              <button class="head-link" type="button">全部 {{ APPROVALS.length }}</button>
+              <button class="head-link" type="button">全部 {{ page.approvals.length }}</button>
             </div>
             <div class="list">
-              <button v-for="a in APPROVALS" :key="a.id" class="list-item" type="button">
+              <button v-for="a in page.approvals" :key="a.id" class="list-item" type="button">
                 <span class="dot" :class="a.status === 'done' ? 'dot-success' : 'dot-warning'" />
                 <span class="item-main">
                   <span class="item-name">{{ a.title }}</span>
@@ -128,6 +173,7 @@ const toneClass = (tone: string) => `tone-${tone}`
                 </span>
                 <span class="item-time" :class="{ done: a.status === 'done' }">{{ a.agoShort }}</span>
               </button>
+              <p v-if="!page.approvals.length" class="list-empty">暂无待审批</p>
             </div>
           </section>
         </div>
@@ -139,7 +185,7 @@ const toneClass = (tone: string) => `tone-${tone}`
             <button class="head-link" type="button">更多</button>
           </div>
           <div class="recent-grid">
-            <button v-for="r in RECENTS" :key="r.id" class="recent-item" type="button">
+            <button v-for="r in page.recents" :key="r.id" class="recent-item" type="button">
               <span class="recent-icon" :class="toneClass(r.tone)">
                 <DIcon :name="r.icon" :size="16" />
               </span>
@@ -148,6 +194,7 @@ const toneClass = (tone: string) => `tone-${tone}`
                 <span class="recent-time">{{ r.time }}</span>
               </span>
             </button>
+            <p v-if="!page.recents.length" class="list-empty">暂无最近文档</p>
           </div>
         </section>
 
@@ -161,7 +208,7 @@ const toneClass = (tone: string) => `tone-${tone}`
             </span>
           </div>
           <div class="app-grid">
-            <button v-for="a in APPS" :key="a.key" class="app-item" type="button">
+            <button v-for="a in page.apps" :key="a.key" class="app-item" type="button">
               <span class="app-icon" :class="toneClass(a.tone)">
                 <DIcon :name="a.icon" :size="18" />
               </span>
@@ -274,6 +321,15 @@ const toneClass = (tone: string) => `tone-${tone}`
   display: flex;
   flex-direction: column;
   gap: var(--dt-space-4);
+}
+
+/* ---------- 空态 ---------- */
+.list-empty {
+  margin: 0;
+  padding: var(--dt-space-5) 0;
+  font-size: var(--dt-fs-sm);
+  color: var(--dt-text-secondary);
+  text-align: center;
 }
 
 /* ---------- 考勤卡 ---------- */

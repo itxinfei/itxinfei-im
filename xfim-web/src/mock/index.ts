@@ -40,12 +40,20 @@ export interface Session {
   draft?: boolean
 }
 
-/** 统一的「今天」，页面只引用这里，避免多页日期打架 */
+/** 统一的「今天」，页面只引用这里，避免多页日期打架；按运行时的系统日期算，不写死 */
+function pad2(n: number) {
+  return String(n).padStart(2, '0')
+}
+
+const WEEK_CN = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
+
+const now = new Date()
+
 export const TODAY = {
-  date: '2026-11-22',
-  label: '11月22日',
-  weekday: '周日',
-} as const
+  date: `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`,
+  label: `${now.getMonth() + 1}月${now.getDate()}日`,
+  weekday: WEEK_CN[now.getDay()] as string,
+}
 
 export const sessions: Session[] = [
   {
