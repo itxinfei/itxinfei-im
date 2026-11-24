@@ -381,7 +381,14 @@ export const calendarApi = {
         location: e.place,
       }))
     }
-    return listOf<RawScheduleEvent>(await http.get<ListResult<RawScheduleEvent>>('/api/im/schedule/range', { start, end }))
+    // 后端签名是 startTime/endTime，格式 yyyy-MM-dd HH:mm:ss；只给日期时补时分秒
+    const withTime = (d: string, tail: string) => (d.length === 10 ? `${d} ${tail}` : d)
+    return listOf<RawScheduleEvent>(
+      await http.get<ListResult<RawScheduleEvent>>('/api/im/schedule/range', {
+        startTime: withTime(start, '00:00:00'),
+        endTime: withTime(end, '23:59:59'),
+      }),
+    )
   },
 
   async detail(id: string): Promise<RawScheduleEvent | null> {
@@ -698,12 +705,13 @@ export const mailApi = {
     await http.put(`/api/im/email/${id}/read`)
   },
 
-  async star(id: string): Promise<void> {
+  async star(id: string, starred = true): Promise<void> {
     if (USE_MOCK) {
       await wait()
       return
     }
-    await http.put(`/api/im/email/${id}/star`)
+    // 后端该接口 starred 是必填 query 参数，不传会 500
+    await http.put(`/api/im/email/${id}/star`, undefined, { starred })
   },
 
   async trash(id: string): Promise<void> {

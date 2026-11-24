@@ -56,7 +56,7 @@ function markAllRead() {
 
 function toggleStar(m: MailItem) {
   m.starred = !m.starred
-  if (!USE_MOCK) mailApi.star(m.id).catch(() => undefined)
+  if (!USE_MOCK) mailApi.star(m.id, m.starred).catch(() => undefined)
 }
 
 /* ---------- 回复 ---------- */
