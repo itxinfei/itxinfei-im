@@ -67,12 +67,12 @@ import { ME } from '@/mock'
 const ICON_COLOR = 'var(--c-brand)'
 const ICON_BG = 'var(--c-brand-light)'
 
+/* 原来「消息通知」「主题与外观」「通用设置」三行都跳同一个设置页，点进去看到的是全部设置，
+   跟行标题对不上；收成一个「设置」，避免三个入口指向同一页还各带一个假的静态状态值 */
 const list1 = [
   { label: '个人资料', icon: 'user', color: ICON_COLOR, bg: ICON_BG, value: '' },
   { label: '账号与安全', icon: 'lock', color: ICON_COLOR, bg: ICON_BG, value: '' },
-  { label: '消息通知', icon: 'bell', color: ICON_COLOR, bg: ICON_BG, value: '已开启' },
-  { label: '主题与外观', icon: 'grid', color: ICON_COLOR, bg: ICON_BG, value: '品牌蓝' },
-  { label: '通用设置', icon: 'settings', color: ICON_COLOR, bg: ICON_BG, value: '' },
+  { label: '设置', icon: 'settings', color: ICON_COLOR, bg: ICON_BG, value: '' },
 ]
 
 const list2 = [
@@ -87,7 +87,7 @@ function toast(t: string) {
 function onRow(it: { label: string }) {
   if (it.label === '个人资料') return toProfile()
   if (it.label === '账号与安全') return toSecurity()
-  if (it.label === '消息通知' || it.label === '主题与外观' || it.label === '通用设置') return toPrefs()
+  if (it.label === '设置') return toPrefs()
   toast(it.label)
 }
 

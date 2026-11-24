@@ -63,7 +63,8 @@ test.describe('字体大小', () => {
 
 test.describe('用户协议与隐私政策', () => {
   test('点隐私政策进入正文页，标题与条款都是真实内容', async ({ app }) => {
-    await app.open('/pages/preferences/preferences')
+    /* 设置页的协议入口已收进关于页，这里从关于页点进去，顺带覆盖「设置 → 关于」的跳转 */
+    await app.open('/pages/about/about')
     await app.page.getByText('隐私政策', { exact: true }).click()
     await app.page.waitForTimeout(600)
     expect(app.page.url()).toContain('pages/doc/doc')

@@ -61,12 +61,9 @@
           <text class="row__label">版本</text>
           <text class="row__value">v8.2.0</text>
         </view>
-        <view class="row" @tap="openDoc('agreement')">
-          <text class="row__label">用户协议</text>
-          <XIcon name="chevronRight" :size="14" color="var(--t-4)" />
-        </view>
-        <view class="row" @tap="openDoc('privacy')">
-          <text class="row__label">隐私政策</text>
+        <!-- 协议、许可、检查更新都在关于页里，设置页只留一个入口，别两处各摆一套 -->
+        <view class="row" @tap="toAbout">
+          <text class="row__label">关于 心飞IM</text>
           <XIcon name="chevronRight" :size="14" color="var(--t-4)" />
         </view>
       </view>
@@ -123,8 +120,8 @@ function pickFont(l: FontLevel) {
   fontOpen.value = false
 }
 
-function openDoc(type: 'agreement' | 'privacy') {
-  uni.navigateTo({ url: `/pages/doc/doc?type=${type}` })
+function toAbout() {
+  uni.navigateTo({ url: '/pages/about/about' })
 }
 
 /** 跟随系统开关：关掉时落到明确的浅色，避免停在"既非跟随也非手选"的中间态 */
