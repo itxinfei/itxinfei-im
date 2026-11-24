@@ -528,8 +528,8 @@ async function submitCreate() {
 
 .bar {
   display: block;
-  width: 44px;
-  height: 4px;
+  width: 52px;
+  height: 5px;
   border-radius: 999px;
   background: var(--bg-soft);
   overflow: hidden;
