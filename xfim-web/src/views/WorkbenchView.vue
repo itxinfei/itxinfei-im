@@ -283,9 +283,9 @@ const toneClass = (tone: string) => `tone-${tone}`
   gap: var(--dt-space-5);
   padding: var(--dt-space-5) var(--dt-space-6);
   border-radius: var(--dt-radius-xl);
-  background: linear-gradient(120deg, #1b7dff 0%, #4a95ff 55%, #6aa8ff 100%);
+  background: var(--dt-brand);
   color: #fff;
-  box-shadow: 0 8px 24px rgba(27, 125, 255, 0.24);
+  box-shadow: 0 8px 24px var(--dt-brand-glow);
 }
 
 .att-left {

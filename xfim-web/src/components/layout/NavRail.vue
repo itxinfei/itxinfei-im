@@ -124,8 +124,9 @@ const items: NavItem[] = [
   flex-direction: column;
   align-items: center;
   padding: var(--dt-space-3) 0 var(--dt-space-2);
-  background: var(--dt-brand);
-  color: var(--dt-text-inverse);
+  background: var(--dt-bg-sidebar);
+  border-right: 1px solid var(--dt-border);
+  color: var(--dt-text-secondary);
 }
 
 .rail-logo {
@@ -134,7 +135,8 @@ const items: NavItem[] = [
   border-radius: var(--dt-radius-lg);
   display: grid;
   place-items: center;
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--dt-brand);
+  color: var(--dt-text-inverse);
   margin-bottom: var(--dt-space-4);
 }
 
@@ -150,6 +152,7 @@ const items: NavItem[] = [
   display: grid;
   place-items: center;
   background: var(--dt-bg-card);
+  border: 1px solid var(--dt-border);
   color: var(--dt-brand);
   font-size: var(--dt-fs-sm);
   font-weight: var(--dt-fw-semibold);
@@ -173,19 +176,19 @@ const items: NavItem[] = [
   align-items: center;
   justify-content: center;
   gap: 2px;
-  color: rgba(255, 255, 255, 0.82);
+  color: var(--dt-text-secondary);
   transition: background var(--dt-duration-fast) var(--dt-ease),
     color var(--dt-duration-fast) var(--dt-ease);
 }
 
 .rail-item:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
+  background: rgba(31, 35, 41, 0.06);
+  color: var(--dt-text-primary);
 }
 
 .rail-item.active {
-  background: rgba(255, 255, 255, 0.2);
-  color: #fff;
+  background: var(--dt-brand);
+  color: var(--dt-text-inverse);
   font-weight: var(--dt-fw-semibold);
 }
 
@@ -216,7 +219,7 @@ const items: NavItem[] = [
   line-height: 16px;
   text-align: center;
   font-weight: var(--dt-fw-medium);
-  box-shadow: 0 0 0 1.5px var(--dt-brand);
+  box-shadow: 0 0 0 1.5px var(--dt-bg-sidebar);
 }
 
 .rail-label {

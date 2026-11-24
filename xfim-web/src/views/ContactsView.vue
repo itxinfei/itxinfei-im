@@ -190,46 +190,48 @@ function isOpen(name: string) {
       </div>
 
       <div v-else class="table-wrap">
-        <div class="table-head">
-          <span>姓名</span>
-          <span>职位</span>
-          <span>部门</span>
-          <span>手机</span>
-          <span class="op">操作</span>
-        </div>
-        <div
-          v-for="p in listPeople"
-          :key="p.id"
-          class="row"
-          :class="{ active: selected.id === p.id }"
-          role="button"
-          tabindex="0"
-          @click="selectPerson(p)"
-          @keydown.enter="selectPerson(p)"
-        >
-          <span class="cell-name">
-            <DAvatar :name="p.name" size="md" :online="p.online" />
-            <span class="name-wrap">
-              <span class="person-name">{{ p.name }}</span>
-              <span class="person-id">{{ p.id }}</span>
+        <div class="table-inner">
+          <div class="table-head">
+            <span>姓名</span>
+            <span>职位</span>
+            <span>部门</span>
+            <span>手机</span>
+            <span class="op">操作</span>
+          </div>
+          <div
+            v-for="p in listPeople"
+            :key="p.id"
+            class="row"
+            :class="{ active: selected.id === p.id }"
+            role="button"
+            tabindex="0"
+            @click="selectPerson(p)"
+            @keydown.enter="selectPerson(p)"
+          >
+            <span class="cell-name">
+              <DAvatar :name="p.name" size="md" :online="p.online" />
+              <span class="name-wrap">
+                <span class="person-name">{{ p.name }}</span>
+                <span class="person-id">{{ p.id }}</span>
+              </span>
             </span>
-          </span>
-          <span class="cell-title">{{ p.title }}</span>
-          <span class="cell-dept">{{ p.dept }}</span>
-          <span class="cell-phone">{{ p.phone }}</span>
-          <span class="cell-op">
-            <button class="mini-btn" type="button" title="发消息" aria-label="发消息" @click.stop>
-              <DIcon name="message" :size="15" />
-            </button>
-            <button class="mini-btn" type="button" title="语音通话" aria-label="语音通话" @click.stop>
-              <DIcon name="phone" :size="15" />
-            </button>
-          </span>
-        </div>
+            <span class="cell-title">{{ p.title }}</span>
+            <span class="cell-dept">{{ p.dept }}</span>
+            <span class="cell-phone">{{ p.phone }}</span>
+            <span class="cell-op">
+              <button class="mini-btn" type="button" title="发消息" aria-label="发消息" @click.stop>
+                <DIcon name="message" :size="15" />
+              </button>
+              <button class="mini-btn" type="button" title="语音通话" aria-label="语音通话" @click.stop>
+                <DIcon name="phone" :size="15" />
+              </button>
+            </span>
+          </div>
 
-        <div v-if="keyword && !results.length" class="empty">
-          <div class="empty-icon"><DIcon name="search" :size="28" /></div>
-          <p>没有匹配 “{{ keyword }}” 的成员</p>
+          <div v-if="keyword && !results.length" class="empty">
+            <div class="empty-icon"><DIcon name="search" :size="28" /></div>
+            <p>没有匹配 “{{ keyword }}” 的成员</p>
+          </div>
         </div>
       </div>
     </main>
@@ -587,6 +589,12 @@ function isOpen(name: string) {
   flex: 1;
   overflow-y: auto;
   padding: 0 var(--dt-space-5);
+  scrollbar-gutter: stable;
+}
+
+/* 表头与数据行共用同一宽度基准，避免滚动条占位造成列错位 */
+.table-inner {
+  min-height: 100%;
 }
 
 .table-head,
@@ -602,6 +610,10 @@ function isOpen(name: string) {
   top: 0;
   z-index: var(--dt-z-sticky);
   height: 40px;
+  width: 100%;
+  /* 与数据行保持同一盒模型，否则 grid 列宽会差出 padding 的宽度 */
+  padding: 0 var(--dt-space-2);
+  margin: 0 calc(var(--dt-space-2) * -1);
   background: var(--dt-bg-card);
   border-bottom: 1px solid var(--dt-border-light);
   font-size: var(--dt-fs-xs);
