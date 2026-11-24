@@ -1,6 +1,13 @@
 import { createRouter, createWebHashHistory, type RouteRecordRaw } from 'vue-router'
+import { USE_MOCK, authApi } from '@/api'
 
 const routes: RouteRecordRaw[] = [
+  {
+    path: '/login',
+    name: 'login',
+    component: () => import('@/views/LoginView.vue'),
+    meta: { title: '登录', bare: true },
+  },
   {
     path: '/',
     redirect: '/chat',
@@ -54,6 +61,13 @@ const router = createRouter({
   history: createWebHashHistory(),
   routes,
   scrollBehavior: () => ({ top: 0 }),
+})
+
+/** 真实模式下没有 token 一律先去登录页；mock 模式不拦，方便直接演示 */
+router.beforeEach((to) => {
+  if (USE_MOCK || to.meta.bare) return true
+  const logged = authApi.isLoggedIn()
+  return logged ? true : { path: '/login' }
 })
 
 router.afterEach((to) => {

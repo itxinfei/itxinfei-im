@@ -14,6 +14,8 @@ export interface DocItem {
   starred: boolean
   /** 共享给我的 */
   shared: boolean
+  /** 是否当前登录用户创建的（真实模式按 ownerId 判断） */
+  mine?: boolean
 }
 
 export const DOCS: DocItem[] = [

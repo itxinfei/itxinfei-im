@@ -1,14 +1,18 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import DAvatar from '@/components/base/DAvatar.vue'
 import DButton from '@/components/base/DButton.vue'
 import DIcon from '@/components/base/DIcon.vue'
 import DModal from '@/components/base/DModal.vue'
 import { DOCS, DOC_TYPE, PERSON_SPACES, STORAGE, TEAM_SPACES, type DocItem } from '@/mock/docs'
+import { USE_MOCK, docsApi } from '@/api'
 
 const kind = ref('recent')
 const keyword = ref('')
 const mode = ref<'grid' | 'list'>('grid')
+
+/** 文档列表：mock 用常量初始化，真实模式加载后整体替换 */
+const docs = ref<DocItem[]>([...DOCS])
 
 /** 收藏状态本地维护：星标可直接点掉 */
 const starred = ref<Record<string, boolean>>(
@@ -21,9 +25,9 @@ const TEAM_LABEL: Record<string, string> = Object.fromEntries(TEAM_SPACES.map((s
 const activeLabel = computed(() => PERSON_LABEL[kind.value] ?? TEAM_LABEL[kind.value] ?? '云文档')
 
 const items = computed<DocItem[]>(() => {
-  let list = DOCS.slice()
+  let list = docs.value.slice()
   if (kind.value === 'star') list = list.filter((d) => starred.value[d.id])
-  else if (kind.value === 'mine') list = list.filter((d) => d.owner === '张三')
+  else if (kind.value === 'mine') list = list.filter((d) => (USE_MOCK ? d.owner === '张三' : d.mine))
   else if (kind.value === 'shared') list = list.filter((d) => d.shared)
   else if (kind.value === 'team-product') list = list.filter((d) => d.space === '产品设计部')
   else if (kind.value === 'team-tech') list = list.filter((d) => d.space === '技术研发部')
@@ -36,7 +40,43 @@ const items = computed<DocItem[]>(() => {
 
 function toggleStar(id: string) {
   starred.value[id] = !starred.value[id]
+  if (!USE_MOCK) docsApi.star(id, starred.value[id]).catch(() => undefined)
 }
+
+/** 真实后端模式：拉文档列表，重建收藏状态 */
+onMounted(async () => {
+  if (USE_MOCK) return
+  try {
+    const list = await docsApi.page()
+    docs.value = list
+    starred.value = Object.fromEntries(list.filter((d) => d.starred).map((d) => [d.id, true]))
+  } catch {
+    docs.value = []
+    starred.value = {}
+  }
+})
+
+/** 左栏计数：真实模式按实际数据统计，避免「最近/我的/共享/团队」全是同一个数 */
+const spaceCounts = computed<Record<string, number>>(() => {
+  if (USE_MOCK) return Object.fromEntries(PERSON_SPACES.map((s) => [s.key, s.count]))
+  const all = docs.value
+  return {
+    recent: all.length,
+    star: all.filter((d) => starred.value[d.id]).length,
+    mine: all.filter((d) => d.mine).length,
+    shared: all.filter((d) => d.shared).length,
+  }
+})
+/** 团队空间计数：后端无空间字段，真实模式只留「全员共享」，避免两个恒为 0 的空节点 */
+const teamSpaces = computed(() => (USE_MOCK ? TEAM_SPACES : TEAM_SPACES.filter((t) => t.key === 'team-all')))
+const teamCounts = computed<Record<string, number>>(() => {
+  if (USE_MOCK) return Object.fromEntries(TEAM_SPACES.map((t) => [t.key, t.count]))
+  return {
+    'team-product': docs.value.filter((d) => d.space === '产品设计部').length,
+    'team-tech': docs.value.filter((d) => d.space === '技术研发部').length,
+    'team-all': docs.value.filter((d) => d.space === '全员共享').length,
+  }
+})
 
 const preview = ref<DocItem | null>(null)
 
@@ -69,12 +109,12 @@ const usedPct = computed(() => Math.round((STORAGE.used / STORAGE.total) * 100))
         >
           <DIcon :name="s.icon" :size="15" />
           <span class="space-label">{{ s.label }}</span>
-          <span class="space-count">{{ s.key === 'star' ? DOCS.filter((d) => starred[d.id]).length : s.count }}</span>
+          <span class="space-count">{{ spaceCounts[s.key] ?? s.count }}</span>
         </button>
 
         <div class="group-title">团队空间</div>
         <button
-          v-for="t in TEAM_SPACES"
+          v-for="t in teamSpaces"
           :key="t.key"
           class="space-row"
           :class="{ active: kind === t.key }"
@@ -83,13 +123,16 @@ const usedPct = computed(() => Math.round((STORAGE.used / STORAGE.total) * 100))
         >
           <DIcon name="folder" :size="15" />
           <span class="space-label">{{ t.label }}</span>
-          <span class="space-count">{{ t.count }}</span>
+          <span class="space-count">{{ teamCounts[t.key] ?? 0 }}</span>
         </button>
       </div>
 
       <div class="storage">
-        <div class="storage-head"><span>存储空间</span><span>{{ STORAGE.used }} / {{ STORAGE.total }} GB</span></div>
-        <div class="storage-bar"><span :style="{ width: usedPct + '%' }" /></div>
+        <div class="storage-head">
+          <span>{{ USE_MOCK ? '存储空间' : '文档统计' }}</span>
+          <span>{{ USE_MOCK ? `${STORAGE.used} / ${STORAGE.total} GB` : `共 ${docs.length} 篇 · 收藏 ${docs.filter((d) => starred[d.id]).length} 篇` }}</span>
+        </div>
+        <div v-if="USE_MOCK" class="storage-bar"><span :style="{ width: usedPct + '%' }" /></div>
       </div>
     </aside>
 

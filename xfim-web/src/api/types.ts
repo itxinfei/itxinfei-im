@@ -125,8 +125,18 @@ export interface RawScheduleEvent {
   startTime?: string
   endTime?: string
   allDay?: boolean | number
+  /** 后端实际字段 */
+  isAllDay?: boolean | number
   location?: string
   color?: string
+  status?: string
+  statusName?: string
+  visibility?: string
+  reminderMinutes?: number
+  userName?: string
+  userId?: string | number
+  description?: string
+  recurrenceTypeName?: string
   participants?: RawUser[]
 }
 
@@ -166,8 +176,15 @@ export interface RawDocument {
   title?: string
   docType?: string
   ownerName?: string
+  ownerId?: string | number
   updatedAt?: string
+  lastModifiedTime?: string
+  createTime?: string
+  content?: string
+  version?: number
+  status?: string
   starred?: boolean | number
+  isStarred?: boolean | number
   size?: number | string
   cover?: string
 }
@@ -216,4 +233,34 @@ export interface RawWorkbenchOverview {
   apps?: unknown[]
   attendance?: Record<string, unknown>
   statistics?: Record<string, unknown>
+  /** 后端实际返回的统计字段 */
+  todayMessageCount?: number
+  conversationCount?: number
+  noticeCount?: number
+  unreadMessageCount?: number
+  dingCount?: number
+  todoCount?: number
+  approvalCount?: number
+  isOnline?: boolean
+}
+
+export interface RawTodo {
+  id: string | number
+  title?: string
+  description?: string
+  dueDate?: string
+  priority?: number
+  status?: string
+  completedTime?: string
+}
+
+export interface RawApp {
+  id: string | number
+  name?: string
+  code?: string
+  icon?: string
+  category?: string
+  appUrl?: string
+  description?: string
+  sortOrder?: number
 }
