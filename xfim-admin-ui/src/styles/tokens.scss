@@ -67,3 +67,11 @@
   --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
     'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
 }
+
+/* 1366 及以下的笔记本上，248px 侧栏吃掉近两成屏宽，右下表格区只剩 802px；
+   侧栏收 40px，表格区回到 842，用户页不用横滚也够排 */
+@media (max-width: 1366px) {
+  :root {
+    --w-side: 208px;
+  }
+}
