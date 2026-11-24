@@ -81,11 +81,11 @@ import type { Notice, NoticeKind } from '@/mock'
 
 /** 五类通知各给一个语义图标，颜色沿用全局令牌，不另造色 */
 const META: Record<NoticeKind, { icon: string; color: string; bg: string; btn: string; to: string }> = {
-  approve: { icon: 'edit', color: 'var(--c-warning)', bg: 'var(--c-warning-light)', btn: '去审批', to: '审批' },
-  todo: { icon: 'checkCircle', color: 'var(--c-purple)', bg: 'var(--c-purple-light)', btn: '看待办', to: '待办' },
-  meeting: { icon: 'calendar', color: 'var(--c-brand)', bg: 'var(--c-brand-light)', btn: '看日程', to: '日历' },
-  security: { icon: 'lock', color: 'var(--c-danger)', bg: 'var(--c-danger-light)', btn: '去检查设备', to: 'security' },
-  system: { icon: 'megaphone', color: 'var(--t-3)', bg: 'var(--bg-soft)', btn: '', to: '' },
+  approve: { icon: 'edit', color: 'var(--c-warning)', bg: 'var(--bg-chip)', btn: '去审批', to: '审批' },
+  todo: { icon: 'checkCircle', color: 'var(--c-purple)', bg: 'var(--bg-chip)', btn: '看待办', to: '待办' },
+  meeting: { icon: 'calendar', color: 'var(--c-brand)', bg: 'var(--bg-chip)', btn: '看日程', to: '日历' },
+  security: { icon: 'lock', color: 'var(--c-danger)', bg: 'var(--bg-chip)', btn: '去检查设备', to: 'security' },
+  system: { icon: 'megaphone', color: 'var(--t-3)', bg: 'var(--bg-chip)', btn: '', to: '' },
 }
 
 const cur = ref<Notice | null>(null)

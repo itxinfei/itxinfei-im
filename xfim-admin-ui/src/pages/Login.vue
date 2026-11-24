@@ -153,7 +153,8 @@ async function submit() {
   padding: 40px 56px;
   display: flex;
   flex-direction: column;
-  background: linear-gradient(150deg, #0a1730 0%, #102c58 48%, #1a2f6b 100%);
+  /* 纯色主视觉：原来 150deg 三段渐变 + 两团彩色光晕糊在一起，右下泛紫、右上泛蓝，跟全站纯色体系不是一路 */
+  background: #0d2247;
   color: #fff;
 }
 
@@ -161,34 +162,17 @@ async function submit() {
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
   background-size: 46px 46px;
-  mask-image: radial-gradient(circle at 62% 34%, #000 0, transparent 76%);
+  /* 网格不再用径向遮罩收边，均匀铺满才像工程底纹；四角用一层很淡的暗角压住视线 */
+  box-shadow: inset 0 0 180px 40px rgba(2, 8, 20, 0.45);
   pointer-events: none;
 }
 
+/* 光晕整块删掉，左侧只留纯色底 + 工程网格；模板里的 .halo 节点保留但不再绘制，方便以后要回退 */
 .halo {
-  position: absolute;
-  border-radius: 50%;
-  pointer-events: none;
-  filter: blur(2px);
-}
-
-.halo--a {
-  width: 520px;
-  height: 520px;
-  right: -180px;
-  top: -150px;
-  background: radial-gradient(circle, rgba(58, 148, 255, 0.5), transparent 62%);
-}
-
-.halo--b {
-  width: 440px;
-  height: 440px;
-  left: -140px;
-  bottom: -180px;
-  background: radial-gradient(circle, rgba(140, 110, 255, 0.42), transparent 64%);
+  display: none;
 }
 
 .logo {
