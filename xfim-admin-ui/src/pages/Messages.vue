@@ -43,7 +43,6 @@
                 @toggle="sel.toggleAll()"
               />
             </th>
-            <th class="w-id">消息 ID</th>
             <th>内容</th>
             <th class="w-from">发送人</th>
             <th class="w-conv">会话</th>
@@ -58,7 +57,6 @@
             <td class="w-check">
               <XCheck :checked="sel.has(m.id)" @toggle="sel.toggle(m.id)" />
             </td>
-            <td class="mono muted">{{ m.id }}</td>
             <td>
               <div class="cell">
                 <span class="cell__txt">{{ m.text }}</span>
@@ -82,12 +80,12 @@
             </td>
           </tr>
           <tr v-if="loading">
-            <td colspan="9">
+            <td colspan="8">
               <div class="empty"><p>加载中…</p></div>
             </td>
           </tr>
           <tr v-else-if="failed">
-            <td colspan="9">
+            <td colspan="8">
               <div class="empty">
                 <XIcon name="alert" :size="30" color="var(--t-4)" />
                 <p>没取到消息列表</p>
@@ -96,7 +94,7 @@
             </td>
           </tr>
           <tr v-else-if="!paged.length">
-            <td colspan="9">
+            <td colspan="8">
               <div class="empty">
                 <XIcon name="search" :size="30" color="var(--t-4)" />
                 <p>没有匹配的消息</p>
@@ -523,7 +521,9 @@ async function markRisk() {
   display: flex;
   align-items: center;
   gap: 8px;
-  max-width: 360px;
+  /* 内容列已经是表格里唯一的自适应列，宽度交给单元格，
+     原来这里的 360 上限会把列里剩下的 120px 白白空着 */
+  min-width: 0;
 }
 
 .cell__txt {
@@ -648,7 +648,6 @@ tr {
   white-space: nowrap;
 }
 
-.w-id { width: 96px; }
 .w-from { width: 92px; }
 .w-conv { width: 162px; }
 .w-type { width: 84px; }
