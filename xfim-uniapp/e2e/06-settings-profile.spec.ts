@@ -108,10 +108,10 @@ test.describe('个人资料', () => {
 })
 
 test.describe('设置', () => {
-  test('四组设置齐全，12 行、7 个开关', async ({ app }) => {
+  test('四组设置齐全，11 行、7 个开关', async ({ app }) => {
     await app.open('/pages/preferences/preferences')
     await expect(app.page.locator('.sechead__txt')).toHaveText(['消息通知', '隐私', '通用', '关于'])
-    expect(await app.page.locator('.row').count(), '设置行数').toBe(12)
+    expect(await app.page.locator('.row').count(), '设置行数').toBe(11)
     expect(await app.page.locator('.x-switch').count(), '开关数').toBe(7)
     await expect(app.page.getByText('v8.2.0')).toBeVisible()
   })
@@ -125,5 +125,26 @@ test.describe('设置', () => {
     await app.page.waitForTimeout(600)
     await expect(app.page.locator('.uni-modal')).toBeHidden()
     await expect(app.page.getByText('0 B', { exact: true })).toBeVisible()
+  })
+
+  test('关于入口收进设置页，点进去落到真实关于页', async ({ app }) => {
+    await app.open('/pages/preferences/preferences')
+    await app.page.locator('.row__label').filter({ hasText: '关于 心飞IM' }).click()
+    await app.page.waitForTimeout(700)
+    expect(app.page.url()).toContain('pages/about/about')
+  })
+})
+
+test.describe('我的页入口', () => {
+  test('只剩一个「设置」，不再三个入口各自跳同一页', async ({ app }) => {
+    await app.open('')
+    await app.tab('我的')
+    await expect(app.page.locator('.row__label:visible')).toHaveText([
+      '个人资料',
+      '账号与安全',
+      '设置',
+      '帮助与反馈',
+      '关于 心飞IM',
+    ])
   })
 })
