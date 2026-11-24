@@ -50,10 +50,10 @@
       <view class="card">
         <view v-for="d in DEPTS" :key="d.name" class="dept">
           <view class="row row--dept" @tap="toggle(d.name)">
-            <view class="row__ico row__ico--dept">
-              <XIcon name="folder" :size="19" color="var(--t-2)" />
+            <view class="row__ico">
+              <XIcon name="building" :size="19" color="var(--c-brand)" />
             </view>
-            <text class="row__label">{{ d.name }}</text>
+            <text class="row__label row__label--dept">{{ d.name }}</text>
             <text class="row__value">{{ d.count }} 人</text>
             <XIcon :name="open === d.name ? 'chevronDown' : 'chevronRight'" :size="14" color="var(--t-4)" />
           </view>
@@ -237,8 +237,10 @@ function myGroups() {
   justify-content: center;
 }
 
-.row__ico--dept {
-  background: var(--bg-soft);
+/* 部门行是分组头，字重抬一档跟下面成员区分；图标也从灰色文件夹换成部门楼宇 + 品牌色，
+   原来灰底灰图标看着像禁用态 */
+.row__label--dept {
+  font-weight: 600;
 }
 
 .row__label {

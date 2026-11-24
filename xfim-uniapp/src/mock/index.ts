@@ -243,22 +243,22 @@ export interface AppItem {
 
 /** 常用应用只放「快捷操作」里没有的入口，避免同一屏上下重复四遍 */
 export const COMMON_APPS: AppItem[] = [
-  { label: '邮箱', icon: 'mail', color: 'var(--c-danger)', bg: 'var(--c-danger-light)', badge: 2 },
-  { label: '日历', icon: 'calendar', color: 'var(--c-warning)', bg: 'var(--c-warning-light)' },
-  { label: '文档', icon: 'docs', color: 'var(--c-brand)', bg: 'var(--c-brand-light)' },
-  { label: '视频会议', icon: 'video', color: 'var(--c-cyan)', bg: 'var(--c-cyan-light)' },
-  { label: '云盘', icon: 'folder', color: 'var(--c-brand)', bg: 'var(--c-brand-light)' },
-  { label: '公告', icon: 'megaphone', color: 'var(--c-pink)', bg: 'var(--c-pink-light)' },
-  { label: '工资条', icon: 'award', color: 'var(--c-gold)', bg: 'var(--c-gold-light)' },
-  { label: '知识库', icon: 'briefcase', color: 'var(--c-purple)', bg: 'var(--c-purple-light)' },
+  { label: '邮箱', icon: 'mail', color: 'var(--c-danger)', bg: 'var(--bg-chip)', badge: 2 },
+  { label: '日历', icon: 'calendar', color: 'var(--c-warning)', bg: 'var(--bg-chip)' },
+  { label: '文档', icon: 'docs', color: 'var(--c-brand)', bg: 'var(--bg-chip)' },
+  { label: '视频会议', icon: 'video', color: 'var(--c-cyan)', bg: 'var(--bg-chip)' },
+  { label: '云盘', icon: 'folder', color: 'var(--c-brand)', bg: 'var(--bg-chip)' },
+  { label: '公告', icon: 'megaphone', color: 'var(--c-pink)', bg: 'var(--bg-chip)' },
+  { label: '工资条', icon: 'award', color: 'var(--c-gold)', bg: 'var(--bg-chip)' },
+  { label: '知识库', icon: 'briefcase', color: 'var(--c-purple)', bg: 'var(--bg-chip)' },
 ]
 
 /** 图标与标签必须对得上：考勤是时钟，待办是勾选 */
 export const QUICK_ACTIONS: AppItem[] = [
-  { label: '日志', icon: 'file', color: 'var(--c-brand)', bg: 'var(--c-brand-light)' },
-  { label: '考勤', icon: 'clock', color: 'var(--c-success)', bg: 'var(--c-success-light)' },
-  { label: '审批', icon: 'edit', color: 'var(--c-warning)', bg: 'var(--c-warning-light)' },
-  { label: '待办', icon: 'checkCircle', color: 'var(--c-purple)', bg: 'var(--c-purple-light)' },
+  { label: '日志', icon: 'file', color: 'var(--c-brand)', bg: 'var(--bg-chip)' },
+  { label: '考勤', icon: 'clock', color: 'var(--c-success)', bg: 'var(--bg-chip)' },
+  { label: '审批', icon: 'edit', color: 'var(--c-warning)', bg: 'var(--bg-chip)' },
+  { label: '待办', icon: 'checkCircle', color: 'var(--c-purple)', bg: 'var(--bg-chip)' },
 ]
 
 export const ME = {
