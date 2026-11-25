@@ -252,8 +252,11 @@ function switchTab(key: typeof tab.value): void {
 
 /** 点某条@我：跳到对应会话，并把这条提及标成已读、从列表里摘掉 */
 async function openMention(item: MentionItem): Promise<void> {
+  const convId = String(item.conversationId)
+  // 会话可能不在当前列表（新建或很久未打开），先补一次列表再跳，避免落到兜底会话
+  if (!USE_MOCK && !sessionList.value.some((s) => s.id === convId)) await refreshSessions()
   tab.value = 'all'
-  select(String(item.conversationId))
+  select(convId)
   mentionItems.value = mentionItems.value.filter((m) => m.mentionId !== item.mentionId)
   // 该会话没有其它未读提及了，左侧会话的@角标一起清掉
   if (!mentionItems.value.some((m) => m.conversationId === item.conversationId)) {
