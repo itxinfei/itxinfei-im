@@ -64,6 +64,8 @@ export interface RawConversation {
 export interface RawMessage {
   id: string | number
   conversationId?: string | number
+  /** 会话内递增序号，断线增量同步用 */
+  seq?: number | string
   senderId?: string | number
   senderName?: string | null
   senderAvatar?: string

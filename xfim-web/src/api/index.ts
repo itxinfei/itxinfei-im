@@ -121,6 +121,7 @@ export function mapMessage(raw: RawMessage): ChatMessage {
   return {
     id: String(raw.id),
     sessionId: String(raw.conversationId ?? ''),
+    seq: raw.seq === undefined || raw.seq === null || raw.seq === '' ? undefined : Number(raw.seq),
     author: raw.senderName ?? (self ? '我' : ''),
     self,
     kind,
@@ -175,6 +176,13 @@ export const authApi = {
 
 // ---------------- 消息与会话 ----------------
 
+/** seq 增量同步结果，nextSeq 作为下次请求的 sinceSeq */
+export interface SyncResult {
+  messages: ChatMessage[]
+  nextSeq: number
+  hasMore: boolean
+}
+
 export const chatApi = {
   async conversations(): Promise<Session[]> {
     if (USE_MOCK) {
@@ -194,6 +202,23 @@ export const chatApi = {
     return listOf<RawMessage>(
       await http.get<ListResult<RawMessage>>(`/api/im/message/list/${sessionId}`),
     ).map(mapMessage)
+  },
+
+  /** 按 seq 游标增量拉消息：断线重连后补齐断档，nextSeq 作为下次游标 */
+  async sync(sessionId: string, sinceSeq: number, limit = 200): Promise<SyncResult> {
+    if (USE_MOCK) {
+      await wait()
+      return { messages: [], nextSeq: sinceSeq, hasMore: false }
+    }
+    const raw = await http.get<{ messages?: RawMessage[]; nextSeq?: number; hasMore?: boolean }>(
+      '/api/im/message/sync',
+      { conversationId: sessionId, sinceSeq, limit },
+    )
+    return {
+      messages: (raw.messages ?? []).map(mapMessage),
+      nextSeq: Number(raw.nextSeq ?? sinceSeq),
+      hasMore: Boolean(raw.hasMore),
+    }
   },
 
   /** 发送消息。type 是后端必填（ImMessageSendRequest），clientMsgId 用于幂等与服务端 ACK 对齐 */
