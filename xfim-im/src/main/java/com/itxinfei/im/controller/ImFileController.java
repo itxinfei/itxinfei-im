@@ -44,6 +44,10 @@ public class ImFileController {
 
     private final ImObjectStorageService objectStorage;
 
+    private final com.itxinfei.im.mapper.ImMessageMapper imMessageMapper;
+
+    private final com.itxinfei.im.security.ImConversationAccessHelper conversationAccessHelper;
+
     /**
      * 构造器注入依赖
      *
@@ -53,11 +57,43 @@ public class ImFileController {
      * @param objectStorage 对象存储（local / minio）
      */
     public ImFileController(ImFileService imFileService, TokenService tokenService, ImUserService imUserService,
-            ImObjectStorageService objectStorage) {
+            ImObjectStorageService objectStorage,
+            com.itxinfei.im.mapper.ImMessageMapper imMessageMapper,
+            com.itxinfei.im.security.ImConversationAccessHelper conversationAccessHelper) {
         this.imFileService = imFileService;
         this.tokenService = tokenService;
         this.imUserService = imUserService;
         this.objectStorage = objectStorage;
+        this.imMessageMapper = imMessageMapper;
+        this.conversationAccessHelper = conversationAccessHelper;
+    }
+
+    /**
+     * 文件访问校验：fileId 是自增可枚举的，不能只凭登录态就放行下载/预览。
+     * 判定口径：上传者本人 → 放行；否则必须能作为「引用该文件的未删除消息」所在会话的有效成员。
+     * 没有任何消息引用（如临时上传、头像）时只有上传者本人可访问。
+     *
+     * @param fileId   文件ID
+     * @param userId   当前用户
+     * @param uploader 上传者
+     */
+    private void assertFileAccessible(Long fileId, Long userId, Long uploader) {
+        if (userId != null && userId.equals(uploader)) {
+            return;
+        }
+        List<com.itxinfei.im.domain.ImMessage> refs = imMessageMapper.selectList(
+                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<com.itxinfei.im.domain.ImMessage>()
+                        .eq(com.itxinfei.im.domain.ImMessage::getFileId, fileId)
+                        .eq(com.itxinfei.im.domain.ImMessage::getIsDeleted, 0));
+        if (refs == null || refs.isEmpty()) {
+            throw new BusinessException(403, "无权访问此文件");
+        }
+        for (com.itxinfei.im.domain.ImMessage ref : refs) {
+            if (ref.getConversationId() != null && conversationAccessHelper.isMember(userId, ref.getConversationId())) {
+                return;
+            }
+        }
+        throw new BusinessException(403, "无权访问此文件");
     }
 
     /**
@@ -153,6 +189,9 @@ public class ImFileController {
             response.setStatus(HttpServletResponse.SC_NOT_FOUND);
             return;
         }
+
+        // 归属校验：上传者本人，或该文件被引用消息所在会话的有效成员
+        assertFileAccessible(fileId, userId, fileVO.getUploaderId());
 
         String objectKey = normalizeKey(fileVO.getFilePath());
         if (!objectStorage.exists(objectKey)) {
@@ -266,13 +305,15 @@ public class ImFileController {
     
     @GetMapping("/preview/{fileId}")
     public Result<String> getFilePreviewUrl(@PathVariable Long fileId) {
-        // 验证登录但不使用ID
-        SecurityUtils.getLoginUserId();
+        Long userId = SecurityUtils.getLoginUserId();
 
         ImFileVO fileVO = imFileService.getFileById(fileId);
         if (fileVO == null) {
             return Result.fail("文件不存在");
         }
+
+        // 预览返回的是可直接访问的签名 URL，等同下载，必须做同样的归属校验
+        assertFileAccessible(fileId, userId, fileVO.getUploaderId());
 
         return Result.success(fileVO.getFileUrl());
     }

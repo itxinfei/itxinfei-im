@@ -103,12 +103,8 @@ public class ImFileServiceImpl implements ImFileService {
         if (fileAsset == null) {
             BusinessExceptionHelper.throwFileNotFound();
         }
-        // 授权校验：验证文件是否属于当前用户
-        if (!userId.equals(fileAsset.getUploaderId())) {
-            throw new BusinessException("无权下载此文件");
-        }
-
-        // 原子递增下载次数
+        // 访问权限在接口入口统一校验（上传者本人 / 引用该文件的会话有效成员），这里只负责记下载次数。
+        // 原先这里硬性要求「必须是上传者」，导致聊天里收到文件的对方永远下载不了。
         imFileAssetMapper.incrementDownloadCount(fileId);
     }
 
