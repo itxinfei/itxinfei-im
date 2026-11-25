@@ -43,7 +43,7 @@ public class ImGroupMemberServiceImpl implements ImGroupMemberService {
 
     @Override
     public int deleteImGroupMemberById(Long id) {
-        return imGroupMemberMapper.deleteImGroupMemberById(id);
+        return imGroupMemberMapper.deleteImGroupMemberSoftById(id);
     }
 
     @Override

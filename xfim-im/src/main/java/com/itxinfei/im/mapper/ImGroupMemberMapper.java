@@ -96,13 +96,57 @@ public interface ImGroupMemberMapper extends BaseMapper<ImGroupMember> {
     List<ImGroupMember> selectImGroupMemberListByGroupId(Long groupId);
 
     /**
-     * 根据群组ID和用户ID查询群组成员
+     * 根据群组ID和用户ID查询群组成员（只返回未删除的成员，用于判权）
      *
      * @param groupId 群组ID
      * @param userId  用户ID
      * @return 群组成员
      */
     ImGroupMember selectImGroupMemberByGroupIdAndUserId(Long groupId, Long userId);
+
+    /**
+     * 根据群组ID和用户ID查询群组成员（含已标记删除的记录，仅用于重新入群时复活）
+     *
+     * @param groupId 群组ID
+     * @param userId  用户ID
+     * @return 群组成员
+     */
+    ImGroupMember selectImGroupMemberByGroupIdAndUserIdAny(Long groupId, Long userId);
+
+    /**
+     * 按主键软删除成员（标记 is_deleted=1，保留记录留痕）
+     *
+     * @param id 群成员记录ID
+     * @return 更新行数
+     */
+    int deleteImGroupMemberSoftById(Long id);
+
+    /**
+     * 按群组+用户软删除成员
+     *
+     * @param groupId 群组ID
+     * @param userId  用户ID
+     * @return 更新行数
+     */
+    int deleteImGroupMemberSoftByGroupIdAndUserId(@Param("groupId") Long groupId, @Param("userId") Long userId);
+
+    /**
+     * 重新入群：复活被标记删除的成员记录
+     *
+     * @param id       群成员记录ID
+     * @param role     恢复后的角色
+     * @param nickname 群昵称（可空）
+     * @return 更新行数
+     */
+    int restoreImGroupMember(@Param("id") Long id, @Param("role") String role, @Param("nickname") String nickname);
+
+    /**
+     * 按群组ID批量软删除成员（解散群时使用，保留记录留痕）
+     *
+     * @param groupIds 群组ID列表
+     * @return 更新行数
+     */
+    int deleteImGroupMemberSoftByGroupIds(@Param("groupIds") List<Long> groupIds);
 
     /**
      * 批量删除群组成员（根据群组ID）
