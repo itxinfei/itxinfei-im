@@ -186,6 +186,31 @@ im:
     maxSizeMb: 20
     allowExt: pdf,docx,xlsx,png,jpg,txt
     downloadExpireMinutes: 60
+  # 中间件连通性探测（运维看板：GET /api/admin/middleware/health）
+  middleware:
+    host: ${MIDDLEWARE_HOST:192.168.20.88}
+    probes:
+      - { name: "MySQL 8.4.13", type: tcp, port: 3306 }
+      - { name: "Redis 8.10.3", type: tcp, port: 6379 }
+      - { name: "Nacos 3.3.0", type: tcp, port: 8848 }
+      - { name: "RabbitMQ 4.4.1 (AMQP)", type: tcp, port: 5672 }
+      - { name: "RabbitMQ 4.4.1 (管理台)", type: http, port: 15672, path: "/api/overview", username: xf, password: 123456 }
+      - { name: "对象存储 RustFS (S3)", type: http, port: 9000, path: "/minio/health/live" }
+      - { name: "Elasticsearch 9.5.7", type: http, port: 9200, path: "/" }
+      - { name: "Kibana 9.5.7", type: http, port: 5601, path: "/api/status" }
+      - { name: "RocketMQ NameServer 5.5.0", type: tcp, port: 9876 }
+      - { name: "RocketMQ Broker 5.5.0", type: tcp, port: 10911 }
+      - { name: "Kafka 4.4.0", type: tcp, port: 9092 }
+      - { name: "ZooKeeper 3.9.3", type: tcp, port: 2181 }
+      - { name: "MongoDB 8.2.12", type: tcp, port: 27017 }
+      - { name: "xxl-job 3.5.0", type: http, port: 8086, path: "/" }
+      - { name: "Seata 2.6.0 (TC)", type: tcp, port: 8091 }
+      - { name: "EMQX 6.3.0 (MQTT)", type: tcp, port: 1883 }
+      - { name: "EMQX 6.3.0 (看板)", type: http, port: 18083, path: "/api/v5/status" }
+      - { name: "InfluxDB 3.12.1", type: http, port: 8181, path: "/health" }
+      - { name: "Qdrant 1.20.0", type: http, port: 6333, path: "/collections" }
+      - { name: "Neo4j 2026.10.2", type: http, port: 7474, path: "/" }
+
   sensitive:
     enabled: true
     onBlock: REJECT
