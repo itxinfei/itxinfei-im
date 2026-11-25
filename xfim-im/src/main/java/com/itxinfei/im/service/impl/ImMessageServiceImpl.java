@@ -242,6 +242,18 @@ public class ImMessageServiceImpl implements ImMessageService {
     }
 
     /**
+     * 会话读权限校验：必须是该会话的有效成员（过滤已退群/被踢的软删记录）
+     *
+     * @param conversationId 会话ID
+     * @param userId         用户ID
+     */
+    private void requireActiveMember(Long conversationId, Long userId) {
+        if (!conversationAccessHelper.isMember(userId, conversationId)) {
+            BusinessExceptionHelper.throwNotAllowed("无权访问该会话的消息");
+        }
+    }
+
+    /**
      * 发送权限校验：会话有效性 → 会话成员资格 → 群禁言。
      * <p>
      * 原先只校验会话存在，任何登录用户知道 conversationId 就能往任意会话发消息；
@@ -573,12 +585,8 @@ public class ImMessageServiceImpl implements ImMessageService {
         log.debug("getMessages 被调用 - conversationId={}, userId={}, lastId={}, limit={}",
                 conversationId, userId, lastId, limit);
 
-        // 权限校验：验证用户是否是会话成员
-        com.itxinfei.im.domain.ImConversationMember member = imConversationMemberMapper
-                .selectByConversationIdAndUserId(conversationId, userId);
-        if (member == null) {
-            throw new BusinessException("无权访问该会话的消息");
-        }
+        // 权限校验：必须是该会话的有效成员（selectByConversationIdAndUserId 不过滤 is_deleted，已退群/被踢的仍能读到）
+        requireActiveMember(conversationId, userId);
 
         List<ImMessageVO> voList = new ArrayList<>();
 
@@ -1051,6 +1059,7 @@ public class ImMessageServiceImpl implements ImMessageService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void clearConversationMessages(Long conversationId, Long userId) {
+        requireActiveMember(conversationId, userId);
         // 查询当前用户在指定会话中的所有消息ID
         List<Long> messageIds = imMessageMapper.selectMessageIdsByConversationIdAndSenderId(conversationId, userId);
         if (messageIds == null || messageIds.isEmpty()) {
@@ -1073,6 +1082,7 @@ public class ImMessageServiceImpl implements ImMessageService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void markAsRead(Long conversationId, Long userId, List<Long> messageIds, boolean broadcast) {
+        requireActiveMember(conversationId, userId);
         if (messageIds == null || messageIds.isEmpty()) {
             return;
         }
@@ -1122,12 +1132,9 @@ public class ImMessageServiceImpl implements ImMessageService {
             BusinessExceptionHelper.throwMessageNotFound();
         }
 
-        // 校验用户是否为目标会话成员，防止IDOR
+        // 校验用户是否为目标会话有效成员，防止IDOR
         Long targetConvId = Optional.ofNullable(toConversationId).orElse(originalMessage.getConversationId());
-        ImConversationMember member = imConversationMemberMapper.selectByConversationIdAndUserId(targetConvId, userId);
-        if (member == null) {
-            throw new BusinessException("无权向该会话转发消息");
-        }
+        requireActiveMember(targetConvId, userId);
 
         // 解密原消息内容
         String decryptedContent = encryptionUtil.decryptMessage(originalMessage.getContent());
@@ -1237,6 +1244,9 @@ public class ImMessageServiceImpl implements ImMessageService {
             BusinessExceptionHelper.throwNotAllowed("回复内容不能为空");
         }
 
+        // 回复也是一次发送：必须过会话成员与群禁言校验，否则可绕过 sendMessage 直接插消息
+        assertSendPermission(originalMessage.getConversationId(), userId);
+
         ImMessage replyMessage = new ImMessage();
         replyMessage.setConversationId(originalMessage.getConversationId());
         replyMessage.setReceiverId(originalMessage.getSenderId());
@@ -1255,11 +1265,7 @@ public class ImMessageServiceImpl implements ImMessageService {
 
     @Override
     public java.util.Map<String, Object> syncMessages(Long conversationId, Long userId, Long sinceSeq, Integer limit) {
-        com.itxinfei.im.domain.ImConversationMember member = imConversationMemberMapper
-                .selectByConversationIdAndUserId(conversationId, userId);
-        if (member == null) {
-            throw new BusinessException("无权访问该会话的消息");
-        }
+        requireActiveMember(conversationId, userId);
 
         int size = Optional.ofNullable(limit)
                 .filter(l -> l > 0)
