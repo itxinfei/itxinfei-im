@@ -67,7 +67,7 @@ public class MessageCleanupJob {
                 int archived = (int) archiveService.archive(batch);
                 XxlJobHelper.log("已归档 {} 条消息到 MongoDB", archived);
             } else {
-                XxlJobHelper.log("MongoDB 未就绪，跳过归档，仅清理");
+                XxlJobHelper.log("MongoDB 未启用，跳过归档，仅清理");
             }
 
             for (ImMessage message : batch) {

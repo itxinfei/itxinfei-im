@@ -231,22 +231,27 @@ im:
       - { name: "Neo4j 2026.10.2", type: http, port: 7474, path: "/" }
 
   # 多中间件接入（社交图 / 指标 / 向量）
+  # 全部默认关闭，需要哪个就把对应 enabled 改成 true 并重启；关闭不影响发消息主流程
   integration:
+    rabbit:
+      enabled: false
+    kafka:
+      enabled: false
     neo4j:
       uri: ${NEO4J_URI:bolt://192.168.20.88:7687}
       username: neo4j
       password: ${NEO4J_PASSWORD:itxinfei123}
-      enabled: true
+      enabled: false
     influx:
       url: ${INFLUX_URL:http://192.168.20.88:8181}
       database: xfim
       token: ${INFLUX_TOKEN:}
-      enabled: true
+      enabled: false
     qdrant:
       url: ${QDRANT_URL:http://192.168.20.88:6333}
       collection: im_message_vec
       dimension: 64
-      enabled: true
+      enabled: false
     emqx:
       url: ${EMQX_URL:http://192.168.20.88:18083}
       api-key: ${EMQX_API_KEY:}
@@ -257,6 +262,7 @@ im:
       uri: ${MONGODB_URI:mongodb://admin:123456@192.168.20.88:27017/xfim?authSource=admin}
       database: xfim
       collection: im_message_archive
+      enabled: false
 
   sensitive:
     enabled: true

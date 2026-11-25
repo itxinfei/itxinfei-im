@@ -2,15 +2,19 @@ package com.itxinfei.im.fanout;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
 /**
  * Kafka 消息指标事件消费（topic xfim-message-metrics）
  *
+ * <p>默认关闭，需 {@code im.integration.kafka.enabled=true} 才生效。</p>
+ *
  * @author itxinfei
  */
 @Component
+@ConditionalOnProperty(name = "im.integration.kafka.enabled", havingValue = "true")
 public class ImKafkaMessageListener {
 
     private static final Logger log = LoggerFactory.getLogger(ImKafkaMessageListener.class);
