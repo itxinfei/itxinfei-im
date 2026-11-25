@@ -39,6 +39,21 @@ public class ImMessageVO implements Serializable {
     /** 消息内容 */
     private String content;
 
+    /** 关联文件资产ID（文件/图片/语音/视频消息携带，前端凭此可重新换取访问地址） */
+    private Long fileId;
+
+    /** 文件访问地址（预签名 URL，有效期见配置，过期请用 fileId 重新换取） */
+    private String fileUrl;
+
+    /** 文件名 */
+    private String fileName;
+
+    /** 文件大小（字节） */
+    private Long fileSize;
+
+    /** 文件类型：image/video/audio/document/other */
+    private String fileType;
+
     /** 会话序列号 (Sequence ID) */
     private Long seq;
 

@@ -14,6 +14,7 @@ import com.itxinfei.im.mapper.ImFileChunkDetailMapper;
 import com.itxinfei.im.mapper.ImFileChunkUploadMapper;
 import com.itxinfei.im.service.ImFileChunkUploadService;
 import com.itxinfei.im.service.ImObjectStorageService;
+import com.itxinfei.im.vo.file.ImFileChunkDirectInitVO;
 import com.itxinfei.im.vo.file.ImFileChunkUploadInitVO;
 import com.itxinfei.im.vo.file.ImFileVO;
 import org.slf4j.Logger;
@@ -56,6 +57,9 @@ public class ImFileChunkUploadServiceImpl implements ImFileChunkUploadService {
 
     @Autowired
     private ImObjectStorageService objectStorage;
+
+    @Autowired
+    private com.itxinfei.im.config.ImStorageProperties storageProperties;
 
     @Value("${file.upload.path:uploads/}")
     private String uploadPath;
@@ -401,6 +405,249 @@ public class ImFileChunkUploadServiceImpl implements ImFileChunkUploadService {
         List<ImFileChunkDetail> completedChunks = chunkDetailMapper.selectCompletedByUploadId(uploadId);
         int progress = (int) ((double) completedChunks.size() / chunkUpload.getTotalChunks() * 100);
         return Math.min(progress, 99); // 合并中时返回99
+    }
+
+    /** 直传分片的临时对象键前缀，合并完成后清理 */
+    private static final String CHUNK_OBJECT_PREFIX = "chunks/";
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public ImFileChunkDirectInitVO initDirectChunkUpload(ImFileChunkUploadInitRequest request, Long userId) {
+        String md5 = normalizeMd5(request.getFileMd5());
+
+        // 1. 秒传：已有 ACTIVE 资产且对象仍在桶内
+        if (md5 != null) {
+            List<ImFileAsset> candidates = fileAssetMapper.selectList(
+                    new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<ImFileAsset>()
+                            .eq(ImFileAsset::getMd5, md5)
+                            .eq(ImFileAsset::getStatus, FILE_STATUS_ACTIVE)
+                            .orderByDesc(ImFileAsset::getId)
+                            .last("limit 1"));
+            if (!candidates.isEmpty()) {
+                ImFileAsset asset = candidates.get(0);
+                if (asset.getFilePath() != null && objectStorage.exists(asset.getFilePath())) {
+                    ImFileChunkDirectInitVO vo = new ImFileChunkDirectInitVO();
+                    vo.setFast(true);
+                    vo.setNeedUpload(false);
+                    vo.setUploadedChunks(Collections.emptyList());
+                    vo.setChunks(Collections.emptyList());
+                    vo.setFileId(asset.getId());
+                    vo.setObjectKey(asset.getFilePath());
+                    vo.setFileUrl(objectStorage.getUrl(asset.getFilePath()));
+                    vo.setTotalChunks(0);
+                    vo.setChunkSize(0);
+                    vo.setExpiresInSeconds(0);
+                    return vo;
+                }
+            }
+        }
+
+        // 2. 续传：复用未完成任务，分片大小与总数以任务为准
+        ImFileChunkUpload task = null;
+        String resumeId = request.getResumeUploadId();
+        if (resumeId != null && !resumeId.isBlank()) {
+            task = requireOwnTask(resumeId, userId);
+            if (SystemConstants.STATUS_COMPLETED.equals(task.getStatus())) {
+                throw new BusinessException("该上传任务已完成，无需继续上传");
+            }
+            if (task.getExpireTime() != null && task.getExpireTime().isBefore(LocalDateTime.now())) {
+                throw new BusinessException("上传任务已过期，请重新初始化");
+            }
+            return buildDirectVO(task, true);
+        }
+
+        // 3. 新建任务：先确定最终对象键，写进 file_path 供 complete 使用
+        Integer chunkSize = (request.getChunkSize() != null && request.getChunkSize() > 0)
+                ? request.getChunkSize() : DEFAULT_CHUNK_SIZE;
+        int totalChunks = (int) Math.ceil((double) request.getFileSize() / chunkSize);
+
+        String uploadId = UUID.randomUUID().toString().replace("-", "");
+        task = new ImFileChunkUpload();
+        task.setUploadId(uploadId);
+        task.setFileName(request.getFileName());
+        task.setFileSize(request.getFileSize());
+        task.setFileMd5(md5);
+        task.setChunkSize(chunkSize);
+        task.setTotalChunks(totalChunks);
+        task.setUploadedChunks(0);
+        task.setStatus(STATUS_UPLOADING);
+        task.setUserId(userId);
+        task.setFilePath(buildObjectKey(request.getFileName()));
+        task.setExpireTime(LocalDateTime.now().plusHours(EXPIRE_HOURS));
+        task.setCreateTime(LocalDateTime.now());
+        chunkUploadMapper.insert(task);
+
+        return buildDirectVO(task, true);
+    }
+
+    @Override
+    public ImFileChunkDirectInitVO getDirectChunkStatus(String uploadId, Long userId) {
+        return buildDirectVO(requireOwnTask(uploadId, userId), true);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public ImFileVO completeDirectChunkUpload(String uploadId, String fileMd5, Long userId) {
+        ImFileChunkUpload task = requireOwnTask(uploadId, userId);
+        if (SystemConstants.STATUS_COMPLETED.equals(task.getStatus())) {
+            throw new BusinessException("该上传任务已完成，请勿重复合并");
+        }
+        String objectKey = task.getFilePath();
+        if (objectKey == null || objectKey.isBlank()) {
+            throw new BusinessException("上传任务缺少目标对象键，请重新初始化");
+        }
+
+        // 1. 校验分片齐全（以桶内实际存在为准，天然支持断点续传）
+        List<String> partKeys = new ArrayList<>(task.getTotalChunks());
+        List<Integer> missing = new ArrayList<>();
+        for (int i = 1; i <= task.getTotalChunks(); i++) {
+            String key = partObjectKey(uploadId, i);
+            partKeys.add(key);
+            if (!objectStorage.exists(key)) {
+                missing.add(i);
+            }
+        }
+        if (!missing.isEmpty()) {
+            throw new BusinessException("分片未全部上传完成，缺失分片: " + missing);
+        }
+
+        // 2. 服务端合并：优先 compose（不等应用带宽），不支持时降级流式拼接
+        String contentType = guessContentType(task.getFileName());
+        boolean composed = objectStorage.composeObjects(objectKey, partKeys, contentType);
+        if (!composed) {
+            log.info("对象存储不支持服务端合并，降级为流式拼接: uploadId={}", uploadId);
+            objectStorage.concatObjects(objectKey, partKeys, contentType);
+        }
+
+        // 3. 大小校验：对不上说明有分片不完整，删除产物避免脏数据
+        long actualSize = objectStorage.statSize(objectKey);
+        if (task.getFileSize() != null && task.getFileSize() > 0 && actualSize != task.getFileSize()) {
+            objectStorage.delete(objectKey);
+            throw new BusinessException("合并后文件大小不符，期望 " + task.getFileSize() + " 字节，实际 " + actualSize + " 字节");
+        }
+
+        // 4. 清理临时分片（失败不影响主流程，桶内残留可后续清理）
+        for (String key : partKeys) {
+            try {
+                objectStorage.delete(key);
+            } catch (Exception e) {
+                log.warn("清理分片对象失败: key={}, msg={}", key, e.getMessage());
+            }
+        }
+
+        // 5. 落库文件资产，file_url 只存对象键，读取时现签
+        String md5 = normalizeMd5(fileMd5) != null ? normalizeMd5(fileMd5) : task.getFileMd5();
+        ImFileAsset asset = new ImFileAsset();
+        asset.setFileName(task.getFileName());
+        asset.setFilePath(objectKey);
+        asset.setFileSize(actualSize > 0 ? actualSize : task.getFileSize());
+        asset.setFileType(getFileType(task.getFileName()));
+        asset.setFileExt(getFileExtension(task.getFileName()));
+        asset.setMd5(md5);
+        asset.setUploaderId(userId);
+        asset.setStatus(FILE_STATUS_ACTIVE);
+        asset.setDownloadCount(0);
+        asset.setCreateTime(LocalDateTime.now());
+        fileAssetMapper.insert(asset);
+
+        chunkUploadMapper.updateStatus(uploadId, SystemConstants.STATUS_COMPLETED, objectKey, objectKey);
+
+        ImFileVO vo = new ImFileVO();
+        vo.setFileId(asset.getId());
+        vo.setFileName(asset.getFileName());
+        vo.setFileSize(asset.getFileSize());
+        vo.setFilePath(objectKey);
+        vo.setFileUrl(objectStorage.getUrl(objectKey));
+        vo.setFileType(asset.getFileType());
+        vo.setFileExtension(asset.getFileExt());
+        vo.setStatus(FILE_STATUS_ACTIVE);
+        return vo;
+    }
+
+    /**
+     * 组装直传任务的分片指令：已存在的分片只回序号，缺失分片回预签名 PUT 地址
+     *
+     * @param task     上传任务
+     * @param withUrls 是否生成缺失分片的签名地址
+     */
+    private ImFileChunkDirectInitVO buildDirectVO(ImFileChunkUpload task, boolean withUrls) {
+        List<Integer> uploaded = new ArrayList<>();
+        List<ImFileChunkDirectInitVO.ChunkUrl> chunkUrls = new ArrayList<>();
+        String partContentType = guessContentType(task.getFileName());
+        for (int i = 1; i <= task.getTotalChunks(); i++) {
+            String key = partObjectKey(task.getUploadId(), i);
+            if (objectStorage.exists(key)) {
+                uploaded.add(i);
+                continue;
+            }
+            if (!withUrls) {
+                continue;
+            }
+            String url = objectStorage.presignedPutUrl(key, partContentType);
+            if (url == null) {
+                throw new BusinessException("当前对象存储不支持客户端直传，请使用 /api/im/file/chunk/upload 中转接口");
+            }
+            ImFileChunkDirectInitVO.ChunkUrl chunkUrl = new ImFileChunkDirectInitVO.ChunkUrl();
+            chunkUrl.setChunkNumber(i);
+            chunkUrl.setUploadUrl(url);
+            chunkUrls.add(chunkUrl);
+        }
+        chunkUploadMapper.updateUploadedChunks(task.getUploadId(), uploaded.size());
+
+        ImFileChunkDirectInitVO vo = new ImFileChunkDirectInitVO();
+        vo.setUploadId(task.getUploadId());
+        vo.setObjectKey(task.getFilePath());
+        vo.setChunkSize(task.getChunkSize());
+        vo.setTotalChunks(task.getTotalChunks());
+        vo.setUploadedChunks(uploaded);
+        vo.setChunks(chunkUrls);
+        vo.setNeedUpload(uploaded.size() < task.getTotalChunks());
+        vo.setFast(false);
+        vo.setExpiresInSeconds(storageProperties.getMinio().getPresignExpirySeconds());
+        vo.setExpireTime(task.getExpireTime());
+        return vo;
+    }
+
+    /**
+     * 取本人名下的上传任务，不存在或不属于本人直接拒绝
+     */
+    private ImFileChunkUpload requireOwnTask(String uploadId, Long userId) {
+        ImFileChunkUpload task = chunkUploadMapper.selectByUploadId(uploadId);
+        if (task == null) {
+            throw new BusinessException("上传任务不存在");
+        }
+        if (!task.getUserId().equals(userId)) {
+            throw new BusinessException("无权操作此上传任务");
+        }
+        return task;
+    }
+
+    /**
+     * 分片在对象存储中的键：chunks/{uploadId}/part_{n}
+     */
+    private String partObjectKey(String uploadId, int chunkNumber) {
+        return CHUNK_OBJECT_PREFIX + uploadId + "/part_" + chunkNumber;
+    }
+
+    /**
+     * 生成最终对象键：yyyy/MM/dd/uuid.ext
+     */
+    private String buildObjectKey(String fileName) {
+        String key = LocalDateTime.now().format(SystemConstants.DATE_FORMAT_SLASH)
+                + "/" + UUID.randomUUID().toString().replace("-", "") + "." + getFileExtension(fileName);
+        return key.startsWith("/") ? key.substring(1) : key;
+    }
+
+    private String normalizeMd5(String md5) {
+        return (md5 == null || md5.isBlank()) ? null : md5.trim().toLowerCase();
+    }
+
+    /**
+     * 按文件名推断 MIME
+     */
+    private String guessContentType(String fileName) {
+        String guessed = java.net.URLConnection.guessContentTypeFromName(fileName);
+        return guessed != null ? guessed : "application/octet-stream";
     }
 
     /**

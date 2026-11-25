@@ -5,6 +5,7 @@ import com.itxinfei.common.core.domain.entity.SysUser;
 import com.itxinfei.im.dto.file.ImFileChunkMergeRequest;
 import com.itxinfei.im.dto.file.ImFileChunkUploadInitRequest;
 import com.itxinfei.im.dto.file.ImFileChunkUploadRequest;
+import com.itxinfei.im.vo.file.ImFileChunkDirectInitVO;
 import com.itxinfei.im.vo.file.ImFileChunkUploadInitVO;
 import com.itxinfei.im.vo.file.ImFileVO;
 import org.springframework.web.multipart.MultipartFile;
@@ -82,4 +83,34 @@ public interface ImFileChunkUploadService {
      * @return 进度百分比（0-100）
      */
     Integer getUploadProgress(String uploadId, Long userId);
+
+    /**
+     * 初始化分片直传（预签名 PUT）
+     *
+     * <p>md5 命中已有文件直接秒传；带 resumeUploadId 时按已落桶的分片续传，只返回缺失分片地址。</p>
+     *
+     * @param request 初始化请求
+     * @param userId  用户ID
+     * @return 上传任务与各分片预签名地址
+     */
+    ImFileChunkDirectInitVO initDirectChunkUpload(ImFileChunkUploadInitRequest request, Long userId);
+
+    /**
+     * 查询分片直传进度（已传分片 + 剩余分片地址）
+     *
+     * @param uploadId 上传ID
+     * @param userId   用户ID
+     * @return 与 init 相同的结构
+     */
+    ImFileChunkDirectInitVO getDirectChunkStatus(String uploadId, Long userId);
+
+    /**
+     * 合并分片直传任务：校验分片齐全 → 服务端合并 → 落库文件资产
+     *
+     * @param uploadId 上传ID
+     * @param fileMd5  客户端声明的整体 md5（可为空，用于后续秒传）
+     * @param userId   用户ID
+     * @return 合并后的文件信息
+     */
+    ImFileVO completeDirectChunkUpload(String uploadId, String fileMd5, Long userId);
 }

@@ -5,6 +5,7 @@ import com.itxinfei.im.constant.SystemConstants;
 import com.itxinfei.im.domain.ImConversation;
 import com.itxinfei.im.domain.ImConversationMember;
 import com.itxinfei.im.domain.ImMessage;
+import com.itxinfei.im.domain.ImFileAsset;
 import com.itxinfei.im.domain.ImMessageEditHistory;
 import com.itxinfei.im.domain.ImUserSession;
 import com.itxinfei.common.core.domain.entity.SysUser;
@@ -25,6 +26,7 @@ import com.itxinfei.im.service.ImMessageService;
 import com.itxinfei.im.service.ImSystemConfigService;
 import com.itxinfei.im.util.AuditLogUtil;
 import com.itxinfei.im.util.BusinessExceptionHelper;
+import com.itxinfei.im.util.FileUrlResolver;
 import com.itxinfei.im.util.MessageEncryptionUtil;
 import com.itxinfei.im.listener.BotMessageListener;
 import com.itxinfei.im.vo.message.ImMessageSearchResultVO;
@@ -86,6 +88,7 @@ public class ImMessageServiceImpl implements ImMessageService {
     private final com.itxinfei.im.search.ImMessageIndexService messageIndexService;
     private final com.itxinfei.im.mq.ImMessageEventPublisher messageEventPublisher;
     private final com.itxinfei.im.fanout.ImMessageFanout messageFanout;
+    private final FileUrlResolver fileUrlResolver;
 
     /**
      * 构造器注入依赖
@@ -113,7 +116,8 @@ public class ImMessageServiceImpl implements ImMessageService {
                                  com.itxinfei.im.search.ImMessageSearchService messageSearchService,
                                  com.itxinfei.im.search.ImMessageIndexService messageIndexService,
                                  com.itxinfei.im.mq.ImMessageEventPublisher messageEventPublisher,
-                                 com.itxinfei.im.fanout.ImMessageFanout messageFanout) {
+                                 com.itxinfei.im.fanout.ImMessageFanout messageFanout,
+                                 FileUrlResolver fileUrlResolver) {
         this.imMessageMapper = imMessageMapper;
         this.reactionMapper = reactionMapper;
         this.readMapper = readMapper;
@@ -138,6 +142,7 @@ public class ImMessageServiceImpl implements ImMessageService {
         this.messageIndexService = messageIndexService;
         this.messageEventPublisher = messageEventPublisher;
         this.messageFanout = messageFanout;
+        this.fileUrlResolver = fileUrlResolver;
     }
 
     /**
@@ -174,6 +179,7 @@ public class ImMessageServiceImpl implements ImMessageService {
                     vo.setType(existingMessage.getMessageType()); // 明确设置 type
                     vo.setSendTime(existingMessage.getCreateTime());
                     vo.setIsSelf(existingMessage.getSenderId().equals(userId));
+                    fileUrlResolver.enrich(existingMessage, vo);
                     SysUser sender = imUserMapper.selectImUserById(existingMessage.getSenderId());
                     if (sender != null) {
                         vo.setSenderName(sender.getNickName());
@@ -236,6 +242,40 @@ public class ImMessageServiceImpl implements ImMessageService {
      * 实际执行发送消息的逻辑
      * 支持消息发送状态追踪
      */
+    /**
+     * 文件类消息落库：fileId 优先（校验资产存在、已 ACTIVE、归属于发送者），回填文件名与大小；
+     * 未传 fileId 时兼容旧的 fileName/fileSize/fileUrl 字段。
+     *
+     * <p>file_url 列只存对象键或历史 URL，不存带时效的签名链接。</p>
+     *
+     * @param request 发送请求
+     * @param message 待落库消息
+     * @param userId  发送者
+     */
+    private void applyFileFields(ImMessageSendRequest request, ImMessage message, Long userId) {
+        Long fileId = request.getFileId();
+        if (fileId != null && fileId > 0) {
+            ImFileAsset asset = fileUrlResolver.findAsset(fileId);
+            if (asset == null) {
+                throw new BusinessException("文件记录不存在，请先完成上传");
+            }
+            if (asset.getStatus() != null && !"ACTIVE".equalsIgnoreCase(asset.getStatus())) {
+                throw new BusinessException("文件尚未上传完成");
+            }
+            if (asset.getUploaderId() != null && !asset.getUploaderId().equals(userId)) {
+                throw new BusinessException("无权使用该文件");
+            }
+            message.setFileId(fileId);
+            message.setFileName(asset.getFileName());
+            message.setFileSize(asset.getFileSize());
+            message.setFileUrl(asset.getFilePath());
+            return;
+        }
+        message.setFileName(request.getFileName());
+        message.setFileSize(request.getFileSize());
+        message.setFileUrl(request.getFileUrl());
+    }
+
     private ImMessageVO doSendMessage(ImMessageSendRequest request, Long userId, Long conversationId, SysUser sender,
             String clientMsgId) {
         ImMessage message = new ImMessage();
@@ -244,6 +284,9 @@ public class ImMessageServiceImpl implements ImMessageService {
         message.setReceiverId(request.getReceiverId());
         message.setMessageType(request.getType());
         message.setReplyToMessageId(request.getReplyToMessageId());
+
+        // 文件类消息：以 fileId 为准回填文件名/大小，库里只存对象键，读取时现签访问地址
+        applyFileFields(request, message, userId);
 
         String plainContent = request.getContent();
 
@@ -404,6 +447,7 @@ public class ImMessageServiceImpl implements ImMessageService {
         vo.setSenderAvatar(sender.getAvatar());
         vo.setSendTime(message.getCreateTime());
         vo.setStatus(1);
+        fileUrlResolver.enrich(message, vo);
         voRef.set(vo);
 
         // 以下为可选增强逻辑，必须隔离异常
@@ -606,6 +650,8 @@ public class ImMessageServiceImpl implements ImMessageService {
             vo.setType(message.getMessageType());
             // sendTime 为非库字段，需从 create_time 显式填充
             vo.setSendTime(message.getCreateTime());
+            // 文件类消息补全 fileName/fileSize/fileUrl（签名地址）
+            fileUrlResolver.enrich(message, vo);
 
             String decryptedContent = encryptionUtil.decryptMessage(message.getContent());
             vo.setContent(decryptedContent);
@@ -969,6 +1015,11 @@ public class ImMessageServiceImpl implements ImMessageService {
         markEncryption(forwardMessage);
 
         forwardMessage.setForwardFromMessageId(messageId); // 设置转发来源消息ID
+        // 附件消息转发时保留文件引用（fileId 为准，fileUrl 存对象键），否则转发后附件丢失
+        forwardMessage.setFileId(originalMessage.getFileId());
+        forwardMessage.setFileName(originalMessage.getFileName());
+        forwardMessage.setFileSize(originalMessage.getFileSize());
+        forwardMessage.setFileUrl(originalMessage.getFileUrl());
         forwardMessage.setIsRevoked(0);
         forwardMessage.setCreateTime(LocalDateTime.now());
 
@@ -1100,6 +1151,7 @@ public class ImMessageServiceImpl implements ImMessageService {
             vo.setSendTime(message.getCreateTime());
             vo.setContent(encryptionUtil.decryptMessage(message.getContent()));
             vo.setEditedContent(encryptionUtil.decryptMessage(message.getEditedContent()));
+            fileUrlResolver.enrich(message, vo);
             voList.add(vo);
         }
 
@@ -1132,6 +1184,7 @@ public class ImMessageServiceImpl implements ImMessageService {
             vo.setSendTime(message.getCreateTime());
             vo.setContent(encryptionUtil.decryptMessage(message.getContent()));
             vo.setEditedContent(encryptionUtil.decryptMessage(message.getEditedContent()));
+            fileUrlResolver.enrich(message, vo);
             voList.add(vo);
         }
         return voList;

@@ -40,5 +40,8 @@ public class ImFileChunkUploadInitRequest implements Serializable {
 
     
     private Long conversationId;
+
+    /** 续传用：已存在但未完成的上传任务ID，传入后只返回缺失分片的地址 */
+    private String resumeUploadId;
 }
 
