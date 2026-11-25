@@ -384,6 +384,9 @@ public class ImDocumentServiceImpl implements ImDocumentService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long addComment(ImDocumentCommentRequest request, Long userId) {
+        // 能评论的前提是能看到这份文档，否则任何登录用户凭 documentId 就能往别人文档里插评论
+        requireViewable(request.getDocumentId(), userId);
+
         ImDocumentComment comment = new ImDocumentComment();
         comment.setDocumentId(request.getDocumentId());
         comment.setUserId(userId);
@@ -422,6 +425,9 @@ public class ImDocumentServiceImpl implements ImDocumentService {
 
     @Override
     public List<ImDocumentCommentVO> getDocumentComments(Long documentId, Long userId) {
+        // 评论包含正文摘录与作者信息，必须先校验可查看
+        requireViewable(documentId, userId);
+
         List<ImDocumentComment> comments = documentCommentMapper.selectList(
             new LambdaQueryWrapper<ImDocumentComment>()
                 .eq(ImDocumentComment::getDocumentId, documentId)
@@ -483,13 +489,17 @@ public class ImDocumentServiceImpl implements ImDocumentService {
 
     @Override
     public List<ImDocumentVersionVO> getDocumentVersions(Long documentId, Long userId) {
+        // 版本记录带正文快照，必须先校验可查看；canRestore 按真实编辑权限返回，不再对所有人置 true
+        ImDocument document = requireViewable(documentId, userId);
+        boolean canEdit = canEditDocument(document, userId);
+
         List<ImDocumentVersion> versions = documentVersionMapper.selectVersionsByDocumentId(documentId);
 
         return versions.stream()
             .map(version -> {
                 ImDocumentVersionVO vo = new ImDocumentVersionVO();
                 BeanUtils.copyProperties(version, vo);
-                vo.setCanRestore(true);
+                vo.setCanRestore(canEdit);
                 return vo;
             })
             .collect(Collectors.toList());
@@ -561,8 +571,7 @@ public class ImDocumentServiceImpl implements ImDocumentService {
     /**
      * 检查是否可以查看文档
      */
-    private boolean canViewDocument(ImDocument document, Long userId) {
-        // 所有者可以查看
+    private boolean canViewDocument(ImDocument document, Long userId) {        // 所有者可以查看
         if (document.getOwnerId().equals(userId)) {
             return true;
         }
@@ -600,6 +609,20 @@ public class ImDocumentServiceImpl implements ImDocumentService {
     }
 
     /**
+     * 取文档并校验「当前用户可查看」，评论/版本等附属数据必须先过这一关
+     */
+    private ImDocument requireViewable(Long documentId, Long userId) {
+        ImDocument document = documentMapper.selectById(documentId);
+        if (document == null) {
+            BusinessExceptionHelper.throwDocumentNotFound();
+        }
+        if (!canViewDocument(document, userId)) {
+            throw new BusinessException("无权限查看此文档");
+        }
+        return document;
+    }
+
+    /**
      * 获取用户对文档的权限
      */
     private String getUserPermission(ImDocument document, Long userId) {
@@ -607,14 +630,16 @@ public class ImDocumentServiceImpl implements ImDocumentService {
             return "admin";
         }
 
-        ImDocumentShare share = documentShareMapper.selectOne(
+        // selectOne 在重复分享给同一人时会抛 TooManyResultsException（MP 会追加 LIMIT 2 校验），改用 selectList + limit 1
+        List<ImDocumentShare> shares = documentShareMapper.selectList(
             new LambdaQueryWrapper<ImDocumentShare>()
                 .eq(ImDocumentShare::getDocumentId, document.getId())
                 .eq(ImDocumentShare::getSharedToUserId, userId)
                 .eq(ImDocumentShare::getIsExpired, false)
+                .last("limit 1")
         );
 
-        return share != null ? share.getPermission() : "view";
+        return shares.isEmpty() ? "view" : shares.get(0).getPermission();
     }
 
     /**

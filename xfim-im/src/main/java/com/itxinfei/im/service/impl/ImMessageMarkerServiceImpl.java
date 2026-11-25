@@ -10,7 +10,9 @@ import com.itxinfei.im.mapper.ImConversationMapper;
 import com.itxinfei.im.mapper.ImMessageMarkerMapper;
 import com.itxinfei.im.mapper.ImMessageMapper;
 import com.itxinfei.im.mapper.ImSysUserMapper;
+import com.itxinfei.im.security.ImConversationAccessHelper;
 import com.itxinfei.im.service.ImMessageMarkerService;
+import com.itxinfei.im.util.MessageEncryptionUtil;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -57,6 +59,12 @@ public class ImMessageMarkerServiceImpl implements ImMessageMarkerService {
     private ImSysUserMapper userMapper;
 
     @Autowired
+    private ImConversationAccessHelper conversationAccessHelper;
+
+    @Autowired
+    private MessageEncryptionUtil encryptionUtil;
+
+    @Autowired
     private ImWebSocketBroadcastService webSocketBroadcastService;
 
     @Override
@@ -66,6 +74,10 @@ public class ImMessageMarkerServiceImpl implements ImMessageMarkerService {
         ImMessage message = messageMapper.selectById(messageId);
         if (message == null) {
             BusinessExceptionHelper.throwMessageNotFound();
+        }
+        // 只能标记自己所在会话的消息，否则凭 messageId 就能把别人消息的内容摘录进自己的标记列表
+        if (!conversationAccessHelper.isMember(userId, message.getConversationId())) {
+            throw new BusinessException("无权标记该消息");
         }
 
         // 检查是否已标记
@@ -116,6 +128,10 @@ public class ImMessageMarkerServiceImpl implements ImMessageMarkerService {
         ImMessage message = messageMapper.selectById(messageId);
         if (message == null) {
             BusinessExceptionHelper.throwMessageNotFound();
+        }
+        // 同样要求是当前用户所在会话的消息
+        if (!conversationAccessHelper.isMember(userId, message.getConversationId())) {
+            throw new BusinessException("无权标记该消息");
         }
 
         // 检查是否已有待办标记
@@ -231,11 +247,20 @@ public class ImMessageMarkerServiceImpl implements ImMessageMarkerService {
 
             ImMessage message = messageMap.get(marker.getMessageId());
             if (message != null) {
-                String content = message.getContent();
-                if (content != null && content.length() > 50) {
-                    content = content.substring(0, 50) + "...";
+                if (message.getIsDeleted() != null && message.getIsDeleted() == 1) {
+                    // 已标记删除的消息在标记列表里也不能再露出原文
+                    vo.setMessagePreview("[消息已删除]");
+                } else if (message.getIsRevoked() != null && message.getIsRevoked() == 1) {
+                    // 已撤回的消息统一显示占位，标记列表不能成为绕回原文的入口
+                    vo.setMessagePreview("[消息已撤回]");
+                } else {
+                    // content 落库是密文，预览前必须解密，否则截出来的是乱码
+                    String content = encryptionUtil.decryptMessage(message.getContent());
+                    if (content != null && content.length() > 50) {
+                        content = content.substring(0, 50) + "...";
+                    }
+                    vo.setMessagePreview(content);
                 }
-                vo.setMessagePreview(content);
                 vo.setSenderId(message.getSenderId());
 
                 SysUser sender = senderMap.get(message.getSenderId());
@@ -258,7 +283,16 @@ public class ImMessageMarkerServiceImpl implements ImMessageMarkerService {
     }
 
     @Override
-    public List<ImMessageMarkerVO> getMessageMarkers(Long messageId) {
+    public List<ImMessageMarkerVO> getMessageMarkers(Long messageId, Long userId) {
+        // 谁标记了这条消息本身也是敏感信息，先确认调用者是该会话成员
+        ImMessage message = messageMapper.selectById(messageId);
+        if (message == null) {
+            BusinessExceptionHelper.throwMessageNotFound();
+        }
+        if (!conversationAccessHelper.isMember(userId, message.getConversationId())) {
+            throw new BusinessException("无权查看该消息的标记");
+        }
+
         List<ImMessageMarker> markers = messageMarkerMapper.selectByMessageId(messageId);
 
         return markers.stream().map(marker -> {

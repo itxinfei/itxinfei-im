@@ -3,6 +3,7 @@ package com.itxinfei.im.controller;
 import com.itxinfei.common.core.domain.entity.SysUser;
 
 import com.itxinfei.im.common.Result;
+import com.itxinfei.im.exception.BusinessException;
 import com.itxinfei.im.service.ImMessageMarkerService;
 import com.itxinfei.im.util.SecurityUtils;
 import com.itxinfei.im.vo.marker.ImMessageMarkerVO;
@@ -51,6 +52,9 @@ public class ImMessageMarkerController {
         try {
             Long markerId = messageMarkerService.markMessage(messageId, markerType, color, userId);
             return Result.success("标记成功", markerId);
+        } catch (BusinessException e) {
+            // 越权/不存在等业务异常交给全局处理器，返回明确原因而不是笼统的"操作失败"
+            throw e;
         } catch (Exception e) {
             log.error("标记消息失败: messageId={}, userId={}", messageId, userId, e);
             return Result.fail("标记失败");
@@ -70,6 +74,9 @@ public class ImMessageMarkerController {
         try {
             messageMarkerService.unmarkMessage(messageId, markerType, userId);
             return Result.success("取消成功");
+        } catch (BusinessException e) {
+            // 越权/不存在等业务异常交给全局处理器，返回明确原因而不是笼统的"操作失败"
+            throw e;
         } catch (Exception e) {
             log.error("取消标记失败: messageId={}, userId={}", messageId, userId, e);
             return Result.fail("取消失败");
@@ -90,6 +97,9 @@ public class ImMessageMarkerController {
         try {
             Long markerId = messageMarkerService.setTodoReminder(messageId, remindTime, remark, userId);
             return Result.success("设置成功", markerId);
+        } catch (BusinessException e) {
+            // 越权/不存在等业务异常交给全局处理器，返回明确原因而不是笼统的"操作失败"
+            throw e;
         } catch (Exception e) {
             log.error("设置待办失败: messageId={}, userId={}", messageId, userId, e);
             return Result.fail("设置失败");
@@ -108,6 +118,9 @@ public class ImMessageMarkerController {
         try {
             messageMarkerService.completeTodo(markerId, userId);
             return Result.success("已完成");
+        } catch (BusinessException e) {
+            // 越权/不存在等业务异常交给全局处理器，返回明确原因而不是笼统的"操作失败"
+            throw e;
         } catch (Exception e) {
             log.error("完成待办失败: markerId={}, userId={}", markerId, userId, e);
             return Result.fail("操作失败");
@@ -126,6 +139,9 @@ public class ImMessageMarkerController {
         try {
             messageMarkerService.reopenTodo(markerId, userId);
             return Result.success("已重启");
+        } catch (BusinessException e) {
+            // 越权/不存在等业务异常交给全局处理器，返回明确原因而不是笼统的"操作失败"
+            throw e;
         } catch (Exception e) {
             log.error("重启待办失败: markerId={}, userId={}", markerId, userId, e);
             return Result.fail("操作失败");
@@ -144,6 +160,9 @@ public class ImMessageMarkerController {
         try {
             List<ImMessageMarkerVO> markers = messageMarkerService.getUserMarkers(userId, markerType);
             return Result.success(markers);
+        } catch (BusinessException e) {
+            // 越权/不存在等业务异常交给全局处理器，返回明确原因而不是笼统的"操作失败"
+            throw e;
         } catch (Exception e) {
             log.error("获取标记列表失败: userId={}", userId, e);
             return Result.fail("获取失败");
@@ -157,9 +176,13 @@ public class ImMessageMarkerController {
     @GetMapping("/message/{messageId}")
     public Result<List<ImMessageMarkerVO>> getMessageMarkers(
              @PathVariable Long messageId) {
+        Long userId = SecurityUtils.getLoginUserId();
         try {
-            List<ImMessageMarkerVO> markers = messageMarkerService.getMessageMarkers(messageId);
+            List<ImMessageMarkerVO> markers = messageMarkerService.getMessageMarkers(messageId, userId);
             return Result.success(markers);
+        } catch (BusinessException e) {
+            // 越权/不存在等业务异常交给全局处理器，返回明确原因而不是笼统的"操作失败"
+            throw e;
         } catch (Exception e) {
             log.error("获取消息标记失败: messageId={}", messageId, e);
             return Result.fail("获取失败");
@@ -177,6 +200,9 @@ public class ImMessageMarkerController {
         try {
             Integer count = messageMarkerService.getUserTodoCount(userId);
             return Result.success(count);
+        } catch (BusinessException e) {
+            // 越权/不存在等业务异常交给全局处理器，返回明确原因而不是笼统的"操作失败"
+            throw e;
         } catch (Exception e) {
             log.error("获取待办数量失败: userId={}", userId, e);
             return Result.fail("获取失败");
