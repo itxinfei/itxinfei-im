@@ -136,9 +136,28 @@ public class ElasticsearchMessageIndexServiceImpl implements ImMessageIndexServi
             return;
         }
         try {
-            client().delete(d -> d.index(indexName()).id(String.valueOf(messageId)));
+            ImMessage message = messageMapper.selectImMessageById(messageId);
+            if (message == null) {
+                // 源数据已被物理清理（归档任务），索引里不必留孤儿标记
+                client().delete(d -> d.index(indexName()).id(String.valueOf(messageId)));
+                return;
+            }
+            // 标记删除而不是物理删：文档保留可追溯，content 置空，搜索侧按 deleted=false 过滤
+            Map<String, Object> doc = new LinkedHashMap<>();
+            doc.put("messageId", message.getId());
+            doc.put("conversationId", message.getConversationId());
+            doc.put("senderId", message.getSenderId());
+            doc.put("messageType", message.getMessageType());
+            doc.put("fileName", message.getFileName());
+            doc.put("content", "");
+            if (message.getCreateTime() != null) {
+                doc.put("createTime", message.getCreateTime().format(TIME_FORMAT));
+            }
+            doc.put("revoked", message.getIsRevoked() != null && message.getIsRevoked() != 0);
+            doc.put("deleted", true);
+            client().index(i -> i.index(indexName()).id(String.valueOf(message.getId())).document(doc));
         } catch (Exception e) {
-            log.warn("删除消息索引失败: msgId={}, msg={}", messageId, e.getMessage());
+            log.warn("标记删除消息索引失败: msgId={}, msg={}", messageId, e.getMessage());
         }
     }
 

@@ -71,8 +71,10 @@ public class MessageCleanupJob {
             }
 
             for (ImMessage message : batch) {
-                indexService.delete(message.getId());
+                // 先删源数据再通知索引：此时索引侧拿不到消息，会做物理移除，
+                // 若反过来，索引只会留下一条 deleted=true 的孤儿标记
                 messageMapper.deleteById(message.getId());
+                indexService.delete(message.getId());
                 deleted++;
             }
             if (batch.size() < BATCH_SIZE) {
