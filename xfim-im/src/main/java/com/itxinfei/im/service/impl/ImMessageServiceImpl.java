@@ -266,6 +266,9 @@ public class ImMessageServiceImpl implements ImMessageService {
         final Long convId = conversationId;
         final Long senderId = userId;
         final String finalClientMsgId = clientMsgId;
+        // afterCommit 里分配真实 seq 后回填到这个引用，使发送响应与 WS ACK 都拿到正确 seq
+        final java.util.concurrent.atomic.AtomicReference<ImMessageVO> voRef =
+                new java.util.concurrent.atomic.AtomicReference<>();
 
         org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
             new org.springframework.transaction.support.TransactionSynchronization() {
@@ -283,6 +286,12 @@ public class ImMessageServiceImpl implements ImMessageService {
                         imMessageMapper.updateImMessage(seqUpdate);
                     } catch (Exception e) {
                         log.warn("回写消息seq失败: msgId={}", msgId, e);
+                    }
+
+                    // 让内存对象与返回给客户端的 VO 同步拿到真实 seq（ES 索引也在其后执行，避免索引里 seq=0）
+                    message.setSeq(realSeq);
+                    if (voRef.get() != null) {
+                        voRef.get().setSeq(realSeq);
                     }
 
                     // 记录幂等键
@@ -381,6 +390,7 @@ public class ImMessageServiceImpl implements ImMessageService {
         vo.setSenderAvatar(sender.getAvatar());
         vo.setSendTime(message.getCreateTime());
         vo.setStatus(1);
+        voRef.set(vo);
 
         // 以下为可选增强逻辑，必须隔离异常
         try {
