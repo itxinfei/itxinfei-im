@@ -60,6 +60,12 @@ public class ImMessageVO implements Serializable {
     /** 是否撤回 */
     private Integer isRevoked;
 
+    /** 是否编辑过（1=编辑过，前端可显示"已编辑"标记） */
+    private Integer isEdited;
+
+    /** 编辑后的内容（解密后明文，未编辑为 null） */
+    private String editedContent;
+
     /** 撤回时间 */
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime revokeTime;

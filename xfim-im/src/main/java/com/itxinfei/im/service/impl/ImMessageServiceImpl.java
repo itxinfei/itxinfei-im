@@ -609,6 +609,7 @@ public class ImMessageServiceImpl implements ImMessageService {
 
             String decryptedContent = encryptionUtil.decryptMessage(message.getContent());
             vo.setContent(decryptedContent);
+            vo.setEditedContent(encryptionUtil.decryptMessage(message.getEditedContent()));
 
             // 从Map中获取发送者信息（避免重复查询），使用Optional优化
             Optional.ofNullable(userMap.get(message.getSenderId()))
@@ -818,11 +819,21 @@ public class ImMessageServiceImpl implements ImMessageService {
         // 原子递增编辑次数
         imMessageMapper.incrementEditCount(messageId);
 
-        // 更新消息内容
-        message.setEditedContent(encryptionUtil.encryptMessage(newContent));
+        // 更新消息内容：content 同步覆盖为新内容，保证列表/增量/检索都返回最新文案；
+        // 旧内容已写入 im_message_edit_history.old_content，不丢历史
+        String encryptedNewContent = encryptionUtil.encryptMessage(newContent);
+        message.setContent(encryptedNewContent);
+        message.setEditedContent(encryptedNewContent);
         message.setIsEdited(1);
         message.setEditTime(now);
         imMessageMapper.updateImMessage(message);
+
+        // 编辑后刷新检索索引（索引内部会把密文解成明文写入）
+        try {
+            messageIndexService.index(message);
+        } catch (Exception e) {
+            log.warn("编辑后刷新检索索引失败: msgId={}", messageId, e);
+        }
 
         // 广播通知：通知所有成员消息已编辑
         broadcastService.broadcastMessageUpdate(message.getConversationId(), messageId, userId);
@@ -1088,6 +1099,7 @@ public class ImMessageServiceImpl implements ImMessageService {
             BeanUtils.copyProperties(message, vo);
             vo.setSendTime(message.getCreateTime());
             vo.setContent(encryptionUtil.decryptMessage(message.getContent()));
+            vo.setEditedContent(encryptionUtil.decryptMessage(message.getEditedContent()));
             voList.add(vo);
         }
 
@@ -1119,6 +1131,7 @@ public class ImMessageServiceImpl implements ImMessageService {
             BeanUtils.copyProperties(message, vo);
             vo.setSendTime(message.getCreateTime());
             vo.setContent(encryptionUtil.decryptMessage(message.getContent()));
+            vo.setEditedContent(encryptionUtil.decryptMessage(message.getEditedContent()));
             voList.add(vo);
         }
         return voList;
