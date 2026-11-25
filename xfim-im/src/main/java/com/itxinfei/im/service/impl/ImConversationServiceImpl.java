@@ -226,6 +226,17 @@ public class ImConversationServiceImpl implements ImConversationService {
             }
         }
 
+        // conversation_id 唯一映射：GROUP 会话优先按会话ID找群，target_id 只作兜底（历史数据 target_id 有重复）
+        java.util.Map<Long, ImGroup> groupByConvId = new java.util.HashMap<>();
+        if (!conversationIds.isEmpty()) {
+            List<ImGroup> convGroups = imGroupMapper.selectGroupsByConversationIds(new java.util.ArrayList<>(conversationIds));
+            for (ImGroup group : convGroups) {
+                if (group.getConversationId() != null) {
+                    groupByConvId.put(group.getConversationId(), group);
+                }
+            }
+        }
+
         // 批量查询：获取用户所有未读的 @ 提及会话ID
         List<Long> unreadMentionConvIds = imMessageMentionMapper.selectUnreadMentionConversationIds(userId);
         if (unreadMentionConvIds == null) {
@@ -351,31 +362,34 @@ public class ImConversationServiceImpl implements ImConversationService {
                     }
                 }
             } else if (CONVERSATION_TYPE_GROUP.equalsIgnoreCase(vo.getType())) {
-                // 群聊会话，从Map中获取群组信息（已批量查询）
-                Long groupId = vo.getTargetId();
-                if (groupId != null) {
-                    ImGroup group = groupMap.get(groupId);
-                    if (group != null) {
-                        String groupName = group.getName();
-                        String groupAvatar = group.getAvatar();
-                        if (groupAvatar == null || groupAvatar.isEmpty()) {
-                            groupAvatar = DEFAULT_GROUP_AVATAR;
-                        }
-                        vo.setPeerName(groupName);
-                        vo.setPeerAvatar(groupAvatar);
-                        vo.setName(groupName);
-                        vo.setAvatar(groupAvatar);
-                    } else {
-                        // 群组信息获取失败，使用默认值
-                        String groupName = vo.getName();
-                        if (groupName == null || groupName.isEmpty()) {
-                            groupName = "群聊";
-                        }
-                        vo.setPeerName(groupName);
-                        vo.setPeerAvatar(DEFAULT_GROUP_AVATAR);
-                        vo.setName(groupName);
-                        vo.setAvatar(DEFAULT_GROUP_AVATAR);
+                // 群聊会话：先按 conversation_id 精确定位群，取不到再退回 target_id
+                ImGroup group = groupByConvId.get(vo.getId());
+                if (group == null && vo.getTargetId() != null) {
+                    group = groupMap.get(vo.getTargetId());
+                }
+                if (group != null) {
+                    String groupName = group.getName();
+                    if (groupName == null || groupName.isEmpty()) {
+                        groupName = vo.getName() != null ? vo.getName() : "群聊";
                     }
+                    String groupAvatar = group.getAvatar();
+                    if (groupAvatar == null || groupAvatar.isEmpty()) {
+                        groupAvatar = DEFAULT_GROUP_AVATAR;
+                    }
+                    vo.setPeerName(groupName);
+                    vo.setPeerAvatar(groupAvatar);
+                    vo.setName(groupName);
+                    vo.setAvatar(groupAvatar);
+                } else {
+                    // 群组信息获取失败，使用会话自身名称
+                    String groupName = vo.getName();
+                    if (groupName == null || groupName.isEmpty()) {
+                        groupName = "群聊";
+                    }
+                    vo.setPeerName(groupName);
+                    vo.setPeerAvatar(DEFAULT_GROUP_AVATAR);
+                    vo.setName(groupName);
+                    vo.setAvatar(DEFAULT_GROUP_AVATAR);
                 }
                 // 群聊会话直接添加到结果列表
                 voList.add(vo);
@@ -582,9 +596,35 @@ public class ImConversationServiceImpl implements ImConversationService {
                 }
             }
         } else if (CONVERSATION_TYPE_GROUP.equalsIgnoreCase(conversation.getType())) {
-            // 群聊会话，获取群组信息
-            vo.setPeerName("群聊会话");
-            vo.setPeerAvatar(DEFAULT_GROUP_AVATAR);
+            // 群聊会话：按 conversation_id 查真实群信息，取不到回退 target_id，最后回退会话自身名称
+            ImGroup group = null;
+            List<ImGroup> byConv = imGroupMapper.selectGroupsByConversationIds(
+                    java.util.Collections.singletonList(conversation.getId()));
+            if (byConv != null && !byConv.isEmpty()) {
+                group = byConv.get(0);
+            } else if (conversation.getTargetId() != null) {
+                ImGroup byTarget = imGroupMapper.selectImGroupById(conversation.getTargetId());
+                // 群上已登记了别的会话，说明不是本会话的群，不能拿来当名字
+                if (byTarget != null && (byTarget.getConversationId() == null
+                        || byTarget.getConversationId().equals(conversation.getId()))) {
+                    group = byTarget;
+                }
+            }
+            String groupName = group != null ? group.getName() : conversation.getName();
+            if (groupName == null || groupName.isEmpty()) {
+                groupName = "群聊";
+            }
+            String groupAvatar = group != null ? group.getAvatar() : conversation.getAvatar();
+            if (groupAvatar == null || groupAvatar.isEmpty()) {
+                groupAvatar = DEFAULT_GROUP_AVATAR;
+            }
+            vo.setPeerName(groupName);
+            vo.setPeerAvatar(groupAvatar);
+            vo.setName(groupName);
+            vo.setAvatar(groupAvatar);
+            if (group != null) {
+                vo.setTargetId(group.getId());
+            }
         }
 
         return vo;
@@ -802,6 +842,10 @@ public class ImConversationServiceImpl implements ImConversationService {
         Map<Long, ImGroup> groupMap = groupIds.isEmpty() ? new HashMap<>() :
                 imGroupMapper.selectBatchIds(groupIds).stream()
                         .collect(Collectors.toMap(ImGroup::getId, g -> g, (a, b) -> a));
+        Map<Long, ImGroup> groupByConvId = convIds.isEmpty() ? new HashMap<>() :
+                imGroupMapper.selectGroupsByConversationIds(convIds).stream()
+                        .filter(g -> g.getConversationId() != null)
+                        .collect(Collectors.toMap(ImGroup::getConversationId, g -> g, (a, b) -> a));
 
         for (ImConversation conversation : conversations) {
             if (conversation != null) {
@@ -840,8 +884,11 @@ public class ImConversationServiceImpl implements ImConversationService {
                         }
                     }
                 } else if (CONVERSATION_TYPE_GROUP.equalsIgnoreCase(conversation.getType())) {
-                    // 群聊会话，从预加载数据获取信息
-                    ImGroup group = conversation.getTargetId() != null ? groupMap.get(conversation.getTargetId()) : null;
+                    // 群聊会话，从预加载数据获取信息：优先 conversation_id 精确映射，回退 target_id
+                    ImGroup group = groupByConvId.get(conversation.getId());
+                    if (group == null && conversation.getTargetId() != null) {
+                        group = groupMap.get(conversation.getTargetId());
+                    }
                     String groupAvatar;
                     String groupName;
                     if (group != null) {

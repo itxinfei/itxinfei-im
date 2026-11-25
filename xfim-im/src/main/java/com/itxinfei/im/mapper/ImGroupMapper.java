@@ -62,6 +62,14 @@ public interface ImGroupMapper extends BaseMapper<ImGroup> {
     int updateConversationId(@Param("groupId") Long groupId, @Param("conversationId") Long conversationId);
 
     /**
+     * 按会话ID批量查询关联的群
+     *
+     * @param conversationIds 会话ID集合
+     * @return 群列表
+     */
+    java.util.List<ImGroup> selectGroupsByConversationIds(@Param("conversationIds") java.util.List<Long> conversationIds);
+
+    /**
      * 删除群组
      *
      * @param id 群组ID

@@ -36,6 +36,13 @@
         where id = #{id} and is_deleted = 0
     </select>
 
+    <!-- 按会话ID批量查群：conversation_id 是群与会话的唯一关联，读侧优先用它定位，避免 target_id 重复命中错误群 -->
+    <select id="selectGroupsByConversationIds" resultMap="ImGroupResult">
+        <include refid="selectImGroupVo"/>
+        where is_deleted = 0 and conversation_id in
+        <foreach collection="conversationIds" item="cid" open="(" separator="," close=")">#{cid}</foreach>
+    </select>
+
     <select id="selectImGroupList" parameterType="com.itxinfei.im.domain.ImGroup" resultMap="ImGroupResult">
         select g.id, g.name, g.owner_id, g.avatar, g.description, g.max_members, g.member_count, g.all_muted, g.is_deleted, g.create_time, g.update_time,
                u.nick_name as owner_name
