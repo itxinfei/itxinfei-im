@@ -57,6 +57,14 @@ nbdist/
 /design-artifacts/
 /bin/
 
+# 部署脚本与本地数据脚本（含口令/大文件，不入库）
+/deploy/
+/sql/*.sql
+/back.log
+/back.err
+/back.out
+xfim-web/dev*.err
+
 ######################################################################
 # 前端工程（xfim-web）
 
