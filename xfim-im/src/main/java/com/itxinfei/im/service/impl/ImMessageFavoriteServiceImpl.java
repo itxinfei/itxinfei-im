@@ -11,6 +11,7 @@ import com.itxinfei.im.exception.BusinessException;
 import com.itxinfei.im.mapper.ImConversationMapper;
 import com.itxinfei.im.mapper.ImMessageFavoriteMapper;
 import com.itxinfei.im.mapper.ImMessageMapper;
+import com.itxinfei.im.security.ImConversationAccessHelper;
 import com.itxinfei.im.service.ImMessageFavoriteService;
 import com.itxinfei.im.util.BusinessExceptionHelper;
 import com.itxinfei.im.util.MessageEncryptionUtil;
@@ -44,6 +45,9 @@ public class ImMessageFavoriteServiceImpl implements ImMessageFavoriteService {
     @Autowired
     private MessageEncryptionUtil encryptionUtil;
 
+    @Autowired
+    private ImConversationAccessHelper conversationAccessHelper;
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long addFavorite(Long messageId, Long conversationId, Long userId, String remark, String tags) {
@@ -51,6 +55,11 @@ public class ImMessageFavoriteServiceImpl implements ImMessageFavoriteService {
         ImMessage message = messageMapper.selectImMessageById(messageId);
         if (message == null) {
             BusinessExceptionHelper.throwMessageNotFound();
+        }
+
+        // 必须是自己所在会话里的消息，否则凭 messageId 就能把别人私聊的内容收进自己的收藏夹
+        if (!conversationAccessHelper.isMember(userId, message.getConversationId())) {
+            throw new BusinessException("无权收藏该消息");
         }
 
         // 检查是否已收藏
@@ -62,7 +71,8 @@ public class ImMessageFavoriteServiceImpl implements ImMessageFavoriteService {
         ImMessageFavorite favorite = new ImMessageFavorite();
         favorite.setUserId(userId);
         favorite.setMessageId(messageId);
-        favorite.setConversationId(conversationId != null ? conversationId : message.getConversationId());
+        // 会话以消息本身为准，不信任客户端传入的 conversationId
+        favorite.setConversationId(message.getConversationId());
         favorite.setRemark(remark);
         favorite.setTags(tags);
         favorite.setCreateTime(LocalDateTime.now());

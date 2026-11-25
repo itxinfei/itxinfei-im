@@ -74,9 +74,10 @@ public interface ImMessageMarkerService {
      * 获取消息的标记列表
      *
      * @param messageId 消息ID
+     * @param userId    当前用户ID（必须是该消息所在会话的成员）
      * @return 标记列表
      */
-    List<ImMessageMarkerVO> getMessageMarkers(Long messageId);
+    List<ImMessageMarkerVO> getMessageMarkers(Long messageId, Long userId);
 
     /**
      * 获取用户待办数量
