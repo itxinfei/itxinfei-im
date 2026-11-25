@@ -7,6 +7,7 @@ import com.itxinfei.im.domain.ImConversation;
 import com.itxinfei.im.domain.ImConversationMember;
 import com.itxinfei.im.domain.ImGroup;
 import com.itxinfei.im.domain.ImGroupMember;
+import com.itxinfei.im.domain.ImUserSession;
 import com.itxinfei.common.core.domain.entity.SysUser;
 import com.itxinfei.im.dto.group.ImGroupCreateRequest;
 import com.itxinfei.im.dto.group.ImGroupUpdateRequest;
@@ -236,27 +237,7 @@ public class ImGroupServiceImpl implements ImGroupService {
         imGroupMemberMapper.deleteImGroupMemberByGroupIds(new Long[] { groupId });
 
         // 解散后会话必须一起标记删除（软删），否则仍留在成员的会话列表里还能点进群聊
-        Long dismissConversationId = group.getConversationId();
-        if (dismissConversationId != null) {
-            ImConversation conversation = imConversationMapper.selectById(dismissConversationId);
-            if (conversation != null) {
-                conversation.setIsDeleted(1);
-                conversation.setDeletedTime(LocalDateTime.now());
-                conversation.setUpdateTime(LocalDateTime.now());
-                imConversationMapper.updateById(conversation);
-            }
-            List<ImConversationMember> members = imConversationMemberMapper.selectByConversationId(dismissConversationId);
-            if (members != null) {
-                for (ImConversationMember member : members) {
-                    if (member == null || member.getUserId() == null) {
-                        continue;
-                    }
-                    imConversationMemberMapper.markAsDeleted(dismissConversationId, member.getUserId());
-                    imUserSessionMapper.markDeleted(member.getUserId(), dismissConversationId);
-                    imRedisUtil.delete(SystemConstants.CACHE_KEY_CONVERSATION_LIST + member.getUserId());
-                }
-            }
-        }
+        dismissConversation(group.getConversationId());
 
         // 清除缓存
         imRedisUtil.evictGroupInfo(groupId);
@@ -448,6 +429,8 @@ public class ImGroupServiceImpl implements ImGroupService {
                             BusinessExceptionHelper.throwNotAllowed("管理员不能移除其他管理员");
                         }
                 imGroupMemberMapper.deleteImGroupMemberById(member.getId());
+                // 同时要把会话成员摘掉，否则被踢的人仍算会话成员，照样能收发该群消息
+                removeConversationMember(group.getConversationId(), userId);
                 removedCount++;
             }
         }
@@ -479,6 +462,9 @@ public class ImGroupServiceImpl implements ImGroupService {
         }
 
         imGroupMemberMapper.deleteImGroupMemberById(member.getId());
+
+        // 退群同样要摘掉会话成员，否则该用户仍能收到并往该群发消息
+        removeConversationMember(group.getConversationId(), userId);
 
         // 原子更新成员数
         imGroupMapper.adjustMemberCount(groupId, -1);
@@ -613,6 +599,7 @@ public class ImGroupServiceImpl implements ImGroupService {
                 existing.setUpdateTime(LocalDateTime.now());
                 imConversationMemberMapper.updateById(existing);
             }
+            restoreUserSession(conversationId, userId);
             return;
         }
 
@@ -627,6 +614,87 @@ public class ImGroupServiceImpl implements ImGroupService {
         member.setCreateTime(LocalDateTime.now());
         member.setUpdateTime(LocalDateTime.now());
         imConversationMemberMapper.insertImConversationMember(member);
+        restoreUserSession(conversationId, userId);
+    }
+
+    /**
+     * 恢复（或创建）用户会话状态：被踢/退群时 im_user_session 被标记删除，重新入群必须复活，否则会话列表依旧看不到
+     *
+     * @param conversationId 会话ID
+     * @param userId         用户ID
+     */
+    private void restoreUserSession(Long conversationId, Long userId) {
+        ImUserSession session = imUserSessionMapper.selectByUserIdAndConversationId(userId, conversationId);
+        if (session != null) {
+            if (session.getIsDeleted() != null && session.getIsDeleted() == 1) {
+                session.setIsDeleted(0);
+                session.setUpdateTime(LocalDateTime.now());
+                imUserSessionMapper.updateById(session);
+            }
+            // 踢人期间列表缓存里可能已写成「不含该会话」，重新入群必须清掉
+            imRedisUtil.delete(SystemConstants.CACHE_KEY_CONVERSATION_LIST + userId);
+            return;
+        }
+        ImUserSession newSession = new ImUserSession();
+        newSession.setConversationId(conversationId);
+        newSession.setUserId(userId);
+        newSession.setIsPinned(0);
+        newSession.setIsMuted(0);
+        newSession.setIsArchived(0);
+        newSession.setUnreadCount(0);
+        newSession.setIsDeleted(0);
+        newSession.setCreateTime(LocalDateTime.now());
+        newSession.setUpdateTime(LocalDateTime.now());
+        try {
+            imUserSessionMapper.insert(newSession);
+        } catch (org.springframework.dao.DuplicateKeyException e) {
+            log.debug("restoreUserSession 并发插入已存在: conversationId={}, userId={}", conversationId, userId);
+        }
+        imRedisUtil.delete(SystemConstants.CACHE_KEY_CONVERSATION_LIST + userId);
+    }
+
+    /**
+     * 把用户从群会话里摘掉（标记删除）：会话成员表 + 旧用户会话表 + 会话列表缓存。
+     * 移除成员、退群、解散群都要走这里，否则被踢的人仍算会话成员，还能收发该群消息。
+     *
+     * @param conversationId 会话ID，为空说明群还没关联会话，跳过
+     * @param userId         用户ID
+     */
+    private void removeConversationMember(Long conversationId, Long userId) {
+        if (conversationId == null || userId == null) {
+            log.warn("群未关联会话（conversation_id 为空），跳过会话成员摘除 userId={}", userId);
+            return;
+        }
+        imConversationMemberMapper.markAsDeleted(conversationId, userId);
+        imUserSessionMapper.markDeleted(userId, conversationId);
+        imRedisUtil.delete(SystemConstants.CACHE_KEY_CONVERSATION_LIST + userId);
+    }
+
+    /**
+     * 解散群时把会话整体标记删除，并逐个摘掉会话成员（含旧用户会话表与列表缓存）
+     *
+     * @param conversationId 会话ID，为空说明群还没关联会话，跳过
+     */
+    private void dismissConversation(Long conversationId) {
+        if (conversationId == null) {
+            log.warn("群未关联会话（conversation_id 为空），解散时跳过会话清理");
+            return;
+        }
+        ImConversation conversation = imConversationMapper.selectById(conversationId);
+        if (conversation != null) {
+            conversation.setIsDeleted(1);
+            conversation.setDeletedTime(LocalDateTime.now());
+            conversation.setUpdateTime(LocalDateTime.now());
+            imConversationMapper.updateById(conversation);
+        }
+        List<ImConversationMember> members = imConversationMemberMapper.selectByConversationId(conversationId);
+        if (members != null) {
+            for (ImConversationMember member : members) {
+                if (member != null && member.getUserId() != null) {
+                    removeConversationMember(conversationId, member.getUserId());
+                }
+            }
+        }
     }
 
     @Override
@@ -650,6 +718,8 @@ public class ImGroupServiceImpl implements ImGroupService {
         group.setDeletedTime(LocalDateTime.now());
         imGroupMapper.updateImGroup(group);
         imGroupMemberMapper.deleteByGroupIds(java.util.Collections.singletonList(groupId));
+        // 后台解散同样要把会话和会话成员标记删除
+        dismissConversation(group.getConversationId());
         imRedisUtil.evictGroupInfo(groupId);
     }
 

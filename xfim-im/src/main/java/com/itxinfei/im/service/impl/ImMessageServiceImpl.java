@@ -270,7 +270,8 @@ public class ImMessageServiceImpl implements ImMessageService {
         ImGroup group = groups.get(0);
         ImGroupMember member = imGroupMemberMapper.selectImGroupMemberByGroupIdAndUserId(group.getId(), userId);
         if (member == null) {
-            return;
+            // 群成员表查不到就视为已被移出/已退群，不能只因为还挂在会话成员表里就放行
+            BusinessExceptionHelper.throwNotAllowed("你不是该群成员，无法发送群消息");
         }
         if ("OWNER".equals(member.getRole()) || "ADMIN".equals(member.getRole())) {
             return;
