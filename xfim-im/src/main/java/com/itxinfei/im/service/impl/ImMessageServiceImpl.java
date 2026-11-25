@@ -181,24 +181,12 @@ public class ImMessageServiceImpl implements ImMessageService {
         // 幂等性检查：使用clientMsgId防止重复发送
         String clientMsgId = request.getClientMsgId();
         if (clientMsgId != null && !clientMsgId.isEmpty()) {
-            Long existingMessageId = redisUtil.checkAndRecordClientMsgId(clientMsgId);
+            Long existingMessageId = redisUtil.checkAndRecordClientMsgId(userId, clientMsgId);
             if (existingMessageId != null) {
                 log.debug("消息已存在，跳过重复发送: clientMsgId={}, messageId={}", clientMsgId, existingMessageId);
-                ImMessage existingMessage = imMessageMapper.selectImMessageById(existingMessageId);
-                if (existingMessage != null) {
-                    ImMessageVO vo = new ImMessageVO();
-                    BeanUtils.copyProperties(existingMessage, vo);
-                    vo.setContent(encryptionUtil.decryptMessage(existingMessage.getContent())); // 解密
-                    vo.setType(existingMessage.getMessageType()); // 明确设置 type
-                    vo.setSendTime(existingMessage.getCreateTime());
-                    vo.setIsSelf(existingMessage.getSenderId().equals(userId));
-                    fileUrlResolver.enrich(existingMessage, vo);
-                    SysUser sender = imUserMapper.selectImUserById(existingMessage.getSenderId());
-                    if (sender != null) {
-                        vo.setSenderName(sender.getNickName());
-                        vo.setSenderAvatar(sender.getAvatar());
-                    }
-                    return vo;
+                ImMessageVO existingVo = buildExistingMessageVo(existingMessageId, userId);
+                if (existingVo != null) {
+                    return existingVo;
                 }
             }
         }
@@ -239,6 +227,33 @@ public class ImMessageServiceImpl implements ImMessageService {
                 () -> doSendMessage(request, userId, finalConversationId, sender, finalClientMsgId));
 
         return messageVO;
+    }
+
+    /**
+     * 按已落库的消息构造返回 VO（幂等命中时复用，避免把别人的消息当成自己的重复消息）
+     *
+     * @param messageId 已存在的消息ID
+     * @param userId    当前请求用户
+     * @return 消息VO；消息不存在返回 null
+     */
+    private ImMessageVO buildExistingMessageVo(Long messageId, Long userId) {
+        ImMessage existingMessage = imMessageMapper.selectImMessageById(messageId);
+        if (existingMessage == null) {
+            return null;
+        }
+        ImMessageVO vo = new ImMessageVO();
+        BeanUtils.copyProperties(existingMessage, vo);
+        vo.setContent(encryptionUtil.decryptMessage(existingMessage.getContent()));
+        vo.setType(existingMessage.getMessageType());
+        vo.setSendTime(existingMessage.getCreateTime());
+        vo.setIsSelf(existingMessage.getSenderId().equals(userId));
+        fileUrlResolver.enrich(existingMessage, vo);
+        SysUser sender = imUserMapper.selectImUserById(existingMessage.getSenderId());
+        if (sender != null) {
+            vo.setSenderName(sender.getNickName());
+            vo.setSenderAvatar(sender.getAvatar());
+        }
+        return vo;
     }
 
     /**
@@ -350,6 +365,17 @@ public class ImMessageServiceImpl implements ImMessageService {
 
     private ImMessageVO doSendMessage(ImMessageSendRequest request, Long userId, Long conversationId, SysUser sender,
             String clientMsgId) {
+        // 锁内二次幂等校验：并发下两个相同 clientMsgId 的请求会在锁外同时 miss，必须进锁后再确认一次
+        if (clientMsgId != null && !clientMsgId.isEmpty()) {
+            Long existingId = redisUtil.checkAndRecordClientMsgId(userId, clientMsgId);
+            if (existingId != null) {
+                ImMessageVO existingVo = buildExistingMessageVo(existingId, userId);
+                if (existingVo != null) {
+                    log.debug("锁内命中幂等键，跳过重复发送: clientMsgId={}, messageId={}", clientMsgId, existingId);
+                    return existingVo;
+                }
+            }
+        }
         ImMessage message = new ImMessage();
         message.setConversationId(conversationId);
         message.setSenderId(userId);
@@ -425,7 +451,7 @@ public class ImMessageServiceImpl implements ImMessageService {
 
                     // 记录幂等键
                     if (finalClientMsgId != null && !finalClientMsgId.isEmpty()) {
-                        redisUtil.recordClientMsgId(finalClientMsgId, msgId);
+                        redisUtil.recordClientMsgId(userId, finalClientMsgId, msgId);
                     }
 
                     // 提交后写检索索引（ES 未启用时为空操作，失败不影响主流程）

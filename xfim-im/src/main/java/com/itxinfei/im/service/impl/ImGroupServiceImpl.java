@@ -263,10 +263,25 @@ public class ImGroupServiceImpl implements ImGroupService {
 
         // 个人角色信息不缓存，实时查询
         ImGroupMember myMember = imGroupMemberMapper.selectImGroupMemberByGroupIdAndUserId(groupId, userId);
-        if (myMember != null) {
-            vo.setMyRole(myMember.getRole());
-            vo.setIsMuted(myMember.getMuteEndTime() != null && myMember.getMuteEndTime().isAfter(LocalDateTime.now()));
+        if (myMember == null) {
+            // 非成员只能看到基础信息（名称/头像/人数/类型）；公告、描述、群主、二维码等仅成员可见。
+            // 必须复制一份再脱敏，直接改会污染 Redis 里的共享缓存对象。
+            ImGroupVO sanitized = new ImGroupVO();
+            BeanUtils.copyProperties(vo, sanitized);
+            sanitized.setOwnerId(null);
+            sanitized.setOwnerName(null);
+            sanitized.setNotice(null);
+            sanitized.setDescription(null);
+            sanitized.setMemberLimit(null);
+            sanitized.setQrcodeUrl(null);
+            sanitized.setQrcodeExpireTime(null);
+            sanitized.setMyRole(null);
+            sanitized.setIsMuted(null);
+            return sanitized;
         }
+
+        vo.setMyRole(myMember.getRole());
+        vo.setIsMuted(myMember.getMuteEndTime() != null && myMember.getMuteEndTime().isAfter(LocalDateTime.now()));
 
         return vo;
     }

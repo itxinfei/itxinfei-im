@@ -433,21 +433,22 @@ public class ImRedisUtil {
     private static final long IDEMPOTENT_MSG_EXPIRE = 24;
 
     /**
-     * 检查并记录客户端消息ID（实现幂等性）
-     * 如果该clientMsgId已存在，返回对应的消息ID
-     * 如果不存在，则记录并返回null
+     * 检查客户端消息ID是否已发送过（实现幂等性）
+     * 键必须带 userId：clientMsgId 由客户端生成，不同用户可能撞同一个值，
+     * 只按 clientMsgId 建键会把别人的消息当成自己的「重复消息」返回。
      *
+     * @param userId      发送者ID
      * @param clientMsgId 客户端消息ID
      * @return 已存在时返回对应的消息ID，不存在返回null
      */
-    public Long checkAndRecordClientMsgId(String clientMsgId) {
-        if (redisTemplate == null || clientMsgId == null || clientMsgId.isEmpty()) {
+    public Long checkAndRecordClientMsgId(Long userId, String clientMsgId) {
+        if (redisTemplate == null || clientMsgId == null || clientMsgId.isEmpty() || userId == null) {
             return null;
         }
-        String key = buildKey(IDEMPOTENT_MSG_PREFIX, clientMsgId);
+        String key = buildKey(IDEMPOTENT_MSG_PREFIX, userId + ":" + clientMsgId);
         Object cachedMsgId = redisTemplate.opsForValue().get(key);
         if (cachedMsgId != null) {
-            log.debug("消息幂等性命中: clientMsgId={}, messageId={}", clientMsgId, cachedMsgId);
+            log.debug("消息幂等性命中: userId={}, clientMsgId={}, messageId={}", userId, clientMsgId, cachedMsgId);
             return Long.parseLong(cachedMsgId.toString());
         }
         return null;
@@ -456,16 +457,17 @@ public class ImRedisUtil {
     /**
      * 记录客户端消息ID与服务器消息ID的映射关系
      *
+     * @param userId      发送者ID
      * @param clientMsgId 客户端消息ID
      * @param messageId   服务器消息ID
      */
-    public void recordClientMsgId(String clientMsgId, Long messageId) {
-        if (redisTemplate == null || clientMsgId == null || clientMsgId.isEmpty()) {
+    public void recordClientMsgId(Long userId, String clientMsgId, Long messageId) {
+        if (redisTemplate == null || clientMsgId == null || clientMsgId.isEmpty() || userId == null) {
             return;
         }
-        String key = buildKey(IDEMPOTENT_MSG_PREFIX, clientMsgId);
+        String key = buildKey(IDEMPOTENT_MSG_PREFIX, userId + ":" + clientMsgId);
         redisTemplate.opsForValue().set(key, messageId.toString(), IDEMPOTENT_MSG_EXPIRE, TimeUnit.HOURS);
-        log.debug("记录客户端消息ID映射: clientMsgId={}, messageId={}", clientMsgId, messageId);
+        log.debug("记录客户端消息ID映射: userId={}, clientMsgId={}, messageId={}", userId, clientMsgId, messageId);
     }
 
     // ==================== 群组信息缓存 ====================
