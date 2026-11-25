@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useStore } from 'vuex'
 import DAvatar from '@/components/base/DAvatar.vue'
 import DButton from '@/components/base/DButton.vue'
@@ -8,7 +8,8 @@ import SessionItem from '@/components/chat/SessionItem.vue'
 import MessageBubble from '@/components/chat/MessageBubble.vue'
 import Composer from '@/components/chat/Composer.vue'
 import { messagesOf, sessions as seedSessions, TODAY, type ChatMessage, type Session } from '@/mock'
-import { USE_MOCK, chatApi } from '@/api'
+import { USE_MOCK, authApi, chatApi, realtime, type RealtimeStatus } from '@/api'
+import { getToken } from '@/api/http'
 import type { RootState } from '@/store'
 
 const store = useStore<RootState>()
@@ -23,6 +24,125 @@ const activeSession = computed(
 
 /** 本地消息副本，发送时追加；真实模式下从 /api/im/message/list/{id} 拉取 */
 const feed = ref<ChatMessage[]>(USE_MOCK ? messagesOf(activeId.value) : [])
+
+/* ---------- 实时通道 ---------- */
+/** 连接状态；mock 模式不建连，恒为 open */
+const connState = ref<RealtimeStatus>(USE_MOCK ? 'open' : 'connecting')
+/** 当前登录用户 id，用来判断推送消息是不是自己发的 */
+const meId = ref('')
+/** 实时事件订阅的退订函数，卸载时统一释放 */
+const unsubscribers: Array<() => void> = []
+
+function clockOf(ts?: number): string {
+  if (!ts) return '刚刚'
+  const d = new Date(ts)
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+
+/** 推送报文 → 页面消息结构，字段口径与 api 层的 mapMessage 保持一致 */
+function toMessage(raw: Record<string, unknown>): ChatMessage {
+  const senderId = String(raw.senderId ?? '')
+  const self = Boolean(meId.value) && senderId === meId.value
+  const type = String(raw.type ?? 'TEXT').toLowerCase()
+  const kind: ChatMessage['kind'] = type.includes('image')
+    ? 'image'
+    : type.includes('file')
+      ? 'file'
+      : type.includes('system')
+        ? 'system'
+        : 'text'
+  return {
+    id: String(raw.id ?? ''),
+    sessionId: String(raw.conversationId ?? ''),
+    author: (raw.senderName as string | undefined) ?? (self ? '我' : ''),
+    self,
+    kind,
+    text: kind === 'text' ? String(raw.content ?? '') : undefined,
+    time: clockOf(raw.timestamp as number | undefined),
+    read: '送达',
+  }
+}
+
+function previewOfMessage(msg: ChatMessage): string {
+  if (msg.kind === 'image') return '[图片]'
+  if (msg.kind === 'file') return msg.fileName ? `[文件] ${msg.fileName}` : '[文件]'
+  if (msg.kind === 'system') return msg.text ?? '[系统消息]'
+  return msg.text ?? ''
+}
+
+/** 重拉会话列表：首次进入和断线重连后都要跑一遍，补齐推送期间漏掉的未读 */
+async function refreshSessions(): Promise<void> {
+  try {
+    const list = await chatApi.conversations()
+    if (!list.length) return
+    sessionList.value = list
+    if (!list.some((s) => s.id === activeId.value)) {
+      store.commit('ui/SET_ACTIVE_SESSION', list[0].id)
+    }
+  } catch (e) {
+    console.warn('[chat] 刷新会话列表失败', e)
+  }
+}
+
+/** 收到新消息：当前会话直接追加，其它会话只更新列表预览与未读 */
+function onRemoteMessage(raw: Record<string, unknown>): void {
+  const msg = toMessage(raw)
+  if (!msg.id || !msg.sessionId) return
+
+  if (msg.sessionId === activeId.value) {
+    if (feed.value.some((m) => m.id === msg.id)) return
+    feed.value.push(msg)
+    nextTick(scrollToBottom)
+    if (!msg.self) markConversationRead(msg.sessionId)
+    return
+  }
+
+  const session = sessionList.value.find((s) => s.id === msg.sessionId)
+  if (!session) {
+    // 新会话（别人新拉我进群/新加好友），直接重拉列表，避免手工拼一条不完整的数据
+    void refreshSessions()
+    return
+  }
+  session.preview = previewOfMessage(msg)
+  session.subtitle = session.preview
+  session.time = msg.time
+  if (!msg.self) session.unread = (session.unread ?? 0) + 1
+}
+
+/** 对方撤回：当前会话里把那条消息降级成系统提示，原文不再保留在页面上 */
+function onRemoteRecall(raw: Record<string, unknown>): void {
+  const sid = String(raw.conversationId ?? '')
+  const mid = String(raw.messageId ?? '')
+  if (sid !== activeId.value || !mid) return
+  const msg = feed.value.find((m) => m.id === mid)
+  if (!msg) return
+  msg.kind = 'system'
+  msg.text = '[消息已撤回]'
+  msg.fileName = undefined
+  msg.fileSize = undefined
+}
+
+/** 对方编辑：覆盖气泡文本并打上"已编辑"标记 */
+function onRemoteUpdate(raw: Record<string, unknown>): void {
+  const sid = String(raw.conversationId ?? '')
+  const mid = String(raw.messageId ?? '')
+  if (sid !== activeId.value || !mid) return
+  const msg = feed.value.find((m) => m.id === mid)
+  if (!msg || msg.kind !== 'text') return
+  msg.text = String(raw.content ?? '')
+  msg.edited = true
+}
+
+/** 打开会话即视为已读：本地清零红点，同时通知后端与同会话的其他端 */
+function markConversationRead(conversationId: string): void {
+  const session = sessionList.value.find((s) => s.id === conversationId)
+  if (session) session.unread = undefined
+  if (USE_MOCK) return
+  chatApi.markRead(conversationId).catch(() => undefined)
+  const numeric = Number(conversationId)
+  if (Number.isFinite(numeric)) realtime.send('read', { conversationId: numeric })
+}
+
 
 async function fetchMessages(id: string): Promise<ChatMessage[]> {
   if (USE_MOCK) return messagesOf(id)
@@ -49,18 +169,39 @@ function scrollToBottom() {
 // 首次进入直接定位到最新一条，避免露出被输入区裁掉的半条消息
 onMounted(async () => {
   if (!USE_MOCK) {
-    try {
-      sessionList.value = await chatApi.conversations()
-      // 本地 store 里的会话 id 来自 mock，真实模式下要切到列表里的第一个
-      if (sessionList.value.length && !sessionList.value.some((s) => s.id === activeId.value)) {
-        store.commit('ui/SET_ACTIVE_SESSION', sessionList.value[0].id)
-      }
-    } catch (e) {
-      console.warn('[chat] 拉取会话列表失败，保持本地种子数据', e)
-    }
+    await refreshSessions()
     feed.value = await fetchMessages(activeId.value)
+
+    // 当前用户 id 用来判断推送消息归属（WS 报文只带 senderId，没有 isSelf）
+    const profile = await authApi.profile().catch(() => null)
+    meId.value = profile?.userId ?? ''
+
+    let hasConnected = false
+    unsubscribers.push(
+      realtime.on('status', (payload) => {
+        const next = String(payload.status ?? 'closed') as RealtimeStatus
+        connState.value = next
+        if (next === 'open') {
+          // 断线期间的消息只落在库里，本地列表已过期，重连成功后补一次
+          if (hasConnected) void refreshSessions()
+          hasConnected = true
+        }
+      }),
+      realtime.on('message', onRemoteMessage),
+      realtime.on('recall', onRemoteRecall),
+      realtime.on('update', onRemoteUpdate),
+    )
+
+    const token = getToken()
+    if (token) realtime.connect(token)
+    else connState.value = 'closed'
   }
   scrollToBottom()
+})
+
+onUnmounted(() => {
+  for (const off of unsubscribers.splice(0)) off()
+  realtime.close()
 })
 
 const tab = ref<'all' | 'unread' | 'at' | 'draft'>('all')
@@ -84,6 +225,7 @@ const normal = computed(() => visibleSessions.value.filter((s) => !s.pinned))
 
 function select(id: string) {
   store.commit('ui/SET_ACTIVE_SESSION', id)
+  markConversationRead(id)
 }
 
 /** 同一个人连续发的消息折叠展示：不重复头像与昵称，只保留气泡 */
@@ -191,6 +333,10 @@ const infoOpen = ref(false)
 
     <!-- L3 聊天主区 -->
     <section class="l3-main">
+      <div v-if="connState !== 'open'" class="conn-banner">
+        <span class="conn-dot" />
+        {{ connState === 'connecting' ? '正在连接实时通道…' : '实时连接已断开，正在自动重连…' }}
+      </div>
       <header class="chat-header">
         <div class="head-main">
           <h1>{{ activeSession.name }}</h1>
@@ -440,6 +586,31 @@ const infoOpen = ref(false)
   display: flex;
   flex-direction: column;
   background: var(--dt-bg-body);
+}
+
+.conn-banner {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--dt-space-2);
+  padding: 6px var(--dt-space-5);
+  font-size: var(--dt-fs-sm);
+  color: var(--dt-warning, #ff7d00);
+  background: var(--dt-bg-hover, #faf6ee);
+  border-bottom: 1px solid var(--dt-border-light);
+}
+
+.conn-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: conn-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes conn-pulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
 }
 
 .chat-header {
