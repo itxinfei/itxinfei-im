@@ -187,6 +187,27 @@ public class ImGroupServiceImpl implements ImGroupService {
         group.setUpdateTime(LocalDateTime.now());
         imGroupMapper.updateImGroup(group);
 
+        // 群名/头像同步到会话，否则会话列表与详情仍显示旧名
+        Long conversationId = group.getConversationId();
+        if (conversationId != null) {
+            ImConversation conversation = imConversationMapper.selectById(conversationId);
+            if (conversation != null) {
+                conversation.setName(group.getName());
+                conversation.setAvatar(group.getAvatar());
+                conversation.setUpdateTime(LocalDateTime.now());
+                imConversationMapper.updateById(conversation);
+            }
+            // 会话列表有 5 分钟缓存，不清会继续显示旧群名
+            List<ImConversationMember> members = imConversationMemberMapper.selectByConversationId(conversationId);
+            if (members != null) {
+                for (ImConversationMember member : members) {
+                    if (member != null && member.getUserId() != null) {
+                        imRedisUtil.delete(SystemConstants.CACHE_KEY_CONVERSATION_LIST + member.getUserId());
+                    }
+                }
+            }
+        }
+
         // 清除缓存
         imRedisUtil.evictGroupInfo(groupId);
     }
