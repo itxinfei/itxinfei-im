@@ -1,6 +1,7 @@
 package com.itxinfei.im.mq;
 
 import com.itxinfei.im.domain.ImMessage;
+import org.apache.rocketmq.common.ServiceState;
 import org.apache.rocketmq.client.producer.DefaultMQProducer;
 import org.apache.rocketmq.common.message.Message;
 import org.slf4j.Logger;
@@ -36,6 +37,10 @@ public class RocketMqMessageEventPublisher implements ImMessageEventPublisher {
         }
         DefaultMQProducer producer = producerProvider.getIfAvailable();
         if (producer == null) {
+            return;
+        }
+        // 生产者启动失败时（如 NameServer 掉线）已降级关闭，直接跳过，避免每条消息都刷告警
+        if (!ServiceState.RUNNING.equals(producer.getDefaultMQProducerImpl().getServiceState())) {
             return;
         }
         try {
