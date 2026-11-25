@@ -74,6 +74,7 @@ public class ImConversationServiceImpl implements ImConversationService {
     private final ImGroupMapper imGroupMapper;
     private final com.itxinfei.im.util.MessageEncryptionUtil encryptionUtil;
     private final com.itxinfei.im.util.ImDistributedLock distributedLock;
+    private final com.itxinfei.im.service.ImGroupService imGroupService;
 
     /**
      * 构造器注入依赖
@@ -89,7 +90,8 @@ public class ImConversationServiceImpl implements ImConversationService {
             ImRedisUtil imRedisUtil,
             ImGroupMapper imGroupMapper,
             com.itxinfei.im.util.MessageEncryptionUtil encryptionUtil,
-            com.itxinfei.im.util.ImDistributedLock distributedLock) {
+            com.itxinfei.im.util.ImDistributedLock distributedLock,
+            com.itxinfei.im.service.ImGroupService imGroupService) {
         this.imConversationMapper = imConversationMapper;
         this.imConversationMemberMapper = imConversationMemberMapper;
         this.imGroupMemberMapper = imGroupMemberMapper;
@@ -102,6 +104,7 @@ public class ImConversationServiceImpl implements ImConversationService {
         this.imGroupMapper = imGroupMapper;
         this.encryptionUtil = encryptionUtil;
         this.distributedLock = distributedLock;
+        this.imGroupService = imGroupService;
     }
 
     @Override
@@ -667,46 +670,31 @@ public class ImConversationServiceImpl implements ImConversationService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long createGroupConversation(Long userId, ImGroupConversationCreateRequest request) {
-        // 创建群聊会话
-        ImConversation conversation = new ImConversation();
-        conversation.setType(CONVERSATION_TYPE_GROUP);
-        conversation.setTargetId(null);
-        conversation.setLastMessageId(null);
-        conversation.setCreateTime(LocalDateTime.now());
-        conversation.setUpdateTime(LocalDateTime.now());
-
-        int result = imConversationMapper.insert(conversation);
-        if (result <= 0) {
-            throw new BusinessException(ImErrorCode.CREATE_CONVERSATION_FAILED, "创建群聊会话失败");
+        // 旧入口也统一走群服务，避免再建出没有 im_group、target_id 为 null 的裸会话
+        if (request.getGroupName() == null || request.getGroupName().isBlank()) {
+            throw new BusinessException("群名称不能为空");
         }
+        com.itxinfei.im.dto.group.ImGroupCreateRequest groupRequest =
+                new com.itxinfei.im.dto.group.ImGroupCreateRequest();
+        groupRequest.setName(request.getGroupName());
+        groupRequest.setAvatar(request.getGroupAvatar());
+        groupRequest.setMemberIds(request.getMemberIds());
+        return resolveGroupConversationId(imGroupService.createGroup(groupRequest, userId));
+    }
 
-        Long conversationId = conversation.getId();
-
-        // 添加创建者到会话成员
-        addMemberToConversation(conversationId, userId);
-
-        // 清除创建者缓存
-        clearConversationListCache(userId);
-
-        // 添加其他成员到会话
-        if (request.getMemberIds() != null && !request.getMemberIds().isEmpty()) {
-            // 批量验证用户存在性
-            List<Long> validMemberIds = request.getMemberIds().stream()
-                    .filter(id -> !id.equals(userId))
-                    .collect(Collectors.toList());
-            if (!validMemberIds.isEmpty()) {
-                List<SysUser> users = imUserMapper.selectImUserListByIds(validMemberIds);
-                Set<Long> existingIds = users.stream().map(SysUser::getUserId).collect(Collectors.toSet());
-                validMemberIds = validMemberIds.stream().filter(existingIds::contains).collect(Collectors.toList());
-            }
-
-            for (Long memberId : validMemberIds) {
-                addMemberToConversation(conversationId, memberId);
-                clearConversationListCache(memberId);
-            }
+    /**
+     * 群服务返回的是群ID，会话接口对外返回会话ID：按群回写的 conversation_id 换回来，缺失时退回群ID
+     *
+     * @param groupId 群ID
+     * @return 会话ID
+     */
+    private Long resolveGroupConversationId(Long groupId) {
+        ImGroup created = imGroupMapper.selectImGroupById(groupId);
+        if (created != null && created.getConversationId() != null) {
+            return created.getConversationId();
         }
-
-        return conversationId;
+        log.warn("新建群 {} 未拿到 conversation_id，退回返回群ID", groupId);
+        return groupId;
     }
 
     @Override
@@ -725,12 +713,17 @@ public class ImConversationServiceImpl implements ImConversationService {
             privateRequest.setPeerUserId(request.getTargetId());
             return createPrivateConversation(userId, privateRequest);
         } else if (CONVERSATION_TYPE_GROUP.equalsIgnoreCase(request.getType())) {
-            // 创建群聊会话
-            ImGroupConversationCreateRequest groupRequest = new ImGroupConversationCreateRequest();
-            groupRequest.setGroupName(request.getGroupName());
-            groupRequest.setGroupAvatar(request.getGroupAvatar());
+            // 建群统一委托群服务：同时创建 im_group 与会话、回写 conversation_id、同步会话成员；
+            // 原来只插裸会话（target_id 为 null、无 im_group）会建出没有群管理能力的会话
+            if (request.getGroupName() == null || request.getGroupName().isBlank()) {
+                throw new BusinessException("群名称不能为空");
+            }
+            com.itxinfei.im.dto.group.ImGroupCreateRequest groupRequest =
+                    new com.itxinfei.im.dto.group.ImGroupCreateRequest();
+            groupRequest.setName(request.getGroupName());
+            groupRequest.setAvatar(request.getGroupAvatar());
             groupRequest.setMemberIds(request.getMemberIds());
-            return createGroupConversation(userId, groupRequest);
+            return resolveGroupConversationId(imGroupService.createGroup(groupRequest, userId));
         } else {
             throw new BusinessException(ImErrorCode.INVALID_CONVERSATION_TYPE, "不支持的会话类型");
         }
