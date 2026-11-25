@@ -257,7 +257,8 @@ public class ImTaskController {
     
     @GetMapping("/{taskId}/comments")
     public Result<List<Map<String, Object>>> getComments(@PathVariable Long taskId) {
-        List<Map<String, Object>> comments = taskService.getComments(taskId);
+        Long userId = SecurityUtils.getLoginUserId();
+        List<Map<String, Object>> comments = taskService.getComments(taskId, userId);
         return Result.success(comments);
     }
 

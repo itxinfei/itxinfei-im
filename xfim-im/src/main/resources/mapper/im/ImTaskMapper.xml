@@ -33,6 +33,7 @@
         <result column="remark" property="remark"/>
         <result column="create_time" property="createTime"/>
         <result column="update_time" property="updateTime"/>
+        <result column="is_deleted" property="isDeleted"/>
     </resultMap>
 
     <select id="selectTaskPage" resultMap="BaseResultMap">
@@ -47,9 +48,17 @@
         LEFT JOIN sys_user a ON t.assignee_id = a.user_id
         LEFT JOIN sys_dept d ON t.department_id = d.dept_id
         <where>
+            AND t.is_deleted = 0
+            <!-- 可见范围：创建人 / 负责人 / 关注人，杜绝空条件翻全站任务 -->
+            <if test="req.ownerId != null">
+                AND (t.creator_id = #{req.ownerId}
+                     OR t.assignee_id = #{req.ownerId}
+                     OR CONCAT(',', REPLACE(REPLACE(REPLACE(IFNULL(t.followers, ''), '[', ''), ']', ''), ' ', ''), ',')
+                        LIKE CONCAT('%,', #{req.ownerId}, ',%'))
+            </if>
             <if test="req.keyword != null and req.keyword != ''">
-                AND t.title LIKE CONCAT('%', #{req.keyword}, '%')
-                OR t.description LIKE CONCAT('%', #{req.keyword}, '%')
+                AND (t.title LIKE CONCAT('%', #{req.keyword}, '%')
+                     OR t.description LIKE CONCAT('%', #{req.keyword}, '%'))
             </if>
             <if test="req.projectId != null">
                 AND t.project_id = #{req.projectId}
@@ -92,11 +101,15 @@
                 AND t.status != 'COMPLETED'
                 AND t.status != 'CANCELLED'
             </if>
-            <if test="req.myCreatedOnly">
-                AND t.creator_id = #{req.myCreatedOnly}
+            <if test="req.myCreatedOnly != null and req.myCreatedOnly">
+                AND t.creator_id = #{req.ownerId}
             </if>
-            <if test="req.myAssignedOnly">
-                AND t.assignee_id = #{req.myAssignedOnly}
+            <if test="req.myAssignedOnly != null and req.myAssignedOnly">
+                AND t.assignee_id = #{req.ownerId}
+            </if>
+            <if test="req.myFollowedOnly != null and req.myFollowedOnly">
+                AND CONCAT(',', REPLACE(REPLACE(REPLACE(IFNULL(t.followers, ''), '[', ''), ']', ''), ' ', ''), ',')
+                    LIKE CONCAT('%,', #{req.ownerId}, ',%')
             </if>
         </where>
         <choose>
@@ -141,6 +154,7 @@
         LEFT JOIN sys_user c ON t.creator_id = c.user_id
         LEFT JOIN sys_user a ON t.assignee_id = a.user_id
         WHERE t.assignee_id = #{userId}
+          AND t.is_deleted = 0
         <if test="status != null and status != ''">
             AND t.status = #{status}
         </if>
@@ -154,6 +168,7 @@
           AND status != 'COMPLETED'
           AND status != 'CANCELLED'
           AND due_date &lt; #{currentDate}
+          AND is_deleted = 0
     </select>
 
     <select id="selectOverdueTasks" resultMap="BaseResultMap">
@@ -166,6 +181,7 @@
         WHERE t.due_date &lt; #{currentDate}
           AND t.status != 'COMPLETED'
           AND t.status != 'CANCELLED'
+          AND t.is_deleted = 0
         ORDER BY t.due_date ASC
     </select>
 

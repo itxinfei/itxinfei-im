@@ -59,6 +59,8 @@ public class ImTaskServiceImpl implements ImTaskService {
     private static final int COMPLETION_PERCENT_COMPLETE = 100;
     /** 未删除状态 */
     private static final int NOT_DELETED = 0;
+    /** 已删除状态 */
+    private static final int DELETED = 1;
 
     @Autowired
     private ImTaskMapper taskMapper;
@@ -94,14 +96,12 @@ public class ImTaskServiceImpl implements ImTaskService {
             task.setFollowers(toJson(request.getFollowerIds()));
         }
 
-        // 如果是子任务，更新父任务的hasSubtask标记
+        // 如果是子任务，先确认父任务对当前用户可见，避免给别人的任务挂子任务
         if (request.getParentId() != null) {
-            ImTask parentTask = taskMapper.selectById(request.getParentId());
-            if (parentTask != null) {
-                parentTask.setHasSubtask(true);
-                parentTask.setUpdateTime(LocalDateTime.now());
-                taskMapper.updateById(parentTask);
-            }
+            ImTask parentTask = requireVisible(request.getParentId(), userId);
+            parentTask.setHasSubtask(true);
+            parentTask.setUpdateTime(LocalDateTime.now());
+            taskMapper.updateById(parentTask);
         }
 
         taskMapper.insert(task);
@@ -112,10 +112,7 @@ public class ImTaskServiceImpl implements ImTaskService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updateTask(ImTaskUpdateRequest request, Long userId) {
-        ImTask task = taskMapper.selectById(request.getId());
-        if (task == null) {
-            BusinessExceptionHelper.throwTaskNotFound();
-        }
+        ImTask task = requireOperable(request.getId(), userId, "更新");
 
         // 更新字段
         if (request.getTitle() != null) {
@@ -186,34 +183,29 @@ public class ImTaskServiceImpl implements ImTaskService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteTask(Long taskId, Long userId) {
-        ImTask task = taskMapper.selectById(taskId);
-        if (task == null) {
-            BusinessExceptionHelper.throwTaskNotFound();
-        }
+        // 检查权限：创建人 / 负责人可删，避免 assigneeId 为空时 NPE
+        ImTask task = requireOperable(taskId, userId, "删除");
 
-        // 检查权限
-        if (!task.getCreatorId().equals(userId) && !task.getAssigneeId().equals(userId)) {
-            throw new BusinessException("无权限删除此任务");
-        }
-
-        // 如果有子任务，先删除子任务
-        if (task.getHasSubtask()) {
+        // 如果有子任务，子任务同步标记删除
+        if (Boolean.TRUE.equals(task.getHasSubtask())) {
             List<ImTask> subtasks = taskMapper.selectSubtasks(taskId);
             for (ImTask subtask : subtasks) {
-                taskMapper.deleteById(subtask.getId());
+                subtask.setIsDeleted(DELETED);
+                subtask.setUpdateTime(LocalDateTime.now());
+                taskMapper.updateById(subtask);
             }
         }
 
-        taskMapper.deleteById(taskId);
+        // 只做标记删除，不做物理删除
+        task.setIsDeleted(DELETED);
+        task.setUpdateTime(LocalDateTime.now());
+        taskMapper.updateById(task);
         log.info("删除任务成功: taskId={}, operator={}", taskId, userId);
     }
 
     @Override
     public ImTaskDetailVO getTaskDetail(Long taskId, Long userId) {
-        ImTask task = taskMapper.selectById(taskId);
-        if (task == null) {
-            BusinessExceptionHelper.throwTaskNotFound();
-        }
+        ImTask task = requireVisible(taskId, userId);
 
         ImTaskDetailVO detailVO = convertToDetailVO(task);
 
@@ -227,7 +219,7 @@ public class ImTaskServiceImpl implements ImTaskService {
         }
 
         // 获取评论
-        List<Map<String, Object>> comments = getComments(taskId);
+        List<Map<String, Object>> comments = getComments(taskId, userId);
         detailVO.setComments(convertToCommentVO(comments));
 
         // 获取附件
@@ -239,6 +231,8 @@ public class ImTaskServiceImpl implements ImTaskService {
 
     @Override
     public IPage<ImTaskVO> getTaskPage(ImTaskQueryRequest request, Long userId) {
+        // 由服务端注入当前用户，杜绝客户端传空条件翻全站任务
+        request.setOwnerId(userId);
         Page<ImTask> page = new Page<>(request.getPageNum(), request.getPageSize());
         IPage<ImTask> taskPage = taskMapper.selectTaskPage(page, request);
 
@@ -263,10 +257,7 @@ public class ImTaskServiceImpl implements ImTaskService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void assignTask(Long taskId, Long assigneeId, Long userId) {
-        ImTask task = taskMapper.selectById(taskId);
-        if (task == null) {
-            BusinessExceptionHelper.throwTaskNotFound();
-        }
+        ImTask task = requireCreator(taskId, userId, "分配");
 
         task.setAssigneeId(assigneeId);
         task.setUpdateTime(LocalDateTime.now());
@@ -277,10 +268,7 @@ public class ImTaskServiceImpl implements ImTaskService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updateTaskStatus(Long taskId, String status, Long userId) {
-        ImTask task = taskMapper.selectById(taskId);
-        if (task == null) {
-            BusinessExceptionHelper.throwTaskNotFound();
-        }
+        ImTask task = requireOperable(taskId, userId, "更新状态");
 
         task.setStatus(status);
         task.setUpdateTime(LocalDateTime.now());
@@ -295,10 +283,7 @@ public class ImTaskServiceImpl implements ImTaskService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updateProgress(Long taskId, Integer percent, Long userId) {
-        ImTask task = taskMapper.selectById(taskId);
-        if (task == null) {
-            BusinessExceptionHelper.throwTaskNotFound();
-        }
+        ImTask task = requireOperable(taskId, userId, "更新进度");
 
         task.setCompletionPercent(percent);
         task.setUpdateTime(LocalDateTime.now());
@@ -313,21 +298,10 @@ public class ImTaskServiceImpl implements ImTaskService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void toggleFollow(Long taskId, Long userId) {
-        ImTask task = taskMapper.selectById(taskId);
-        if (task == null) {
-            BusinessExceptionHelper.throwTaskNotFound();
-        }
+        // 只允许创建人/负责人关注：否则任意登录用户都能靠"关注"给自己提权读取别人任务
+        ImTask task = requireOperable(taskId, userId, "关注");
 
-        Set<Long> followers = new HashSet<>();
-        if (task.getFollowers() != null && !task.getFollowers().isEmpty()) {
-            try {
-                List<Long> list = MAPPER.readValue(task.getFollowers(),
-                        MAPPER.getTypeFactory().constructCollectionType(List.class, Long.class));
-                followers = new HashSet<>(list);
-            } catch (Exception e) {
-                log.warn("解析关注人失败: taskId={}", taskId);
-            }
-        }
+        Set<Long> followers = parseFollowerIds(task);
 
         if (followers.contains(userId)) {
             followers.remove(userId);
@@ -343,10 +317,7 @@ public class ImTaskServiceImpl implements ImTaskService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long addComment(Long taskId, String content, Long replyToId, Long userId) {
-        ImTask task = taskMapper.selectById(taskId);
-        if (task == null) {
-            BusinessExceptionHelper.throwTaskNotFound();
-        }
+        requireVisible(taskId, userId);
 
         ImTaskComment comment = new ImTaskComment();
         comment.setTaskId(taskId);
@@ -379,7 +350,9 @@ public class ImTaskServiceImpl implements ImTaskService {
     }
 
     @Override
-    public List<Map<String, Object>> getComments(Long taskId) {
+    public List<Map<String, Object>> getComments(Long taskId, Long userId) {
+        requireVisible(taskId, userId);
+
         List<ImTaskComment> comments = taskCommentMapper.selectByTaskId(taskId);
         List<Map<String, Object>> result = new ArrayList<>();
         for (ImTaskComment comment : comments) {
@@ -400,10 +373,7 @@ public class ImTaskServiceImpl implements ImTaskService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long addAttachment(Long taskId, String fileName, String fileUrl, Long fileSize, Long userId) {
-        ImTask task = taskMapper.selectById(taskId);
-        if (task == null) {
-            BusinessExceptionHelper.throwTaskNotFound();
-        }
+        requireVisible(taskId, userId);
 
         ImTaskAttachment attachment = new ImTaskAttachment();
         attachment.setTaskId(taskId);
@@ -431,7 +401,9 @@ public class ImTaskServiceImpl implements ImTaskService {
             throw new BusinessException("无权限删除此附件");
         }
 
-        taskAttachmentMapper.deleteById(attachmentId);
+        // 标记删除，不做物理删除
+        attachment.setIsDeleted(DELETED);
+        taskAttachmentMapper.updateById(attachment);
         log.info("删除任务附件成功: attachmentId={}, userId={}", attachmentId, userId);
     }
 
@@ -480,6 +452,7 @@ public class ImTaskServiceImpl implements ImTaskService {
 
     @Override
     public List<ImTaskVO> getSubtasks(Long parentId, Long userId) {
+        requireVisible(parentId, userId);
         List<ImTask> subtasks = taskMapper.selectSubtasks(parentId);
         return subtasks.stream()
                 .map(this::convertToVO)
@@ -489,10 +462,7 @@ public class ImTaskServiceImpl implements ImTaskService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long copyTask(Long taskId, Long userId) {
-        ImTask sourceTask = taskMapper.selectById(taskId);
-        if (sourceTask == null) {
-            BusinessExceptionHelper.throwTaskNotFound();
-        }
+        ImTask sourceTask = requireVisible(taskId, userId);
 
         ImTask newTask = new ImTask();
         BeanUtils.copyProperties(sourceTask, newTask);
@@ -516,6 +486,82 @@ public class ImTaskServiceImpl implements ImTaskService {
      */
     private String generateTaskNumber() {
         return TASK_NUMBER_PREFIX + System.currentTimeMillis();
+    }
+
+    /**
+     * 任务是否在当前用户的可见范围（创建人 / 负责人 / 关注人）
+     */
+    private boolean isVisibleTo(ImTask task, Long userId) {
+        if (userId == null) {
+            return false;
+        }
+        if (userId.equals(task.getCreatorId()) || userId.equals(task.getAssigneeId())) {
+            return true;
+        }
+        return parseFollowerIds(task).contains(userId);
+    }
+
+    /**
+     * 解析关注人ID列表
+     */
+    private Set<Long> parseFollowerIds(ImTask task) {
+        if (task.getFollowers() == null || task.getFollowers().isEmpty()) {
+            return new HashSet<>();
+        }
+        try {
+            List<Long> list = MAPPER.readValue(task.getFollowers(),
+                    MAPPER.getTypeFactory().constructCollectionType(List.class, Long.class));
+            return new HashSet<>(list);
+        } catch (Exception e) {
+            log.warn("解析关注人失败: taskId={}", task.getId());
+            return new HashSet<>();
+        }
+    }
+
+    /**
+     * 校验任务可见性，越权直接拒绝：
+     * 避免任何人凭 taskId 读取别人任务的标题、描述、评论、附件
+     */
+    private ImTask requireVisible(Long taskId, Long userId) {
+        ImTask task = taskMapper.selectById(taskId);
+        if (task == null || (task.getIsDeleted() != null && task.getIsDeleted() == DELETED)) {
+            BusinessExceptionHelper.throwTaskNotFound();
+            return null;
+        }
+        if (!isVisibleTo(task, userId)) {
+            throw new BusinessException("无权访问此任务");
+        }
+        return task;
+    }
+
+    /**
+     * 校验任务写权限（创建人 / 负责人）
+     */
+    private ImTask requireOperable(Long taskId, Long userId, String action) {
+        ImTask task = taskMapper.selectById(taskId);
+        if (task == null || (task.getIsDeleted() != null && task.getIsDeleted() == DELETED)) {
+            BusinessExceptionHelper.throwTaskNotFound();
+            return null;
+        }
+        if (!userId.equals(task.getCreatorId()) && !userId.equals(task.getAssigneeId())) {
+            throw new BusinessException("无权限" + action + "此任务");
+        }
+        return task;
+    }
+
+    /**
+     * 校验任务创建人权限（分配负责人只允许创建人操作）
+     */
+    private ImTask requireCreator(Long taskId, Long userId, String action) {
+        ImTask task = taskMapper.selectById(taskId);
+        if (task == null || (task.getIsDeleted() != null && task.getIsDeleted() == DELETED)) {
+            BusinessExceptionHelper.throwTaskNotFound();
+            return null;
+        }
+        if (!userId.equals(task.getCreatorId())) {
+            throw new BusinessException("无权限" + action + "此任务");
+        }
+        return task;
     }
 
     /**

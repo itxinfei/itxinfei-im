@@ -43,7 +43,7 @@ public interface ImTaskMapper extends BaseMapper<ImTask> {
      * @param userId 用户ID
      * @return 任务列表
      */
-    @Select("SELECT * FROM im_task WHERE creator_id = #{userId} ORDER BY create_time DESC")
+    @Select("SELECT * FROM im_task WHERE creator_id = #{userId} AND is_deleted = 0 ORDER BY create_time DESC")
     List<ImTask> selectByCreatorId(@Param("userId") Long userId);
 
     /**
@@ -52,7 +52,7 @@ public interface ImTaskMapper extends BaseMapper<ImTask> {
      * @param parentId 父任务ID
      * @return 子任务列表
      */
-    @Select("SELECT * FROM im_task WHERE parent_id = #{parentId} ORDER BY create_time ASC")
+    @Select("SELECT * FROM im_task WHERE parent_id = #{parentId} AND is_deleted = 0 ORDER BY create_time ASC")
     List<ImTask> selectSubtasks(@Param("parentId") Long parentId);
 
     /**
@@ -61,7 +61,7 @@ public interface ImTaskMapper extends BaseMapper<ImTask> {
      * @param userId 用户ID
      * @return 数量
      */
-    @Select("SELECT COUNT(*) FROM im_task WHERE assignee_id = #{userId} AND status != 'COMPLETED' AND status != 'CANCELLED'")
+    @Select("SELECT COUNT(*) FROM im_task WHERE assignee_id = #{userId} AND status != 'COMPLETED' AND status != 'CANCELLED' AND is_deleted = 0")
     Integer countUncompletedByAssignee(@Param("userId") Long userId);
 
     /**

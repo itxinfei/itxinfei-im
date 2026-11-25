@@ -73,6 +73,11 @@ public class ImTaskQueryRequest extends PageRequest {
     
     private Boolean myFollowedOnly = false;
 
+    /**
+     * 当前登录用户ID，由服务端注入用于限定可见范围，客户端传值无效
+     */
+    private Long ownerId;
+
     
     private String orderBy = "createTime";
 

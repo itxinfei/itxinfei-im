@@ -143,6 +143,9 @@ public class ImTask implements Serializable {
     @TableField("update_time")
     private LocalDateTime updateTime;
 
+    @TableField("is_deleted")
+    private Integer isDeleted;
+
     @TableField(exist = false)
     
     private String creatorName;

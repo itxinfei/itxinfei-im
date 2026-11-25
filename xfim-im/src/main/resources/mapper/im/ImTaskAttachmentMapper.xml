@@ -13,6 +13,7 @@
         <result column="file_type" property="fileType"/>
         <result column="upload_user_id" property="uploadUserId"/>
         <result column="upload_time" property="uploadTime"/>
+        <result column="is_deleted" property="isDeleted"/>
         <result column="uploader_name" property="uploaderName"/>
         <result column="uploader_avatar" property="uploaderAvatar"/>
     </resultMap>
@@ -24,6 +25,7 @@
         FROM im_task_attachment a
         LEFT JOIN sys_user u ON a.upload_user_id = u.user_id
         WHERE a.task_id = #{taskId}
+          AND a.is_deleted = 0
         ORDER BY a.upload_time DESC
     </select>
 
@@ -31,6 +33,7 @@
         SELECT COUNT(*)
         FROM im_task_attachment
         WHERE task_id = #{taskId}
+          AND is_deleted = 0
     </select>
 
 </mapper>
