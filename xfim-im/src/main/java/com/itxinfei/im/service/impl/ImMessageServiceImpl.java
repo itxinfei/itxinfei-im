@@ -1030,6 +1030,50 @@ public class ImMessageServiceImpl implements ImMessageService {
     }
 
     @Override
+    public java.util.Map<String, Object> syncMessages(Long conversationId, Long userId, Long sinceSeq, Integer limit) {
+        com.itxinfei.im.domain.ImConversationMember member = imConversationMemberMapper
+                .selectByConversationIdAndUserId(conversationId, userId);
+        if (member == null) {
+            throw new BusinessException("无权访问该会话的消息");
+        }
+
+        int size = Optional.ofNullable(limit)
+                .filter(l -> l > 0)
+                .map(l -> Math.min(l, 500))
+                .orElse(200);
+        Long cursor = (sinceSeq == null || sinceSeq < 0) ? 0L : sinceSeq;
+
+        List<ImMessage> list = imMessageMapper.selectList(
+                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<ImMessage>()
+                        .eq(ImMessage::getConversationId, conversationId)
+                        .gt(ImMessage::getSeq, cursor)
+                        .eq(ImMessage::getIsDeleted, 0)
+                        .orderByAsc(ImMessage::getSeq)
+                        .last("limit " + (size + 1)));
+
+        boolean hasMore = list.size() > size;
+        if (hasMore) {
+            list = new ArrayList<>(list.subList(0, size));
+        }
+
+        List<ImMessageVO> voList = new ArrayList<>();
+        for (ImMessage message : list) {
+            ImMessageVO vo = new ImMessageVO();
+            BeanUtils.copyProperties(message, vo);
+            vo.setSendTime(message.getCreateTime());
+            vo.setContent(encryptionUtil.decryptMessage(message.getContent()));
+            voList.add(vo);
+        }
+
+        Long nextSeq = list.isEmpty() ? cursor : list.get(list.size() - 1).getSeq();
+        java.util.Map<String, Object> data = new java.util.HashMap<>();
+        data.put("messages", voList);
+        data.put("nextSeq", nextSeq);
+        data.put("hasMore", hasMore);
+        return data;
+    }
+
+    @Override
     public List<ImMessageVO> getMessagesBySeqRange(Long conversationId, Long startSeq, Long endSeq) {
         log.info("Gap filling: fetching messages for conversation {} from seq {} to {}", 
                  conversationId, startSeq, endSeq);

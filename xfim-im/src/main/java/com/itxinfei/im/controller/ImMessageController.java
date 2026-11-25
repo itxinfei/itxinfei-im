@@ -88,6 +88,18 @@ public class ImMessageController {
         return Result.success(list);
     }
 
+    /**
+     * 按 seq 游标增量同步消息（断线重连 / 多端同步 / 未读数校准）
+     * 返回 messages、nextSeq、hasMore；客户端下次带 nextSeq 继续拉取。
+     */
+    @GetMapping("/sync")
+    public Result<Map<String, Object>> sync(@RequestParam Long conversationId,
+                                            @RequestParam(required = false) Long sinceSeq,
+                                            @RequestParam(required = false) Integer limit) {
+        Long userId = SecurityUtils.getLoginUserId();
+        return Result.success(imMessageService.syncMessages(conversationId, userId, sinceSeq, limit));
+    }
+
     @DeleteMapping("/{messageId}/recall")
     public Result<Void> recall(@PathVariable Long messageId) {
         Long userId = SecurityUtils.getLoginUserId();
