@@ -105,6 +105,13 @@
             <version>${zxing.version}</version>
         </dependency>
 
+        <!-- MinIO 对象存储 SDK（Boot BOM 不含，独立版本） -->
+        <dependency>
+            <groupId>io.minio</groupId>
+            <artifactId>minio</artifactId>
+            <version>8.5.17</version>
+        </dependency>
+
     </dependencies>
 
 </project>

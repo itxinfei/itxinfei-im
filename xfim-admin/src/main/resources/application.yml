@@ -79,8 +79,8 @@ spring:
       port: 6379
       # 数据库索引
       database: 0
-      # 密码
-      password:
+      # 密码（192.168.20.88 的 redis 开了 requirepass）
+      password: 123456
       # 连接超时时间
       timeout: 10s
       lettuce:
@@ -150,6 +150,18 @@ file:
   upload:
     path: D:/xfim/uploadPath/im/
     url-prefix: /profile/im/
+  # 对象存储：local（本地磁盘）| minio（192.168.20.88 的对象存储）
+  storage:
+    type: ${FILE_STORAGE_TYPE:minio}
+    minio:
+      endpoint: http://192.168.20.88:9000
+      access-key: minioadmin
+      secret-key: itxinfei123
+      bucket: xfim
+      # 浏览器可直连的地址，留空则复用 endpoint
+      public-endpoint: http://192.168.20.88:9000
+      # 预签名有效期（秒），默认 7 天
+      presign-expiry-seconds: 604800
 
 # 备份目录
 backup:

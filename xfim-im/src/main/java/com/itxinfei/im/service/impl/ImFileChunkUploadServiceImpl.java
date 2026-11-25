@@ -13,6 +13,7 @@ import com.itxinfei.im.mapper.ImFileAssetMapper;
 import com.itxinfei.im.mapper.ImFileChunkDetailMapper;
 import com.itxinfei.im.mapper.ImFileChunkUploadMapper;
 import com.itxinfei.im.service.ImFileChunkUploadService;
+import com.itxinfei.im.service.ImObjectStorageService;
 import com.itxinfei.im.vo.file.ImFileChunkUploadInitVO;
 import com.itxinfei.im.vo.file.ImFileVO;
 import org.slf4j.Logger;
@@ -53,11 +54,11 @@ public class ImFileChunkUploadServiceImpl implements ImFileChunkUploadService {
     @Autowired
     private ImFileAssetMapper fileAssetMapper;
 
+    @Autowired
+    private ImObjectStorageService objectStorage;
+
     @Value("${file.upload.path:uploads/}")
     private String uploadPath;
-
-    @Value("${file.upload.url-prefix:/uploads/}")
-    private String urlPrefix;
 
     /** 上传任务过期时间（小时） */
     private static final int EXPIRE_HOURS = 24;
@@ -232,22 +233,24 @@ public class ImFileChunkUploadServiceImpl implements ImFileChunkUploadService {
             // 按分片序号排序
             chunkDetails.sort(Comparator.comparingInt(ImFileChunkDetail::getChunkNumber));
 
-            // 创建最终文件目录
-            String dateDir = LocalDateTime.now().format(SystemConstants.DATE_FORMAT_SLASH);
-            String targetDir = uploadPath + dateDir + "/";
-            Path targetPath = Paths.get(targetDir);
-            if (!Files.exists(targetPath)) {
-                Files.createDirectories(targetPath);
-            }
-
             // 生成最终文件名
+            String dateDir = LocalDateTime.now().format(SystemConstants.DATE_FORMAT_SLASH);
             String fileExtension = getFileExtension(chunkUpload.getFileName());
             String finalFileName = UUID.randomUUID().toString().replace("-", "") + "." + fileExtension;
-            String finalFilePath = targetDir + finalFileName;
-            String fileUrl = urlPrefix + dateDir + finalFileName;
+            String objectKey = dateDir + "/" + finalFileName;
+            if (objectKey.startsWith("/")) {
+                objectKey = objectKey.substring(1);
+            }
 
-            // 合并分片
-            try (FileOutputStream fos = new FileOutputStream(finalFilePath)) {
+            // 先在本地临时目录合并分片（分片本身留在本地临时区，不进对象存储）
+            String chunkDir = uploadPath + CHUNK_TEMP_DIR + request.getUploadId() + "/";
+            Path chunkPath = Paths.get(chunkDir);
+            if (!Files.exists(chunkPath)) {
+                Files.createDirectories(chunkPath);
+            }
+            File mergedTmp = new File(chunkDir + "merged_" + finalFileName);
+
+            try (FileOutputStream fos = new FileOutputStream(mergedTmp)) {
                 for (ImFileChunkDetail chunk : chunkDetails) {
                     File chunkFile = new File(chunk.getChunkPath());
                     if (!chunkFile.exists()) {
@@ -265,17 +268,27 @@ public class ImFileChunkUploadServiceImpl implements ImFileChunkUploadService {
 
             // 验证文件MD5（如果提供）
             if (request.getFileMd5() != null && !request.getFileMd5().isEmpty()) {
-                String actualMd5 = calculateFileMd5(new File(finalFilePath));
+                String actualMd5 = calculateFileMd5(mergedTmp);
                 if (!actualMd5.equalsIgnoreCase(request.getFileMd5())) {
-                    Files.deleteIfExists(Paths.get(finalFilePath));
+                    Files.deleteIfExists(mergedTmp.toPath());
                     throw new BusinessException("文件MD5校验失败");
                 }
             }
 
-            // 保存文件信息到im_file_asset表
+            // 合并后的文件写入对象存储
+            String contentType = Files.probeContentType(mergedTmp.toPath());
+            long mergedSize = mergedTmp.length();
+            try (InputStream mergedIn = new FileInputStream(mergedTmp)) {
+                objectStorage.put(objectKey, mergedIn, mergedSize, contentType);
+            }
+            Files.deleteIfExists(mergedTmp.toPath());
+
+            String fileUrl = objectStorage.getUrl(objectKey);
+
+            // 保存文件信息到im_file_asset表（filePath 存对象键，保持相对路径语义）
             ImFileAsset fileAsset = new ImFileAsset();
             fileAsset.setFileName(chunkUpload.getFileName());
-            fileAsset.setFilePath(finalFilePath);
+            fileAsset.setFilePath(objectKey);
             fileAsset.setFileSize(chunkUpload.getFileSize());
             fileAsset.setFileType(getFileType(chunkUpload.getFileName()));
             fileAsset.setFileExt(getFileExtension(chunkUpload.getFileName()));
@@ -286,7 +299,7 @@ public class ImFileChunkUploadServiceImpl implements ImFileChunkUploadService {
             fileAssetMapper.insert(fileAsset);
 
             // 更新上传任务状态
-            chunkUploadMapper.updateStatus(request.getUploadId(), SystemConstants.STATUS_COMPLETED, finalFilePath, fileUrl);
+            chunkUploadMapper.updateStatus(request.getUploadId(), SystemConstants.STATUS_COMPLETED, objectKey, fileUrl);
 
             // 删除临时分片文件
             cleanupChunks(request.getUploadId());
@@ -296,7 +309,7 @@ public class ImFileChunkUploadServiceImpl implements ImFileChunkUploadService {
             vo.setFileId(fileAsset.getId());
             vo.setFileName(chunkUpload.getFileName());
             vo.setFileSize(chunkUpload.getFileSize());
-            vo.setFilePath(finalFilePath);
+            vo.setFilePath(objectKey);
             vo.setFileUrl(fileUrl);
             vo.setFileType(getFileType(chunkUpload.getFileName()));
             vo.setFileExtension(getFileExtension(chunkUpload.getFileName()));
