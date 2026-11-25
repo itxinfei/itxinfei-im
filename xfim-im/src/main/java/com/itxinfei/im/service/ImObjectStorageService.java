@@ -60,6 +60,17 @@ public interface ImObjectStorageService {
     String getUrl(String objectKey);
 
     /**
+     * 生成客户端直传（PUT）用的预签名地址。
+     *
+     * <p>客户端拿到后直接把文件 PUT 到对象存储，字节不经过应用服务器。
+     * local 等不支持直传的实现返回 null，调用方需降级为后端中转上传。</p>
+     *
+     * @param objectKey   相对路径
+     * @param contentType MIME，可为空
+     */
+    String presignedPutUrl(String objectKey, String contentType);
+
+    /**
      * 本地实现下的绝对路径；MinIO 实现返回 null
      */
     String getLocalAbsolutePath(String objectKey);

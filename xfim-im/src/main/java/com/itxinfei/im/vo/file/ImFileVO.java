@@ -38,6 +38,12 @@ public class ImFileVO implements Serializable {
     
     private String fileUrl;
 
+    /** 缩略图访问地址（图片类才有，同样为预签名地址） */
+    private String thumbUrl;
+
+    /** 状态：ACTIVE / UPLOADING / DELETED */
+    private String status;
+
     
     private Long uploaderId;
 
