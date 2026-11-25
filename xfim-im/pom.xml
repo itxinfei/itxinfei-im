@@ -112,6 +112,13 @@
             <version>8.5.17</version>
         </dependency>
 
+        <!-- Elasticsearch Java 客户端（与服务端 9.5.7 严格同版本，JSON-P 实现由客户端传递 parsson 1.1.9） -->
+        <dependency>
+            <groupId>co.elastic.clients</groupId>
+            <artifactId>elasticsearch-java</artifactId>
+            <version>9.5.7</version>
+        </dependency>
+
     </dependencies>
 
 </project>

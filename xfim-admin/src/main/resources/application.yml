@@ -189,6 +189,15 @@ im:
   sensitive:
     enabled: true
     onBlock: REJECT
+  # 消息检索：es（Elasticsearch 9.5.7 中文全文+高亮）| mysql（LIKE 兜底，ES 不可用时自动降级）
+  search:
+    engine: ${IM_SEARCH_ENGINE:es}
+    es:
+      uris: ${IM_ES_URIS:http://192.168.20.88:9200}
+      index-name: im_message
+      connect-timeout-ms: 3000
+      socket-timeout-ms: 10000
+      rebuild-batch-size: 500
   security:
     heartbeatInterval: 30
     maxConnections: 10000

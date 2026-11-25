@@ -82,6 +82,8 @@ public class ImMessageServiceImpl implements ImMessageService {
     private final com.itxinfei.im.service.ImMessageReactionService messageReactionService;
     private final com.itxinfei.im.service.ISensitiveWordService sensitiveWordService;
     private final ApplicationEventPublisher eventPublisher;
+    private final com.itxinfei.im.search.ImMessageSearchService messageSearchService;
+    private final com.itxinfei.im.search.ImMessageIndexService messageIndexService;
 
     /**
      * 构造器注入依赖
@@ -105,7 +107,9 @@ public class ImMessageServiceImpl implements ImMessageService {
                                  com.itxinfei.im.service.ImMessageReadService messageReadService,
                                  com.itxinfei.im.service.ImMessageReactionService messageReactionService,
                                  com.itxinfei.im.service.ISensitiveWordService sensitiveWordService,
-                                 ApplicationEventPublisher eventPublisher) {
+                                 ApplicationEventPublisher eventPublisher,
+                                 com.itxinfei.im.search.ImMessageSearchService messageSearchService,
+                                 com.itxinfei.im.search.ImMessageIndexService messageIndexService) {
         this.imMessageMapper = imMessageMapper;
         this.reactionMapper = reactionMapper;
         this.readMapper = readMapper;
@@ -126,6 +130,8 @@ public class ImMessageServiceImpl implements ImMessageService {
         this.messageReactionService = messageReactionService;
         this.sensitiveWordService = sensitiveWordService;
         this.eventPublisher = eventPublisher;
+        this.messageSearchService = messageSearchService;
+        this.messageIndexService = messageIndexService;
     }
 
     /**
@@ -276,6 +282,13 @@ public class ImMessageServiceImpl implements ImMessageService {
                     // 记录幂等键
                     if (finalClientMsgId != null && !finalClientMsgId.isEmpty()) {
                         redisUtil.recordClientMsgId(finalClientMsgId, msgId);
+                    }
+
+                    // 提交后写检索索引（ES 未启用时为空操作，失败不影响主流程）
+                    try {
+                        messageIndexService.index(message);
+                    } catch (Exception e) {
+                        log.warn("写入消息检索索引失败: msgId={}", msgId, e);
                     }
                 }
             }
@@ -1034,87 +1047,9 @@ public class ImMessageServiceImpl implements ImMessageService {
             Long senderId, LocalDateTime startTime, LocalDateTime endTime,
             Integer pageNum, Integer pageSize, Boolean includeRevoked,
             Boolean exactMatch, Long userId) {
-        // 参数校验和默认值设置（使用Optional优化）
-        pageNum = Optional.ofNullable(pageNum)
-                .filter(p -> p >= 1)
-                .orElse(1);
-
-        pageSize = Optional.ofNullable(pageSize)
-                .filter(p -> p > 0)
-                .map(p -> Math.min(p, SystemConstants.MAX_PAGE_SIZE))
-                .orElse(SystemConstants.DEFAULT_PAGE_SIZE);
-
-        includeRevoked = Optional.ofNullable(includeRevoked).orElse(false);
-        exactMatch = Optional.ofNullable(exactMatch).orElse(false);
-
-        // 计算偏移量
-        int offset = (pageNum - 1) * pageSize;
-
-        // 统计总数
-        int total = imMessageMapper.countSearchResults(conversationId, keyword, messageType,
-                senderId, startTime, endTime, includeRevoked, exactMatch);
-
-        // 计算总页数
-        int totalPages = (int) Math.ceil((double) total / pageSize);
-
-        // 查询结果
-        List<ImMessage> messageList = imMessageMapper.searchMessages(conversationId, keyword, messageType,
-                senderId, startTime, endTime, includeRevoked, exactMatch, offset, pageSize);
-
-        // 优化：批量查询发送者信息，避免N+1查询问题
-        java.util.Map<Long, SysUser> userMap = new java.util.HashMap<>();
-        if (!messageList.isEmpty()) {
-            java.util.Set<Long> senderIds = new java.util.HashSet<>();
-            for (ImMessage message : messageList) {
-                senderIds.add(message.getSenderId());
-            }
-            List<SysUser> users = imUserMapper.selectImUserListByIds(new java.util.ArrayList<>(senderIds));
-            for (SysUser user : users) {
-                userMap.put(user.getUserId(), user);
-            }
-        }
-
-        // 构建结果VO
-        ImMessageSearchResultVO resultVO = new ImMessageSearchResultVO();
-        resultVO.setTotal(total);
-        resultVO.setPageNum(pageNum);
-        resultVO.setPageSize(pageSize);
-        resultVO.setTotalPages(totalPages);
-
-        List<ImMessageSearchResultVO.SearchResultItem> items = new ArrayList<>();
-
-        for (ImMessage message : messageList) {
-            ImMessageSearchResultVO.SearchResultItem item = new ImMessageSearchResultVO.SearchResultItem();
-            item.setId(message.getId());
-            item.setConversationId(message.getConversationId());
-            item.setSenderId(message.getSenderId());
-            item.setType(message.getMessageType());
-            item.setSendTime(message.getCreateTime());
-
-            // 解密消息内容
-            String decryptedContent = encryptionUtil.decryptMessage(message.getContent());
-            item.setContent(decryptedContent);
-
-            // 生成高亮片段
-            if (keyword != null && !keyword.isEmpty()) {
-                item.setHighlightSnippet(generateHighlightSnippet(decryptedContent, keyword, 100));
-            }
-
-            // 从预加载的Map中获取发送者信息（避免重复查询）
-            SysUser sender = userMap.get(message.getSenderId());
-            if (sender != null) {
-                item.setSenderName(sender.getNickName());
-                item.setSenderAvatar(sender.getAvatar());
-            } else {
-                item.setSenderName("未知用户");
-            }
-
-            item.setIsSelf(message.getSenderId().equals(userId));
-            items.add(item);
-        }
-
-        resultVO.setItems(items);
-        return resultVO;
+        // 统一委托检索服务：ES 就绪走 ES（带高亮，支持中文全文），否则自动降级 MySQL LIKE
+        return messageSearchService.search(conversationId, keyword, messageType, senderId,
+                startTime, endTime, pageNum, pageSize, includeRevoked, exactMatch, userId);
     }
 
     /**

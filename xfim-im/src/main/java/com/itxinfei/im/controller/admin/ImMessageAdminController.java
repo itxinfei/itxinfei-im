@@ -28,14 +28,18 @@ import java.util.Map;
 public class ImMessageAdminController {
 
     private final ImMessageService imMessageService;
+    private final com.itxinfei.im.search.ImMessageIndexService messageIndexService;
 
     /**
      * 构造器注入依赖
      *
-     * @param imMessageService 消息服务
+     * @param imMessageService  消息服务
+     * @param messageIndexService 消息检索索引服务
      */
-    public ImMessageAdminController(ImMessageService imMessageService) {
+    public ImMessageAdminController(ImMessageService imMessageService,
+                                    com.itxinfei.im.search.ImMessageIndexService messageIndexService) {
         this.imMessageService = imMessageService;
+        this.messageIndexService = messageIndexService;
     }
 
     /**
@@ -176,5 +180,35 @@ public class ImMessageAdminController {
         stats.put("revokedMessages", revokedMessages);
 
         return Result.success(stats);
+    }
+
+    /**
+     * 检索索引状态
+     *
+     * @return 引擎类型、是否可用、索引文档数（不可用时为 -1）
+     */
+    @GetMapping("/search-index/status")
+    public Result<Map<String, Object>> searchIndexStatus() {
+        Map<String, Object> status = new HashMap<>();
+        status.put("available", messageIndexService.available());
+        status.put("engine", messageIndexService.available() ? "es" : "mysql");
+        status.put("indexedCount", messageIndexService.indexedCount());
+        return Result.success(status);
+    }
+
+    /**
+     * 全量重建检索索引（历史消息回填 ES）
+     *
+     * @return 写入条数与耗时
+     */
+    @PostMapping("/search-index/rebuild")
+    public Result<Map<String, Object>> rebuildSearchIndex() {
+        long before = System.currentTimeMillis();
+        long indexed = messageIndexService.rebuildAll();
+        Map<String, Object> result = new HashMap<>();
+        result.put("indexed", indexed);
+        result.put("costMs", System.currentTimeMillis() - before);
+        result.put("available", messageIndexService.available());
+        return Result.success(result);
     }
 }
