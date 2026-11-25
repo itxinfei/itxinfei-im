@@ -15,8 +15,9 @@ import java.io.Serializable;
 
 public class MessageEditRequest implements Serializable {
 
-    @NotNull(message = "消息ID不能为空")
-    
+    /**
+     * 消息ID（兼容旧前端保留，实际以路径参数为准，可不传）
+     */
     private Long messageId;
 
     @NotBlank(message = "新内容不能为空")

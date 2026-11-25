@@ -204,8 +204,10 @@ im:
     recallWindowSeconds: 120
     encryption:
       enabled: true
-      key-version: 1
+      key-version: ${IM_ENCRYPTION_KEY_VERSION:1}
       key: ${IM_ENCRYPTION_KEY:aW1fZW5jcnlwdGlvbl9rZXlfMjAyNF9mb3JfbWVzc2FnZV9lbmNyeXB0aW9u}
+      # 历史密钥环，格式 "版本:密钥;版本:密钥"。轮换密钥时把旧密钥挪到这里，旧消息才能解
+      keyring: ${IM_ENCRYPTION_KEYRING:}
   file:
     maxSizeMb: 20
     allowExt: pdf,docx,xlsx,png,jpg,txt

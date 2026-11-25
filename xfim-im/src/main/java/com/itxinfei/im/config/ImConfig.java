@@ -118,6 +118,12 @@ public class ImConfig {
         /** 当前密钥版本（写入消息时记录到 encryption_key_version，便于将来轮换） */
         private Integer keyVersion = 1;
 
+        /**
+         * 历史密钥环，用于解密轮换前写入的旧消息。
+         * 格式 "版本:密钥;版本:密钥"，例如 "1:oldKey;2:anotherKey"
+         */
+        private String keyring;
+
         public Boolean getEnabled() {
             return enabled;
         }
@@ -140,6 +146,14 @@ public class ImConfig {
 
         public void setKeyVersion(Integer keyVersion) {
             this.keyVersion = keyVersion;
+        }
+
+        public String getKeyring() {
+            return keyring;
+        }
+
+        public void setKeyring(String keyring) {
+            this.keyring = keyring;
         }
     }
 
