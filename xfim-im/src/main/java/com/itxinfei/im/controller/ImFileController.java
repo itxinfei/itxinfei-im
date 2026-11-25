@@ -80,6 +80,36 @@ public class ImFileController {
     }
 
     /**
+     * 初始化客户端直传（预签名 PUT 直传对象存储，md5 命中则秒传）
+     *
+     * @param fileName    原始文件名
+     * @param fileSize    字节数
+     * @param contentType MIME
+     * @param md5         文件 md5（用于秒传，可选）
+     * @return fast=true 时返回可读地址；否则返回 uploadUrl（PUT 直传后调 confirm）
+     */
+    @PostMapping("/direct-upload/init")
+    public Result<com.itxinfei.im.vo.file.ImFileDirectUploadVO> initDirectUpload(
+            @RequestParam String fileName,
+            @RequestParam(required = false) Long fileSize,
+            @RequestParam(required = false) String contentType,
+            @RequestParam(required = false) String md5) {
+        Long userId = SecurityUtils.getLoginUserId();
+        return Result.success(imFileService.initDirectUpload(fileName, fileSize, contentType, md5, userId));
+    }
+
+    /**
+     * 客户端直传完成确认
+     *
+     * @param fileId 文件ID
+     */
+    @PostMapping("/direct-upload/confirm/{fileId}")
+    public Result<ImFileVO> confirmDirectUpload(@PathVariable Long fileId) {
+        Long userId = SecurityUtils.getLoginUserId();
+        return Result.success(imFileService.confirmDirectUpload(fileId, userId));
+    }
+
+    /**
      * 批量上传文件
      * 批量上传多个文件
      *

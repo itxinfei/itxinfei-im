@@ -43,6 +43,19 @@ public class ImFileServiceImpl implements ImFileService {
     @Autowired
     private ImObjectStorageService objectStorage;
 
+    @Autowired
+    private com.itxinfei.im.config.ImStorageProperties storageProperties;
+
+    @Autowired
+    private com.itxinfei.im.config.ImConfig imConfig;
+
+    @Autowired
+    @org.springframework.beans.factory.annotation.Qualifier("asyncExecutor")
+    private java.util.concurrent.Executor asyncExecutor;
+
+    /** 缩略图最大宽度（像素） */
+    private static final int THUMB_MAX_WIDTH = 200;
+
     @Override
     public ImFileVO uploadFile(MultipartFile file, Long userId) {
         if (file == null || file.isEmpty()) {
@@ -186,12 +199,170 @@ public class ImFileServiceImpl implements ImFileService {
         return vo;
     }
 
+    @Override
+    public com.itxinfei.im.vo.file.ImFileDirectUploadVO initDirectUpload(String fileName, Long fileSize,
+                                                                        String contentType, String md5, Long userId) {
+        if (fileName == null || fileName.isBlank()) {
+            throw new BusinessException("文件名不能为空");
+        }
+        String ext = FileUtils.getFileExtension(fileName);
+        if (ext == null || ext.isEmpty()) {
+            throw new BusinessException("文件缺少扩展名");
+        }
+        validateSizeAndExt(ext, fileSize);
+
+        String cleanMd5 = (md5 == null || md5.isBlank()) ? null : md5.trim().toLowerCase();
+        com.itxinfei.im.vo.file.ImFileDirectUploadVO vo = new com.itxinfei.im.vo.file.ImFileDirectUploadVO();
+        vo.setFileName(fileName);
+        vo.setExpiresInSeconds(storageProperties.getMinio().getPresignExpirySeconds());
+
+        // 秒传：同 md5 已有 ACTIVE 资产且对象仍在，直接复用对象键，字节不用再传
+        if (cleanMd5 != null) {
+            // 用 selectList + limit 1：selectOne 会额外追加 LIMIT 2 校验，与 last("limit 1") 冲突
+            List<ImFileAsset> candidates = imFileAssetMapper.selectList(new LambdaQueryWrapper<ImFileAsset>()
+                    .eq(ImFileAsset::getMd5, cleanMd5)
+                    .eq(ImFileAsset::getStatus, "ACTIVE")
+                    .last("limit 1"));
+            ImFileAsset existing = candidates.isEmpty() ? null : candidates.get(0);
+            if (existing != null && objectStorage.exists(existing.getFilePath())) {
+                ImFileAsset asset = new ImFileAsset();
+                asset.setFileName(fileName);
+                asset.setFilePath(existing.getFilePath());
+                asset.setFileSize(existing.getFileSize());
+                asset.setFileType(FileUtils.getFileType(ext));
+                asset.setFileExt(ext);
+                asset.setMd5(cleanMd5);
+                asset.setThumbPath(existing.getThumbPath());
+                asset.setUploaderId(userId);
+                asset.setDownloadCount(0);
+                asset.setStatus("ACTIVE");
+                asset.setCreateTime(LocalDateTime.now());
+                imFileAssetMapper.insert(asset);
+
+                vo.setFileId(asset.getId());
+                vo.setObjectKey(existing.getFilePath());
+                vo.setFast(Boolean.TRUE);
+                vo.setFileUrl(objectStorage.getUrl(existing.getFilePath()));
+                logger.info("文件秒传命中: md5={}, fileId={}", cleanMd5, asset.getId());
+                return vo;
+            }
+        }
+
+        // 新建待上传资产，返回预签名 PUT 地址（local 存储返回 null，客户端需降级走 /upload）
+        String objectKey = LocalDate.now().format(SystemConstants.DATE_FORMAT_SLASH)
+                + "/" + UUID.randomUUID() + "." + ext;
+        ImFileAsset asset = new ImFileAsset();
+        asset.setFileName(fileName);
+        asset.setFilePath(objectKey);
+        asset.setFileSize(fileSize == null ? 0L : fileSize);
+        asset.setFileType(FileUtils.getFileType(ext));
+        asset.setFileExt(ext);
+        asset.setMd5(cleanMd5);
+        asset.setUploaderId(userId);
+        asset.setDownloadCount(0);
+        asset.setStatus("UPLOADING");
+        asset.setCreateTime(LocalDateTime.now());
+        imFileAssetMapper.insert(asset);
+
+        vo.setFileId(asset.getId());
+        vo.setObjectKey(objectKey);
+        vo.setUploadUrl(objectStorage.presignedPutUrl(objectKey, contentType));
+        return vo;
+    }
+
+    @Override
+    public ImFileVO confirmDirectUpload(Long fileId, Long userId) {
+        ImFileAsset asset = imFileAssetMapper.selectById(fileId);
+        if (asset == null) {
+            BusinessExceptionHelper.throwFileNotFound();
+        }
+        if (!userId.equals(asset.getUploaderId())) {
+            throw new BusinessException("无权确认此文件");
+        }
+        if (!objectStorage.exists(asset.getFilePath())) {
+            throw new BusinessException("对象尚未上传完成，请重试");
+        }
+
+        if (!"ACTIVE".equals(asset.getStatus())) {
+            asset.setStatus("ACTIVE");
+            imFileAssetMapper.updateById(asset);
+        }
+        generateThumbnailAsync(asset);
+        return convertToVO(asset);
+    }
+
+    /**
+     * 校验大小与扩展名白名单（沿用 im.message.file 配置）
+     */
+    private void validateSizeAndExt(String ext, Long fileSize) {
+        com.itxinfei.im.config.ImConfig.File fileCfg = imConfig.getFile();
+        if (fileCfg == null) {
+            return;
+        }
+        Integer maxMb = fileCfg.getMaxSizeMb();
+        if (maxMb != null && fileSize != null && fileSize > maxMb.longValue() * 1024L * 1024L) {
+            throw new BusinessException("文件超过大小限制: " + maxMb + "MB");
+        }
+        java.util.List<String> allow = fileCfg.getAllowExt();
+        if (allow != null && !allow.isEmpty()
+                && allow.stream().noneMatch(a -> a.equalsIgnoreCase(ext))) {
+            throw new BusinessException("不支持的文件类型: " + ext);
+        }
+    }
+
+    /**
+     * 异步生成图片缩略图（宽不超过 200px），落同桶 *_thumb.jpg 并回写 thumb_path
+     */
+    private void generateThumbnailAsync(ImFileAsset asset) {
+        String ext = asset.getFileExt();
+        if (ext == null || !(ext.equalsIgnoreCase("jpg") || ext.equalsIgnoreCase("jpeg")
+                || ext.equalsIgnoreCase("png") || ext.equalsIgnoreCase("webp")
+                || ext.equalsIgnoreCase("bmp"))) {
+            return;
+        }
+        final String key = asset.getFilePath();
+        final Long id = asset.getId();
+        asyncExecutor.execute(() -> {
+            try (java.io.InputStream in = objectStorage.get(key)) {
+                java.awt.image.BufferedImage src = javax.imageio.ImageIO.read(in);
+                if (src == null || src.getWidth() <= THUMB_MAX_WIDTH) {
+                    return;
+                }
+                int targetH = Math.max((int) Math.round(src.getHeight()
+                        * (THUMB_MAX_WIDTH / (double) src.getWidth())), 1);
+                java.awt.image.BufferedImage thumb = new java.awt.image.BufferedImage(
+                        THUMB_MAX_WIDTH, targetH, java.awt.image.BufferedImage.TYPE_INT_RGB);
+                java.awt.Graphics2D g = thumb.createGraphics();
+                g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,
+                        java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+                g.drawImage(src, 0, 0, THUMB_MAX_WIDTH, targetH, null);
+                g.dispose();
+
+                java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
+                javax.imageio.ImageIO.write(thumb, "jpg", bos);
+                String thumbKey = key.replaceAll("\\.[^./]+$", "") + "_thumb.jpg";
+                objectStorage.put(thumbKey, new java.io.ByteArrayInputStream(bos.toByteArray()),
+                        bos.size(), "image/jpeg");
+
+                ImFileAsset update = new ImFileAsset();
+                update.setId(id);
+                update.setThumbPath(thumbKey);
+                imFileAssetMapper.updateById(update);
+                logger.info("缩略图生成完成: fileId={}, thumb={}", id, thumbKey);
+            } catch (Exception e) {
+                logger.warn("缩略图生成失败: fileId={}, msg={}", id, e.getMessage());
+            }
+        });
+    }
+
     private ImFileVO convertToVO(ImFileAsset asset) {
         ImFileVO vo = new ImFileVO();
         BeanUtils.copyProperties(asset, vo);
         vo.setFileId(asset.getId());
         vo.setFileExtension(asset.getFileExt());
         vo.setFileUrl(objectStorage.getUrl(asset.getFilePath()));
+        vo.setThumbUrl(asset.getThumbPath() == null ? null : objectStorage.getUrl(asset.getThumbPath()));
+        vo.setStatus(asset.getStatus());
         vo.setUploadTime(asset.getCreateTime().format(SystemConstants.DATETIME_FORMAT_STANDARD));
         vo.setDeleted("DELETED".equals(asset.getStatus()));
         return vo;

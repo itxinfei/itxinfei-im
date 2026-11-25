@@ -51,6 +51,10 @@ public class ImFileAsset implements Serializable {
     
     private String md5;
 
+    /** 缩略图对象键（图片类异步生成，读取时现签 URL） */
+    @TableField("thumb_path")
+    private String thumbPath;
+
     
     @TableField("uploader_id")
     private Long uploaderId;

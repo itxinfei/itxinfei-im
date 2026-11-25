@@ -81,4 +81,24 @@ public interface ImFileService {
      * @return 存储统计信息
      */
     ImFileStatisticsVO getStorageStatistics();
+
+    /**
+     * 初始化客户端直传：命中 md5 秒传直接返回可读地址，否则返回预签名 PUT 地址
+     *
+     * @param fileName    原始文件名（用于扩展名白名单校验与展示）
+     * @param fileSize    文件字节数
+     * @param contentType MIME，可为空
+     * @param md5         文件 md5（客户端计算，用于秒传；可为空则跳过秒传）
+     * @param userId      上传者
+     */
+    com.itxinfei.im.vo.file.ImFileDirectUploadVO initDirectUpload(String fileName, Long fileSize,
+                                                                 String contentType, String md5, Long userId);
+
+    /**
+     * 客户端直传完成确认：校验对象已落存储，置为 ACTIVE 并异步生成缩略图
+     *
+     * @param fileId 文件ID
+     * @param userId 上传者
+     */
+    ImFileVO confirmDirectUpload(Long fileId, Long userId);
 }

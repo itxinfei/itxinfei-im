@@ -62,6 +62,8 @@ public class MinioObjectStorageServiceImpl implements ImObjectStorageService {
             }
             if (cfg.isAnonymousReadPolicy()) {
                 applyAnonymousReadPolicy(cfg.getBucket());
+            } else {
+                removeAnonymousReadPolicy(cfg.getBucket());
             }
         } catch (Exception e) {
             logger.warn("MinIO 初始化检查失败（服务可能暂不可达）: {}", e.getMessage());
@@ -87,6 +89,35 @@ public class MinioObjectStorageServiceImpl implements ImObjectStorageService {
     @Override
     public String type() {
         return "minio";
+    }
+
+    /**
+     * 移除桶的匿名只读策略（urlMode=presigned 时桶必须私有，否则链接绕过签名）
+     */
+    private void removeAnonymousReadPolicy(String bucket) {
+        try {
+            client.deleteBucketPolicy(io.minio.DeleteBucketPolicyArgs.builder().bucket(bucket).build());
+            logger.info("MinIO 桶匿名只读策略已移除（预签名模式）: {}", bucket);
+        } catch (Exception e) {
+            logger.info("MinIO 桶无可移除的匿名策略（首次启动正常）: {}", e.getMessage());
+        }
+    }
+
+    @Override
+    public String presignedPutUrl(String objectKey, String contentType) {
+        ImStorageProperties.Minio cfg = properties.getMinio();
+        try {
+            String url = client.getPresignedObjectUrl(GetPresignedObjectUrlArgs.builder()
+                    .method(Method.PUT)
+                    .bucket(cfg.getBucket())
+                    .object(objectKey)
+                    .expiry(cfg.getPresignExpirySeconds(), TimeUnit.SECONDS)
+                    .build());
+            return rewriteHost(url, cfg);
+        } catch (Exception e) {
+            logger.error("生成直传预签名 URL 失败: key={}, msg={}", objectKey, e.getMessage());
+            return null;
+        }
     }
 
     @Override

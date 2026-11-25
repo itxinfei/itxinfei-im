@@ -103,6 +103,14 @@ public class LocalObjectStorageServiceImpl implements ImObjectStorageService {
         return prefix + "/" + key;
     }
 
+    /**
+     * 本地磁盘不支持客户端直传，返回 null，由业务层降级为后端中转上传
+     */
+    @Override
+    public String presignedPutUrl(String objectKey, String contentType) {
+        return null;
+    }
+
     @Override
     public String getLocalAbsolutePath(String objectKey) {
         return resolve(objectKey).getPath();
