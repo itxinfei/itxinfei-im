@@ -1052,6 +1052,12 @@ public class ImConversationServiceImpl implements ImConversationService {
     private void ensureUserSession(Long conversationId, Long userId) {
         ImUserSession userSession = imUserSessionMapper.selectByUserIdAndConversationId(userId, conversationId);
         if (userSession != null) {
+            // 被踢/退群时这里会被标记删除，重新入会话必须复活，否则会话列表里看不到
+            if (userSession.getIsDeleted() != null && userSession.getIsDeleted() == 1) {
+                userSession.setIsDeleted(0);
+                userSession.setUpdateTime(LocalDateTime.now());
+                imUserSessionMapper.updateById(userSession);
+            }
             return;
         }
         ImUserSession newSession = new ImUserSession();
