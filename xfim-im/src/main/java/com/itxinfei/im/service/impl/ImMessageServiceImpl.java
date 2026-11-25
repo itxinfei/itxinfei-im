@@ -220,6 +220,19 @@ public class ImMessageServiceImpl implements ImMessageService {
     }
 
     /**
+     * 落库前标记加密状态与密钥版本。
+     * is_encrypted / encryption_key_version 之前一直是默认值（0 / NULL），导致加密开了也没法区分密文与历史明文。
+     */
+    private void markEncryption(ImMessage message) {
+        if (encryptionUtil.isEncryptionEnabled()) {
+            message.setIsEncrypted(1);
+            message.setEncryptionKeyVersion(encryptionUtil.getKeyVersion());
+        } else {
+            message.setIsEncrypted(0);
+        }
+    }
+
+    /**
      * 实际执行发送消息的逻辑
      * 支持消息发送状态追踪
      */
@@ -241,6 +254,7 @@ public class ImMessageServiceImpl implements ImMessageService {
 
         String contentToSave = encryptionUtil.encryptMessage(plainContent);
         message.setContent(contentToSave);
+        markEncryption(message);
         message.setIsRevoked(0);
         message.setCreateTime(LocalDateTime.now());
         message.setUpdateTime(LocalDateTime.now());
@@ -790,12 +804,12 @@ public class ImMessageServiceImpl implements ImMessageService {
             BusinessExceptionHelper.throwNotAllowed("消息发送超过" + editTimeLimit + "分钟，无法编辑");
         }
 
-        // 保存编辑历史
+        // 保存编辑历史（新内容与消息主体一致加密）
         String oldContent = message.getIsEdited() == 1 ? message.getEditedContent() : message.getContent();
         ImMessageEditHistory history = new ImMessageEditHistory();
         history.setMessageId(messageId);
         history.setOldContent(oldContent);
-        history.setNewContent(newContent);
+        history.setNewContent(encryptionUtil.encryptMessage(newContent));
         history.setEditorId(userId);
         history.setEditTime(now);
         history.setCreateTime(now);
@@ -805,7 +819,7 @@ public class ImMessageServiceImpl implements ImMessageService {
         imMessageMapper.incrementEditCount(messageId);
 
         // 更新消息内容
-        message.setEditedContent(newContent);
+        message.setEditedContent(encryptionUtil.encryptMessage(newContent));
         message.setIsEdited(1);
         message.setEditTime(now);
         imMessageMapper.updateImMessage(message);
@@ -941,6 +955,7 @@ public class ImMessageServiceImpl implements ImMessageService {
             forwardContent = "[转发消息]\n" + decryptedContent;
         }
         forwardMessage.setContent(encryptionUtil.encryptMessage(forwardContent));
+        markEncryption(forwardMessage);
 
         forwardMessage.setForwardFromMessageId(messageId); // 设置转发来源消息ID
         forwardMessage.setIsRevoked(0);
@@ -1031,6 +1046,7 @@ public class ImMessageServiceImpl implements ImMessageService {
         replyMessage.setReplyToMessageId(messageId); // 设置回复消息ID
         replyMessage.setMessageType(MESSAGE_TYPE_TEXT); // 回复消息类型为TEXT
         replyMessage.setContent(encryptionUtil.encryptMessage(content));
+        markEncryption(replyMessage);
         replyMessage.setClientMsgId(clientMsgId); // 幂等性保护
         replyMessage.setIsRevoked(0);
         replyMessage.setCreateTime(LocalDateTime.now());

@@ -30,6 +30,9 @@ public class ImMessageEditHistoryServiceImpl implements ImMessageEditHistoryServ
     @Autowired
     private ImMessageEditHistoryMapper editHistoryMapper;
 
+    @Autowired
+    private com.itxinfei.im.util.MessageEncryptionUtil encryptionUtil;
+
     /**
      * 保存编辑历史
      */
@@ -58,6 +61,8 @@ public class ImMessageEditHistoryServiceImpl implements ImMessageEditHistoryServ
             return historyList.stream().map(history -> {
                 MessageEditHistoryVO vo = new MessageEditHistoryVO();
                 BeanUtils.copyProperties(history, vo);
+                vo.setOldContent(encryptionUtil.decryptMessage(history.getOldContent()));
+                vo.setNewContent(encryptionUtil.decryptMessage(history.getNewContent()));
                 return vo;
             }).collect(Collectors.toList());
         } catch (Exception e) {

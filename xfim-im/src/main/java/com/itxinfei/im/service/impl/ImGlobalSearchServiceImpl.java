@@ -52,6 +52,7 @@ public class ImGlobalSearchServiceImpl implements ImGlobalSearchService {
     private final MessageEncryptionUtil encryptionUtil;
     private final ImRedisUtil redisUtil;
     private final com.itxinfei.im.security.ImConversationAccessHelper accessHelper;
+    private final com.itxinfei.im.search.ImMessageSearchService messageSearchService;
 
     /**
      * 构造器注入依赖
@@ -69,7 +70,8 @@ public class ImGlobalSearchServiceImpl implements ImGlobalSearchService {
                                       ImConversationMapper conversationMapper,
                                       MessageEncryptionUtil encryptionUtil,
                                       ImRedisUtil redisUtil,
-                                      com.itxinfei.im.security.ImConversationAccessHelper accessHelper) {
+                                      com.itxinfei.im.security.ImConversationAccessHelper accessHelper,
+                                      com.itxinfei.im.search.ImMessageSearchService messageSearchService) {
         this.messageMapper = messageMapper;
         this.userMapper = userMapper;
         this.friendMapper = friendMapper;
@@ -84,6 +86,7 @@ public class ImGlobalSearchServiceImpl implements ImGlobalSearchService {
         this.encryptionUtil = encryptionUtil;
         this.redisUtil = redisUtil;
         this.accessHelper = accessHelper;
+        this.messageSearchService = messageSearchService;
     }
 
     @Override
@@ -103,18 +106,18 @@ public class ImGlobalSearchServiceImpl implements ImGlobalSearchService {
         String searchType = request.getSearchType();
         if (CONVERSATION_FILTER_ALL.equals(searchType) || searchType == null) {
             // 搜索所有类型
-            result.setMessages(searchMessagesList(keyword, null));
-            result.setContacts(searchContactsList(keyword, null));
+            result.setMessages(searchMessagesList(keyword, userId));
+            result.setContacts(searchContactsList(keyword, userId));
             result.setGroups(searchGroupsList(keyword, null));
             result.setFiles(searchFilesList(keyword, null));
             result.setWorkbenchItems(searchWorkbenchList(keyword, null));
         } else {
             switch (searchType) {
                 case "message":
-                    result.setMessages(searchMessagesList(keyword, null));
+                    result.setMessages(searchMessagesList(keyword, userId));
                     break;
                 case "contact":
-                    result.setContacts(searchContactsList(keyword, null));
+                    result.setContacts(searchContactsList(keyword, userId));
                     break;
                 case "group":
                     result.setGroups(searchGroupsList(keyword, null));
@@ -126,7 +129,7 @@ public class ImGlobalSearchServiceImpl implements ImGlobalSearchService {
                     result.setWorkbenchItems(searchWorkbenchList(keyword, null));
                     break;
                 default:
-                    result.setMessages(searchMessagesList(keyword, null));
+                    result.setMessages(searchMessagesList(keyword, userId));
                     break;
             }
         }
@@ -193,20 +196,22 @@ public class ImGlobalSearchServiceImpl implements ImGlobalSearchService {
             if (allowedConversationIds.isEmpty()) {
                 return new ArrayList<>();
             }
-            // 搜索消息内容（使用模糊查询）
-            LambdaQueryWrapper<ImMessage> queryWrapper = new LambdaQueryWrapper<>();
-            queryWrapper.like(ImMessage::getContent, "%" + keyword + "%")
-                .in(ImMessage::getConversationId, allowedConversationIds)
-                .eq(ImMessage::getIsRevoked, 0)
-                .orderByDesc(ImMessage::getCreateTime)
-                .last("LIMIT " + MAX_RESULTS_PER_TYPE);
-
-            List<ImMessage> messages = messageMapper.selectList(queryWrapper);
+            // 消息内容已加密落库（content 为密文），LIKE 检索失效，统一走检索服务：
+            // ES 索引里存的是解密后的明文，MySQL 兜底分支也带会话白名单。
+            com.itxinfei.im.vo.message.ImMessageSearchResultVO searched = messageSearchService.search(
+                    null, keyword, null, null, null, null,
+                    1, MAX_RESULTS_PER_TYPE, false, false, userId);
+            List<com.itxinfei.im.vo.message.ImMessageSearchResultVO.SearchResultItem> items =
+                    (searched == null || searched.getItems() == null) ? new ArrayList<>() : searched.getItems();
+            if (items.isEmpty()) {
+                return new ArrayList<>();
+            }
 
             // 获取会话信息用于显示
             Map<Long, ImConversation> conversationMap = new HashMap<>();
-            List<Long> conversationIds = messages.stream()
-                .map(ImMessage::getConversationId)
+            List<Long> conversationIds = items.stream()
+                .map(com.itxinfei.im.vo.message.ImMessageSearchResultVO.SearchResultItem::getConversationId)
+                .filter(Objects::nonNull)
                 .distinct()
                 .collect(Collectors.toList());
             if (!conversationIds.isEmpty()) {
@@ -217,7 +222,10 @@ public class ImGlobalSearchServiceImpl implements ImGlobalSearchService {
 
             // 获取用户信息
             Set<Long> userIds = new HashSet<>();
-            userIds.addAll(messages.stream().map(ImMessage::getSenderId).collect(Collectors.toList()));
+            userIds.addAll(items.stream()
+                .map(com.itxinfei.im.vo.message.ImMessageSearchResultVO.SearchResultItem::getSenderId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toList()));
             userIds.addAll(conversationMap.values().stream()
                 .map(ImConversation::getTargetId)
                 .filter(Objects::nonNull)
@@ -230,30 +238,30 @@ public class ImGlobalSearchServiceImpl implements ImGlobalSearchService {
                     .collect(Collectors.toMap(SysUser::getUserId, u -> u)));
             }
 
-            return messages.stream()
+            return items.stream()
                 .limit(MAX_RESULTS_PER_TYPE)
-                .map(msg -> {
+                .map(item -> {
                     GlobalSearchResultVO.MessageResult result = new GlobalSearchResultVO.MessageResult();
-                    result.setId(msg.getId());
-                    result.setConversationId(msg.getConversationId());
+                    result.setId(item.getId());
+                    result.setConversationId(item.getConversationId());
 
                     // 获取会话名称
-                    ImConversation conv = conversationMap.get(msg.getConversationId());
+                    ImConversation conv = conversationMap.get(item.getConversationId());
                     if (conv != null) {
                         result.setConversationName(conv.getType().equals(CONVERSATION_TYPE_GROUP) ?
                             conv.getName() : getPrivateConversationName(conv, userMap));
                     }
 
-                    result.setSenderId(msg.getSenderId());
-                    SysUser sender = userMap.get(msg.getSenderId());
+                    result.setSenderId(item.getSenderId());
+                    SysUser sender = userMap.get(item.getSenderId());
                     result.setSenderName(sender != null ?
-                        (sender.getNickName() != null ? sender.getNickName() : sender.getUserName()) : "未知");
+                        (sender.getNickName() != null ? sender.getNickName() : sender.getUserName())
+                        : (item.getSenderName() != null ? item.getSenderName() : "未知"));
 
-                    // 解密并高亮消息内容
-                    String content = decryptContent(msg.getContent());
-                    result.setContent(highlightKeyword(content, keyword));
-                    result.setMessageType(msg.getMessageType());
-                    result.setSendTime(formatTime(msg.getCreateTime()));
+                    // 检索服务返回的 content 已是解密后的明文，这里只做关键词高亮
+                    result.setContent(highlightKeyword(item.getContent(), keyword));
+                    result.setMessageType(item.getType());
+                    result.setSendTime(item.getSendTime() == null ? null : formatTime(item.getSendTime()));
                     return result;
                 })
                 .collect(Collectors.toList());

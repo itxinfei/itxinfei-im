@@ -199,7 +199,8 @@ im:
     expireDays: 30
     recallWindowSeconds: 120
     encryption:
-      enabled: false
+      enabled: true
+      key-version: 1
       key: ${IM_ENCRYPTION_KEY:aW1fZW5jcnlwdGlvbl9rZXlfMjAyNF9mb3JfbWVzc2FnZV9lbmNyeXB0aW9u}
   file:
     maxSizeMb: 20

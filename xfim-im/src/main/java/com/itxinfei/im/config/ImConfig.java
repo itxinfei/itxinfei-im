@@ -115,6 +115,9 @@ public class ImConfig {
         /** 加密密钥 */
         private String key;
 
+        /** 当前密钥版本（写入消息时记录到 encryption_key_version，便于将来轮换） */
+        private Integer keyVersion = 1;
+
         public Boolean getEnabled() {
             return enabled;
         }
@@ -129,6 +132,14 @@ public class ImConfig {
 
         public void setKey(String key) {
             this.key = key;
+        }
+
+        public Integer getKeyVersion() {
+            return keyVersion;
+        }
+
+        public void setKeyVersion(Integer keyVersion) {
+            this.keyVersion = keyVersion;
         }
     }
 
