@@ -55,6 +55,18 @@ public interface ImConversationMapper extends BaseMapper<ImConversation> {
     ImConversation selectByTypeAndTarget(@Param("type") String type, @Param("targetId1") Long targetId1, @Param("targetId2") Long targetId2);
 
     /**
+     * 按成员精确定位私聊会话（成员恰好两人且包含双方），避免 target_id 只存 minId 导致串会话
+     *
+     * @param type    会话类型（PRIVATE / SINGLE）
+     * @param userId1 用户A
+     * @param userId2 用户B
+     * @return 会话；不存在返回 null
+     */
+    ImConversation selectPrivateConversationByMembers(@Param("type") String type,
+                                                      @Param("userId1") Long userId1,
+                                                      @Param("userId2") Long userId2);
+
+    /**
      * 更新会话最后消息信息
      *
      * @param conversationId 会话ID

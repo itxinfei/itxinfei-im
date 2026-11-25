@@ -620,14 +620,14 @@ public class ImConversationServiceImpl implements ImConversationService {
                 throw new BusinessException(ImErrorCode.USER_NOT_EXIST, "对方用户不存在");
             }
 
-            // 检查是否已经存在私聊会话
+            // 检查是否已经存在私聊会话（按成员精确定位；target_id 只存 minId，不能唯一标识一对用户）
             Long minId = Math.min(userId, peerUserId);
             Long maxId = Math.max(userId, peerUserId);
-            ImConversation existingConversation = imConversationMapper.selectByTypeAndTarget(
-                    CONVERSATION_TYPE_PRIVATE, minId, maxId);
+            ImConversation existingConversation = imConversationMapper.selectPrivateConversationByMembers(
+                    CONVERSATION_TYPE_PRIVATE, userId, peerUserId);
             if (existingConversation == null) {
-                existingConversation = imConversationMapper.selectByTypeAndTarget(
-                        CONVERSATION_TYPE_SINGLE, minId, maxId);
+                existingConversation = imConversationMapper.selectPrivateConversationByMembers(
+                        CONVERSATION_TYPE_SINGLE, userId, peerUserId);
             }
 
             Long conversationId;
