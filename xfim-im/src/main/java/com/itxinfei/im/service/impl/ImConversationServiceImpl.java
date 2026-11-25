@@ -501,6 +501,9 @@ public class ImConversationServiceImpl implements ImConversationService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updateDraft(Long userId, Long conversationId, String draftContent) {
+        // 草稿存在 im_user_session，行不存在时那条 UPDATE 会静默丢稿：先校验会话归属，再确保行存在
+        assertConversationAccess(conversationId, userId);
+        ensureUserSession(conversationId, userId);
         imUserSessionMapper.updateDraft(userId, conversationId, draftContent);
         // 清除列表缓存，确保下次加载能看到草稿
         clearConversationListCache(userId);

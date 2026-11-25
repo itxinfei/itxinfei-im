@@ -38,6 +38,8 @@ export interface Session {
   pinned?: boolean
   muted?: boolean
   draft?: boolean
+  /** 草稿正文，切回会话时回填输入框 */
+  draftText?: string
 }
 
 /** 统一的「今天」，页面只引用这里，避免多页日期打架；按运行时的系统日期算，不写死 */

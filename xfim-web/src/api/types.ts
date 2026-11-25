@@ -51,7 +51,8 @@ export interface RawConversation {
   isPinned?: boolean | number
   isMuted?: boolean | number
   hasDraft?: boolean | number
-  draft?: unknown
+  /** 草稿正文，后端 ImConversationVO.draft */
+  draft?: string | null
   hasMention?: boolean | number
   peerName?: string
   peerAvatar?: string

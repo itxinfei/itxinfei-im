@@ -1,12 +1,28 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import DButton from '@/components/base/DButton.vue'
 
-const emit = defineEmits<{ send: [text: string] }>()
+/** draft：父组件传入的草稿正文，用于切会话回填；update:draft 每次输入变化都抛出，供父组件落库 */
+const props = defineProps<{ draft?: string }>()
+const emit = defineEmits<{ send: [text: string]; 'update:draft': [text: string] }>()
 
-const draft = ref('')
+const draft = ref(props.draft ?? '')
 const focused = ref(false)
 const area = ref<HTMLTextAreaElement | null>(null)
+
+// 切会话时父组件换草稿：同步进输入框并重算高度
+watch(
+  () => props.draft,
+  (v) => {
+    if (v === undefined || v === draft.value) return
+    draft.value = v
+    nextTick(autoGrow)
+  },
+)
+
+function syncDraft() {
+  emit('update:draft', draft.value)
+}
 
 const canSend = computed(() => draft.value.trim().length > 0)
 const count = computed(() => draft.value.length)
@@ -33,8 +49,14 @@ function autoGrow() {
   el.style.height = `${Math.min(el.scrollHeight, 160)}px`
 }
 
+function onInput() {
+  autoGrow()
+  syncDraft()
+}
+
 function insert(placeholder: string) {
   draft.value += placeholder
+  syncDraft()
   nextTick(() => {
     area.value?.focus()
     autoGrow()
@@ -52,6 +74,7 @@ function submit() {
   if (!canSend.value) return
   emit('send', draft.value.trim())
   draft.value = ''
+  syncDraft()
   nextTick(autoGrow)
 }
 
@@ -94,7 +117,7 @@ function onKeydown(e: KeyboardEvent) {
         aria-label="消息输入框"
         @focus="focused = true"
         @blur="focused = false"
-        @input="autoGrow"
+        @input="onInput"
         @keydown="onKeydown"
       />
       <div class="foot">

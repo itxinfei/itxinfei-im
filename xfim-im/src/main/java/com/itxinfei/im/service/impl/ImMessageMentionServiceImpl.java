@@ -68,6 +68,9 @@ public class ImMessageMentionServiceImpl implements ImMessageMentionService {
     @Autowired
     private ImMessageMapper messageMapper;
 
+    @Autowired
+    private com.itxinfei.im.util.MessageEncryptionUtil mentionEncryptionUtil;
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void createMentions(Long messageId, ImMentionInfo mentionInfo, Long senderId) {
@@ -206,10 +209,83 @@ public class ImMessageMentionServiceImpl implements ImMessageMentionService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void batchMarkAsRead(List<Long> mentionIds) {
+    public void batchMarkAsRead(List<Long> mentionIds, Long userId) {
         if (mentionIds != null && !mentionIds.isEmpty()) {
-            mentionMapper.batchMarkAsRead(mentionIds);
+            // 只更新属于当前用户的提及记录，避免顺手把别人的@标成已读
+            mentionMapper.batchMarkAsReadOwned(mentionIds, userId);
         }
+    }
+
+    @Override
+    public List<com.itxinfei.im.vo.mention.ImMentionItemVO> getUnreadMentionItems(Long userId, int limit) {
+        int size = Math.min(Math.max(limit, 1), 100);
+        List<com.itxinfei.im.vo.mention.ImMentionItemVO> items = mentionMapper.selectUnreadMentionItems(userId, size);
+        if (items == null || items.isEmpty()) {
+            return items == null ? new ArrayList<>() : items;
+        }
+        for (com.itxinfei.im.vo.mention.ImMentionItemVO item : items) {
+            if (item.getIsRevoked() != null && item.getIsRevoked() == 1) {
+                item.setContent("[消息已撤回]");
+            } else {
+                item.setContent(summarizeContent(item.getContent()));
+            }
+            // 私聊会话的 name 是空的，列表里显示成「会话」没法分辨是谁，用对方昵称兜底
+            if ("PRIVATE".equals(item.getConversationType())
+                    && (item.getConversationName() == null || item.getConversationName().isBlank())
+                    && item.getConversationId() != null) {
+                item.setConversationName(resolvePrivatePeerName(item.getConversationId(), userId));
+            }
+        }
+        return items;
+    }
+
+    /**
+     * 私聊会话的对端昵称：从成员表里找一个不等于当前用户的活跃成员
+     */
+    private String resolvePrivatePeerName(Long conversationId, Long selfId) {
+        List<ImConversationMember> members = conversationMemberMapper.selectByConversationId(conversationId);
+        if (members == null || members.isEmpty()) {
+            return null;
+        }
+        for (ImConversationMember member : members) {
+            if (member.getUserId() == null || member.getUserId().equals(selfId)) {
+                continue;
+            }
+            if (member.getIsDeleted() != null && member.getIsDeleted() == 1) {
+                continue;
+            }
+            SysUser user = userMapper.selectImUserById(member.getUserId());
+            if (user != null) {
+                String nick = user.getNickName();
+                return (nick == null || nick.isBlank()) ? user.getUserName() : nick;
+            }
+            if (member.getNickname() != null && !member.getNickname().isBlank()) {
+                return member.getNickname();
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 提及消息正文摘要：库里是密文，先解密再截断，避免「@我」列表直接暴露乱码或整段长文
+     */
+    private String summarizeContent(String storedContent) {
+        if (storedContent == null || storedContent.isEmpty()) {
+            return "";
+        }
+        String plain;
+        try {
+            plain = mentionEncryptionUtil.decryptMessage(storedContent);
+        } catch (Exception e) {
+            log.warn("提及消息解密失败，按原文返回", e);
+            plain = storedContent;
+        }
+        if (plain == null) {
+            return "";
+        }
+        // 库里存的是 @{userId:昵称} 原文，列表里直接显示 @昵称 更好读
+        plain = plain.replaceAll("@\\{(\\d+):([^}]+)\\}", "@$2");
+        return plain.length() > 120 ? plain.substring(0, 120) + "…" : plain;
     }
 
     @Override
