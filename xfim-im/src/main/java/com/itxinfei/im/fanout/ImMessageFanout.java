@@ -33,8 +33,8 @@ public class ImMessageFanout {
     private static final Duration TIMEOUT = Duration.ofSeconds(2);
 
     private final ObjectProvider<AmqpTemplate> amqpProvider;
-    private final KafkaProducer<String, String> kafkaProducer;
-    private final ImGraphSyncService graphSyncService;
+    private final ObjectProvider<KafkaProducer<String, String>> kafkaProvider;
+    private final ObjectProvider<ImGraphSyncService> graphProvider;
     private final ImIntegrationProperties properties;
 
     private final HttpClient httpClient = HttpClient.newBuilder().connectTimeout(TIMEOUT).build();
@@ -42,12 +42,12 @@ public class ImMessageFanout {
     private final AtomicBoolean qdrantReady = new AtomicBoolean(false);
 
     public ImMessageFanout(ObjectProvider<AmqpTemplate> amqpProvider,
-                           KafkaProducer<String, String> kafkaProducer,
-                           ImGraphSyncService graphSyncService,
+                           ObjectProvider<KafkaProducer<String, String>> kafkaProvider,
+                           ObjectProvider<ImGraphSyncService> graphProvider,
                            ImIntegrationProperties properties) {
         this.amqpProvider = amqpProvider;
-        this.kafkaProducer = kafkaProducer;
-        this.graphSyncService = graphSyncService;
+        this.kafkaProvider = kafkaProvider;
+        this.graphProvider = graphProvider;
         this.properties = properties;
     }
 
@@ -60,7 +60,7 @@ public class ImMessageFanout {
             try {
                 sendRabbit(event);
                 sendKafka(event);
-                graphSyncService.syncMessage(message);
+                syncGraph(message);
                 writeInflux(message);
                 upsertQdrant(message);
             } catch (Throwable t) {
@@ -72,6 +72,9 @@ public class ImMessageFanout {
     // ==================== RabbitMQ ====================
 
     private void sendRabbit(String event) {
+        if (!properties.getRabbit().isEnabled()) {
+            return;
+        }
         try {
             AmqpTemplate template = amqpProvider.getIfAvailable();
             if (template != null) {
@@ -85,8 +88,16 @@ public class ImMessageFanout {
     // ==================== Kafka ====================
 
     private void sendKafka(String event) {
+        if (!properties.getKafka().isEnabled()) {
+            return;
+        }
+        KafkaProducer<String, String> producer = kafkaProvider.getIfAvailable();
+        if (producer == null) {
+            log.warn("Kafka 生产者不可用，跳过指标事件");
+            return;
+        }
         try {
-            kafkaProducer.send(new ProducerRecord<>(ImKafkaMessageListener.TOPIC, event), (metadata, ex) -> {
+            producer.send(new ProducerRecord<>(ImKafkaMessageListener.TOPIC, event), (metadata, ex) -> {
                 if (ex != null) {
                     log.warn("Kafka 指标事件投递失败: {}", ex.toString());
                 } else {
@@ -96,6 +107,19 @@ public class ImMessageFanout {
         } catch (Throwable e) {
             log.warn("Kafka 指标事件投递失败: {}", e.toString());
         }
+    }
+
+    // ==================== Neo4j ====================
+
+    private void syncGraph(ImMessage message) {
+        if (!properties.getNeo4j().isEnabled()) {
+            return;
+        }
+        ImGraphSyncService service = graphProvider.getIfAvailable();
+        if (service == null) {
+            return;
+        }
+        service.syncMessage(message);
     }
 
     // ==================== InfluxDB ====================
