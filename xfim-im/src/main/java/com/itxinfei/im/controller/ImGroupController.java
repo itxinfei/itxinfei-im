@@ -220,7 +220,7 @@ public class ImGroupController {
     
     @PutMapping("/{id}/admin/{userId}")
     public Result<Void> setAdmin(@PathVariable Long id,
-                                 @PathVariable Long targetUserId,
+                                 @PathVariable("userId") Long targetUserId,
                                  @RequestParam Boolean isAdmin) {
         Long userId = SecurityUtils.getLoginUserId();
         imGroupService.setAdmin(id, targetUserId, isAdmin, userId);
@@ -241,7 +241,7 @@ public class ImGroupController {
     
     @PutMapping("/{id}/mute/{userId}")
     public Result<Void> muteMember(@PathVariable Long id,
-                                   @PathVariable Long targetUserId,
+                                   @PathVariable("userId") Long targetUserId,
                                    @RequestParam(required = false) Long duration) {
         Long userId = SecurityUtils.getLoginUserId();
         imGroupService.muteMember(id, targetUserId, duration, userId);
@@ -261,7 +261,7 @@ public class ImGroupController {
     
     @PutMapping("/{id}/transfer/{userId}")
     public Result<Void> transferOwner(@PathVariable Long id,
-                                      @PathVariable Long newOwnerId) {
+                                      @PathVariable("userId") Long newOwnerId) {
         Long userId = SecurityUtils.getLoginUserId();
         imGroupService.transferOwner(id, newOwnerId, userId);
         return Result.success("转让成功");
