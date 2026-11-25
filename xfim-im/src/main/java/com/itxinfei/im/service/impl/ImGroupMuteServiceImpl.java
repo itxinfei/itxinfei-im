@@ -93,8 +93,7 @@ public class ImGroupMuteServiceImpl implements ImGroupMuteService {
 
         // 计算禁言结束时间
         LocalDateTime muteEndTime = LocalDateTime.now().plusMinutes(muteDuration);
-        member.setMuteEndTime(muteEndTime);
-        groupMemberMapper.updateImGroupMember(member);
+        groupMemberMapper.updateMuteState(groupId, userId, 1, muteEndTime);
     }
 
     @Override
@@ -120,9 +119,8 @@ public class ImGroupMuteServiceImpl implements ImGroupMuteService {
             BusinessExceptionHelper.throwGroupMemberNotFound();
         }
 
-        // 解除禁言
-        member.setMuteEndTime(null);
-        groupMemberMapper.updateImGroupMember(member);
+        // 解除禁言：mute_end_time 必须能清成 NULL
+        groupMemberMapper.clearMute(groupId, userId);
     }
 
     @Override
@@ -191,23 +189,17 @@ public class ImGroupMuteServiceImpl implements ImGroupMuteService {
         // 计算禁言结束时间
         LocalDateTime muteEndTime = LocalDateTime.now().plusMinutes(muteDuration);
 
-        // 批量加载成员信息
-        List<ImGroupMember> members = new ArrayList<>();
+        // 逐个校验并落库：固定 SET 保证 is_muted 与到期时间一起写，管理员/群主跳过
         for (Long userId : userIds) {
             ImGroupMember member = groupMemberMapper.selectImGroupMemberByGroupIdAndUserId(groupId, userId);
-            if (member != null) {
-                String memberRole = member.getRole();
-                if (isAdmin && (ROLE_OWNER.equals(memberRole) || ROLE_ADMIN.equals(memberRole))) {
-                    continue;
-                }
-                member.setMuteEndTime(muteEndTime);
-                members.add(member);
+            if (member == null) {
+                continue;
             }
-        }
-
-        // 逐个更新（BaseMapper.updateBatchById 需要 SqlSession 批量模式）
-        for (ImGroupMember member : members) {
-            groupMemberMapper.updateById(member);
+            String memberRole = member.getRole();
+            if (isAdmin && (ROLE_OWNER.equals(memberRole) || ROLE_ADMIN.equals(memberRole))) {
+                continue;
+            }
+            groupMemberMapper.updateMuteState(groupId, userId, 1, muteEndTime);
         }
     }
 }

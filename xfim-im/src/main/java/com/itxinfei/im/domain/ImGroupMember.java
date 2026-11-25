@@ -61,8 +61,8 @@ public class ImGroupMember extends BaseEntity implements Serializable {
     @TableField(exist = false)
     private String groupNickname;
 
-    /** 禁言结束时间 */
-    @TableField(exist = false)
+    /** 禁言结束时间（落库，禁言到期自动失效） */
+    @TableField("mute_end_time")
     private LocalDateTime muteEndTime;
 
     /** 邀请人用户ID */

@@ -118,6 +118,8 @@
             <if test="qrcodeExpireTime != null">qrcode_expire_time = #{qrcodeExpireTime},</if>
             <if test="allowUpload != null">allow_upload = #{allowUpload},</if>
             <if test="showMemberList != null">show_member_list = #{showMemberList},</if>
+            <if test="isDeleted != null">is_deleted = #{isDeleted},</if>
+            <if test="deletedTime != null">deleted_time = #{deletedTime},</if>
             <if test="updateTime != null">update_time = #{updateTime},</if>
         </trim>
         where id = #{id}

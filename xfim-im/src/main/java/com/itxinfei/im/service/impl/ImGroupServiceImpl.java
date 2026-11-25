@@ -16,6 +16,7 @@ import com.itxinfei.im.mapper.ImConversationMemberMapper;
 import com.itxinfei.im.mapper.ImGroupMapper;
 import com.itxinfei.im.mapper.ImGroupMemberMapper;
 import com.itxinfei.im.mapper.ImSysUserMapper;
+import com.itxinfei.im.mapper.ImUserSessionMapper;
 import com.itxinfei.im.service.ImGroupService;
 import com.itxinfei.im.util.BeanCopyUtil;
 import com.itxinfei.im.util.BusinessExceptionHelper;
@@ -60,6 +61,7 @@ public class ImGroupServiceImpl implements ImGroupService {
     private final ImConversationMapper imConversationMapper;
     private final com.itxinfei.im.util.ImRedisUtil imRedisUtil;
     private final ImConversationMemberMapper imConversationMemberMapper;
+    private final ImUserSessionMapper imUserSessionMapper;
 
     /**
      * 构造器注入依赖
@@ -69,13 +71,15 @@ public class ImGroupServiceImpl implements ImGroupService {
                               ImSysUserMapper imUserMapper,
                               ImConversationMapper imConversationMapper,
                               com.itxinfei.im.util.ImRedisUtil imRedisUtil,
-                              ImConversationMemberMapper imConversationMemberMapper) {
+                              ImConversationMemberMapper imConversationMemberMapper,
+                              ImUserSessionMapper imUserSessionMapper) {
         this.imGroupMapper = imGroupMapper;
         this.imGroupMemberMapper = imGroupMemberMapper;
         this.imUserMapper = imUserMapper;
         this.imConversationMapper = imConversationMapper;
         this.imRedisUtil = imRedisUtil;
         this.imConversationMemberMapper = imConversationMemberMapper;
+        this.imUserSessionMapper = imUserSessionMapper;
     }
 
     @Override
@@ -230,6 +234,29 @@ public class ImGroupServiceImpl implements ImGroupService {
         imGroupMapper.updateImGroup(group);
 
         imGroupMemberMapper.deleteImGroupMemberByGroupIds(new Long[] { groupId });
+
+        // 解散后会话必须一起标记删除（软删），否则仍留在成员的会话列表里还能点进群聊
+        Long dismissConversationId = group.getConversationId();
+        if (dismissConversationId != null) {
+            ImConversation conversation = imConversationMapper.selectById(dismissConversationId);
+            if (conversation != null) {
+                conversation.setIsDeleted(1);
+                conversation.setDeletedTime(LocalDateTime.now());
+                conversation.setUpdateTime(LocalDateTime.now());
+                imConversationMapper.updateById(conversation);
+            }
+            List<ImConversationMember> members = imConversationMemberMapper.selectByConversationId(dismissConversationId);
+            if (members != null) {
+                for (ImConversationMember member : members) {
+                    if (member == null || member.getUserId() == null) {
+                        continue;
+                    }
+                    imConversationMemberMapper.markAsDeleted(dismissConversationId, member.getUserId());
+                    imUserSessionMapper.markDeleted(member.getUserId(), dismissConversationId);
+                    imRedisUtil.delete(SystemConstants.CACHE_KEY_CONVERSATION_LIST + member.getUserId());
+                }
+            }
+        }
 
         // 清除缓存
         imRedisUtil.evictGroupInfo(groupId);
@@ -518,13 +545,12 @@ public class ImGroupServiceImpl implements ImGroupService {
             BusinessExceptionHelper.throwNotAllowed("管理员不能禁言其他管理员");
         }
 
-        // 使用Optional优化禁言时长处理
-        member.setMuteEndTime(Optional.ofNullable(duration)
-                .filter(d -> d > 0)
-                .map(d -> LocalDateTime.now().plusMinutes(d))
-                .orElse(null));
-        member.setUpdateTime(LocalDateTime.now());
-        imGroupMemberMapper.updateImGroupMember(member);
+        // 禁言时长为正数则设到期时间；否则视为解除禁言（mute_end_time 必须能被清空）
+        if (duration != null && duration > 0) {
+            imGroupMemberMapper.updateMuteState(groupId, userId, 1, LocalDateTime.now().plusMinutes(duration));
+        } else {
+            imGroupMemberMapper.clearMute(groupId, userId);
+        }
 
         // 不需要清除groupInfo
     }

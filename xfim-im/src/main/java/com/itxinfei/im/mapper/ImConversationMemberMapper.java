@@ -29,6 +29,18 @@ public interface ImConversationMemberMapper extends BaseMapper<ImConversationMem
     ImConversationMember selectByConversationIdAndUserId(@Param("conversationId") Long conversationId, @Param("userId") Long userId);
 
     /**
+     * 查询仍然有效的会话成员（过滤 is_deleted）
+     * <p>
+     * 与 {@link #selectByConversationIdAndUserId} 的区别：后者不过滤 is_deleted，用于「存在则复活」；
+     * 判权、发言校验必须用本方法，否则已退群/被踢的成员仍被当成成员。
+     *
+     * @param conversationId 会话ID
+     * @param userId         用户ID
+     * @return 有效会话成员，不存在返回 null
+     */
+    ImConversationMember selectActiveByConversationIdAndUserId(@Param("conversationId") Long conversationId, @Param("userId") Long userId);
+
+    /**
      * 根据用户ID查询会话成员列表
      *
      * @param userId 用户ID

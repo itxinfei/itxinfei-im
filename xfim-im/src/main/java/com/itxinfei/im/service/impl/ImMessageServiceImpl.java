@@ -8,6 +8,8 @@ import com.itxinfei.im.domain.ImMessage;
 import com.itxinfei.im.domain.ImFileAsset;
 import com.itxinfei.im.domain.ImMessageEditHistory;
 import com.itxinfei.im.domain.ImUserSession;
+import com.itxinfei.im.domain.ImGroup;
+import com.itxinfei.im.domain.ImGroupMember;
 import com.itxinfei.common.core.domain.entity.SysUser;
 import com.itxinfei.im.dto.conversation.ImPrivateConversationCreateRequest;
 import com.itxinfei.im.dto.mention.ImMentionInfo;
@@ -20,6 +22,8 @@ import com.itxinfei.im.mapper.ImMessageEditHistoryMapper;
 import com.itxinfei.im.mapper.ImMessageMapper;
 import com.itxinfei.im.mapper.ImUserSessionMapper;
 import com.itxinfei.im.mapper.ImSysUserMapper;
+import com.itxinfei.im.mapper.ImGroupMapper;
+import com.itxinfei.im.mapper.ImGroupMemberMapper;
 import com.itxinfei.im.service.ImConversationService;
 import com.itxinfei.im.service.ImMessageMentionService;
 import com.itxinfei.im.service.ImMessageService;
@@ -89,6 +93,9 @@ public class ImMessageServiceImpl implements ImMessageService {
     private final com.itxinfei.im.mq.ImMessageEventPublisher messageEventPublisher;
     private final com.itxinfei.im.fanout.ImMessageFanout messageFanout;
     private final FileUrlResolver fileUrlResolver;
+    private final ImGroupMapper imGroupMapper;
+    private final ImGroupMemberMapper imGroupMemberMapper;
+    private final com.itxinfei.im.security.ImConversationAccessHelper conversationAccessHelper;
 
     /**
      * 构造器注入依赖
@@ -117,7 +124,10 @@ public class ImMessageServiceImpl implements ImMessageService {
                                  com.itxinfei.im.search.ImMessageIndexService messageIndexService,
                                  com.itxinfei.im.mq.ImMessageEventPublisher messageEventPublisher,
                                  com.itxinfei.im.fanout.ImMessageFanout messageFanout,
-                                 FileUrlResolver fileUrlResolver) {
+                                 FileUrlResolver fileUrlResolver,
+                                 ImGroupMapper imGroupMapper,
+                                 ImGroupMemberMapper imGroupMemberMapper,
+                                 com.itxinfei.im.security.ImConversationAccessHelper conversationAccessHelper) {
         this.imMessageMapper = imMessageMapper;
         this.reactionMapper = reactionMapper;
         this.readMapper = readMapper;
@@ -143,6 +153,9 @@ public class ImMessageServiceImpl implements ImMessageService {
         this.messageEventPublisher = messageEventPublisher;
         this.messageFanout = messageFanout;
         this.fileUrlResolver = fileUrlResolver;
+        this.imGroupMapper = imGroupMapper;
+        this.imGroupMemberMapper = imGroupMemberMapper;
+        this.conversationAccessHelper = conversationAccessHelper;
     }
 
     /**
@@ -212,6 +225,9 @@ public class ImMessageServiceImpl implements ImMessageService {
             }
         }
 
+        // 发送前置校验：必须是会话有效成员；群聊再校验全员禁言与个人禁言
+        assertSendPermission(conversationId, userId);
+
         // 使用分布式锁防止并发发送消息导致的数据不一致
         final Long finalConversationId = conversationId;
         final String finalClientMsgId = clientMsgId;
@@ -223,6 +239,49 @@ public class ImMessageServiceImpl implements ImMessageService {
                 () -> doSendMessage(request, userId, finalConversationId, sender, finalClientMsgId));
 
         return messageVO;
+    }
+
+    /**
+     * 发送权限校验：会话有效性 → 会话成员资格 → 群禁言。
+     * <p>
+     * 原先只校验会话存在，任何登录用户知道 conversationId 就能往任意会话发消息；
+     * 全员禁言与个人禁言也只有管理接口，发送时不拦。
+     *
+     * @param conversationId 会话ID
+     * @param userId         发送者
+     */
+    private void assertSendPermission(Long conversationId, Long userId) {
+        ImConversation conversation = imConversationMapper.selectById(conversationId);
+        if (conversation == null || (conversation.getIsDeleted() != null && conversation.getIsDeleted() == 1)) {
+            BusinessExceptionHelper.throwConversationNotFound();
+        }
+        if (!conversationAccessHelper.isMember(userId, conversationId)) {
+            BusinessExceptionHelper.throwNotAllowed("无权在该会话发送消息");
+        }
+        if (!MessageStatusConstants.CONVERSATION_TYPE_GROUP.equalsIgnoreCase(conversation.getType())) {
+            return;
+        }
+        List<ImGroup> groups = imGroupMapper.selectGroupsByConversationIds(
+                java.util.Collections.singletonList(conversationId));
+        if (groups == null || groups.isEmpty()) {
+            log.warn("群会话 {} 未关联 im_group.conversation_id，跳过禁言校验", conversationId);
+            return;
+        }
+        ImGroup group = groups.get(0);
+        ImGroupMember member = imGroupMemberMapper.selectImGroupMemberByGroupIdAndUserId(group.getId(), userId);
+        if (member == null) {
+            return;
+        }
+        if ("OWNER".equals(member.getRole()) || "ADMIN".equals(member.getRole())) {
+            return;
+        }
+        if (group.getAllMuted() != null && group.getAllMuted() == 1) {
+            BusinessExceptionHelper.throwNotAllowed("群已开启全员禁言，仅群主或管理员可发言");
+        }
+        LocalDateTime muteEndTime = member.getMuteEndTime();
+        if (muteEndTime != null && muteEndTime.isAfter(LocalDateTime.now())) {
+            BusinessExceptionHelper.throwNotAllowed("你已被群管理员禁言至 " + muteEndTime);
+        }
     }
 
     /**

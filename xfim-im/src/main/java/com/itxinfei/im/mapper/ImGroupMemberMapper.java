@@ -51,6 +51,27 @@ public interface ImGroupMemberMapper extends BaseMapper<ImGroupMember> {
     int updateImGroupMember(ImGroupMember imGroupMember);
 
     /**
+     * 设置禁言状态与到期时间（固定 SET，保证两者同步落库）
+     *
+     * @param groupId      群ID
+     * @param userId       成员ID
+     * @param isMuted      1=禁言 0=正常
+     * @param muteEndTime  禁言结束时间
+     * @return 更新行数
+     */
+    int updateMuteState(@Param("groupId") Long groupId, @Param("userId") Long userId,
+                        @Param("isMuted") Integer isMuted, @Param("muteEndTime") java.time.LocalDateTime muteEndTime);
+
+    /**
+     * 解除禁言（把 is_muted 归零并把 mute_end_time 置回 NULL）
+     *
+     * @param groupId 群ID
+     * @param userId  成员ID
+     * @return 更新行数
+     */
+    int clearMute(@Param("groupId") Long groupId, @Param("userId") Long userId);
+
+    /**
      * 删除群组成员
      *
      * @param id 群组成员ID
