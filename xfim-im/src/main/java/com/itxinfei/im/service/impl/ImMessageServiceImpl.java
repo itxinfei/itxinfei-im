@@ -84,6 +84,7 @@ public class ImMessageServiceImpl implements ImMessageService {
     private final ApplicationEventPublisher eventPublisher;
     private final com.itxinfei.im.search.ImMessageSearchService messageSearchService;
     private final com.itxinfei.im.search.ImMessageIndexService messageIndexService;
+    private final com.itxinfei.im.mq.ImMessageEventPublisher messageEventPublisher;
 
     /**
      * 构造器注入依赖
@@ -109,7 +110,8 @@ public class ImMessageServiceImpl implements ImMessageService {
                                  com.itxinfei.im.service.ISensitiveWordService sensitiveWordService,
                                  ApplicationEventPublisher eventPublisher,
                                  com.itxinfei.im.search.ImMessageSearchService messageSearchService,
-                                 com.itxinfei.im.search.ImMessageIndexService messageIndexService) {
+                                 com.itxinfei.im.search.ImMessageIndexService messageIndexService,
+                                 com.itxinfei.im.mq.ImMessageEventPublisher messageEventPublisher) {
         this.imMessageMapper = imMessageMapper;
         this.reactionMapper = reactionMapper;
         this.readMapper = readMapper;
@@ -132,6 +134,7 @@ public class ImMessageServiceImpl implements ImMessageService {
         this.eventPublisher = eventPublisher;
         this.messageSearchService = messageSearchService;
         this.messageIndexService = messageIndexService;
+        this.messageEventPublisher = messageEventPublisher;
     }
 
     /**
@@ -289,6 +292,13 @@ public class ImMessageServiceImpl implements ImMessageService {
                         messageIndexService.index(message);
                     } catch (Exception e) {
                         log.warn("写入消息检索索引失败: msgId={}", msgId, e);
+                    }
+
+                    // 提交后投递消息事件到 RocketMQ（未启用时为空操作）
+                    try {
+                        messageEventPublisher.publish(message);
+                    } catch (Exception e) {
+                        log.warn("投递消息事件失败: msgId={}", msgId, e);
                     }
                 }
             }
