@@ -93,7 +93,8 @@ export function mapConversation(raw: RawConversation): Session {
     at: Boolean(raw.hasMention),
     pinned: Boolean(raw.pinned ?? raw.isPinned),
     muted: Boolean(raw.muted ?? raw.isMuted),
-    draft: Boolean(raw.hasDraft ?? raw.draft),
+    draft: Boolean((raw.draft ?? '').trim()),
+    draftText: typeof raw.draft === 'string' ? raw.draft : '',
   }
 }
 
@@ -195,12 +196,19 @@ export const chatApi = {
     ).map(mapMessage)
   },
 
-  async send(sessionId: string, content: string, contentType = 'text'): Promise<{ id: string }> {
+  /** 发送消息。type 是后端必填（ImMessageSendRequest），clientMsgId 用于幂等与服务端 ACK 对齐 */
+  async send(sessionId: string, content: string, clientMsgId?: string): Promise<RawMessage> {
     if (USE_MOCK) {
       await wait()
-      return { id: `local-${Date.now()}` }
+      return { id: `local-${Date.now()}`, conversationId: sessionId, content, type: 'TEXT' }
     }
-    return http.post<{ id: string }>('/api/im/message/send', { conversationId: sessionId, content, contentType })
+    const conversationId = Number(sessionId)
+    return http.post<RawMessage>('/api/im/message/send', {
+      conversationId: Number.isFinite(conversationId) ? conversationId : sessionId,
+      type: 'TEXT',
+      content,
+      clientMsgId,
+    })
   },
 
   async recall(messageId: string): Promise<void> {
@@ -219,6 +227,15 @@ export const chatApi = {
     await http.put('/api/im/message/mark-read', { conversationId })
   },
 
+  /** 草稿落库到 im_user_session，换设备/重进页面还能恢复 */
+  async saveDraft(conversationId: string, draft: string): Promise<void> {
+    if (USE_MOCK) {
+      await wait()
+      return
+    }
+    await http.put(`/api/im/conversation/${conversationId}/draft`, { draft })
+  },
+
   async pin(conversationId: string, pinned: boolean): Promise<void> {
     if (USE_MOCK) {
       await wait()
@@ -233,6 +250,44 @@ export const chatApi = {
       return
     }
     await http.put(`/api/im/conversation/${conversationId}/muted`, { muted })
+  },
+}
+
+/** @提及聚合项，对应后端 ImMentionItemVO */
+export interface MentionItem {
+  mentionId: number
+  messageId: number
+  conversationId: number
+  conversationName?: string | null
+  conversationType?: string | null
+  senderId?: number | null
+  senderName?: string | null
+  messageType?: string | null
+  /** 服务端已解密并截断的正文摘要 */
+  content: string
+  isRevoked?: number | null
+  createTime?: string | null
+}
+
+export const mentionApi = {
+  /** 未读@我 的聚合列表，带会话名/发送人/摘要，可直接渲染 */
+  async unreadItems(limit = 50): Promise<MentionItem[]> {
+    if (USE_MOCK) {
+      await wait()
+      return []
+    }
+    return listOf<MentionItem>(
+      await http.get<ListResult<MentionItem>>(`/api/im/mention/unread/items?limit=${limit}`),
+    )
+  },
+
+  /** 按消息维度把当前用户在该消息上的提及标已读 */
+  async markMessageRead(messageId: number): Promise<void> {
+    if (USE_MOCK) {
+      await wait()
+      return
+    }
+    await http.put(`/api/im/mention/${messageId}/read`, {})
   },
 }
 

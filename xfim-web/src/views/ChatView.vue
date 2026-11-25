@@ -8,7 +8,7 @@ import SessionItem from '@/components/chat/SessionItem.vue'
 import MessageBubble from '@/components/chat/MessageBubble.vue'
 import Composer from '@/components/chat/Composer.vue'
 import { messagesOf, sessions as seedSessions, TODAY, type ChatMessage, type Session } from '@/mock'
-import { USE_MOCK, authApi, chatApi, realtime, type RealtimeStatus } from '@/api'
+import { USE_MOCK, authApi, chatApi, mapMessage, mentionApi, realtime, type MentionItem, type RealtimeStatus } from '@/api'
 import { getToken } from '@/api/http'
 import type { RootState } from '@/store'
 
@@ -158,6 +158,8 @@ watch(activeId, async (id) => {
   feed.value = await fetchMessages(id)
   // 切会话即视为已读：首屏进来也算，红点不用等用户再点一次
   markConversationRead(id)
+  // 草稿跟着会话走，切回来能接着写
+  draftText.value = sessionList.value.find((s) => s.id === id)?.draftText ?? ''
   nextTick(scrollToBottom)
 })
 
@@ -173,6 +175,8 @@ onMounted(async () => {
   if (!USE_MOCK) {
     await refreshSessions()
     feed.value = await fetchMessages(activeId.value)
+    // 首屏就把未读@数量拉回来，左侧 tab 角标不必等用户点开
+    loadMentions()
 
     // 当前用户 id 用来判断推送消息归属（WS 报文只带 senderId，没有 isSelf）
     const profile = await authApi.profile().catch(() => null)
@@ -192,6 +196,12 @@ onMounted(async () => {
       realtime.on('message', onRemoteMessage),
       realtime.on('recall', onRemoteRecall),
       realtime.on('update', onRemoteUpdate),
+      // 大写 MESSAGE 是旧帧格式，只关心 SEND_ACK（发送回执兜底）
+      realtime.on('MESSAGE', (frame) => {
+        if (String(frame.action ?? '') === 'SEND_ACK') {
+          onSendAck((frame.data ?? {}) as Record<string, unknown>)
+        }
+      }),
     )
 
     const token = getToken()
@@ -210,9 +220,64 @@ const tab = ref<'all' | 'unread' | 'at' | 'draft'>('all')
 const tabs = computed(() => [
   { key: 'all' as const, label: '全部', count: sessionList.value.length },
   { key: 'unread' as const, label: '未读', count: sessionList.value.filter((s) => s.unread).length },
-  { key: 'at' as const, label: '@我', count: sessionList.value.filter((s) => s.at).length },
+  { key: 'at' as const, label: '@我', count: USE_MOCK ? sessionList.value.filter((s) => s.at).length : mentionItems.value.length },
   { key: 'draft' as const, label: '草稿', count: sessionList.value.filter((s) => s.draft).length },
 ])
+
+/* ---------- @我 聚合 ---------- */
+/** 未读@我的明细列表，后端已带会话名/发送人/解密摘要 */
+const mentionItems = ref<MentionItem[]>([])
+const mentionLoading = ref(false)
+
+/** 拉未读@我 列表；mock 模式没有后端提及表，直接空列表 */
+async function loadMentions(): Promise<void> {
+  if (USE_MOCK) {
+    mentionItems.value = []
+    return
+  }
+  mentionLoading.value = true
+  try {
+    mentionItems.value = await mentionApi.unreadItems(100)
+  } catch (e) {
+    console.warn('[mention] 加载失败', e)
+  } finally {
+    mentionLoading.value = false
+  }
+}
+
+function switchTab(key: typeof tab.value): void {
+  tab.value = key
+  if (key === 'at') loadMentions()
+}
+
+/** 点某条@我：跳到对应会话，并把这条提及标成已读、从列表里摘掉 */
+async function openMention(item: MentionItem): Promise<void> {
+  tab.value = 'all'
+  select(String(item.conversationId))
+  mentionItems.value = mentionItems.value.filter((m) => m.mentionId !== item.mentionId)
+  // 该会话没有其它未读提及了，左侧会话的@角标一起清掉
+  if (!mentionItems.value.some((m) => m.conversationId === item.conversationId)) {
+    const session = sessionList.value.find((s) => s.id === String(item.conversationId))
+    if (session) session.at = false
+  }
+  try {
+    await mentionApi.markMessageRead(item.messageId)
+  } catch (e) {
+    console.warn('[mention] 标记已读失败', e)
+  }
+}
+
+/** 聚合列表时间：今天只显示时刻，跨天显示月日 */
+function mentionTime(iso?: string | null): string {
+  if (!iso) return ''
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  const now = new Date()
+  if (d.toDateString() === now.toDateString()) {
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+  }
+  return `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
 
 const visibleSessions = computed(() => {
   const all = sessionList.value
@@ -239,26 +304,80 @@ function condense(index: number): boolean {
 }
 
 let seq = 100
+/** 当前会话的草稿正文，与 Composer 双向绑定，延迟 600ms 落库 */
+const draftText = ref('')
+let draftTimer: number | undefined
+
+function onDraftInput(text: string): void {
+  // 记下输入时的会话：防抖回调触发时用户可能已经切走，草稿必须存回原会话
+  const conversationId = activeId.value
+  draftText.value = text
+  const session = sessionList.value.find((s) => s.id === conversationId)
+  if (session) {
+    session.draftText = text
+    session.draft = text.trim().length > 0
+  }
+
+  window.clearTimeout(draftTimer)
+  draftTimer = window.setTimeout(() => {
+    if (USE_MOCK) return
+    chatApi.saveDraft(conversationId, text).catch(() => undefined)
+  }, 600)
+}
+
+
+/** clientMsgId → 乐观气泡，服务端 SEND_ACK 到达时可纠正弱网下的"发送失败" */
+const pendingSends = new Map<string, ChatMessage>()
+
 async function send(text: string) {
+  const clientMsgId = `c-${Date.now()}-${seq++}`
   const optimistic: ChatMessage = {
-    id: `m-${seq++}`,
+    id: `tmp-${clientMsgId}`,
     sessionId: activeId.value,
     author: '我',
     self: true,
     kind: 'text',
     text,
     time: '刚刚',
-    read: '送达',
+    read: '发送中',
   }
   feed.value.push(optimistic)
   nextTick(scrollToBottom)
-  if (USE_MOCK) return
+  if (USE_MOCK) {
+    optimistic.read = '送达'
+    return
+  }
+
+  pendingSends.set(clientMsgId, optimistic)
   try {
-    await chatApi.send(activeId.value, text)
+    // 用服务端返回的 VO 校正本地气泡：临时 id → 真实 id，时间以服务端为准
+    const vo = await chatApi.send(activeId.value, text, clientMsgId)
+    const real = mapMessage({ ...vo, conversationId: activeId.value })
+    if (real.id) optimistic.id = real.id
+    if (real.time) optimistic.time = real.time
+    optimistic.read = '送达'
   } catch (e) {
     console.warn('[chat] 发送失败', e)
     optimistic.read = '发送失败'
+  } finally {
+    // ACK 兜底窗口留 30s，防止 Map 无限增长
+    window.setTimeout(() => pendingSends.delete(clientMsgId), 30000)
   }
+}
+
+/**
+ * 服务端 SEND_ACK：{type:"MESSAGE", action:"SEND_ACK", data:{msgId, seq, timestamp, clientMsgId}}
+ * HTTP 超时但消息已落库时，把气泡的"发送失败"纠正回"送达"
+ */
+function onSendAck(data: Record<string, unknown>): void {
+  const clientMsgId = String(data.clientMsgId ?? '')
+  if (!clientMsgId) return
+  const optimistic = pendingSends.get(clientMsgId)
+  if (!optimistic) return
+  const msgId = String(data.msgId ?? '')
+  if (msgId) optimistic.id = msgId
+  optimistic.read = '送达'
+  pendingSends.delete(clientMsgId)
 }
 
 /* ---------- DING ---------- */
@@ -301,7 +420,7 @@ const infoOpen = ref(false)
           class="tab"
           :class="{ active: tab === t.key }"
           type="button"
-          @click="tab = t.key"
+          @click="switchTab(t.key)"
         >
           <span>{{ t.label }}</span>
           <span class="cnt">{{ t.count }}</span>
@@ -371,7 +490,39 @@ const infoOpen = ref(false)
         </div>
       </header>
 
-      <div ref="scroller" class="feed" role="log" aria-live="polite">
+      <!-- @我：所有会话的未读提及聚合成一条时间线，不必逐个会话翻 -->
+      <div v-if="tab === 'at'" class="mention-panel">
+        <header class="mention-head">
+          <h2>@我的消息</h2>
+          <span class="mention-sub">
+            {{ mentionItems.length ? `${mentionItems.length} 条未读，点开即标已读` : '全部已处理' }}
+          </span>
+        </header>
+        <div v-if="mentionLoading" class="mention-empty">加载中…</div>
+        <div v-else-if="!mentionItems.length" class="mention-empty">暂无未读的 @ 你的消息</div>
+        <div v-else class="mention-list">
+          <button
+            v-for="mi in mentionItems"
+            :key="mi.mentionId"
+            class="mention-row"
+            type="button"
+            @click="openMention(mi)"
+          >
+            <DAvatar :name="mi.senderName || '?'" size="md" />
+            <div class="mention-body">
+              <div class="mention-top">
+                <span class="mention-session">{{ mi.conversationName || '会话' }}</span>
+                <span class="mention-time">{{ mentionTime(mi.createTime) }}</span>
+              </div>
+              <div class="mention-text">
+                <span class="mention-user">{{ mi.senderName || '有人' }}</span>：{{ mi.content }}
+              </div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <div v-else ref="scroller" class="feed" role="log" aria-live="polite">
         <div class="spacer" />
         <div class="date-divider">{{ TODAY.label }} {{ TODAY.weekday }}</div>
         <MessageBubble
@@ -382,7 +533,7 @@ const infoOpen = ref(false)
         />
       </div>
 
-      <Composer @send="send" />
+      <Composer v-if="tab !== 'at'" :draft="draftText" @update:draft="onDraftInput" @send="send" />
     </section>
 
     <!-- 右侧群信息面板 -->
@@ -704,6 +855,108 @@ const infoOpen = ref(false)
 .spacer {
   flex: 1 0 0;
   min-height: 0;
+}
+
+/* ---------- @我 聚合面板 ---------- */
+.mention-panel {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--dt-space-5) var(--dt-space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--dt-space-3);
+}
+
+.mention-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--dt-space-3);
+  padding-bottom: var(--dt-space-3);
+  border-bottom: 1px solid var(--dt-border);
+}
+
+.mention-head h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--dt-text-primary);
+}
+
+.mention-sub {
+  font-size: 12px;
+  color: var(--dt-text-tertiary);
+}
+
+.mention-empty {
+  margin-top: 48px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--dt-text-tertiary);
+}
+
+.mention-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mention-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--dt-space-3);
+  width: 100%;
+  padding: var(--dt-space-3);
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mention-row:hover {
+  background: var(--dt-bg-hover);
+}
+
+.mention-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.mention-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dt-space-3);
+}
+
+.mention-session {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--dt-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mention-time {
+  flex: none;
+  font-size: 11px;
+  color: var(--dt-text-tertiary);
+}
+
+.mention-text {
+  font-size: 12px;
+  color: var(--dt-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mention-user {
+  color: var(--dt-text-primary);
 }
 
 /* ---------- 信息面板 ---------- */

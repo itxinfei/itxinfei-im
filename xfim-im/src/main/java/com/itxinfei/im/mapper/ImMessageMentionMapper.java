@@ -51,12 +51,23 @@ public interface ImMessageMentionMapper extends BaseMapper<ImMessageMention> {
     int markAsRead(@Param("messageId") Long messageId, @Param("userId") Long userId);
 
     /**
-     * 批量标记@提及为已读
+     * 批量标记@提及为已读（只处理属于指定用户的记录）
      *
      * @param mentionIds 提及ID列表
+     * @param userId     当前用户ID
      * @return 更新行数
      */
-    int batchMarkAsRead(@Param("mentionIds") List<Long> mentionIds);
+    int batchMarkAsReadOwned(@Param("mentionIds") List<Long> mentionIds, @Param("userId") Long userId);
+
+    /**
+     * 查询用户未读@提及的聚合明细（联表消息、发送人、会话），供「@我」列表直接渲染
+     *
+     * @param userId 用户ID
+     * @param limit  返回条数上限
+     * @return 聚合明细
+     */
+    List<com.itxinfei.im.vo.mention.ImMentionItemVO> selectUnreadMentionItems(@Param("userId") Long userId,
+                                                                             @Param("limit") int limit);
 
     /**
      * 查询用户未读@提及所在的会话ID列表

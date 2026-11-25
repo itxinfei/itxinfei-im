@@ -50,15 +50,41 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
           and mentioned_user_id = #{userId}
     </update>
 
-    <!-- 批量标记@提及为已读 -->
-    <update id="batchMarkAsRead">
+    <!-- 批量标记已读，只更新属于当前用户的记录（原 SQL 无归属校验，任何人可把别人的@标已读，已删除） -->
+    <update id="batchMarkAsReadOwned">
         update im_message_mention
         set is_read = 1
-        where id in
+        where mentioned_user_id = #{userId}
+          and id in
         <foreach collection="mentionIds" item="id" open="(" separator="," close=")">
             #{id}
         </foreach>
     </update>
+
+    <!-- 未读@提及聚合明细：联表消息、发送人、会话，供「@我」列表直接渲染（content 为密文，服务层解密截断） -->
+    <select id="selectUnreadMentionItems" resultType="com.itxinfei.im.vo.mention.ImMentionItemVO">
+        select
+            m.id as mentionId,
+            m.message_id as messageId,
+            m.mentioned_by as senderId,
+            m.create_time as createTime,
+            msg.conversation_id as conversationId,
+            msg.message_type as messageType,
+            msg.content as content,
+            msg.is_revoked as isRevoked,
+            u.nick_name as senderName,
+            c.name as conversationName,
+            c.type as conversationType
+        from im_message_mention m
+        inner join im_message msg on msg.id = m.message_id
+        left join sys_user u on u.user_id = m.mentioned_by
+        left join im_conversation c on c.id = msg.conversation_id
+        where m.mentioned_user_id = #{userId}
+          and m.is_read = 0
+          and msg.is_deleted = 0
+        order by m.create_time desc
+        limit #{limit}
+    </select>
 
     <!-- 查询用户未读@提及所在的会话ID列表 -->
     <select id="selectUnreadMentionConversationIds" resultType="Long">

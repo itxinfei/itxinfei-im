@@ -50,11 +50,21 @@ public interface ImMessageMentionService {
     void markAsRead(Long messageId, Long userId);
 
     /**
+     * 获取用户未读的@提及聚合明细（含会话名、发送人、解密后的正文摘要），供「@我」列表直接渲染
+     *
+     * @param userId 用户ID
+     * @param limit  返回条数上限
+     * @return 聚合明细
+     */
+    List<com.itxinfei.im.vo.mention.ImMentionItemVO> getUnreadMentionItems(Long userId, int limit);
+
+    /**
      * 批量标记@提及为已读
      *
      * @param mentionIds 提及ID列表
+     * @param userId     当前用户ID（只处理属于该用户的记录）
      */
-    void batchMarkAsRead(List<Long> mentionIds);
+    void batchMarkAsRead(List<Long> mentionIds, Long userId);
 
     /**
      * 解析消息内容中的@提及

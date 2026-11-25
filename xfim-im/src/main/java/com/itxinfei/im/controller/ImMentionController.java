@@ -95,6 +95,19 @@ public class ImMentionController {
     }
 
     /**
+     * 获取用户未读的@提及聚合明细：带会话名、发送人、解密截断后的正文摘要，前端「@我」列表直接渲染
+     *
+     * @param limit 返回条数上限，默认 50，最大 100
+     * @return 聚合明细
+     */
+    @GetMapping("/unread/items")
+    public Result<List<com.itxinfei.im.vo.mention.ImMentionItemVO>> getUnreadMentionItems(
+            @RequestParam(required = false, defaultValue = "50") Integer limit) {
+        Long userId = SecurityUtils.getLoginUserId();
+        return Result.success(mentionService.getUnreadMentionItems(userId, limit == null ? 50 : limit));
+    }
+
+    /**
      * 标记@提及为已读
      *
      * @param messageId 消息ID
@@ -118,7 +131,8 @@ public class ImMentionController {
     
     @PutMapping("/read/batch")
     public Result<Void> batchMarkMentionsAsRead(@RequestBody List<Long> mentionIds) {
-        mentionService.batchMarkAsRead(mentionIds);
+        Long userId = SecurityUtils.getLoginUserId();
+        mentionService.batchMarkAsRead(mentionIds, userId);
         return Result.success("已批量标记为已读");
     }
 }
