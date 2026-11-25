@@ -434,6 +434,14 @@
           AND is_deleted = 0
     </select>
 
+    <!-- 撤回消息后清理引用它的消息快照，避免原文留在别人的消息里 -->
+    <update id="clearReplySnapshotByReplyToMessageId">
+        UPDATE im_message
+        SET reply_snapshot = #{snapshot}, update_time = NOW()
+        WHERE reply_to_message_id = #{replyToMessageId}
+          AND reply_snapshot IS NOT NULL
+    </update>
+
     <!-- 批量软删除消息 -->
     <update id="batchSoftDeleteMessages">
         UPDATE im_message SET is_deleted = 1, update_time = NOW()

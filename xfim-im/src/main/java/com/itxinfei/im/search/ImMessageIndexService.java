@@ -23,7 +23,8 @@ public interface ImMessageIndexService {
     void index(ImMessage message);
 
     /**
-     * 删除单条消息索引
+     * 标记删除单条消息索引（不物理删文档：保留可追溯记录，content 置空，
+     * 搜索时按 deleted=false 过滤；仅当源数据已被物理清理时才移除文档）
      */
     void delete(Long messageId);
 

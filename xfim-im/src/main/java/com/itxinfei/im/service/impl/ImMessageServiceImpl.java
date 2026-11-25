@@ -704,6 +704,13 @@ public class ImMessageServiceImpl implements ImMessageService {
             // 处理引用消息（回复）
             if (message.getReplyToMessageId() != null && message.getReplyToMessageId() > 0) {
                 vo.setReplyToMessageId(message.getReplyToMessageId());
+                ImMessage quoted = replyToMessageMap.get(message.getReplyToMessageId());
+                // 双保险：快照字段里若还留着原文，被引用消息已撤回/已删除时一并改成占位
+                if (quoted != null && ((quoted.getIsRevoked() != null && quoted.getIsRevoked() == 1)
+                        || (quoted.getIsDeleted() != null && quoted.getIsDeleted() == 1))) {
+                    vo.setReplySnapshot((quoted.getIsRevoked() != null && quoted.getIsRevoked() == 1)
+                            ? "[引用消息已撤回]" : "[引用消息已删除]");
+                }
                 ImMessageVO.QuotedMessageVO quotedMessage = buildQuotedMessageFromMap(
                         message.getReplyToMessageId(), replyToMessageMap, userMap);
                 vo.setQuotedMessage(quotedMessage);
@@ -745,6 +752,16 @@ public class ImMessageServiceImpl implements ImMessageService {
                             .map(SysUser::getNickName)
                             .orElse("未知用户");
                     quotedMessage.setSenderName(senderName);
+
+                    // 被引用消息已撤回/已删除：只给占位，绝不透出原文
+                    if (originalMessage.getIsRevoked() != null && originalMessage.getIsRevoked() == 1) {
+                        quotedMessage.setContent("[引用消息已撤回]");
+                        return quotedMessage;
+                    }
+                    if (originalMessage.getIsDeleted() != null && originalMessage.getIsDeleted() == 1) {
+                        quotedMessage.setContent("[引用消息已删除]");
+                        return quotedMessage;
+                    }
 
                     // 解密并截取消息内容
                     String content = encryptionUtil.decryptMessage(originalMessage.getContent());
@@ -814,11 +831,18 @@ public class ImMessageServiceImpl implements ImMessageService {
         message.setEditedContent("");
         imMessageMapper.updateImMessage(message);
 
-        // 检索索引里存的是明文，撤回后一并移除，避免原文继续被搜到
+        // 引用过这条消息的其它消息，快照里可能还留着原文，一并改成占位
         try {
-            messageIndexService.delete(messageId);
+            imMessageMapper.clearReplySnapshotByReplyToMessageId(messageId, "[引用消息已撤回]");
         } catch (Exception e) {
-            log.warn("撤回后移除检索索引失败: msgId={}", messageId, e);
+            log.warn("撤回后清理引用快照失败: msgId={}", messageId, e);
+        }
+
+        // 检索索引改为「撤回标记 + 占位文案」：不物理删文档，保留可追溯记录
+        try {
+            messageIndexService.index(message);
+        } catch (Exception e) {
+            log.warn("撤回后刷新检索索引失败: msgId={}", messageId, e);
         }
 
         // 记录审计日志

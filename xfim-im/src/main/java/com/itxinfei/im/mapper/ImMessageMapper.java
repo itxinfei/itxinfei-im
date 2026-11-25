@@ -218,5 +218,15 @@ public interface ImMessageMapper extends BaseMapper<ImMessage> {
      */
     int batchSoftDeleteMessages(@Param("messageIds") List<Long> messageIds);
 
+    /**
+     * 把引用某条消息的其它消息的 reply_snapshot 改写为占位文案
+     *
+     * @param replyToMessageId 被引用的消息ID
+     * @param snapshot         新的快照文案
+     * @return 影响行数
+     */
+    int clearReplySnapshotByReplyToMessageId(@Param("replyToMessageId") Long replyToMessageId,
+                                             @Param("snapshot") String snapshot);
+
     int incrementEditCount(@Param("id") Long id);
 }
