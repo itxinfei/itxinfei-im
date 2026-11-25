@@ -3,6 +3,7 @@ package com.itxinfei.im.service.impl;
 import com.itxinfei.common.core.domain.entity.SysUser;
 
 import com.itxinfei.im.domain.ImMessageEditHistory;
+import com.itxinfei.im.exception.BusinessException;
 import com.itxinfei.im.mapper.ImMessageEditHistoryMapper;
 import com.itxinfei.im.service.ImMessageEditHistoryService;
 import com.itxinfei.im.vo.message.MessageEditHistoryVO;
@@ -33,6 +34,35 @@ public class ImMessageEditHistoryServiceImpl implements ImMessageEditHistoryServ
     @Autowired
     private com.itxinfei.im.util.MessageEncryptionUtil encryptionUtil;
 
+    @Autowired
+    private com.itxinfei.im.mapper.ImMessageMapper messageMapper;
+
+    @Autowired
+    private com.itxinfei.im.security.ImConversationAccessHelper accessHelper;
+
+    /**
+     * 校验当前用户能看到这条消息：消息存在、未删除、且用户属于该会话
+     *
+     * @return 消息对象；已撤回时返回 null（历史同样不再对外提供）
+     */
+    private com.itxinfei.im.domain.ImMessage requireVisibleMessage(Long messageId, Long userId) {
+        if (messageId == null || userId == null) {
+            throw new BusinessException("参数不完整");
+        }
+        com.itxinfei.im.domain.ImMessage message = messageMapper.selectImMessageById(messageId);
+        if (message == null || (message.getIsDeleted() != null && message.getIsDeleted() == 1)) {
+            throw new BusinessException("消息不存在");
+        }
+        // 只认自己参与的会话，避免凭自增 messageId 猜读他人内容
+        if (!accessHelper.isMember(userId, message.getConversationId())) {
+            throw new BusinessException("无权查看该消息");
+        }
+        if (message.getIsRevoked() != null && message.getIsRevoked() == 1) {
+            return null;
+        }
+        return message;
+    }
+
     /**
      * 保存编辑历史
      */
@@ -55,7 +85,12 @@ public class ImMessageEditHistoryServiceImpl implements ImMessageEditHistoryServ
      * 查询消息的编辑历史列表
      */
     @Override
-    public List<MessageEditHistoryVO> getEditHistory(Long messageId) {
+    public List<MessageEditHistoryVO> getEditHistory(Long messageId, Long userId) {
+        com.itxinfei.im.domain.ImMessage visible = requireVisibleMessage(messageId, userId);
+        if (visible == null) {
+            // 已撤回的消息，历史内容不再对外提供
+            return new java.util.ArrayList<>();
+        }
         try {
             List<ImMessageEditHistory> historyList = editHistoryMapper.selectByMessageId(messageId);
             return historyList.stream().map(history -> {
@@ -75,7 +110,8 @@ public class ImMessageEditHistoryServiceImpl implements ImMessageEditHistoryServ
      * 统计消息的编辑次数
      */
     @Override
-    public Integer countEditTimes(Long messageId) {
+    public Integer countEditTimes(Long messageId, Long userId) {
+        requireVisibleMessage(messageId, userId);
         try {
             return editHistoryMapper.countByMessageId(messageId);
         } catch (Exception e) {

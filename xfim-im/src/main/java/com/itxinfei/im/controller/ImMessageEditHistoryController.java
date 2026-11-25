@@ -41,19 +41,9 @@ public class ImMessageEditHistoryController {
     
     @GetMapping("/{messageId}")
     public Result<List<MessageEditHistoryVO>> getEditHistory(@PathVariable Long messageId) {
-        try {
-            Long userId = SecurityUtils.getLoginUserId();
-            log.info("查询消息编辑历史：messageId={}, userId={}", messageId, userId);
-
-            List<MessageEditHistoryVO> historyList = editHistoryService.getEditHistory(messageId);
-            if (historyList == null) {
-                return Result.error("查询编辑历史失败");
-            }
-            return Result.success(historyList);
-        } catch (Exception e) {
-            log.error("获取消息编辑历史失败：messageId={}", messageId, e);
-            return Result.error("查询编辑历史失败");
-        }
+        Long userId = SecurityUtils.getLoginUserId();
+        log.info("查询消息编辑历史：messageId={}, userId={}", messageId, userId);
+        return Result.success(editHistoryService.getEditHistory(messageId, userId));
     }
 
     /**
@@ -65,19 +55,13 @@ public class ImMessageEditHistoryController {
     
     @GetMapping("/stats/{messageId}")
     public Result<Map<String, Object>> getEditStats(@PathVariable Long messageId) {
-        try {
-            Long userId = SecurityUtils.getLoginUserId();
-            Integer editTimes = editHistoryService.countEditTimes(messageId);
+        Long userId = SecurityUtils.getLoginUserId();
+        Integer editTimes = editHistoryService.countEditTimes(messageId, userId);
 
-            Map<String, Object> result = new HashMap<>();
-            result.put("messageId", messageId);
-            result.put("editTimes", editTimes != null ? editTimes : 0);
-
-            return Result.success(result);
-        } catch (Exception e) {
-            log.error("获取消息编辑统计失败：messageId={}", messageId, e);
-            return Result.error("查询编辑统计失败");
-        }
+        Map<String, Object> result = new HashMap<>();
+        result.put("messageId", messageId);
+        result.put("editTimes", editTimes != null ? editTimes : 0);
+        return Result.success(result);
     }
 }
 
