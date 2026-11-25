@@ -103,6 +103,9 @@ public class ImAnnouncementServiceImpl implements ImAnnouncementService {
         BeanUtils.copyProperties(request, announcement);
 
         announcement.setStatus(STATUS_DRAFT);
+        // 必须落创建人：撤回/删除/置顶都靠 publisher_id 判权，原先只在发布时才写入，
+        // 草稿阶段 publisher_id 为 NULL，导致删除/撤回直接 NPE，任何人都能改别人的草稿。
+        announcement.setPublisherId(userId);
         announcement.setViewCount(0);
         announcement.setLikeCount(0);
         announcement.setCommentCount(0);
@@ -141,6 +144,11 @@ public class ImAnnouncementServiceImpl implements ImAnnouncementService {
             BusinessExceptionHelper.throwNotAllowed("只能修改草稿或已撤回的公告");
         }
 
+        // 只有创建人能改自己的草稿（publisher_id 为空的历史数据放行，避免存量全部锁死）
+        if (announcement.getPublisherId() != null && !announcement.getPublisherId().equals(userId)) {
+            BusinessExceptionHelper.throwNotAllowed("只能修改自己创建的公告");
+        }
+
         if (request.getTitle() != null) {
             announcement.setTitle(request.getTitle());
         }
@@ -176,8 +184,8 @@ public class ImAnnouncementServiceImpl implements ImAnnouncementService {
             BusinessExceptionHelper.throwAnnouncementNotFound();
         }
 
-        // 只有发布人可以删除
-        if (!announcement.getPublisherId().equals(userId)) {
+        // 只有发布人可以删除（用 userId.equals 兜 publisher_id 为空的老数据，避免 NPE）
+        if (!userId.equals(announcement.getPublisherId())) {
             BusinessExceptionHelper.throwOnlyPublisherCanDelete();
         }
 
@@ -277,6 +285,11 @@ public class ImAnnouncementServiceImpl implements ImAnnouncementService {
             BusinessExceptionHelper.throwNotAllowed("只能发布草稿状态的公告");
         }
 
+        // 不能发布别人创建的草稿（publisher_id 为空的历史数据放行）
+        if (announcement.getPublisherId() != null && !announcement.getPublisherId().equals(userId)) {
+            BusinessExceptionHelper.throwNotAllowed("只能发布自己创建的公告");
+        }
+
         announcement.setStatus(STATUS_PUBLISHED);
         announcement.setPublisherId(userId);
         announcement.setPublishTime(LocalDateTime.now());
@@ -295,7 +308,7 @@ public class ImAnnouncementServiceImpl implements ImAnnouncementService {
             BusinessExceptionHelper.throwAnnouncementNotFound();
         }
 
-        if (!announcement.getPublisherId().equals(userId)) {
+        if (!userId.equals(announcement.getPublisherId())) {
             BusinessExceptionHelper.throwOnlyPublisherCanWithdraw();
         }
 
@@ -516,6 +529,11 @@ public class ImAnnouncementServiceImpl implements ImAnnouncementService {
         ImAnnouncement announcement = announcementMapper.selectById(announcementId);
         if (announcement == null) {
             BusinessExceptionHelper.throwAnnouncementNotFound();
+        }
+
+        // 置顶属于发布行为，仅创建人可改（原先无任何校验，任何登录用户都能置顶别人的公告）
+        if (!userId.equals(announcement.getPublisherId())) {
+            BusinessExceptionHelper.throwNotAllowed("只有公告创建人可以设置置顶");
         }
 
         announcement.setIsPinned(pinned);
