@@ -7,6 +7,7 @@
  * 路径约定：IM 接口自带 /api 前缀（/api/im/*），若依原生接口无前缀（/login、/getInfo）。
  */
 import { http, getToken, setToken, clearToken } from './http'
+export { realtime, type ImRealtime, type RealtimeStatus } from './ws'
 import type {
   ChatMessage,
   Session,
