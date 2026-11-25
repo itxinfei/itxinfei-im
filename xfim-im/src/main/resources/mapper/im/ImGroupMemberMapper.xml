@@ -80,18 +80,31 @@
         where id = #{id}
     </update>
 
+    <!-- 重新入群：复活被标记删除的成员记录（deleted_time 必须固定 SET 才能清空） -->
+    <update id="restoreImGroupMember">
+        update im_group_member
+        set is_deleted = 0,
+            deleted_time = NULL,
+            is_muted = 0,
+            mute_end_time = NULL,
+            role = #{role},
+            <if test="nickname != null">nickname = #{nickname},</if>
+            update_time = NOW()
+        where id = #{id}
+    </update>
+
     <!-- 设置禁言：固定 SET，保证 is_muted 与到期时间同步落库 -->
     <update id="updateMuteState">
         update im_group_member
         set is_muted = #{isMuted}, mute_end_time = #{muteEndTime}, update_time = NOW()
-        where group_id = #{groupId} and user_id = #{userId}
+        where group_id = #{groupId} and user_id = #{userId} and is_deleted = 0
     </update>
 
     <!-- 解除禁言：mute_end_time 必须能置回 NULL，&lt;if&gt; 写法清不掉 -->
     <update id="clearMute">
         update im_group_member
         set is_muted = 0, mute_end_time = NULL, update_time = NOW()
-        where group_id = #{groupId} and user_id = #{userId}
+        where group_id = #{groupId} and user_id = #{userId} and is_deleted = 0
     </update>
 
     <delete id="deleteImGroupMemberById" parameterType="Long">
@@ -105,14 +118,21 @@
         </foreach>
     </delete>
 
+    <!-- 判权口径：只认未被标记删除的成员记录 -->
     <select id="selectImGroupMemberByGroupIdAndUserId" parameterType="map" resultMap="ImGroupMemberResult">
+        <include refid="selectImGroupMemberVo"/>
+        where group_id = #{groupId} and user_id = #{userId} and is_deleted = 0
+    </select>
+
+    <!-- 含已删记录：仅用于「重新入群时复活旧成员记录」，不能当判权用 -->
+    <select id="selectImGroupMemberByGroupIdAndUserIdAny" parameterType="map" resultMap="ImGroupMemberResult">
         <include refid="selectImGroupMemberVo"/>
         where group_id = #{groupId} and user_id = #{userId}
     </select>
 
     <select id="selectImGroupMemberListByGroupId" parameterType="Long" resultMap="ImGroupMemberResult">
         <include refid="selectImGroupMemberVo"/>
-        where group_id = #{groupId}
+        where group_id = #{groupId} and is_deleted = 0
     </select>
 
     <delete id="deleteImGroupMemberByGroupIds" parameterType="Long[]">
@@ -121,6 +141,15 @@
             #{id}
         </foreach>
     </delete>
+
+    <!-- 根据群组ID批量软删除（解散群） -->
+    <update id="deleteImGroupMemberSoftByGroupIds">
+        update im_group_member set is_deleted = 1, deleted_time = now()
+        where group_id in
+        <foreach item="id" collection="groupIds" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </update>
 
     <!-- 软删除：更新is_deleted字段而不是物理删除记录 -->
     <update id="deleteImGroupMemberSoftById" parameterType="Long">

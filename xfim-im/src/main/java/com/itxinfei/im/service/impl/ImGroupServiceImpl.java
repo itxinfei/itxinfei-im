@@ -234,7 +234,7 @@ public class ImGroupServiceImpl implements ImGroupService {
         group.setUpdateTime(LocalDateTime.now());
         imGroupMapper.updateImGroup(group);
 
-        imGroupMemberMapper.deleteImGroupMemberByGroupIds(new Long[] { groupId });
+        imGroupMemberMapper.deleteImGroupMemberSoftByGroupIds(java.util.Collections.singletonList(groupId));
 
         // 解散后会话必须一起标记删除（软删），否则仍留在成员的会话列表里还能点进群聊
         dismissConversation(group.getConversationId());
@@ -385,8 +385,18 @@ public class ImGroupServiceImpl implements ImGroupService {
                 break;
             }
 
-            ImGroupMember existing = imGroupMemberMapper.selectImGroupMemberByGroupIdAndUserId(groupId, userId);
+            // 含已删记录的查询：被踢/退群的老记录可以复活，避免每次进出群都新增行
+            ImGroupMember existing = imGroupMemberMapper.selectImGroupMemberByGroupIdAndUserIdAny(groupId, userId);
             if (existing != null) {
+                if (existing.getIsDeleted() == null || existing.getIsDeleted() == 0) {
+                    continue;
+                }
+                // 复活旧记录，同时清掉历史禁言状态
+                imGroupMemberMapper.restoreImGroupMember(existing.getId(), ROLE_MEMBER, null);
+                if (conversationId != null) {
+                    addConversationMember(conversationId, userId, ROLE_MEMBER);
+                }
+                addedCount++;
                 continue;
             }
 
@@ -443,7 +453,7 @@ public class ImGroupServiceImpl implements ImGroupService {
                 if (ROLE_ADMIN.equals(member.getRole()) && !ROLE_OWNER.equals(operator.getRole())) {
                             BusinessExceptionHelper.throwNotAllowed("管理员不能移除其他管理员");
                         }
-                imGroupMemberMapper.deleteImGroupMemberById(member.getId());
+                imGroupMemberMapper.deleteImGroupMemberSoftById(member.getId());
                 // 同时要把会话成员摘掉，否则被踢的人仍算会话成员，照样能收发该群消息
                 removeConversationMember(group.getConversationId(), userId);
                 removedCount++;
@@ -476,7 +486,7 @@ public class ImGroupServiceImpl implements ImGroupService {
             BusinessExceptionHelper.throwNotInGroup();
         }
 
-        imGroupMemberMapper.deleteImGroupMemberById(member.getId());
+        imGroupMemberMapper.deleteImGroupMemberSoftById(member.getId());
 
         // 退群同样要摘掉会话成员，否则该用户仍能收到并往该群发消息
         removeConversationMember(group.getConversationId(), userId);
@@ -757,7 +767,7 @@ public class ImGroupServiceImpl implements ImGroupService {
         group.setIsDeleted(1);
         group.setDeletedTime(LocalDateTime.now());
         imGroupMapper.updateImGroup(group);
-        imGroupMemberMapper.deleteByGroupIds(java.util.Collections.singletonList(groupId));
+        imGroupMemberMapper.deleteImGroupMemberSoftByGroupIds(java.util.Collections.singletonList(groupId));
         // 后台解散同样要把会话和会话成员标记删除
         dismissConversation(group.getConversationId());
         imRedisUtil.evictGroupInfo(groupId);
@@ -794,6 +804,6 @@ public class ImGroupServiceImpl implements ImGroupService {
 
     @Override
     public void removeGroupMemberForAdmin(Long groupId, Long userId) {
-        imGroupMemberMapper.deleteByGroupIdAndUserId(groupId, userId);
+        imGroupMemberMapper.deleteImGroupMemberSoftByGroupIdAndUserId(groupId, userId);
     }
 }
