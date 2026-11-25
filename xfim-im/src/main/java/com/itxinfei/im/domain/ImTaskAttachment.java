@@ -57,8 +57,10 @@ public class ImTaskAttachment implements Serializable {
     
     private LocalDateTime uploadTime;
 
+    @TableField("is_deleted")
+    private Integer isDeleted;
+
     @TableField(exist = false)
-    
     private String uploaderName;
 
     @TableField(exist = false)

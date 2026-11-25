@@ -137,9 +137,10 @@ public interface ImTaskService {
      * 获取任务评论列表
      *
      * @param taskId 任务ID
+     * @param userId 当前用户ID（必须是该任务的可见人）
      * @return 评论列表
      */
-    List<Map<String, Object>> getComments(Long taskId);
+    List<Map<String, Object>> getComments(Long taskId, Long userId);
 
     /**
      * 添加任务附件
