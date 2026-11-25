@@ -156,6 +156,8 @@ async function fetchMessages(id: string): Promise<ChatMessage[]> {
 
 watch(activeId, async (id) => {
   feed.value = await fetchMessages(id)
+  // 切会话即视为已读：首屏进来也算，红点不用等用户再点一次
+  markConversationRead(id)
   nextTick(scrollToBottom)
 })
 
@@ -225,7 +227,6 @@ const normal = computed(() => visibleSessions.value.filter((s) => !s.pinned))
 
 function select(id: string) {
   store.commit('ui/SET_ACTIVE_SESSION', id)
-  markConversationRead(id)
 }
 
 /** 同一个人连续发的消息折叠展示：不重复头像与昵称，只保留气泡 */
