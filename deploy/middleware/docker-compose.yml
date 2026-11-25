@@ -1,0 +1,391 @@
+# 中间件栈定版配置
+# 版本口径唯一来源：D:\MyCode\部署手册-中间件与数据.md
+# 规则：禁止浮 tag（latest / 8 / 7 之类），改版本必须同步手册 §2、§3、§7
+# 部署机：192.168.20.88  /opt/middleware
+# 默认只起 core（mysql + redis）；其余按 profile 组按需拉起
+
+name: middleware
+
+services:
+  # ---------- core ----------
+  mysql:
+    image: mysql:8.4.13
+    container_name: mysql
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+08:00
+      - --max-connections=500
+      - --innodb-buffer-pool-size=1024M
+      - --skip-name-resolve
+      - --lower-case-table-names=1
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - ./mysql/data:/var/lib/mysql
+      - ./mysql/init:/docker-entrypoint-initdb.d:ro
+      - ./mysql/conf:/etc/mysql/conf.d:ro
+      - ./mysql/logs:/var/log/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    networks: [mw]
+    mem_limit: 2g
+
+  redis:
+    # 手册 §2 定版 8.10.3；8.12 GA 需等 8.12.1 再进
+    image: redis:8.10.3
+    container_name: redis
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    command: ["sh","-c","exec redis-server /usr/local/etc/redis/redis.conf --requirepass \"$$REDIS_PASSWORD\""]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - ./redis/data:/data
+      - ./redis/conf/redis.conf:/usr/local/etc/redis/redis.conf:ro
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks: [mw]
+    mem_limit: 1g
+
+  # ---------- gateway ----------
+  nacos:
+    profiles: ["nacos"]
+    # 手册 §2 定版 3.3.0；3.x 控制台在 8080（§5.4）
+    image: nacos/nacos-server:v3.3.0
+    container_name: nacos
+    restart: unless-stopped
+    environment:
+      MODE: standalone
+      # 手册 §5.3：首波上线先关鉴权，客户端凭据补齐后再开
+      NACOS_AUTH_ENABLE: "true"
+      # 3.3 镜像 admin/console 鉴权独立开关，首波数据导入先关（手册 §5.3）
+      NACOS_AUTH_ADMIN_ENABLE: "true"
+      NACOS_AUTH_CONSOLE_ENABLE: "true"
+      NACOS_AUTH_TOKEN: "eGZ3bXMtbmFjb3MtYXV0aC10b2tlbi0yMDI2MTEyNC1hYmNkZWY="
+      NACOS_AUTH_IDENTITY_KEY: "xfwms"
+      NACOS_AUTH_IDENTITY_VALUE: "123456"
+      JVM_XMS: 512m
+      JVM_XMX: 512m
+      JVM_XMN: 256m
+      TZ: Asia/Shanghai
+    ports:
+      - "8848:8848"
+      - "9848:9848"
+      - "8080:8080"
+    volumes:
+      - ./nacos/logs:/home/nacos/logs
+      - ./nacos/data:/home/nacos/data
+    networks: [mw]
+    mem_limit: 1536m
+
+  # ---------- mq ----------
+  rabbitmq:
+    profiles: ["mq"]
+    # 手册 §2 定版 4.4.0
+    image: rabbitmq:4.4.1-management
+    container_name: rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-xf}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-123456}
+      TZ: Asia/Shanghai
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - ./rabbitmq/data:/var/lib/rabbitmq
+      - ./rabbitmq/conf/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+      - ./rabbitmq/logs:/var/log/rabbitmq
+    networks: [mw]
+    mem_limit: 768m
+
+  # ---------- object storage ----------
+  minio:
+    profiles: ["minio"]
+    # 手册 §2：MinIO AIStor 商业版无 license 会拒绝全部 S3 请求（§5.14），改用 RustFS（S3 兼容、无授权门槛）
+    image: docker.1ms.run/rustfs/rustfs:latest
+    container_name: minio
+    restart: unless-stopped
+    command: server /data --address ":9000" --console-enable --console-address ":9001"
+    environment:
+      RUSTFS_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
+      RUSTFS_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-itxinfei123}
+      RUSTFS_CONSOLE_ENABLE: "true"
+      TZ: Asia/Shanghai
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - ./rustfs/data:/data
+    networks: [mw]
+    mem_limit: 1g
+
+  # ---------- search ----------
+  elasticsearch:
+    profiles: ["search"]
+    image: elastic/elasticsearch:9.5.7
+    container_name: elasticsearch
+    restart: unless-stopped
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      xpack.security.http.ssl.enabled: "false"
+      ES_JAVA_OPTS: "-Xms1g -Xmx1g"
+      TZ: Asia/Shanghai
+    ulimits:
+      memlock: -1
+      nofile: 65536
+    ports:
+      - "9200:9200"
+      - "9300:9300"
+    volumes:
+      - ./elasticsearch/data:/usr/share/elasticsearch/data
+      - ./elasticsearch/config/elasticsearch.yml:/usr/share/elasticsearch/config/elasticsearch.yml:ro
+      - ./elasticsearch/logs:/usr/share/elasticsearch/logs
+    networks: [mw]
+    mem_limit: 2g
+
+  kibana:
+    profiles: ["search"]
+    # 手册 §5.6：必须与 ES 同版本
+    image: elastic/kibana:9.5.7
+    container_name: kibana
+    restart: unless-stopped
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+      TZ: Asia/Shanghai
+    ports:
+      - "5601:5601"
+    volumes:
+      - ./kibana/config/kibana.yml:/usr/share/kibana/config/kibana.yml:ro
+    networks: [mw]
+    mem_limit: 1536m
+
+  # ---------- document db ----------
+  mongodb:
+    profiles: ["mongo"]
+    image: mongo:8.2.12
+    container_name: mongodb
+    restart: unless-stopped
+    command: ["mongod","--config","/etc/mongod.conf"]
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: 123456
+      TZ: Asia/Shanghai
+    ports:
+      - "27017:27017"
+    volumes:
+      - ./mongodb/data:/data/db
+      - ./mongodb/config/mongod.conf:/etc/mongod.conf:ro
+    networks: [mw]
+    mem_limit: 1g
+
+  # ---------- kafka (KRaft, 无 ZK) ----------
+  kafka:
+    profiles: ["kafka"]
+    image: apache/kafka:4.4.0
+    container_name: kafka
+    restart: unless-stopped
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_HEAP_OPTS: "-Xms512m -Xmx768m"
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: INTERNAL://:9092,EXTERNAL://:9094,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,EXTERNAL://192.168.20.88:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      CLUSTER_ID: 5L6g3nShT-eMCtK--X86sw
+      TZ: Asia/Shanghai
+    ports:
+      - "9092:9094"
+    volumes:
+      - ./kafka/data:/var/lib/kafka/data
+    networks: [mw]
+    mem_limit: 1g
+
+  # ---------- rocketmq ----------
+  rocketmq-namesrv:
+    profiles: ["rocketmq"]
+    image: apache/rocketmq:5.5.0
+    container_name: rocketmq-namesrv
+    restart: unless-stopped
+    command: sh mqnamesrv
+    environment:
+      JAVA_OPT_EXT: "-Xms256m -Xmx256m"
+      TZ: Asia/Shanghai
+    ports:
+      - "9876:9876"
+    networks: [mw]
+    mem_limit: 512m
+
+  rocketmq-broker:
+    profiles: ["rocketmq"]
+    image: apache/rocketmq:5.5.0
+    container_name: rocketmq-broker
+    restart: unless-stopped
+    depends_on: [rocketmq-namesrv]
+    command: sh mqbroker -n rocketmq-namesrv:9876 -c /home/rocketmq/conf/broker.conf
+    environment:
+      JAVA_OPT_EXT: "-Xms512m -Xmx512m"
+      TZ: Asia/Shanghai
+    ports:
+      - "10911:10911"
+    volumes:
+      - ./rocketmq/broker.conf:/home/rocketmq/conf/broker.conf:ro
+      - ./rocketmq/store:/home/rocketmq/store
+    networks: [mw]
+    mem_limit: 1g
+
+  # ---------- 调度 / 事务 ----------
+  xxl-job:
+    profiles: ["xxl"]
+    image: xuxueli/xxl-job-admin:3.5.0
+    container_name: xxl-job
+    restart: unless-stopped
+    environment:
+      # 原默认 8080 与 Nacos 控制台冲突，手册 §3 指定 8086
+      PARAMS: >-
+        --server.port=8086
+        --spring.datasource.url=jdbc:mysql://mysql:3306/xxl_job?useUnicode=true&characterEncoding=UTF-8&autoReconnect=true&serverTimezone=Asia/Shanghai
+        --spring.datasource.username=${MYSQL_USER}
+        --spring.datasource.password=${MYSQL_PASSWORD}
+      TZ: Asia/Shanghai
+    ports:
+      - "8086:8086"
+    networks: [mw]
+    mem_limit: 768m
+
+  seata:
+    profiles: ["seata"]
+    image: apache/seata-server:2.6.0
+    container_name: seata
+    restart: unless-stopped
+    volumes:
+      - ./seata/application.yml:/seata-server/resources/application.yml
+    environment:
+      SEATA_IP: 192.168.20.88
+      TZ: Asia/Shanghai
+    ports:
+      - "8091:8091"
+      - "7091:7091"
+    networks: [mw]
+    mem_limit: 1g
+
+  # ---------- mqtt ----------
+  emqx:
+    profiles: ["emqx"]
+    image: emqx/emqx:6.3.0
+    container_name: emqx
+    restart: unless-stopped
+    environment:
+      EMQX_NODE__NAME: emqx@127.0.0.1
+      EMQX_DASHBOARD__DEFAULT_USERNAME: admin
+      EMQX_DASHBOARD__DEFAULT_PASSWORD: 123456
+      TZ: Asia/Shanghai
+    ports:
+      - "1883:1883"
+      - "8883:8883"
+      - "18083:18083"
+    volumes:
+      - ./emqx/data:/opt/emqx/data
+    networks: [mw]
+    mem_limit: 1g
+
+  # ---------- 时序 / 图 / 向量 ----------
+  influxdb:
+    profiles: ["influxdb"]
+    # InfluxDB 3 Core，tag 必须带 -core 后缀
+    image: influxdb:3.12.1-core
+    container_name: influxdb
+    restart: unless-stopped
+    command: influxdb3 serve --node-id=node0 --object-store=file --data-dir=/var/lib/influxdb3/data --plugin-dir=/var/lib/influxdb3/plugins
+    environment:
+      TZ: Asia/Shanghai
+    ports:
+      - "8181:8181"
+    volumes:
+      - ./influxdb/data:/var/lib/influxdb3
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    networks: [mw]
+    mem_limit: 1g
+
+  neo4j:
+    profiles: ["neo4j"]
+    image: neo4j:2026.10.2
+    container_name: neo4j
+    restart: unless-stopped
+    environment:
+      # Neo4j 强制密码 ≥8 位
+      NEO4J_AUTH: neo4j/itxinfei123
+      TZ: Asia/Shanghai
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+    volumes:
+      - ./neo4j/data:/data
+      - ./neo4j/logs:/logs
+      - ./neo4j/conf/neo4j.conf:/conf/neo4j.conf:ro
+    networks: [mw]
+    mem_limit: 1g
+
+  qdrant:
+    profiles: ["qdrant"]
+    image: qdrant/qdrant:v1.20.0
+    container_name: qdrant
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - ./qdrant/data:/qdrant/storage
+    networks: [mw]
+    mem_limit: 1g
+
+  # ---------- 通用协调服务 ----------
+  zookeeper:
+    profiles: ["zookeeper"]
+    image: zookeeper:3.9.3
+    container_name: zookeeper
+    restart: unless-stopped
+    environment:
+      ZOO_4LW_COMMANDS_WHITELIST: "srvr,ruok,stat,mntr"
+      TZ: Asia/Shanghai
+    ports:
+      - "2181:2181"
+    volumes:
+      - ./zookeeper/data:/data
+      - ./zookeeper/datalog:/datalog
+    networks: [mw]
+    mem_limit: 512m
+
+networks:
+  mw:
+    name: middleware

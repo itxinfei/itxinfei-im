@@ -198,6 +198,14 @@ im:
       connect-timeout-ms: 3000
       socket-timeout-ms: 10000
       rebuild-batch-size: 500
+  # 消息事件：RocketMQ（broker 192.168.20.88:9876）
+  mq:
+    rocketmq:
+      enabled: ${ROCKETMQ_ENABLED:true}
+      name-server: ${ROCKETMQ_NAME_SERVER:192.168.20.88:9876}
+      producer-group: xfim-message-producer
+      consumer-group: xfim-message-consumer
+      topic: xfim-message-event
   security:
     heartbeatInterval: 30
     maxConnections: 10000
