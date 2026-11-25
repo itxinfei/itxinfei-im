@@ -205,6 +205,21 @@ im:
       preview:
         thumbnail-dir: thumbnails/
 
+# xxl-job 执行器（调度中心 192.168.20.88:8086，xxl-job-admin 3.5.0）
+xxl:
+  job:
+    enabled: ${XXL_JOB_ENABLED:true}
+    admin:
+      addresses: ${XXL_JOB_ADMIN_ADDRESSES:http://192.168.20.88:8086}
+    accessToken: ${XXL_JOB_ACCESS_TOKEN:default_token}
+    executor:
+      appname: xfim-executor
+      address: ''
+      ip: ${XXL_JOB_EXECUTOR_IP:192.168.10.141}
+      port: ${XXL_JOB_EXECUTOR_PORT:9998}
+      logpath: D:/xfim/logs/xxl-job
+      logRetentionDays: 30
+
 # CORS
 cors:
   allowed-origins: http://localhost:3000,http://localhost:3001,http://127.0.0.1:3000,http://127.0.0.1:3001,http://localhost:5173,http://127.0.0.1:5173

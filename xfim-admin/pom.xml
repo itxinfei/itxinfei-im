@@ -60,6 +60,13 @@
             <artifactId>xfim-im</artifactId>
         </dependency>
 
+        <!-- xxl-job 执行器（调度中心 192.168.20.88:8086，xxl-job-admin 3.5.0） -->
+        <dependency>
+            <groupId>com.xuxueli</groupId>
+            <artifactId>xxl-job-core</artifactId>
+            <version>3.5.0</version>
+        </dependency>
+
     </dependencies>
 
     <build>
