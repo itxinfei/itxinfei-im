@@ -141,6 +141,17 @@ public interface ImMessageService {
     List<ImMessageVO> getMessagesBySeqRange(Long conversationId, Long startSeq, Long endSeq);
 
     /**
+     * 按 seq 游标增量同步会话消息（断线重连、多端同步、未读数校准）
+     *
+     * @param conversationId 会话ID
+     * @param userId         当前登录用户（必须为会话成员）
+     * @param sinceSeq       客户端已持有的最大 seq，传 0 或 null 表示从头拉
+     * @param limit          单次最多返回条数（上限 500）
+     * @return messages / nextSeq / hasMore
+     */
+    java.util.Map<String, Object> syncMessages(Long conversationId, Long userId, Long sinceSeq, Integer limit);
+
+    /**
      * 获取用户今日发送的消息数量
      *
      * @param userId 用户ID
