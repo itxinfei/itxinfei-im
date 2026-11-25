@@ -278,7 +278,11 @@ public class ImGroupController {
     @GetMapping("/{id}/qrcode")
     public Result<String> getGroupQrCode(@PathVariable Long id) {
         Long userId = SecurityUtils.getLoginUserId();
-        imGroupService.getGroupById(id, userId); // 校验群组是否存在
+        // 群二维码等同于邀请凭证，只有群主/管理员能生成；非成员调用 getGroupById 会拿到 myRole=null
+        ImGroupVO group = imGroupService.getGroupById(id, userId);
+        if (group == null || (!"OWNER".equals(group.getMyRole()) && !"ADMIN".equals(group.getMyRole()))) {
+            throw new com.itxinfei.im.exception.BusinessException("只有群主或管理员可以生成群二维码");
+        }
         
         // 生成签名二维码内容
         String nonce = UUID.randomUUID().toString().replace("-", "").substring(0, 16);
