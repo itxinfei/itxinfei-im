@@ -25,7 +25,7 @@
         SELECT gf.id, gf.group_id, gf.file_id, gf.file_name, gf.file_type, gf.file_size,
                gf.category, gf.permission, gf.uploader_id, gf.uploader_name,
                gf.download_count, gf.status, gf.create_time, gf.update_time,
-               fa.file_url, fa.thumbnail_url
+               fa.file_path AS file_url, fa.thumb_path AS thumbnail_url
         FROM im_group_file gf
         LEFT JOIN im_file_asset fa ON gf.file_id = fa.id
     </sql>

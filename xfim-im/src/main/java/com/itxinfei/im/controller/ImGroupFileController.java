@@ -156,7 +156,8 @@ public class ImGroupFileController {
             @PathVariable Long groupFileId) {
         Long userId = SecurityUtils.getLoginUserId();
         String fileUrl = groupFileService.downloadFile(groupFileId, userId);
-        return Result.success(fileUrl);
+        // 注意：不能写 Result.success(fileUrl)，String 实参会命中 success(String msg) 重载，地址会被当成提示语
+        return Result.success("文件下载地址获取成功", fileUrl);
     }
 
     /**
