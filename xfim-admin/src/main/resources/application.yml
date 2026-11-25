@@ -93,6 +93,25 @@ spring:
           max-active: 8
           # #连接池最大阻塞等待时间（使用负值表示没有限制）
           max-wait: -1ms
+  # RabbitMQ（4.4.1）
+  rabbitmq:
+    host: ${RABBITMQ_HOST:192.168.20.88}
+    port: 5672
+    username: xf
+    password: 123456
+    virtual-host: /
+    publisher-confirm-type: none
+  # Kafka（4.4.0）
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:192.168.20.88:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+    consumer:
+      group-id: xfim-message-metrics
+      auto-offset-reset: latest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
 
 # token配置
 token:
@@ -210,6 +229,34 @@ im:
       - { name: "InfluxDB 3.12.1", type: http, port: 8181, path: "/health" }
       - { name: "Qdrant 1.20.0", type: http, port: 6333, path: "/collections" }
       - { name: "Neo4j 2026.10.2", type: http, port: 7474, path: "/" }
+
+  # 多中间件接入（社交图 / 指标 / 向量）
+  integration:
+    neo4j:
+      uri: ${NEO4J_URI:bolt://192.168.20.88:7687}
+      username: neo4j
+      password: ${NEO4J_PASSWORD:itxinfei123}
+      enabled: true
+    influx:
+      url: ${INFLUX_URL:http://192.168.20.88:8181}
+      database: xfim
+      token: ${INFLUX_TOKEN:}
+      enabled: true
+    qdrant:
+      url: ${QDRANT_URL:http://192.168.20.88:6333}
+      collection: im_message_vec
+      dimension: 64
+      enabled: true
+    emqx:
+      url: ${EMQX_URL:http://192.168.20.88:18083}
+      api-key: ${EMQX_API_KEY:}
+      api-secret: ${EMQX_API_SECRET:}
+      enabled: false
+    # MongoDB 8.2.12（历史消息归档）
+    mongo:
+      uri: ${MONGODB_URI:mongodb://admin:123456@192.168.20.88:27017/xfim?authSource=admin}
+      database: xfim
+      collection: im_message_archive
 
   sensitive:
     enabled: true

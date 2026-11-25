@@ -85,6 +85,7 @@ public class ImMessageServiceImpl implements ImMessageService {
     private final com.itxinfei.im.search.ImMessageSearchService messageSearchService;
     private final com.itxinfei.im.search.ImMessageIndexService messageIndexService;
     private final com.itxinfei.im.mq.ImMessageEventPublisher messageEventPublisher;
+    private final com.itxinfei.im.fanout.ImMessageFanout messageFanout;
 
     /**
      * 构造器注入依赖
@@ -111,7 +112,8 @@ public class ImMessageServiceImpl implements ImMessageService {
                                  ApplicationEventPublisher eventPublisher,
                                  com.itxinfei.im.search.ImMessageSearchService messageSearchService,
                                  com.itxinfei.im.search.ImMessageIndexService messageIndexService,
-                                 com.itxinfei.im.mq.ImMessageEventPublisher messageEventPublisher) {
+                                 com.itxinfei.im.mq.ImMessageEventPublisher messageEventPublisher,
+                                 com.itxinfei.im.fanout.ImMessageFanout messageFanout) {
         this.imMessageMapper = imMessageMapper;
         this.reactionMapper = reactionMapper;
         this.readMapper = readMapper;
@@ -135,6 +137,7 @@ public class ImMessageServiceImpl implements ImMessageService {
         this.messageSearchService = messageSearchService;
         this.messageIndexService = messageIndexService;
         this.messageEventPublisher = messageEventPublisher;
+        this.messageFanout = messageFanout;
     }
 
     /**
@@ -299,6 +302,13 @@ public class ImMessageServiceImpl implements ImMessageService {
                         messageEventPublisher.publish(message);
                     } catch (Exception e) {
                         log.warn("投递消息事件失败: msgId={}", msgId, e);
+                    }
+
+                    // 提交后多路分发（RabbitMQ 审计 / Kafka 指标 / Neo4j 关系 / InfluxDB / Qdrant）
+                    try {
+                        messageFanout.fanout(message);
+                    } catch (Exception e) {
+                        log.warn("消息多路分发失败: msgId={}", msgId, e);
                     }
                 }
             }
