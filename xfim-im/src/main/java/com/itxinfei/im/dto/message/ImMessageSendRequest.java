@@ -43,6 +43,18 @@ public class ImMessageSendRequest implements Serializable {
     /** 扩展数据（JSON格式，用于文件、图片等） */
     private String extra;
 
+    /** 关联文件资产ID（文件/图片消息推荐传此字段，服务端据此回填文件名、大小与访问地址） */
+    private Long fileId;
+
+    /** 文件名（未传 fileId 时作为兜底） */
+    private String fileName;
+
+    /** 文件大小（未传 fileId 时作为兜底） */
+    private Long fileSize;
+
+    /** 文件地址（未传 fileId 时的兜底；可传对象键，服务端按存储配置换取访问地址） */
+    private String fileUrl;
+
     /** @提及信息 */
     private ImMentionInfo mentionInfo;
 }

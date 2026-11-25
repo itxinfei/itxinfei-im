@@ -117,6 +117,43 @@ public class LocalObjectStorageServiceImpl implements ImObjectStorageService {
     }
 
     @Override
+    public long statSize(String objectKey) {
+        File target = resolve(objectKey);
+        return target.exists() ? target.length() : -1;
+    }
+
+    /**
+     * 本地磁盘无服务端合并能力，固定返回 false，由调用方降级为 concatObjects
+     */
+    @Override
+    public boolean composeObjects(String targetKey, java.util.List<String> sourceKeys, String contentType) {
+        return false;
+    }
+
+    @Override
+    public void concatObjects(String targetKey, java.util.List<String> sourceKeys, String contentType) {
+        File target = resolve(targetKey);
+        try {
+            File parent = target.getParentFile();
+            if (parent != null && !parent.exists() && !parent.mkdirs()) {
+                throw new BusinessException("无法创建上传目录");
+            }
+            try (java.io.OutputStream out = Files.newOutputStream(target.toPath())) {
+                for (String key : sourceKeys) {
+                    File src = resolve(key);
+                    if (!src.exists()) {
+                        throw new BusinessException("分片文件丢失: " + key);
+                    }
+                    Files.copy(src.toPath(), out);
+                }
+            }
+        } catch (IOException e) {
+            logger.error("本地文件拼接失败: key={}, msg={}", targetKey, e.getMessage(), e);
+            throw new BusinessException("文件合并失败");
+        }
+    }
+
+    @Override
     public boolean isLocal() {
         return true;
     }

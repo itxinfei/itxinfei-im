@@ -92,6 +92,10 @@ public class ImMessage extends BaseEntity {
     @TableField("file_size")
     private Long fileSize;
 
+    /** 关联文件资产ID（im_file_asset.id），读取时按此现签访问地址 */
+    @TableField("file_id")
+    private Long fileId;
+
     /** 敏感级别：NONE无 WARN警告 BLOCK拦截 */
     @TableField("sensitive_level")
     private String sensitiveLevel;
@@ -327,6 +331,14 @@ public class ImMessage extends BaseEntity {
 
     public void setFileSize(Long fileSize) {
         this.fileSize = fileSize;
+    }
+
+    public Long getFileId() {
+        return fileId;
+    }
+
+    public void setFileId(Long fileId) {
+        this.fileId = fileId;
     }
 
     public String getSensitiveLevel() {

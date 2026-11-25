@@ -76,6 +76,36 @@ public interface ImObjectStorageService {
     String getLocalAbsolutePath(String objectKey);
 
     /**
+     * 对象字节数
+     *
+     * @param objectKey 相对路径
+     * @return 字节数；对象不存在或不可读返回 -1
+     */
+    long statSize(String objectKey);
+
+    /**
+     * 服务端合并多个已存在对象为一个新对象（S3 UploadPartCopy，不走应用带宽）
+     *
+     * <p>除最后一段外每段需 ≥5MiB，否则存储端会拒绝；调用方失败时应降级为 concatObjects。</p>
+     *
+     * @param targetKey    合并后的对象键
+     * @param sourceKeys   源对象键，按顺序拼接
+     * @param contentType  MIME，可为空
+     * @return 合并成功返回 true；存储端不支持或失败返回 false
+     */
+    boolean composeObjects(String targetKey, java.util.List<String> sourceKeys, String contentType);
+
+    /**
+     * 流式拼接多个已存在对象为一个新对象（记忆驻留恒定，失败抛异常）
+     *
+     * @param targetKey   合并后的对象键
+     * @param sourceKeys  源对象键，按顺序拼接
+     * @param contentType MIME，可为空
+     */
+    void concatObjects(String targetKey, java.util.List<String> sourceKeys, String contentType);
+
+
+    /**
      * 是否本地存储
      */
     boolean isLocal();

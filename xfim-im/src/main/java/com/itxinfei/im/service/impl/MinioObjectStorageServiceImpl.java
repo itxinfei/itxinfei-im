@@ -4,6 +4,8 @@ import com.itxinfei.im.config.ImStorageProperties;
 import com.itxinfei.im.exception.BusinessException;
 import com.itxinfei.im.service.ImObjectStorageService;
 import io.minio.BucketExistsArgs;
+import io.minio.ComposeObjectArgs;
+import io.minio.ComposeSource;
 import io.minio.GetObjectArgs;
 import io.minio.GetPresignedObjectUrlArgs;
 import io.minio.MakeBucketArgs;
@@ -24,6 +26,8 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.InputStream;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -239,6 +243,126 @@ public class MinioObjectStorageServiceImpl implements ImObjectStorageService {
     @Override
     public String getLocalAbsolutePath(String objectKey) {
         return null;
+    }
+
+    @Override
+    public long statSize(String objectKey) {
+        try {
+            return client.statObject(StatObjectArgs.builder()
+                    .bucket(properties.getMinio().getBucket())
+                    .object(objectKey)
+                    .build()).size();
+        } catch (Exception e) {
+            return -1;
+        }
+    }
+
+    @Override
+    public boolean composeObjects(String targetKey, List<String> sourceKeys, String contentType) {
+        if (sourceKeys == null || sourceKeys.isEmpty()) {
+            return false;
+        }
+        String bucket = properties.getMinio().getBucket();
+        try {
+            List<ComposeSource> sources = new ArrayList<>(sourceKeys.size());
+            for (String key : sourceKeys) {
+                sources.add(ComposeSource.builder().bucket(bucket).object(key).build());
+            }
+            client.composeObject(ComposeObjectArgs.builder()
+                    .bucket(bucket)
+                    .object(targetKey)
+                    .sources(sources)
+                    .build());
+            return true;
+        } catch (Exception e) {
+            logger.warn("服务端对象合并失败，将降级为流式拼接: target={}, msg={}", targetKey, e.getMessage());
+            return false;
+        }
+    }
+
+    @Override
+    public void concatObjects(String targetKey, List<String> sourceKeys, String contentType) {
+        if (sourceKeys == null || sourceKeys.isEmpty()) {
+            throw new BusinessException("没有可合并的分片");
+        }
+        String bucket = properties.getMinio().getBucket();
+        String ct = (contentType == null || contentType.isBlank()) ? "application/octet-stream" : contentType;
+        try (InputStream in = new LazyConcatInputStream(sourceKeys, bucket)) {
+            client.putObject(PutObjectArgs.builder()
+                    .bucket(bucket)
+                    .object(targetKey)
+                    .stream(in, -1, 10 * 1024 * 1024)
+                    .contentType(ct)
+                    .build());
+        } catch (Exception e) {
+            logger.error("对象流式拼接失败: target={}, msg={}", targetKey, e.getMessage(), e);
+            throw new BusinessException("文件合并失败");
+        }
+    }
+
+    /**
+     * 按需打开源的拼接流：同一时刻只持有 1 个对象流，内存与连接数恒定
+     */
+    private final class LazyConcatInputStream extends InputStream {
+
+        private final List<String> keys;
+        private final String bucket;
+        private int index = -1;
+        private InputStream current;
+
+        LazyConcatInputStream(List<String> keys, String bucket) {
+            this.keys = keys;
+            this.bucket = bucket;
+        }
+
+        /**
+         * 切换到下一个源对象，全部读完后返回 false
+         */
+        private boolean advance() throws java.io.IOException {
+            while (current == null) {
+                index++;
+                if (index >= keys.size()) {
+                    return false;
+                }
+                String key = keys.get(index);
+                try {
+                    current = client.getObject(GetObjectArgs.builder().bucket(bucket).object(key).build());
+                } catch (Exception e) {
+                    throw new java.io.IOException("读取分片对象失败: " + key, e);
+                }
+            }
+            return true;
+        }
+
+        @Override
+        public int read() throws java.io.IOException {
+            byte[] one = new byte[1];
+            int n = read(one, 0, 1);
+            return n < 0 ? -1 : (one[0] & 0xFF);
+        }
+
+        @Override
+        public int read(byte[] b, int off, int len) throws java.io.IOException {
+            while (true) {
+                if (current == null && !advance()) {
+                    return -1;
+                }
+                int n = current.read(b, off, len);
+                if (n >= 0) {
+                    return n;
+                }
+                current.close();
+                current = null;
+            }
+        }
+
+        @Override
+        public void close() throws java.io.IOException {
+            if (current != null) {
+                current.close();
+                current = null;
+            }
+        }
     }
 
     @Override
