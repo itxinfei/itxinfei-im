@@ -6,6 +6,8 @@ import co.elastic.clients.elasticsearch.core.SearchResponse;
 import co.elastic.clients.elasticsearch.core.search.HighlightField;
 import co.elastic.clients.elasticsearch.core.search.Hit;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.itxinfei.common.core.domain.entity.SysUser;
 import com.itxinfei.im.config.ImSearchProperties;
 import com.itxinfei.im.constant.SystemConstants;
@@ -14,6 +16,7 @@ import com.itxinfei.im.mapper.ImMessageMapper;
 import com.itxinfei.im.mapper.ImSysUserMapper;
 import com.itxinfei.im.search.ImMessageIndexService;
 import com.itxinfei.im.search.ImMessageSearchService;
+import com.itxinfei.im.security.ImConversationAccessHelper;
 import com.itxinfei.im.util.MessageEncryptionUtil;
 import com.itxinfei.im.vo.message.ImMessageSearchResultVO;
 import org.slf4j.Logger;
@@ -53,19 +56,22 @@ public class ImMessageSearchServiceImpl implements ImMessageSearchService {
     private final ImMessageMapper messageMapper;
     private final ImSysUserMapper userMapper;
     private final MessageEncryptionUtil encryptionUtil;
+    private final ImConversationAccessHelper accessHelper;
 
     public ImMessageSearchServiceImpl(ObjectProvider<ElasticsearchClient> clientProvider,
                                       ImSearchProperties properties,
                                       ImMessageIndexService indexService,
                                       ImMessageMapper messageMapper,
                                       ImSysUserMapper userMapper,
-                                      MessageEncryptionUtil encryptionUtil) {
+                                      MessageEncryptionUtil encryptionUtil,
+                                      ImConversationAccessHelper accessHelper) {
         this.clientProvider = clientProvider;
         this.properties = properties;
         this.indexService = indexService;
         this.messageMapper = messageMapper;
         this.userMapper = userMapper;
         this.encryptionUtil = encryptionUtil;
+        this.accessHelper = accessHelper;
     }
 
     @Override
@@ -84,14 +90,33 @@ public class ImMessageSearchServiceImpl implements ImMessageSearchService {
         boolean includeRev = Boolean.TRUE.equals(includeRevoked);
         boolean exact = Boolean.TRUE.equals(exactMatch);
 
+        // 数据隔离：未指定会话时，只在当前用户参与的会话内检索
+        List<Long> allowedConversationIds = null;
+        if (conversationId == null) {
+            allowedConversationIds = accessHelper.conversationIdsOf(userId);
+            if (allowedConversationIds.isEmpty()) {
+                ImMessageSearchResultVO empty = new ImMessageSearchResultVO();
+                empty.setTotal(0);
+                empty.setPageNum(pn);
+                empty.setPageSize(ps);
+                empty.setTotalPages(0);
+                empty.setItems(new ArrayList<>());
+                return empty;
+            }
+        }
+
         ElasticsearchClient client = clientProvider.getIfAvailable();
         if (client != null && indexService.available()) {
             try {
                 return searchByEs(client, conversationId, keyword, messageType, senderId, startTime, endTime,
-                        pn, ps, includeRev, exact, userId);
+                        pn, ps, includeRev, exact, userId, allowedConversationIds);
             } catch (Exception e) {
                 log.warn("ES 检索失败，降级 MySQL: {}", e.getMessage());
             }
+        }
+        if (conversationId == null) {
+            return searchByMysqlScoped(allowedConversationIds, keyword, messageType, senderId, startTime, endTime,
+                    pn, ps, includeRev, exact, userId);
         }
         return searchByMysql(conversationId, keyword, messageType, senderId, startTime, endTime,
                 pn, ps, includeRev, exact, userId);
@@ -102,11 +127,12 @@ public class ImMessageSearchServiceImpl implements ImMessageSearchService {
     private ImMessageSearchResultVO searchByEs(ElasticsearchClient client, Long conversationId, String keyword,
                                                String messageType, Long senderId, LocalDateTime startTime,
                                                LocalDateTime endTime, int pageNum, int pageSize,
-                                               boolean includeRevoked, boolean exactMatch, Long userId)
+                                               boolean includeRevoked, boolean exactMatch, Long userId,
+                                               List<Long> allowedConversationIds)
             throws Exception {
         int offset = (pageNum - 1) * pageSize;
         String queryJson = buildQueryJson(conversationId, keyword, messageType, senderId,
-                startTime, endTime, includeRevoked, exactMatch);
+                startTime, endTime, includeRevoked, exactMatch, allowedConversationIds);
 
         @SuppressWarnings("rawtypes")
         SearchResponse<Map> response = client.search(s -> s
@@ -156,7 +182,7 @@ public class ImMessageSearchServiceImpl implements ImMessageSearchService {
      */
     private String buildQueryJson(Long conversationId, String keyword, String messageType, Long senderId,
                                   LocalDateTime startTime, LocalDateTime endTime, boolean includeRevoked,
-                                  boolean exactMatch) throws Exception {
+                                  boolean exactMatch, List<Long> allowedConversationIds) throws Exception {
         String must;
         if (keyword == null || keyword.isBlank()) {
             must = "{\"match_all\":{}}";
@@ -170,6 +196,16 @@ public class ImMessageSearchServiceImpl implements ImMessageSearchService {
         List<String> filters = new ArrayList<>();
         if (conversationId != null) {
             filters.add("{\"term\":{\"conversationId\":" + conversationId + "}}");
+        } else if (allowedConversationIds != null && !allowedConversationIds.isEmpty()) {
+            StringBuilder terms = new StringBuilder("{\"terms\":{\"conversationId\":[");
+            for (int i = 0; i < allowedConversationIds.size(); i++) {
+                if (i > 0) {
+                    terms.append(',');
+                }
+                terms.append(allowedConversationIds.get(i));
+            }
+            terms.append("]}}");
+            filters.add(terms.toString());
         }
         if (senderId != null) {
             filters.add("{\"term\":{\"senderId\":" + senderId + "}}");
@@ -215,6 +251,55 @@ public class ImMessageSearchServiceImpl implements ImMessageSearchService {
         List<ImMessage> messages = messageMapper.searchMessages(conversationId, keyword, messageType,
                 senderId, startTime, endTime, includeRevoked, exactMatch, offset, pageSize);
 
+        List<ImMessageSearchResultVO.SearchResultItem> items = buildItems(messages, null, keyword, userId);
+
+        ImMessageSearchResultVO vo = new ImMessageSearchResultVO();
+        vo.setTotal(total);
+        vo.setPageNum(pageNum);
+        vo.setPageSize(pageSize);
+        vo.setTotalPages((int) Math.ceil((double) total / pageSize));
+        vo.setItems(items);
+        return vo;
+    }
+
+    /**
+     * MySQL 兜底 + 会话白名单（未指定会话的全局检索走这里，避免跨用户泄露）
+     */
+    private ImMessageSearchResultVO searchByMysqlScoped(List<Long> allowedConversationIds, String keyword,
+                                                        String messageType, Long senderId, LocalDateTime startTime,
+                                                        LocalDateTime endTime, int pageNum, int pageSize,
+                                                        boolean includeRevoked, boolean exactMatch, Long userId) {
+        int offset = (pageNum - 1) * pageSize;
+        LambdaQueryWrapper<ImMessage> wrapper = Wrappers.lambdaQuery();
+        wrapper.in(ImMessage::getConversationId, allowedConversationIds)
+                .eq(ImMessage::getIsDeleted, 0);
+        if (!includeRevoked) {
+            wrapper.eq(ImMessage::getIsRevoked, 0);
+        }
+        if (keyword != null && !keyword.isBlank()) {
+            if (exactMatch) {
+                wrapper.eq(ImMessage::getContent, keyword);
+            } else {
+                wrapper.like(ImMessage::getContent, keyword);
+            }
+        }
+        if (messageType != null && !messageType.isBlank()) {
+            wrapper.eq(ImMessage::getMessageType, messageType);
+        }
+        if (senderId != null) {
+            wrapper.eq(ImMessage::getSenderId, senderId);
+        }
+        if (startTime != null) {
+            wrapper.ge(ImMessage::getCreateTime, startTime);
+        }
+        if (endTime != null) {
+            wrapper.le(ImMessage::getCreateTime, endTime);
+        }
+        Long counted = messageMapper.selectCount(wrapper);
+        int total = counted == null ? 0 : counted.intValue();
+
+        wrapper.orderByDesc(ImMessage::getCreateTime).last("limit " + offset + "," + pageSize);
+        List<ImMessage> messages = messageMapper.selectList(wrapper);
         List<ImMessageSearchResultVO.SearchResultItem> items = buildItems(messages, null, keyword, userId);
 
         ImMessageSearchResultVO vo = new ImMessageSearchResultVO();

@@ -51,6 +51,7 @@ public class ImGlobalSearchServiceImpl implements ImGlobalSearchService {
     private final ImConversationMapper conversationMapper;
     private final MessageEncryptionUtil encryptionUtil;
     private final ImRedisUtil redisUtil;
+    private final com.itxinfei.im.security.ImConversationAccessHelper accessHelper;
 
     /**
      * 构造器注入依赖
@@ -67,7 +68,8 @@ public class ImGlobalSearchServiceImpl implements ImGlobalSearchService {
                                       ImScheduleEventMapper scheduleEventMapper,
                                       ImConversationMapper conversationMapper,
                                       MessageEncryptionUtil encryptionUtil,
-                                      ImRedisUtil redisUtil) {
+                                      ImRedisUtil redisUtil,
+                                      com.itxinfei.im.security.ImConversationAccessHelper accessHelper) {
         this.messageMapper = messageMapper;
         this.userMapper = userMapper;
         this.friendMapper = friendMapper;
@@ -81,6 +83,7 @@ public class ImGlobalSearchServiceImpl implements ImGlobalSearchService {
         this.conversationMapper = conversationMapper;
         this.encryptionUtil = encryptionUtil;
         this.redisUtil = redisUtil;
+        this.accessHelper = accessHelper;
     }
 
     @Override
@@ -185,9 +188,15 @@ public class ImGlobalSearchServiceImpl implements ImGlobalSearchService {
      */
     private List<GlobalSearchResultVO.MessageResult> searchMessagesList(String keyword, Long userId) {
         try {
+            // 数据隔离：只在当前用户参与的会话内搜索
+            List<Long> allowedConversationIds = accessHelper.conversationIdsOf(userId);
+            if (allowedConversationIds.isEmpty()) {
+                return new ArrayList<>();
+            }
             // 搜索消息内容（使用模糊查询）
             LambdaQueryWrapper<ImMessage> queryWrapper = new LambdaQueryWrapper<>();
             queryWrapper.like(ImMessage::getContent, "%" + keyword + "%")
+                .in(ImMessage::getConversationId, allowedConversationIds)
                 .eq(ImMessage::getIsRevoked, 0)
                 .orderByDesc(ImMessage::getCreateTime)
                 .last("LIMIT " + MAX_RESULTS_PER_TYPE);
@@ -297,7 +306,9 @@ public class ImGlobalSearchServiceImpl implements ImGlobalSearchService {
                     result.setAvatar(user.getAvatar());
                     result.setDepartment(user.getDepartment());
                     result.setPosition(user.getPosition());
-                    result.setMobile(user.getPhonenumber());
+                    result.setMobile(finalFriendIds.contains(user.getUserId())
+                            ? user.getPhonenumber()
+                            : maskMobile(user.getPhonenumber()));
                     result.setIsFriend(finalFriendIds.contains(user.getUserId()));
                     return result;
                 })
@@ -306,6 +317,16 @@ public class ImGlobalSearchServiceImpl implements ImGlobalSearchService {
             log.error("搜索联系人失败: keyword={}", keyword, e);
             return new ArrayList<>();
         }
+    }
+
+    /**
+     * 非好友手机号脱敏：138****8001
+     */
+    private String maskMobile(String mobile) {
+        if (mobile == null || mobile.length() < 7) {
+            return mobile;
+        }
+        return mobile.substring(0, 3) + "****" + mobile.substring(mobile.length() - 4);
     }
 
     /**
