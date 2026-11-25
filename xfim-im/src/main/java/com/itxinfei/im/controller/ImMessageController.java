@@ -162,7 +162,12 @@ public class ImMessageController {
     @PutMapping("/mark-read")
     public Result<Void> markAsRead(@Valid @RequestBody MarkAsReadRequest request) {
         Long userId = SecurityUtils.getLoginUserId();
-        imMessageService.markAsRead(request.getConversationId(), userId, request.getMessageIds(), true);
+        if (request.getMessageIds() == null || request.getMessageIds().isEmpty()) {
+            // 只传了 conversationId：按"整会话已读"处理，否则前端点开会话红点永远消不掉
+            imMessageService.markConversationRead(request.getConversationId(), userId, true);
+        } else {
+            imMessageService.markAsRead(request.getConversationId(), userId, request.getMessageIds(), true);
+        }
         return Result.success("已标记为已读");
     }
 

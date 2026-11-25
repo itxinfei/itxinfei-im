@@ -1147,6 +1147,38 @@ public class ImMessageServiceImpl implements ImMessageService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    public void markConversationRead(Long conversationId, Long userId, boolean broadcast) {
+        requireActiveMember(conversationId, userId);
+
+        // 打开会话的语义是"整段读完"，直接把未读数清零，比按条数扣减更抗并发丢消息/重复上报
+        ImUserSession userSession = ensureUserSession(conversationId, userId);
+        int currentUnread = userSession.getUnreadCount() == null ? 0 : userSession.getUnreadCount();
+        if (currentUnread > 0) {
+            decrementSessionUnread(conversationId, userId, currentUnread);
+        }
+        imConversationMemberMapper.updateUnreadCount(conversationId, userId, 0);
+
+        // lastRead 推到会话内最新一条，回执里的 messageId 才有意义
+        ImMessage lastMessage = imMessageMapper.selectLastMessageByConversationId(conversationId);
+        Long maxMessageId = lastMessage == null ? null : lastMessage.getId();
+        if (maxMessageId == null) {
+            return;
+        }
+
+        updateSessionLastRead(conversationId, userId, maxMessageId);
+        imConversationMemberMapper.updateLastReadMessageId(conversationId, userId, maxMessageId);
+
+        if (broadcast) {
+            try {
+                broadcastService.broadcastReadReceipt(conversationId, maxMessageId, userId);
+            } catch (Exception e) {
+                log.error("广播会话已读失败: userId={}, conversationId={}", userId, conversationId, e);
+            }
+        }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
     public Long forwardMessage(Long messageId, Long toConversationId, Long toUserId, String content, Long userId) {
         return forwardMessage(messageId, toConversationId, toUserId, content, userId, null);
     }
