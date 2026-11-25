@@ -42,6 +42,7 @@ public class MessageEncryptionUtil {
 
     private boolean encryptionEnabled;
     private String encryptionKey;
+    private Integer keyVersion = 1;
     private SecretKey secretKey;
 
     @PostConstruct
@@ -49,7 +50,12 @@ public class MessageEncryptionUtil {
         if (imConfig != null && imConfig.getMessage() != null && imConfig.getMessage().getEncryption() != null) {
             this.encryptionEnabled = imConfig.getMessage().getEncryption().getEnabled();
             this.encryptionKey = imConfig.getMessage().getEncryption().getKey();
-            log.info("消息加密配置已加载 - 启用: {}, 密钥: {}", encryptionEnabled, encryptionKey != null ? "已配置" : "未配置");
+            Integer configuredVersion = imConfig.getMessage().getEncryption().getKeyVersion();
+            if (configuredVersion != null && configuredVersion > 0) {
+                this.keyVersion = configuredVersion;
+            }
+            log.info("消息加密配置已加载 - 启用: {}, 密钥: {}, 版本: {}",
+                    encryptionEnabled, encryptionKey != null ? "已配置" : "未配置", keyVersion);
         } else {
             log.warn("消息加密配置未正确加载，使用默认值");
             this.encryptionEnabled = false;
@@ -175,6 +181,11 @@ public class MessageEncryptionUtil {
 
     public boolean isEncryptionEnabled() {
         return encryptionEnabled;
+    }
+
+    /** 当前加密密钥版本，写入消息时落库到 encryption_key_version */
+    public Integer getKeyVersion() {
+        return keyVersion;
     }
 
     public void setEncryptionEnabled(boolean encryptionEnabled) {
