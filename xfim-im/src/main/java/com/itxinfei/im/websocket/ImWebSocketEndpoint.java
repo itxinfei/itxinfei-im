@@ -142,6 +142,36 @@ public class ImWebSocketEndpoint {
     }
 
     /**
+     * WebSocket 握手允许的 Origin 白名单。
+     *
+     * 浏览器发起的 WebSocket 不能自定义请求头，Origin 由浏览器填写，这里是挡「别的网页拿用户 cookie 连我们 ws」的最后一道。
+     * 默认覆盖本地开发常用端口（Vite 5173 / 旧版 3000 / 后端 8080、8090），线上用 im.websocket.allowed-origins 覆盖，
+     * 形如 `https://im.example.com`，多个用逗号分隔，写 `*` 表示不校验（仅限隔离的内网环境）。
+     */
+    private static Set<String> staticAllowedOrigins = new HashSet<>(Arrays.asList(
+            "http://localhost:5173", "http://127.0.0.1:5173",
+            "http://localhost:3000", "http://127.0.0.1:3000",
+            "http://localhost:8080", "http://127.0.0.1:8080",
+            "http://localhost:8090", "http://127.0.0.1:8090"));
+
+    @Value("${im.websocket.allowed-origins:}")
+    public void setAllowedOrigins(String origins) {
+        if (origins == null || origins.isBlank()) {
+            return;
+        }
+        Set<String> parsed = new HashSet<>();
+        for (String item : origins.split(",")) {
+            String trimmed = item.trim();
+            if (!trimmed.isEmpty()) {
+                parsed.add(trimmed);
+            }
+        }
+        if (!parsed.isEmpty()) {
+            staticAllowedOrigins = parsed;
+        }
+    }
+
+    /**
      * 客户端连接时调用
      * 验证 token 并建立 WebSocket 连接
      *
@@ -339,38 +369,7 @@ public class ImWebSocketEndpoint {
     @OnClose
     public void onClose(Session session) {
         try {
-            Long userId = null;
-            // 使用同步块确保原子性操作
-            synchronized (onlineUsers) {
-                userId = sessionUserMap.remove(session);
-                if (userId != null && userId != -1L) { // -1 表示未认证，不需要处理在线状态
-                    // 检查当前session是否是该用户的活跃连接
-                    Session currentSession = onlineUsers.get(userId);
-                    // 只有当关闭的session是当前活跃连接时才清理
-                    if (currentSession != null && currentSession.getId().equals(session.getId())) {
-                        onlineUsers.remove(userId);
-                    } else if (currentSession == null) {
-                        // 如果没有找到连接，也清理
-                        onlineUsers.remove(userId);
-                    }
-                    // 如果是其他session，说明用户已经在新连接上，不需要清理onlineUsers
-                }
-            }
-
-            if (userId != null && userId != -1L) { // -1 表示未认证，不需要广播离线消息
-                // 同步更新Redis中的在线状态
-                if (staticImRedisUtil != null) {
-                    staticImRedisUtil.removeOnlineUser(userId);
-                }
-
-                log.info("用户离线: userId={}, sessionId={}", userId, session.getId());
-                // 广播用户离线消息
-                if (staticBroadcastService != null) {
-                    staticBroadcastService.broadcastOnlineStatus(userId, false);
-                }
-            } else if (userId != null && userId == -1L) {
-                log.info("未认证会话关闭: sessionId={}", session.getId());
-            }
+            cleanupSessionAndBroadcastOffline(session);
         } catch (Exception e) {
             log.error("处理 WebSocket 关闭异常", e);
         }
@@ -387,14 +386,50 @@ public class ImWebSocketEndpoint {
     public void onError(Session session, Throwable error) {
         log.error("WebSocket 异常: sessionId={}", session.getId(), error);
         try {
-            Long userId = sessionUserMap.remove(session);
-            // 只有当userId不是-1（未认证标记）时，才从onlineUsers中移除
-            if (userId != null && userId != -1L) {
-                onlineUsers.remove(userId);
-            }
+            cleanupSessionAndBroadcastOffline(session);
             session.close();
         } catch (IOException e) {
             log.error("关闭异常连接失败", e);
+        }
+    }
+
+    /**
+     * 清理断开的连接，并仅在「该用户已经没有其它活跃连接」时广播离线。
+     * <p>
+     * 两点必须一起做，否则在线状态是错的：
+     * 1) 旧连接被新连接顶掉时不能广播 offline，否则用户明明在线，别人看到的是离线；
+     * 2) 网络异常断开（onError，如 RST / 心跳超时）也要走这里，否则 Redis 在线状态残留、永远假在线。
+     */
+    private void cleanupSessionAndBroadcastOffline(Session session) {
+        Long userId = sessionUserMap.remove(session);
+        if (userId == null) {
+            return;
+        }
+        if (userId == -1L) {
+            log.info("未认证会话关闭: sessionId={}", session.getId());
+            return;
+        }
+
+        boolean becameOffline = false;
+        synchronized (onlineUsers) {
+            Session active = onlineUsers.get(userId);
+            if (active == null || active.getId().equals(session.getId())) {
+                onlineUsers.remove(userId);
+                becameOffline = true;
+            }
+        }
+
+        if (!becameOffline) {
+            // 用户已经在新连接上，在线状态保持不变
+            return;
+        }
+
+        if (staticImRedisUtil != null) {
+            staticImRedisUtil.removeOnlineUser(userId);
+        }
+        log.info("用户离线: userId={}, sessionId={}", userId, session.getId());
+        if (staticBroadcastService != null) {
+            staticBroadcastService.broadcastOnlineStatus(userId, false);
         }
     }
 
@@ -752,6 +787,9 @@ public class ImWebSocketEndpoint {
             // 更新消息状态为已读，broadcast=true由Service层统一处理广播逻辑
             if (messageIds != null && !messageIds.isEmpty()) {
                 staticImMessageService.markAsRead(conversationId, userId, messageIds, true);
+            } else {
+                // 前端只报"我打开/看完了这个会话"（没有逐条 ID），走会话级已读，否则这里会静默 return
+                staticImMessageService.markConversationRead(conversationId, userId, true);
             }
 
             log.info("消息已读: conversationId={}, userId={}", conversationId, userId);
@@ -1053,12 +1091,7 @@ public class ImWebSocketEndpoint {
         
         private static final Logger log = LoggerFactory.getLogger(WebSocketConfigurator.class);
         
-        // 允许的 Origin 白名单（生产环境应配置为具体域名）
-        private static final Set<String> ALLOWED_ORIGINS = new HashSet<>(Arrays.asList(
-                "http://localhost:3000",
-                "http://localhost:8080",
-                "https://your-domain.com" // 替换为实际域名
-        ));
+        // Origin 白名单由 ImWebSocketEndpoint#setAllowedOrigins 从配置注入，见 staticAllowedOrigins
         
         @Override
         public void modifyHandshake(ServerEndpointConfig sec, HandshakeRequest request, HandshakeResponse response) {
@@ -1099,32 +1132,32 @@ public class ImWebSocketEndpoint {
          * 检查 Origin 是否在白名单中
          */
         private boolean isOriginAllowed(String origin) {
-            // 开发环境允许所有 Origin
-            if (ALLOWED_ORIGINS.contains("*")) {
+            Set<String> allowed = staticAllowedOrigins;
+
+            // 隔离内网环境可配 * 跳过校验
+            if (allowed.contains("*")) {
                 return true;
             }
-            
+
             // 检查精确匹配
-            if (ALLOWED_ORIGINS.contains(origin)) {
+            if (allowed.contains(origin)) {
                 return true;
             }
-            
+
             // 检查通配符匹配（如 *.example.com）
-            for (String allowedOrigin : ALLOWED_ORIGINS) {
-                if (allowedOrigin.startsWith("*.")) {
-                    String domain = allowedOrigin.substring(2);
-                    if (origin.endsWith(domain)) {
-                        return true;
-                    }
+            for (String allowedOrigin : allowed) {
+                if (allowedOrigin.startsWith("*.") && origin.endsWith(allowedOrigin.substring(2))) {
+                    return true;
                 }
             }
-            
+
             return false;
         }
-        
+
         /**
          * 从 HTTP 请求中提取 JWT token
-         * 优先从 Authorization header 获取，其次从 cookie 获取
+         * 优先从 Authorization header 获取，其次从 cookie / query 获取
+         * （浏览器 WebSocket 无法自定义请求头，前端只能把 token 放在 ?token=）
          */
         private String extractTokenFromRequest(HandshakeRequest request) {
             // 1. 尝试从 Authorization header 获取

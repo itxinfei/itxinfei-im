@@ -110,6 +110,17 @@ public interface ImMessageService {
     void markAsRead(Long conversationId, Long userId, List<Long> messageIds, boolean broadcast);
 
     /**
+     * 会话级已读：把该用户在这个会话里的未读整体清零，lastRead 推到最新消息，并按需广播已读回执。
+     * <p>
+     * 与 {@link #markAsRead} 的区别：这里不需要前端列出具体消息ID，适合"点开会话即已读"场景。
+     *
+     * @param conversationId 会话ID
+     * @param userId         当前用户ID
+     * @param broadcast      是否广播已读回执
+     */
+    void markConversationRead(Long conversationId, Long userId, boolean broadcast);
+
+    /**
      * 搜索消息
      * 支持关键词搜索、时间范围筛选、消息类型筛选等
      *
