@@ -53,6 +53,15 @@ public interface ImGroupMapper extends BaseMapper<ImGroup> {
     int updateImGroup(ImGroup imGroup);
 
     /**
+     * 回写群与会话的关联
+     *
+     * @param groupId        群ID
+     * @param conversationId 会话ID
+     * @return 更新行数
+     */
+    int updateConversationId(@Param("groupId") Long groupId, @Param("conversationId") Long conversationId);
+
+    /**
      * 删除群组
      *
      * @param id 群组ID

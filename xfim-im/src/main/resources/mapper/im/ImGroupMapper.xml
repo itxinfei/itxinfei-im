@@ -5,6 +5,7 @@
     <resultMap type="com.itxinfei.im.domain.ImGroup" id="ImGroupResult">
         <id property="id" column="id"/>
         <result property="name" column="name"/>
+        <result property="conversationId" column="conversation_id"/>
         <result property="ownerId" column="owner_id"/>
         <result property="avatar" column="avatar"/>
         <result property="description" column="description"/>
@@ -24,7 +25,7 @@
     </resultMap>
 
     <sql id="selectImGroupVo">
-        select id, name, owner_id, avatar, description, notice, max_members, member_count, all_muted, is_deleted, deleted_time, 
+        select id, name, conversation_id, owner_id, avatar, description, notice, max_members, member_count, all_muted, is_deleted, deleted_time, 
                qrcode_url, qrcode_expire_time, allow_upload, show_member_list,
                create_time, update_time
         from im_group
@@ -53,6 +54,7 @@
         insert into im_group
         <trim prefix="(" suffix=")" suffixOverrides=",">
             <if test="name != null">name,</if>
+            <if test="conversationId != null">conversation_id,</if>
             <if test="ownerId != null">owner_id,</if>
             <if test="avatar != null">avatar,</if>
             <if test="description != null">description,</if>
@@ -70,6 +72,7 @@
         </trim>
         <trim prefix="values (" suffix=")" suffixOverrides=",">
             <if test="name != null">#{name},</if>
+            <if test="conversationId != null">#{conversationId},</if>
             <if test="ownerId != null">#{ownerId},</if>
             <if test="avatar != null">#{avatar},</if>
             <if test="description != null">#{description},</if>
@@ -86,6 +89,13 @@
             <if test="updateTime != null">#{updateTime},</if>
         </trim>
     </insert>
+
+    <!-- 回写群与会话的关联（建群时调用） -->
+    <update id="updateConversationId">
+        update im_group
+        set conversation_id = #{conversationId}, update_time = NOW()
+        where id = #{groupId}
+    </update>
 
     <update id="updateImGroup" parameterType="com.itxinfei.im.domain.ImGroup">
         update im_group

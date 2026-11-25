@@ -21,6 +21,8 @@ import com.itxinfei.im.util.BeanCopyUtil;
 import com.itxinfei.im.util.BusinessExceptionHelper;
 import com.itxinfei.im.vo.group.ImGroupMemberVO;
 import com.itxinfei.im.vo.group.ImGroupVO;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,6 +44,8 @@ import java.util.stream.Collectors;
 @Service
 @Transactional(rollbackFor = Exception.class)
 public class ImGroupServiceImpl implements ImGroupService {
+
+    private static final Logger log = LoggerFactory.getLogger(ImGroupServiceImpl.class);
 
     private static final String ROLE_OWNER = "OWNER";
     private static final String ROLE_ADMIN = "ADMIN";
@@ -108,6 +112,10 @@ public class ImGroupServiceImpl implements ImGroupService {
         conversation.setCreateTime(LocalDateTime.now());
         conversation.setUpdateTime(LocalDateTime.now());
         imConversationMapper.insert(conversation);
+
+        // 回写群与会话的关联：后续加成员、查会话只认这条映射，不再按 target_id 猜（库里 target_id 不唯一）
+        imGroupMapper.updateConversationId(group.getId(), conversation.getId());
+        group.setConversationId(conversation.getId());
 
         ImGroupMember ownerMember = new ImGroupMember();
         ownerMember.setGroupId(group.getId());
@@ -319,8 +327,11 @@ public class ImGroupServiceImpl implements ImGroupService {
             BusinessExceptionHelper.throwNoPermission("无权限添加成员");
         }
 
-        // 查找群组对应的会话
-        ImConversation conversation = imConversationMapper.selectByTypeAndTarget(CONVERSATION_TYPE_GROUP, groupId, null);
+        // 群与会话的映射只认建群时写入的 conversation_id；缺失就不再按 target_id 猜（库里不唯一，会命中别的群）
+        Long conversationId = group.getConversationId();
+        if (conversationId == null) {
+            log.warn("群 {} 未关联会话（conversation_id 为空），本次新增成员不会同步到会话列表", groupId);
+        }
 
         int addedCount = 0;
         for (Long userId : userIds) {
@@ -347,8 +358,8 @@ public class ImGroupServiceImpl implements ImGroupService {
             addedCount++;
 
             // 添加成员到会话
-            if (conversation != null) {
-                addConversationMember(conversation.getId(), userId, ROLE_MEMBER);
+            if (conversationId != null) {
+                addConversationMember(conversationId, userId, ROLE_MEMBER);
             }
         }
 

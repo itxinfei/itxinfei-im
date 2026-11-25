@@ -27,6 +27,10 @@ public class ImGroup implements Serializable {
     /** 群组名称 */
     private String name;
 
+    /** 关联会话ID（建群时写入；群成员同步会话成员靠它精确定位，不再按 target_id 猜） */
+    @TableField("conversation_id")
+    private Long conversationId;
+
     /** 群头像 */
     private String avatar;
 
@@ -112,6 +116,14 @@ public class ImGroup implements Serializable {
 
     public void setName(String name) {
         this.name = name;
+    }
+
+    public Long getConversationId() {
+        return conversationId;
+    }
+
+    public void setConversationId(Long conversationId) {
+        this.conversationId = conversationId;
     }
 
     public String getAvatar() {
