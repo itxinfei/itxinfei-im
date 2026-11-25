@@ -52,7 +52,7 @@ public class ImConversationAccessHelper {
         if (userId == null || conversationId == null) {
             return false;
         }
-        ImConversationMember member = memberMapper.selectByConversationIdAndUserId(conversationId, userId);
+        ImConversationMember member = memberMapper.selectActiveByConversationIdAndUserId(conversationId, userId);
         return member != null;
     }
 }

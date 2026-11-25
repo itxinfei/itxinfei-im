@@ -9,6 +9,7 @@
         <result property="nickname" column="nickname"/>
         <result property="role" column="role"/>
         <result property="isMuted" column="is_muted"/>
+        <result property="muteEndTime" column="mute_end_time"/>
         <result property="isDeleted" column="is_deleted"/>
         <result property="deletedTime" column="deleted_time"/>
         <result property="createTime" column="create_time"/>
@@ -16,7 +17,7 @@
     </resultMap>
 
     <sql id="selectImGroupMemberVo">
-        select id, group_id, user_id, nickname, role, is_muted, is_deleted, deleted_time, create_time, update_time
+        select id, group_id, user_id, nickname, role, is_muted, mute_end_time, is_deleted, deleted_time, create_time, update_time
         from im_group_member
     </sql>
 
@@ -43,6 +44,7 @@
             <if test="nickname != null">nickname,</if>
             <if test="role != null">role,</if>
             <if test="isMuted != null">is_muted,</if>
+            <if test="muteEndTime != null">mute_end_time,</if>
             <if test="isDeleted != null">is_deleted,</if>
             <if test="deletedTime != null">deleted_time,</if>
             <if test="createTime != null">create_time,</if>
@@ -54,6 +56,7 @@
             <if test="nickname != null">#{nickname},</if>
             <if test="role != null">#{role},</if>
             <if test="isMuted != null">#{isMuted},</if>
+            <if test="muteEndTime != null">#{muteEndTime},</if>
             <if test="isDeleted != null">#{isDeleted},</if>
             <if test="deletedTime != null">#{deletedTime},</if>
             <if test="createTime != null">#{createTime},</if>
@@ -69,11 +72,26 @@
             <if test="nickname != null">nickname = #{nickname},</if>
             <if test="role != null and role != ''">role = #{role},</if>
             <if test="isMuted != null">is_muted = #{isMuted},</if>
+            <if test="muteEndTime != null">mute_end_time = #{muteEndTime},</if>
             <if test="isDeleted != null">is_deleted = #{isDeleted},</if>
             <if test="deletedTime != null">deleted_time = #{deletedTime},</if>
             <if test="updateTime != null">update_time = #{updateTime},</if>
         </trim>
         where id = #{id}
+    </update>
+
+    <!-- 设置禁言：固定 SET，保证 is_muted 与到期时间同步落库 -->
+    <update id="updateMuteState">
+        update im_group_member
+        set is_muted = #{isMuted}, mute_end_time = #{muteEndTime}, update_time = NOW()
+        where group_id = #{groupId} and user_id = #{userId}
+    </update>
+
+    <!-- 解除禁言：mute_end_time 必须能置回 NULL，&lt;if&gt; 写法清不掉 -->
+    <update id="clearMute">
+        update im_group_member
+        set is_muted = 0, mute_end_time = NULL, update_time = NOW()
+        where group_id = #{groupId} and user_id = #{userId}
     </update>
 
     <delete id="deleteImGroupMemberById" parameterType="Long">
