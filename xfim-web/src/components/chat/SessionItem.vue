@@ -3,14 +3,25 @@ import DAvatar from '@/components/base/DAvatar.vue'
 import type { Session } from '@/mock'
 
 defineProps<{ session: Session; active: boolean }>()
+
+/** open 用事件而不是靠父级透传原生 click：根节点已从 button 换成 div（内部要放操作按钮） */
+const emit = defineEmits<{
+  (e: 'open', session: Session): void
+  (e: 'toggle-pin', session: Session): void
+  (e: 'toggle-mute', session: Session): void
+}>()
 </script>
 
 <template>
-  <button
-    type="button"
+  <div
     class="session-item"
     :class="{ active }"
+    role="button"
+    tabindex="0"
     :aria-current="active ? 'true' : undefined"
+    @click="emit('open', session)"
+    @keydown.enter.prevent="emit('open', session)"
+    @keydown.space.prevent="emit('open', session)"
   >
     <DAvatar :name="session.name" size="lg" :square="session.group" :online="session.online" />
     <span class="info">
@@ -18,6 +29,12 @@ defineProps<{ session: Session; active: boolean }>()
         <span class="name ellipsis">
           {{ session.name }}
           <span v-if="session.group && session.members" class="members">({{ session.members }})</span>
+        </span>
+        <span v-if="session.pinned" class="pinned-mark" aria-label="已置顶">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M9 4h6l-1 6 4 4v2H6v-2l4-4-1-6z" />
+            <path d="M12 16v5" />
+          </svg>
         </span>
         <span v-if="session.muted" class="mute" aria-label="免打扰">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -42,17 +59,49 @@ defineProps<{ session: Session; active: boolean }>()
         </span>
       </span>
     </span>
-  </button>
+
+    <!-- 悬浮操作：置顶 / 免打扰，点一下即生效，不打断会话切换 -->
+    <span class="actions">
+      <button
+        class="act"
+        :class="{ on: session.pinned }"
+        type="button"
+        :aria-label="session.pinned ? '取消置顶' : '置顶会话'"
+        @click.stop="emit('toggle-pin', session)"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M9 4h6l-1 6 4 4v2H6v-2l4-4-1-6z" />
+          <path d="M12 16v5" />
+        </svg>
+      </button>
+      <button
+        class="act"
+        :class="{ on: session.muted }"
+        type="button"
+        :aria-label="session.muted ? '关闭免打扰' : '开启免打扰'"
+        @click.stop="emit('toggle-mute', session)"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M13.7 21a2 2 0 0 1-3.4 0" />
+          <path d="M18.6 15H5.4a1 1 0 0 1-.7-1.7A5 5 0 0 1 6 9a5 5 0 0 1 .4-1.3" />
+          <path d="M8.4 3.6A5 5 0 0 1 18 9c0 1.3.4 2.5 1 3.5" />
+          <path d="M2 2l20 20" />
+        </svg>
+      </button>
+    </span>
+  </div>
 </template>
 
 <style scoped>
 .session-item {
+  position: relative;
   display: flex;
   width: 100%;
   gap: var(--dt-space-3);
   padding: var(--dt-space-3);
   border-radius: var(--dt-radius-md);
   text-align: left;
+  cursor: pointer;
   transition: background var(--dt-duration-fast) var(--dt-ease);
 }
 
@@ -95,11 +144,18 @@ defineProps<{ session: Session; active: boolean }>()
   font-size: var(--dt-fs-xs);
 }
 
-.mute {
+.mute,
+.pinned-mark {
+  display: flex;
   color: var(--dt-text-tertiary);
 }
 
-.mute svg {
+.pinned-mark {
+  color: var(--dt-brand);
+}
+
+.mute svg,
+.pinned-mark svg {
   width: 14px;
   height: 14px;
 }
@@ -144,5 +200,54 @@ defineProps<{ session: Session; active: boolean }>()
 .unread.muted {
   background: var(--dt-text-tertiary);
   border-radius: var(--dt-radius-sm);
+}
+
+.actions {
+  position: absolute;
+  top: var(--dt-space-2);
+  right: var(--dt-space-2);
+  display: flex;
+  gap: 2px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dt-duration-fast) var(--dt-ease);
+}
+
+/* 悬浮或选中时才露出操作，平时保持列表干净；同时让出时间位避免文字重叠 */
+.session-item:hover .actions,
+.session-item.active .actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.session-item:hover .time,
+.session-item.active .time {
+  visibility: hidden;
+}
+
+.act {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: var(--dt-radius-sm);
+  background: var(--dt-bg-card);
+  color: var(--dt-text-secondary);
+  cursor: pointer;
+}
+
+.act:hover {
+  background: var(--dt-bg-active);
+  color: var(--dt-brand);
+}
+
+.act.on {
+  color: var(--dt-brand);
+}
+
+.act svg {
+  width: 14px;
+  height: 14px;
 }
 </style>

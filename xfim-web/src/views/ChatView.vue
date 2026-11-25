@@ -196,6 +196,8 @@ onMounted(async () => {
       realtime.on('message', onRemoteMessage),
       realtime.on('recall', onRemoteRecall),
       realtime.on('update', onRemoteUpdate),
+      // 对方已读回执：把自己发的已送达气泡刷成「已读」
+      realtime.on('read', onRemoteRead),
       // 大写 MESSAGE 是旧帧格式，只关心 SEND_ACK（发送回执兜底）
       realtime.on('MESSAGE', (frame) => {
         if (String(frame.action ?? '') === 'SEND_ACK') {
@@ -297,6 +299,30 @@ function select(id: string) {
   store.commit('ui/SET_ACTIVE_SESSION', id)
 }
 
+/** 置顶：本地先切，接口失败回滚（pinned 分组由 computed 自动重排） */
+async function togglePin(session: Session): Promise<void> {
+  const next = !session.pinned
+  session.pinned = next
+  try {
+    await chatApi.pin(session.id, next)
+  } catch (e) {
+    session.pinned = !next
+    console.warn('[chat] 置顶失败', e)
+  }
+}
+
+/** 免打扰：只影响提醒样式，不改变未读数 */
+async function toggleMute(session: Session): Promise<void> {
+  const next = !session.muted
+  session.muted = next
+  try {
+    await chatApi.mute(session.id, next)
+  } catch (e) {
+    session.muted = !next
+    console.warn('[chat] 免打扰切换失败', e)
+  }
+}
+
 /** 同一个人连续发的消息折叠展示：不重复头像与昵称，只保留气泡 */
 function condense(index: number): boolean {
   const cur = feed.value[index]
@@ -383,6 +409,36 @@ function onSendAck(data: Record<string, unknown>): void {
   pendingSends.delete(clientMsgId)
 }
 
+/* ---------- 已读回执 ---------- */
+/**
+ * 对方读了我的消息：read 帧是平铺结构 {type:'read', conversationId, lastReadMessageId, userId}
+ * 只处理当前会话、且不是自己触发的（自己进会话也会广播一条 userId=自己 的 read）
+ * 群聊按「有人读到这条」近似显示「已读」，不细分到人头
+ */
+function onRemoteRead(frame: Record<string, unknown>): void {
+  const convId = String(frame.conversationId ?? '')
+  if (!convId || convId !== activeId.value) return
+  const readerId = String(frame.userId ?? '')
+  if (readerId && readerId === meId.value) return
+
+  const lastReadId = Number(frame.lastReadMessageId ?? 0)
+  const lastSelf = [...feed.value].reverse().find((m) => m.self)
+  let changed = false
+  for (const m of feed.value) {
+    if (!m.self || m.read === '已读' || m.read === '发送失败') continue
+    // 没有 lastReadMessageId 时只兜底标最新一条自己的消息，避免把全历史都刷成已读
+    const hit = lastReadId > 0 ? Number.isFinite(Number(m.id)) && Number(m.id) <= lastReadId : m === lastSelf
+    if (hit) {
+      m.read = '已读'
+      changed = true
+    }
+  }
+  if (changed && !USE_MOCK) {
+    // 本地已读状态不落库，切走再回来会退回「送达」，属已知限制
+    console.debug('[chat] 收到已读回执', convId, lastReadId)
+  }
+}
+
 /* ---------- DING ---------- */
 const dingOpen = ref(false)
 const dingTargets = ref(['张三', '李四'])
@@ -438,7 +494,9 @@ const infoOpen = ref(false)
             :key="s.id"
             :session="s"
             :active="s.id === activeId"
-            @click="select(s.id)"
+            @open="select(s.id)"
+            @toggle-pin="togglePin"
+            @toggle-mute="toggleMute"
           />
         </div>
         <div class="group">
@@ -448,7 +506,9 @@ const infoOpen = ref(false)
             :key="s.id"
             :session="s"
             :active="s.id === activeId"
-            @click="select(s.id)"
+            @open="select(s.id)"
+            @toggle-pin="togglePin"
+            @toggle-mute="toggleMute"
           />
         </div>
       </div>

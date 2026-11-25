@@ -236,20 +236,22 @@ export const chatApi = {
     await http.put(`/api/im/conversation/${conversationId}/draft`, { draft })
   },
 
+  /** 置顶/取消置顶：后端是 @RequestParam，必须走 query，放 body 会 500 */
   async pin(conversationId: string, pinned: boolean): Promise<void> {
     if (USE_MOCK) {
       await wait()
       return
     }
-    await http.put(`/api/im/conversation/${conversationId}/pinned`, { pinned })
+    await http.put(`/api/im/conversation/${conversationId}/pinned`, undefined, { pinned })
   },
 
+  /** 免打扰开关：同样是 @RequestParam，走 query */
   async mute(conversationId: string, muted: boolean): Promise<void> {
     if (USE_MOCK) {
       await wait()
       return
     }
-    await http.put(`/api/im/conversation/${conversationId}/muted`, { muted })
+    await http.put(`/api/im/conversation/${conversationId}/muted`, undefined, { muted })
   },
 }
 
