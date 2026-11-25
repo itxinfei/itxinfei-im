@@ -34,10 +34,15 @@ public class MessageCleanupJob {
 
     private final ImMessageMapper messageMapper;
     private final ImMessageIndexService indexService;
+    private final org.springframework.beans.factory.ObjectProvider<com.itxinfei.im.fanout.ImMongoConfig.ImMessageArchiveService>
+            archiveServiceProvider;
 
-    public MessageCleanupJob(ImMessageMapper messageMapper, ImMessageIndexService indexService) {
+    public MessageCleanupJob(ImMessageMapper messageMapper, ImMessageIndexService indexService,
+                             org.springframework.beans.factory.ObjectProvider<com.itxinfei.im.fanout.ImMongoConfig.ImMessageArchiveService>
+                                     archiveServiceProvider) {
         this.messageMapper = messageMapper;
         this.indexService = indexService;
+        this.archiveServiceProvider = archiveServiceProvider;
     }
 
     @XxlJob("messageCleanupJob")
@@ -55,6 +60,16 @@ public class MessageCleanupJob {
             if (batch.isEmpty()) {
                 break;
             }
+            // 先归档到 MongoDB，归档成功后再清理库与索引
+            com.itxinfei.im.fanout.ImMongoConfig.ImMessageArchiveService archiveService =
+                    archiveServiceProvider.getIfAvailable();
+            if (archiveService != null) {
+                int archived = (int) archiveService.archive(batch);
+                XxlJobHelper.log("已归档 {} 条消息到 MongoDB", archived);
+            } else {
+                XxlJobHelper.log("MongoDB 未就绪，跳过归档，仅清理");
+            }
+
             for (ImMessage message : batch) {
                 indexService.delete(message.getId());
                 messageMapper.deleteById(message.getId());
