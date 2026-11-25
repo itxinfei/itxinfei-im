@@ -12,6 +12,7 @@ import com.itxinfei.im.mapper.ImGroupFileMapper;
 import com.itxinfei.im.mapper.ImGroupMemberMapper;
 import com.itxinfei.im.mapper.ImSysUserMapper;
 import com.itxinfei.im.service.ImGroupFileService;
+import com.itxinfei.im.service.ImObjectStorageService;
 import com.itxinfei.im.util.BusinessExceptionHelper;
 
 import java.util.stream.Collectors;
@@ -60,6 +61,9 @@ public class ImGroupFileServiceImpl implements ImGroupFileService {
     @Autowired
     private ImSysUserMapper userMapper;
 
+    @Autowired
+    private ImObjectStorageService objectStorage;
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long uploadFile(ImGroupFileUploadRequest request, Long userId) {
@@ -105,15 +109,16 @@ public class ImGroupFileServiceImpl implements ImGroupFileService {
 
     @Override
     public IPage<ImGroupFileVO> getFileList(ImGroupFileQueryRequest request, Long userId) {
-        // 预加载用户在群组中的角色（1次查询，循环内复用）
-        String userRole = null;
-        if (request.getGroupId() != null) {
-            ImGroupMember member = groupMemberMapper.selectImGroupMemberByGroupIdAndUserId(request.getGroupId(), userId);
-            if (member == null) {
-                BusinessExceptionHelper.throwNotGroupMember();
-            }
-            userRole = member.getRole();
+        // groupId 必填：mapper 在没有 groupId 时不加群过滤条件，会把全站所有群的未删文件都列出来
+        if (request.getGroupId() == null) {
+            throw new BusinessException("必须指定群组ID");
         }
+        // 预加载用户在群组中的角色（1次查询，循环内复用）
+        ImGroupMember member = groupMemberMapper.selectImGroupMemberByGroupIdAndUserId(request.getGroupId(), userId);
+        if (member == null) {
+            BusinessExceptionHelper.throwNotGroupMember();
+        }
+        String userRole = member.getRole();
 
         // 分页查询
         Page<ImGroupFile> page = new Page<>(request.getPageNum(), request.getPageSize());
@@ -260,15 +265,15 @@ public class ImGroupFileServiceImpl implements ImGroupFileService {
 
         // 获取文件URL
         ImFileAsset fileAsset = fileAssetMapper.selectById(groupFile.getFileId());
-        if (fileAsset == null) {
+        if (fileAsset == null || STATUS_DELETED.equals(fileAsset.getStatus())) {
             throw new BusinessException("文件不存在");
         }
 
         // 更新下载次数
         groupFileMapper.incrementDownloadCount(groupFileId);
 
-        // 返回文件URL - 从配置的前缀和文件路径拼接
-        return fileAsset.getFilePath();
+        // 返回可访问地址：minio 走预签名 GET（带时效、可直接打开），local 拼前缀；不能返回裸对象键
+        return objectStorage.getUrl(fileAsset.getFilePath());
     }
 
     @Override

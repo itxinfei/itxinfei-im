@@ -315,7 +315,8 @@ public class ImFileController {
         // 预览返回的是可直接访问的签名 URL，等同下载，必须做同样的归属校验
         assertFileAccessible(fileId, userId, fileVO.getUploaderId());
 
-        return Result.success(fileVO.getFileUrl());
+        // 不能写 Result.success(url)：String 实参会命中 success(String msg) 重载，地址被当成提示语，data 为空
+        return Result.success("预览地址获取成功", fileVO.getFileUrl());
     }
 
     /**

@@ -70,7 +70,8 @@ public class ImFilePreviewController {
         width = Math.min(width, 2000);
         height = Math.min(height, 2000);
         String thumbnailUrl = filePreviewService.generateThumbnail(fileId, width, height, userId);
-        return Result.success(thumbnailUrl);
+        // String 实参会命中 success(String msg) 重载，必须显式带 msg 才能把地址放进 data
+        return Result.success("缩略图地址获取成功", thumbnailUrl);
     }
 
     /**
@@ -88,7 +89,7 @@ public class ImFilePreviewController {
             @RequestParam(defaultValue = "image") String format) {
         Long userId = SecurityUtils.getLoginUserId();
         String previewUrl = filePreviewService.getPreviewUrl(fileId, format, userId);
-        return Result.success(previewUrl);
+        return Result.success("预览地址获取成功", previewUrl);
     }
 
     /**
