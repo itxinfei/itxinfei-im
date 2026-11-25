@@ -552,13 +552,20 @@ public class ImConversationServiceImpl implements ImConversationService {
     private void assertConversationAdmin(Long conversationId, Long userId) {
         ImConversation conv = imConversationMapper.selectById(conversationId);
         if (conv == null) {
-            return;
+            throw new BusinessException(ImErrorCode.CONVERSATION_NOT_FOUND, "会话不存在");
         }
 
         if (CONVERSATION_TYPE_GROUP.equalsIgnoreCase(conv.getType())) {
-            com.itxinfei.im.domain.ImGroupMember member = imGroupMemberMapper.selectImGroupMemberByGroupIdAndUserId(conv.getTargetId(), userId);
+            // 群与会话只认 conversation_id（target_id 在历史数据里大量错位，按它定位会判到别的群）
+            java.util.List<ImGroup> groups = imGroupMapper.selectGroupsByConversationIds(
+                    java.util.Collections.singletonList(conversationId));
+            if (groups == null || groups.isEmpty()) {
+                throw new com.itxinfei.im.exception.BusinessException("只有群主或管理员可以执行该操作");
+            }
+            com.itxinfei.im.domain.ImGroupMember member = imGroupMemberMapper
+                    .selectImGroupMemberByGroupIdAndUserId(groups.get(0).getId(), userId);
             if (member == null || (!ROLE_OWNER.equals(member.getRole()) && !ROLE_ADMIN.equals(member.getRole()))) {
-                throw new com.itxinfei.im.exception.BusinessException("只有群主或管理员可以置顶消息");
+                throw new com.itxinfei.im.exception.BusinessException("只有群主或管理员可以执行该操作");
             }
         }
     }

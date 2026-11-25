@@ -501,9 +501,30 @@ public class ImGroupServiceImpl implements ImGroupService {
         member.setUpdateTime(LocalDateTime.now());
         imGroupMemberMapper.updateImGroupMember(member);
 
+        // 群内角色变了，会话成员的角色也要跟着改，否则会话侧展示的「群主/管理员」长期是旧值
+        syncConversationRole(group, userId, member.getRole());
+
         // 虽然群组基本信息没变，但成员角色变了，可能影响展示，暂时不清除groupInfo，因为groupInfo主要是群组描述等。
         // 但是getGroupById不返回成员列表。
         // 所以这里不需要evictGroupInfo。
+    }
+
+    /**
+     * 同步会话成员角色：群与会话的映射只认 im_group.conversation_id
+     */
+    private void syncConversationRole(ImGroup group, Long userId, String role) {
+        Long conversationId = group.getConversationId();
+        if (conversationId == null || role == null) {
+            return;
+        }
+        ImConversationMember convMember = imConversationMemberMapper.selectByConversationIdAndUserId(conversationId,
+                userId);
+        if (convMember == null || role.equals(convMember.getRole())) {
+            return;
+        }
+        convMember.setRole(role);
+        convMember.setUpdateTime(LocalDateTime.now());
+        imConversationMemberMapper.updateById(convMember);
     }
 
     @Override
@@ -578,6 +599,10 @@ public class ImGroupServiceImpl implements ImGroupService {
         group.setOwnerId(newOwnerId);
         group.setUpdateTime(LocalDateTime.now());
         imGroupMapper.updateImGroup(group);
+
+        // 会话侧角色同步：新群主 OWNER、原群主降为 ADMIN
+        syncConversationRole(group, newOwnerId, ROLE_OWNER);
+        syncConversationRole(group, operatorId, ROLE_ADMIN);
 
         // 清除缓存
         imRedisUtil.evictGroupInfo(groupId);
