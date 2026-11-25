@@ -7,6 +7,7 @@ import com.itxinfei.im.domain.ImFileAsset;
 import com.itxinfei.im.exception.BusinessException;
 import com.itxinfei.im.mapper.ImFileAssetMapper;
 import com.itxinfei.im.service.ImFilePreviewService;
+import com.itxinfei.im.service.ImObjectStorageService;
 import com.itxinfei.im.vo.file.ImFilePreviewInfoVO;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,13 +18,11 @@ import org.springframework.stereotype.Service;
 import javax.imageio.ImageIO;
 import java.awt.*;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
+import java.io.InputStream;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.List;
@@ -41,11 +40,8 @@ public class ImFilePreviewServiceImpl implements ImFilePreviewService {
     @Autowired
     private ImFileAssetMapper fileAssetMapper;
 
-    @Value("${file.upload.path:uploads/}")
-    private String uploadPath;
-
-    @Value("${file.upload.url-prefix:/uploads/}")
-    private String urlPrefix;
+    @Autowired
+    private ImObjectStorageService objectStorage;
 
     @Value("${im.security.file.preview.thumbnail-dir:thumbnails/}")
     private String thumbnailDir;
@@ -116,7 +112,7 @@ public class ImFilePreviewServiceImpl implements ImFilePreviewService {
         }
 
         // 设置预览URL
-        String fileUrl = urlPrefix + fileAsset.getFilePath();
+        String fileUrl = objectStorage.getUrl(fileAsset.getFilePath());
         vo.setPreviewUrl(fileUrl);
         vo.setDownloadUrl(fileUrl);
 
@@ -142,12 +138,10 @@ public class ImFilePreviewServiceImpl implements ImFilePreviewService {
 
         try {
             // 读取原图
-            File originalFile = new File(fileAsset.getFilePath());
-            if (!originalFile.exists()) {
-                throw new BusinessException("文件不存在");
+            BufferedImage originalImage;
+            try (InputStream in = objectStorage.get(fileAsset.getFilePath())) {
+                originalImage = ImageIO.read(in);
             }
-
-            BufferedImage originalImage = ImageIO.read(originalFile);
             if (originalImage == null) {
                 throw new BusinessException("无法读取图片");
             }
@@ -173,21 +167,23 @@ public class ImFilePreviewServiceImpl implements ImFilePreviewService {
             g.drawImage(originalImage, 0, 0, thumbnailWidth, thumbnailHeight, null);
             g.dispose();
 
-            // 保存缩略图
+            // 保存缩略图（写入对象存储）
             String dateDir = LocalDateTime.now().format(SystemConstants.DATE_FORMAT_SLASH);
-            String thumbnailPathDir = uploadPath + thumbnailDir + dateDir + "/";
-            Path thumbnailPath = Paths.get(thumbnailPathDir);
-            if (!Files.exists(thumbnailPath)) {
-                Files.createDirectories(thumbnailPath);
+            String thumbnailFileName = "thumb_" + fileAsset.getId() + "_" + width + "x" + height + ".jpg";
+            String thumbnailKey = thumbnailDir + dateDir + "/" + thumbnailFileName;
+            if (thumbnailKey.startsWith("/")) {
+                thumbnailKey = thumbnailKey.substring(1);
             }
 
-            String thumbnailFileName = "thumb_" + fileAsset.getId() + "_" + width + "x" + height + ".jpg";
-            String thumbnailFilePath = thumbnailPathDir + thumbnailFileName;
-            File thumbnailFile = new File(thumbnailFilePath);
-            ImageIO.write(thumbnailImage, "jpg", thumbnailFile);
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            ImageIO.write(thumbnailImage, "jpg", baos);
+            byte[] thumbBytes = baos.toByteArray();
+            try (ByteArrayInputStream bis = new ByteArrayInputStream(thumbBytes)) {
+                objectStorage.put(thumbnailKey, bis, thumbBytes.length, "image/jpeg");
+            }
 
             // 返回缩略图URL
-            return urlPrefix + thumbnailDir + dateDir + "/" + thumbnailFileName;
+            return objectStorage.getUrl(thumbnailKey);
 
         } catch (IOException e) {
             log.error("生成缩略图失败", e);
@@ -210,9 +206,9 @@ public class ImFilePreviewServiceImpl implements ImFilePreviewService {
             case "html":
                 // 对于PDF/Office等，需要转换后返回URL
                 // 这里简化处理，直接返回原文件URL
-                return urlPrefix + fileAsset.getFilePath();
+                return objectStorage.getUrl(fileAsset.getFilePath());
             default:
-                return urlPrefix + fileAsset.getFilePath();
+                return objectStorage.getUrl(fileAsset.getFilePath());
         }
     }
 
@@ -232,23 +228,24 @@ public class ImFilePreviewServiceImpl implements ImFilePreviewService {
     /**
      * 获取图片尺寸
      *
-     * @param filePath 文件路径
+     * @param objectKey 对象存储键
      * @param vo 预览信息VO
      */
-    private void getImageDimensions(String filePath, ImFilePreviewInfoVO vo) {
+    private void getImageDimensions(String objectKey, ImFilePreviewInfoVO vo) {
         try {
-            File file = new File(filePath);
-            if (!file.exists()) {
+            if (!objectStorage.exists(objectKey)) {
                 return;
             }
-
-            BufferedImage image = ImageIO.read(file);
+            BufferedImage image;
+            try (InputStream in = objectStorage.get(objectKey)) {
+                image = ImageIO.read(in);
+            }
             if (image != null) {
                 vo.setWidth(image.getWidth());
                 vo.setHeight(image.getHeight());
             }
         } catch (IOException e) {
-            log.warn("获取图片尺寸失败: filePath={}", filePath, e);
+            log.warn("获取图片尺寸失败: key={}", objectKey, e);
         }
     }
 }

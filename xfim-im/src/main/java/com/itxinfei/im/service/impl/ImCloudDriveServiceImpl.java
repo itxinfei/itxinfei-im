@@ -91,12 +91,7 @@ public class ImCloudDriveServiceImpl implements ImCloudDriveService {
     private final ImMessageMapper messageMapper;
     private final com.itxinfei.im.util.MessageEncryptionUtil encryptionUtil;
     private final com.itxinfei.im.util.ImDistributedLock distributedLock;
-
-    @Value("${file.upload.path}")
-    private String uploadPath;
-
-    @Value("${file.upload.url-prefix}")
-    private String urlPrefix;
+    private final com.itxinfei.im.service.ImObjectStorageService objectStorage;
 
     public ImCloudDriveServiceImpl(ImCloudFolderMapper cloudFolderMapper,
                                    ImCloudFileMapper cloudFileMapper,
@@ -106,7 +101,8 @@ public class ImCloudDriveServiceImpl implements ImCloudDriveService {
                                    ImSysUserMapper userMapper,
                                    ImMessageMapper messageMapper,
                                    com.itxinfei.im.util.MessageEncryptionUtil encryptionUtil,
-                                   com.itxinfei.im.util.ImDistributedLock distributedLock) {
+                                   com.itxinfei.im.util.ImDistributedLock distributedLock,
+                                   com.itxinfei.im.service.ImObjectStorageService objectStorage) {
         this.cloudFolderMapper = cloudFolderMapper;
         this.cloudFileMapper = cloudFileMapper;
         this.cloudFileShareMapper = cloudFileShareMapper;
@@ -116,6 +112,7 @@ public class ImCloudDriveServiceImpl implements ImCloudDriveService {
         this.messageMapper = messageMapper;
         this.encryptionUtil = encryptionUtil;
         this.distributedLock = distributedLock;
+        this.objectStorage = objectStorage;
     }
 
     @Override
@@ -424,20 +421,8 @@ public class ImCloudDriveServiceImpl implements ImCloudDriveService {
         String fileName = UUID.randomUUID().toString() + "." + fileExtension;
         String datePath = java.time.LocalDate.now().format(SystemConstants.DATE_FORMAT_SLASH);
         String relativePath = "cloud/" + datePath + "/" + fileName;
-        String filePath = uploadPath + relativePath;
 
-        File targetFile = new File(filePath);
-        File parentDir = targetFile.getParentFile();
-        if (!parentDir.exists()) {
-            parentDir.mkdirs();
-        }
-
-        try {
-            file.transferTo(targetFile);
-        } catch (Exception e) {
-            logger.error("文件上传失败: {}", e.getMessage(), e);
-            throw new BusinessException("文件上传失败");
-        }
+        objectStorage.put(relativePath, file, file.getContentType());
 
         // 创建文件资产记录
         ImFileAsset fileAsset = new ImFileAsset();
@@ -845,7 +830,7 @@ public class ImCloudDriveServiceImpl implements ImCloudDriveService {
             if (f.getFileAssetId() != null) {
                 ImFileAsset asset = assetMap.get(f.getFileAssetId());
                 if (asset != null) {
-                    vo.setFileUrl(urlPrefix + asset.getFilePath());
+                    vo.setFileUrl(objectStorage.getUrl(asset.getFilePath()));
                 }
             }
 
@@ -881,7 +866,7 @@ public class ImCloudDriveServiceImpl implements ImCloudDriveService {
         if (cloudFile.getFileAssetId() != null) {
             ImFileAsset asset = fileAssetMapper.selectById(cloudFile.getFileAssetId());
             if (asset != null) {
-                vo.setFileUrl(urlPrefix + asset.getFilePath());
+                vo.setFileUrl(objectStorage.getUrl(asset.getFilePath()));
             }
         }
 

@@ -8,6 +8,7 @@ import com.itxinfei.im.domain.ImFileAsset;
 import com.itxinfei.im.exception.BusinessException;
 import com.itxinfei.im.mapper.ImFileAssetMapper;
 import com.itxinfei.im.service.ImFileService;
+import com.itxinfei.im.service.ImObjectStorageService;
 import com.itxinfei.im.util.BusinessExceptionHelper;
 import com.itxinfei.im.util.FileUtils;
 import com.itxinfei.im.vo.file.ImFileStatisticsVO;
@@ -16,12 +17,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.File;
-import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -42,11 +40,8 @@ public class ImFileServiceImpl implements ImFileService {
     @Autowired
     private ImFileAssetMapper imFileAssetMapper;
 
-    @Value("${file.upload.path}")
-    private String uploadPath;
-
-    @Value("${file.upload.url-prefix}")
-    private String urlPrefix;
+    @Autowired
+    private ImObjectStorageService objectStorage;
 
     @Override
     public ImFileVO uploadFile(MultipartFile file, Long userId) {
@@ -62,31 +57,7 @@ public class ImFileServiceImpl implements ImFileService {
         String datePath = LocalDate.now().format(SystemConstants.DATE_FORMAT_SLASH);
         String relativePath = datePath + "/" + fileName;
 
-        File canonicalUploadPath = null;
-        File targetFile = null;
-        try {
-            canonicalUploadPath = new File(uploadPath).getCanonicalFile();
-            targetFile = new File(canonicalUploadPath, relativePath);
-
-            String canonicalPath = targetFile.getCanonicalPath();
-            if (!canonicalPath.startsWith(canonicalUploadPath.getCanonicalPath() + File.separator)) {
-                BusinessExceptionHelper.throwInvalidFilePath();
-            }
-
-            File parentDir = targetFile.getParentFile();
-            if (!parentDir.exists()) {
-                parentDir.mkdirs();
-            }
-
-            file.transferTo(targetFile);
-        } catch (IOException e) {
-            // 清理上传失败时的残留文件
-            if (targetFile != null && targetFile.exists()) {
-                targetFile.delete();
-            }
-            logger.error("文件上传失败: {}", e.getMessage(), e);
-            throw new BusinessException("文件上传失败");
-        }
+        objectStorage.put(relativePath, file, file.getContentType());
 
         ImFileAsset fileAsset = new ImFileAsset();
         fileAsset.setFileName(fileName);
@@ -220,7 +191,7 @@ public class ImFileServiceImpl implements ImFileService {
         BeanUtils.copyProperties(asset, vo);
         vo.setFileId(asset.getId());
         vo.setFileExtension(asset.getFileExt());
-        vo.setFileUrl(urlPrefix + asset.getFilePath());
+        vo.setFileUrl(objectStorage.getUrl(asset.getFilePath()));
         vo.setUploadTime(asset.getCreateTime().format(SystemConstants.DATETIME_FORMAT_STANDARD));
         vo.setDeleted("DELETED".equals(asset.getStatus()));
         return vo;

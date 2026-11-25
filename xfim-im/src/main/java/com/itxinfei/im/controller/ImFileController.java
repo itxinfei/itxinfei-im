@@ -5,6 +5,7 @@ import com.itxinfei.common.core.domain.entity.SysUser;
 import com.itxinfei.im.common.Result;
 import com.itxinfei.im.exception.BusinessException;
 import com.itxinfei.im.service.ImFileService;
+import com.itxinfei.im.service.ImObjectStorageService;
 import com.itxinfei.im.service.ImUserService;
 import com.itxinfei.im.util.SecurityUtils;
 import com.itxinfei.im.vo.file.ImFileStatisticsVO;
@@ -12,7 +13,6 @@ import com.itxinfei.im.vo.file.ImFileVO;
 import com.itxinfei.framework.web.service.TokenService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -42,8 +42,7 @@ public class ImFileController {
 
     private final ImUserService imUserService;
 
-    @Value("${file.upload.path}")
-    private String uploadPath;
+    private final ImObjectStorageService objectStorage;
 
     /**
      * 构造器注入依赖
@@ -51,11 +50,14 @@ public class ImFileController {
      * @param imFileService 文件服务
      * @param tokenService Token服务（若依）
      * @param imUserService 用户服务
+     * @param objectStorage 对象存储（local / minio）
      */
-    public ImFileController(ImFileService imFileService, TokenService tokenService, ImUserService imUserService) {
+    public ImFileController(ImFileService imFileService, TokenService tokenService, ImUserService imUserService,
+            ImObjectStorageService objectStorage) {
         this.imFileService = imFileService;
         this.tokenService = tokenService;
         this.imUserService = imUserService;
+        this.objectStorage = objectStorage;
     }
 
     /**
@@ -122,26 +124,8 @@ public class ImFileController {
             return;
         }
 
-        // 构建文件完整路径并进行路径安全检查
-        String filePath = uploadPath + fileVO.getFilePath();
-        File file = new File(filePath);
-        
-        // 防止路径遍历攻击：获取规范化的绝对路径并验证
-        try {
-            File canonicalFile = file.getCanonicalFile();
-            File canonicalUploadPath = new File(uploadPath).getCanonicalFile();
-            if (!canonicalFile.getPath().startsWith(canonicalUploadPath.getPath())) {
-                LOGGER.warn("路径遍历攻击尝试: filePath={}", filePath);
-                response.setStatus(HttpServletResponse.SC_FORBIDDEN);
-                return;
-            }
-        } catch (IOException e) {
-            LOGGER.error("路径验证失败", e);
-            response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-            return;
-        }
-
-        if (!file.exists()) {
+        String objectKey = normalizeKey(fileVO.getFilePath());
+        if (!objectStorage.exists(objectKey)) {
             response.setStatus(HttpServletResponse.SC_NOT_FOUND);
             return;
         }
@@ -151,17 +135,19 @@ public class ImFileController {
         String fileName = fileVO.getFileName().replaceAll("[\r\n]", "");
         String encodedFileName = URLEncoder.encode(fileName, "UTF-8").replaceAll("\\+", "%20");
         response.setHeader("Content-Disposition", "attachment; filename*=UTF-8''" + encodedFileName);
-        response.setContentLengthLong(file.length());
+        if (fileVO.getFileSize() != null) {
+            response.setContentLengthLong(fileVO.getFileSize());
+        }
 
         // 更新下载次数
         imFileService.downloadFile(fileId, userId);
 
         // 输出文件到响应流
-        try (FileInputStream fis = new FileInputStream(file);
+        try (InputStream in = objectStorage.get(objectKey);
                 OutputStream os = response.getOutputStream()) {
             byte[] buffer = new byte[4096];
             int bytesRead;
-            while ((bytesRead = fis.read(buffer)) != -1) {
+            while ((bytesRead = in.read(buffer)) != -1) {
                 os.write(buffer, 0, bytesRead);
             }
             os.flush();
@@ -205,27 +191,9 @@ public class ImFileController {
             }
         }
 
-        // 构建文件路径并进行路径安全检查
-        String relativePath = "/" + fileType + "/" + year + "/" + month + "/" + day + "/" + fileName;
-        String filePath = uploadPath + relativePath;
-        File file = new File(filePath);
-        
-        // 防止路径遍历攻击
-        try {
-            File canonicalFile = file.getCanonicalFile();
-            File canonicalUploadPath = new File(uploadPath).getCanonicalFile();
-            if (!canonicalFile.getPath().startsWith(canonicalUploadPath.getPath())) {
-                LOGGER.warn("路径遍历攻击尝试: filePath={}", filePath);
-                response.setStatus(HttpServletResponse.SC_FORBIDDEN);
-                return;
-            }
-        } catch (IOException e) {
-            LOGGER.error("路径验证失败", e);
-            response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-            return;
-        }
-
-        if (!file.exists()) {
+        // 构建对象键并进行安全检查（normalizeKey 去掉前导斜杠并拦截越界路径）
+        String objectKey = normalizeKey(fileType + "/" + year + "/" + month + "/" + day + "/" + fileName);
+        if (!objectStorage.exists(objectKey)) {
             response.setStatus(HttpServletResponse.SC_NOT_FOUND);
             return;
         }
@@ -243,14 +211,12 @@ public class ImFileController {
             response.setHeader("Content-Disposition", "attachment; filename*=UTF-8''" + encodedName);
         }
 
-        response.setContentLengthLong(file.length());
-
         // 输出文件到响应流
-        try (FileInputStream fis = new FileInputStream(file);
+        try (InputStream in = objectStorage.get(objectKey);
                 OutputStream os = response.getOutputStream()) {
             byte[] buffer = new byte[4096];
             int bytesRead;
-            while ((bytesRead = fis.read(buffer)) != -1) {
+            while ((bytesRead = in.read(buffer)) != -1) {
                 os.write(buffer, 0, bytesRead);
             }
             os.flush();
@@ -394,6 +360,25 @@ public class ImFileController {
      * @param fileName 文件名
      * @return Content-Type
      */
+    /**
+     * 对象键规范化：统一分隔符、去掉前导斜杠、拦截 .. 越界路径
+     */
+    private String normalizeKey(String rawKey) {
+        if (rawKey == null || rawKey.isBlank()) {
+            throw new BusinessException("非法文件路径");
+        }
+        String key = rawKey.replace('\\', '/');
+        while (key.startsWith("/")) {
+            key = key.substring(1);
+        }
+        for (String segment : key.split("/")) {
+            if ("..".equals(segment)) {
+                throw new BusinessException("非法文件路径");
+            }
+        }
+        return key;
+    }
+
     private String getContentType(String fileName) {
         // 仅根据扩展名判断，避免 Files.probeContentType 的路径遍历风险
         String extension = "";

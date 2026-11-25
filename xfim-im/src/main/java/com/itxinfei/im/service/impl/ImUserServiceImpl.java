@@ -68,11 +68,7 @@ public class ImUserServiceImpl implements ImUserService {
     private final ImRedisUtil imRedisUtil;
     private final com.itxinfei.im.service.ImWebSocketBroadcastService broadcastService;
 
-    @Value("${file.upload.path}")
-    private String uploadPath;
-
-    @Value("${file.upload.url-prefix}")
-    private String urlPrefix;
+    private final com.itxinfei.im.service.ImObjectStorageService objectStorage;
 
     @Value("${user.default-password:}")
     private String defaultPassword;
@@ -85,19 +81,23 @@ public class ImUserServiceImpl implements ImUserService {
      * @param authenticationManager 认证管理器（若依）
      * @param tokenService Token服务（若依）
      * @param imRedisUtil Redis工具类
+     * @param broadcastService WebSocket广播服务
+     * @param objectStorage 对象存储（local / minio）
      */
     public ImUserServiceImpl(ImSysUserMapper imUserMapper,
                               PasswordEncoder passwordEncoder,
                               AuthenticationManager authenticationManager,
                               TokenService tokenService,
                               ImRedisUtil imRedisUtil,
-                              com.itxinfei.im.service.ImWebSocketBroadcastService broadcastService) {
+                              com.itxinfei.im.service.ImWebSocketBroadcastService broadcastService,
+                              com.itxinfei.im.service.ImObjectStorageService objectStorage) {
         this.imUserMapper = imUserMapper;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
         this.tokenService = tokenService;
         this.imRedisUtil = imRedisUtil;
         this.broadcastService = broadcastService;
+        this.objectStorage = objectStorage;
     }
 
     /**
@@ -411,27 +411,9 @@ public class ImUserServiceImpl implements ImUserService {
         String datePath = LocalDate.now().format(SystemConstants.DATE_FORMAT_SLASH);
         String relativePath = "avatar/" + datePath + "/" + fileName;
 
-        try {
-            File canonicalUploadPath = new File(uploadPath).getCanonicalFile();
-            File targetFile = new File(canonicalUploadPath, relativePath);
+        objectStorage.put(relativePath, file, file.getContentType());
 
-            String canonicalPath = targetFile.getCanonicalPath();
-            if (!canonicalPath.startsWith(canonicalUploadPath.getCanonicalPath() + File.separator)) {
-                throw new BusinessException("FILE_PATH_ERROR", "无效的文件路径");
-            }
-
-            File parentDir = targetFile.getParentFile();
-            if (!parentDir.exists()) {
-                parentDir.mkdirs();
-            }
-
-            file.transferTo(targetFile);
-        } catch (IOException e) {
-            logger.error("头像上传失败: {}", e.getMessage(), e);
-            throw new BusinessException("UPLOAD_FAILED", "头像上传失败");
-        }
-
-        String avatarUrl = urlPrefix + relativePath;
+        String avatarUrl = objectStorage.getUrl(relativePath);
 
         SysUser user = imUserMapper.selectImUserById(userId);
         if (user == null) {
