@@ -8,6 +8,8 @@ export type MessageKind = 'text' | 'image' | 'file' | 'system'
 export interface ChatMessage {
   id: string
   sessionId: string
+  /** 会话内单调递增序号，断线补消息的游标（后端 im_message.seq） */
+  seq?: number
   author: string
   role?: string
   self?: boolean

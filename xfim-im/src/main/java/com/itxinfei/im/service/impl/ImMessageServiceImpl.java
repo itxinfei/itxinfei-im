@@ -1349,6 +1349,8 @@ public class ImMessageServiceImpl implements ImMessageService {
             ImMessageVO vo = new ImMessageVO();
             BeanUtils.copyProperties(message, vo);
             vo.setSendTime(message.getCreateTime());
+            // sync 走的是 entity 直拷，isSelf 不会自动带上：不补这一行前端只能靠兜底猜归属，对方消息会显示成自己发的
+            vo.setIsSelf(message.getSenderId() != null && message.getSenderId().equals(userId));
             vo.setContent(encryptionUtil.decryptMessage(message.getContent()));
             vo.setEditedContent(encryptionUtil.decryptMessage(message.getEditedContent()));
             fileUrlResolver.enrich(message, vo);

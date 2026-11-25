@@ -163,6 +163,35 @@ watch(activeId, async (id) => {
   nextTick(scrollToBottom)
 })
 
+/**
+ * 断线补齐：以本地最大 seq 为游标，把断线期间漏的消息拉回来
+ * 按 id 去重 —— 恢复瞬间 WS 推送和 sync 可能撞同一条
+ */
+async function fillGap(conversationId: string): Promise<void> {
+  if (USE_MOCK || !conversationId) return
+  const known = feed.value.reduce((max, m) => (m.seq && m.seq > max ? m.seq : max), 0)
+  // 一条 seq 都没有说明还没整拉过，交给 fetchMessages 处理
+  if (!known) return
+  let cursor = known
+  for (let page = 0; page < 5; page++) {
+    // 补齐是异步的，期间用户可能已经切走，别把别的会话消息塞进当前 feed
+    if (conversationId !== activeId.value) return
+    try {
+      const res = await chatApi.sync(conversationId, cursor)
+      if (!res.messages.length) break
+      const ids = new Set(feed.value.map((m) => m.id))
+      const fresh = res.messages.filter((m) => !ids.has(m.id))
+      if (fresh.length) feed.value.push(...fresh)
+      cursor = res.nextSeq
+      if (!res.hasMore) break
+    } catch (e) {
+      console.warn('[chat] 断线补齐失败', e)
+      return
+    }
+  }
+  nextTick(scrollToBottom)
+}
+
 const scroller = ref<HTMLElement | null>(null)
 
 function scrollToBottom() {
@@ -189,7 +218,11 @@ onMounted(async () => {
         connState.value = next
         if (next === 'open') {
           // 断线期间的消息只落在库里，本地列表已过期，重连成功后补一次
-          if (hasConnected) void refreshSessions()
+          if (hasConnected) {
+            void refreshSessions()
+            // 会话列表只能补预览和红点，当前会话的消息正文要按 seq 补齐
+            void fillGap(activeId.value)
+          }
           hasConnected = true
         }
       }),
