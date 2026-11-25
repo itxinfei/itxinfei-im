@@ -808,7 +808,18 @@ public class ImMessageServiceImpl implements ImMessageService {
 
         message.setIsRevoked(1);
         message.setRevokedTime(now);
+        // 撤回即清空原文：库里只留占位文案，否则列表/增量/引用等读取链路
+        // 仍会把密文解回原文，撤回等于没撤
+        message.setContent(encryptionUtil.encryptMessage("[消息已撤回]"));
+        message.setEditedContent("");
         imMessageMapper.updateImMessage(message);
+
+        // 检索索引里存的是明文，撤回后一并移除，避免原文继续被搜到
+        try {
+            messageIndexService.delete(messageId);
+        } catch (Exception e) {
+            log.warn("撤回后移除检索索引失败: msgId={}", messageId, e);
+        }
 
         // 记录审计日志
         AuditLogUtil.logRecallMessage(userId, messageId, true);
@@ -905,6 +916,37 @@ public class ImMessageServiceImpl implements ImMessageService {
         message.setIsDeleted(1);
         message.setDeletedTime(LocalDateTime.now());
         imMessageMapper.updateImMessage(message);
+
+        // 软删除后同步移除检索索引，否则已删消息仍能搜出内容
+        try {
+            messageIndexService.delete(messageId);
+        } catch (Exception e) {
+            log.warn("删除消息后移除检索索引失败: msgId={}", messageId, e);
+        }
+        // 会话列表缓存里还带着这条消息的摘要，清掉所有成员的
+        clearConversationListCache(message.getConversationId());
+    }
+
+    /**
+     * 清除某会话所有成员的会话列表缓存（会话摘要可能已变化）
+     */
+    private void clearConversationListCache(Long conversationId) {
+        if (conversationId == null) {
+            return;
+        }
+        try {
+            List<ImConversationMember> members = imConversationMemberMapper.selectByConversationId(conversationId);
+            if (members == null) {
+                return;
+            }
+            for (ImConversationMember member : members) {
+                if (member != null && member.getUserId() != null) {
+                    redisUtil.delete(CACHE_KEY_CONVERSATION_LIST + member.getUserId());
+                }
+            }
+        } catch (Exception e) {
+            log.warn("清理会话列表缓存失败: conversationId={}", conversationId, e);
+        }
     }
 
     @Override
@@ -932,6 +974,16 @@ public class ImMessageServiceImpl implements ImMessageService {
         }
         // 批量软删除
         imMessageMapper.batchSoftDeleteMessages(messageIds);
+
+        // 同步移除检索索引，避免清空后的消息仍能被搜到
+        for (Long messageId : messageIds) {
+            try {
+                messageIndexService.delete(messageId);
+            } catch (Exception e) {
+                log.warn("清空会话时移除检索索引失败: msgId={}", messageId, e);
+            }
+        }
+        clearConversationListCache(conversationId);
     }
 
     @Override
@@ -1173,6 +1225,7 @@ public class ImMessageServiceImpl implements ImMessageService {
                 .eq(ImMessage::getConversationId, conversationId)
                 .gt(ImMessage::getSeq, startSeq)
                 .le(ImMessage::getSeq, endSeq)
+                .eq(ImMessage::getIsDeleted, 0)
                 .orderByAsc(ImMessage::getSeq)
         );
 
