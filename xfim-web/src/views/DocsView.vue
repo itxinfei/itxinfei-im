@@ -80,6 +80,56 @@ const teamCounts = computed<Record<string, number>>(() => {
 
 const preview = ref<DocItem | null>(null)
 
+/* ---------- 新建文档 ---------- */
+const createOpen = ref(false)
+const creating = ref(false)
+const createError = ref('')
+const createForm = ref<{ name: string; type: Extract<DocItem['type'], 'doc' | 'sheet' | 'mind'> }>({
+  name: '',
+  type: 'doc',
+})
+
+function openCreate(): void {
+  createForm.value = { name: '', type: 'doc' }
+  createError.value = ''
+  createOpen.value = true
+}
+
+async function submitCreate(): Promise<void> {
+  const title = createForm.value.name.trim()
+  if (!title || creating.value) return
+  creating.value = true
+  createError.value = ''
+  try {
+    const id = await docsApi.create({ title, docType: createForm.value.type })
+    if (USE_MOCK) {
+      docs.value.unshift({
+        id,
+        name: title,
+        type: createForm.value.type,
+        space: '产品设计部',
+        owner: '张三',
+        updated: '刚刚',
+        size: '0 页',
+        starred: false,
+        shared: false,
+        mine: true,
+      })
+    } else {
+      docs.value = await docsApi.page()
+    }
+    kind.value = 'recent'
+    keyword.value = ''
+    createOpen.value = false
+    preview.value = docs.value.find((d) => String(d.id) === id) ?? null
+  } catch (e) {
+    createError.value = '创建失败，请稍后重试'
+    console.warn('[docs] 创建文档失败', e)
+  } finally {
+    creating.value = false
+  }
+}
+
 const usedPct = computed(() => Math.round((STORAGE.used / STORAGE.total) * 100))
 </script>
 
@@ -88,7 +138,7 @@ const usedPct = computed(() => Math.round((STORAGE.used / STORAGE.total) * 100))
     <aside class="l2-panel">
       <div class="l2-head">
         <h2>云文档</h2>
-        <button class="new-btn" type="button" aria-label="新建文档">
+        <button class="new-btn" type="button" aria-label="新建文档" @click="openCreate">
           <DIcon name="plus" :size="16" />
         </button>
       </div>
@@ -246,7 +296,39 @@ const usedPct = computed(() => Math.round((STORAGE.used / STORAGE.total) * 100))
       </div>
       <template #footer>
         <DButton variant="secondary" @click="preview = null">关闭</DButton>
-        <DButton variant="primary" @click="preview = null">在云文档中打开</DButton>
+      </template>
+    </DModal>
+
+    <!-- 新建文档：桌面端暂不做正文编辑器，先完成目录落库 -->
+    <DModal v-model="createOpen" title="新建文档" :width="440">
+      <div class="create-form">
+        <label class="cf-row">
+          <span class="cf-label">文档名称</span>
+          <input
+            v-model="createForm.name"
+            class="cf-input"
+            type="text"
+            maxlength="60"
+            placeholder="例如：Q4 产品规划"
+            @keydown.enter="submitCreate"
+          />
+        </label>
+        <label class="cf-row">
+          <span class="cf-label">类型</span>
+          <select v-model="createForm.type" class="cf-input">
+            <option value="doc">文档</option>
+            <option value="sheet">表格</option>
+            <option value="mind">思维导图</option>
+          </select>
+        </label>
+        <p class="cf-tip">创建后先进入文档目录；桌面端在线编辑将在后续版本接入。</p>
+        <p v-if="createError" class="cf-error">{{ createError }}</p>
+      </div>
+      <template #footer>
+        <DButton variant="secondary" @click="createOpen = false">取消</DButton>
+        <DButton variant="primary" :disabled="!createForm.name.trim() || creating" @click="submitCreate">
+          {{ creating ? '创建中…' : '创建' }}
+        </DButton>
       </template>
     </DModal>
   </div>
@@ -657,6 +739,53 @@ const usedPct = computed(() => Math.round((STORAGE.used / STORAGE.total) * 100))
   display: flex;
   flex-direction: column;
   gap: var(--dt-space-4);
+}
+
+.create-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dt-space-3);
+}
+
+.cf-row {
+  display: flex;
+  align-items: center;
+  gap: var(--dt-space-3);
+}
+
+.cf-label {
+  width: 64px;
+  flex-shrink: 0;
+  color: var(--dt-text-secondary);
+  font-size: var(--dt-fs-sm);
+}
+
+.cf-input {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 var(--dt-space-3);
+  border: 1px solid var(--dt-border-light);
+  border-radius: var(--dt-radius-sm);
+  background: var(--dt-bg-panel);
+  color: var(--dt-text-primary);
+  font-size: var(--dt-fs-sm);
+}
+
+.cf-input:focus {
+  border-color: var(--dt-brand);
+  outline: none;
+}
+
+.cf-tip {
+  color: var(--dt-text-secondary);
+  font-size: var(--dt-fs-xs);
+  line-height: 1.6;
+}
+
+.cf-error {
+  color: var(--dt-danger);
+  font-size: var(--dt-fs-xs);
 }
 
 .pv-head {
