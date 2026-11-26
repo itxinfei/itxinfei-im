@@ -42,7 +42,9 @@
     </div>
 
     <div class="card">
+      <div class="table-wrap" role="region" tabindex="0" aria-labelledby="online-tbl-cap">
       <table class="table">
+        <caption id="online-tbl-cap" class="sr-only">在线用户列表</caption>
         <thead>
           <tr>
             <th class="w-user">用户</th>
@@ -80,7 +82,7 @@
           </tr>
                     <tr v-if="loading">
             <td colspan="7">
-              <div class="empty"><p>加载中…</p></div>
+              <div class="loading" role="status">加载中…</div>
             </td>
           </tr>
           <tr v-else-if="failed">
@@ -102,6 +104,7 @@
           </tr>
         </tbody>
       </table>
+      </div>
 
       <Pager :total="total" :page="page" :pages="pages" :size="size" @size="setSize" @page="setPage" />
     </div>

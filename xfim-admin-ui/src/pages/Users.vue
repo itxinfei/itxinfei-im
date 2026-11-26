@@ -84,7 +84,7 @@
           <tbody>
                       <tr v-if="loading">
             <td colspan="8">
-              <div class="empty"><p>加载中…</p></div>
+              <div class="loading" role="status">加载中…</div>
             </td>
           </tr>
           <tr v-else-if="failed">
@@ -379,7 +379,9 @@
           <span v-if="impRows.length" class="imp__sum">{{ impGood }} 条可导入 · {{ impBad }} 条待修正</span>
         </div>
 
-        <table v-if="impRows.length" class="table table--imp">
+        <div v-if="impRows.length" class="table-wrap" role="region" tabindex="0" aria-labelledby="users-imp-cap">
+        <table class="table table--imp">
+          <caption id="users-imp-cap" class="sr-only">用户导入预览</caption>
           <thead>
             <tr>
               <th class="w-i">#</th>
@@ -404,6 +406,7 @@
             </tr>
           </tbody>
         </table>
+        </div>
 
         <div v-else class="empty empty--imp">
           <XIcon name="upload" :size="28" color="var(--t-4)" />

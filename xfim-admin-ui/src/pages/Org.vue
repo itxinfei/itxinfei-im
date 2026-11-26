@@ -82,7 +82,9 @@
           </button>
         </div>
 
-        <table v-if="tab === 'members'" class="table">
+        <div v-if="tab === 'members'" class="table-wrap" role="region" tabindex="0" aria-labelledby="org-mem-cap">
+        <table class="table">
+          <caption id="org-mem-cap" class="sr-only">组织成员列表</caption>
           <thead>
             <tr>
               <th>成员</th>
@@ -121,6 +123,7 @@
             </tr>
           </tbody>
         </table>
+        </div>
 
         <div v-else class="subs">
           <template v-if="sel.children?.length">
@@ -277,7 +280,9 @@
           <span v-if="impRows.length" class="imp__sum">{{ impGood }} 条可导入 · {{ impBad }} 条待修正</span>
         </div>
 
-        <table v-if="impRows.length" class="table table--imp">
+        <div v-if="impRows.length" class="table-wrap" role="region" tabindex="0" aria-labelledby="org-imp-cap">
+        <table class="table table--imp">
+          <caption id="org-imp-cap" class="sr-only">导入预览</caption>
           <thead>
             <tr>
               <th class="w-i">#</th>
@@ -300,6 +305,7 @@
             </tr>
           </tbody>
         </table>
+        </div>
 
         <div v-else class="empty empty--imp">
           <XIcon name="upload" :size="28" color="var(--t-4)" />
