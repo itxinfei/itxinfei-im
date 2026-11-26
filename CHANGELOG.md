@@ -10,6 +10,8 @@
 
 ### 新增
 
+- feat(web): 工作台待办支持新建与勾选完成：新建弹窗校验标题（60 字内）、可选描述与优先级，调用 `POST /api/im/workbench/todos`；行首圆环点一下调用 `/todos/{id}/complete` 并从列表移除，失败回滚；待办行不再错误跳转审批，快捷入口角标改为实时数量
+
 - build(desktop): 接入 electron-builder，新增 `pack:dir` 与 `dist:win`，生成 NSIS 安装包和便携版；打包后 Web 产物放 `resources/web`，壳自动切换静态目录，可直接双击运行；补 512px 应用图标与国内镜像说明
 - feat(web): 聊天右侧信息面板改用真实会话成员（新增 `GET /api/im/conversationMember/{id}/members`，校验当前用户成员身份）；单聊显示联系人卡片与真实在线状态，删掉写死的 8 人名单和假群公告，页头不再无条件显示“在线”
 - feat(web): 云文档支持标题与正文编辑保存（`PUT /api/im/document/update`，非自动保存按修改生成新版本），保存后列表标题/时间/版本同步；表格、幻灯片、脑图明确标注桌面端只读，不再只有「文档信息」弹窗
