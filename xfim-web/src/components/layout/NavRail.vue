@@ -111,7 +111,7 @@ const items: NavItem[] = [
     </ul>
 
     <div class="rail-bottom">
-      <button class="rail-item" type="button" @click="router.push('/chat')">
+      <button class="rail-item" type="button" @click="router.push({ path: '/chat', query: { focus: 'search' } })">
         <span class="rail-icon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
             <circle cx="11" cy="11" r="8" />
@@ -120,7 +120,7 @@ const items: NavItem[] = [
         </span>
         <span class="rail-label">搜索</span>
       </button>
-      <button class="rail-item" type="button">
+      <button class="rail-item" :class="{ active: active === 'settings' }" type="button" @click="router.push('/settings')">
         <span class="rail-icon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
             <circle cx="12" cy="12" r="3" />

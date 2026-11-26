@@ -26,6 +26,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   onMenu: (callback) => on('window-message', callback),
 
   platform: process.platform,
+  // 设置页显示真实版本：主进程读 app.getVersion()，避免页面里硬编码
+  appInfo: () => ipcRenderer.invoke('app-info'),
   // HTTP 走 app:// 同源代理，WebSocket 需要直连后端，页面据此拼 ws:// 地址
   apiBase: (process.argv.find((a) => a.startsWith('--api-base=')) || '').slice('--api-base='.length)
 });

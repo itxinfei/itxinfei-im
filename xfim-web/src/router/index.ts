@@ -54,6 +54,12 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/MailView.vue'),
     meta: { title: '邮箱', nav: 'mail' },
   },
+  {
+    path: '/settings',
+    name: 'settings',
+    component: () => import('@/views/SettingsView.vue'),
+    meta: { title: '设置', nav: 'settings' },
+  },
 ]
 
 const router = createRouter({
