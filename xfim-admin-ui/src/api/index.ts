@@ -1,6 +1,7 @@
 import { clearToken, downloadFile, getToken, http, HttpError, setToken, upload } from './http'
 import { mockApi, USE_MOCK } from './mock'
-import type { LoginResult, MessageRow } from './types'
+import type { ConfigSaveResult, LoginResult, MessageRow, SystemConfigData } from './types'
+import { DEFAULT_SYSTEM_CONFIG } from './types'
 
 /**
  * 接口层。页面只调这里，不直接碰 fetch / mock。
@@ -239,6 +240,56 @@ export const orgApi = {
     USE_MOCK ? mockApi.deptMemberPost(body) : notReady('设置成员岗位'),
   leader: (body: { deptId: string; memberId: string }) =>
     USE_MOCK ? mockApi.deptLeader(body) : notReady('设置部门负责人'),
+}
+
+function cloneDefaults(): SystemConfigData {
+  return JSON.parse(JSON.stringify(DEFAULT_SYSTEM_CONFIG)) as SystemConfigData
+}
+
+export const configApi = {
+  /** GET /api/admin/system-config：后端只返回 6 个数值键，其余沿用前端基线 */
+  get: async (): Promise<SystemConfigData> => {
+    if (USE_MOCK) return mockApi.systemConfig()
+    const raw = (await http.get<Record<string, unknown>>('/api/admin/system-config')) || {}
+    const d = cloneDefaults()
+    const num = (key: string, fallback: number) => {
+      const v = Number(raw[key])
+      return Number.isFinite(v) && v > 0 ? v : fallback
+    }
+    d.security.passwordLevel = num('password-complexity-level', d.security.passwordLevel)
+    d.security.loginFailLimit = num('login-failure-threshold', d.security.loginFailLimit)
+    d.security.sessionMinutes = num('session-expire-minutes', d.security.sessionMinutes)
+    d.file.maxMb = num('upload-max-file-mb', d.file.maxMb)
+    d.message.maxLength = num('max-message-length', d.message.maxLength)
+    d.message.recallMinutes = num('recall-time-limit', d.message.recallMinutes)
+    d.meta.updatedBy = '后端实时值'
+    d.meta.updatedAt = '仅 6 项可读，其余为默认基线'
+    return d
+  },
+  /**
+   * 保存。后端当前只接受 6 个键，其余配置原样留在前端并列为「未提交」，
+   * 不做假成功，等 xfim-im 补接口后再接。
+   */
+  save: async (cfg: SystemConfigData): Promise<ConfigSaveResult> => {
+    if (USE_MOCK) return mockApi.saveSystemConfig(cfg)
+    const items = [
+      { key: 'password-complexity-level', label: '密码复杂度', value: cfg.security.passwordLevel },
+      { key: 'login-failure-threshold', label: '登录失败锁定', value: cfg.security.loginFailLimit },
+      { key: 'session-expire-minutes', label: '会话有效期', value: cfg.security.sessionMinutes },
+      { key: 'upload-max-file-mb', label: '单文件上限', value: cfg.file.maxMb },
+      { key: 'max-message-length', label: '消息长度上限', value: cfg.message.maxLength },
+    ]
+    await Promise.all(
+      items.map((i) => http.put<void>(`/api/admin/system-config/${i.key}`, i.value)),
+    )
+    await http.put<void>(
+      `/api/admin/system-config/recall-time-limit?minutes=${encodeURIComponent(cfg.message.recallMinutes)}`,
+    )
+    return {
+      saved: [...items.map((i) => i.label), '消息撤回时限'],
+      skipped: ['文件格式白名单', '存储配额', '图片大小上限', '群组上限与权限', '功能开关', 'AI 配置', '系统公告'],
+    }
+  },
 }
 
 export const dashboardApi = {
