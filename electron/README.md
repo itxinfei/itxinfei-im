@@ -1,0 +1,60 @@
+# 心飞 IM 桌面端壳
+
+Electron 包着 `xfim-web` 的构建产物，负责窗口、托盘、系统通知和本地文件对话框。
+
+## 开发运行
+
+```powershell
+# 1. 起桌面端 Web（mock 数据，端口 5210）
+cd D:\MyCode\xfim\xfim-web
+$env:VITE_USE_MOCK='true'; npm run dev -- --port 5210
+
+# 2. 另开终端起壳
+cd D:\MyCode\xfim\electron
+npm install
+npm run dev
+```
+
+`npm run dev` 会加载 `http://localhost:5210`。Vite 默认端口是 5173，所以必须显式指定 5210，和 `main.js` 里的 `DEV_SERVER` 对齐。
+
+## 连真实后端运行
+
+```powershell
+cd D:\MyCode\xfim
+npm --prefix xfim-web run build
+cd electron
+npm start
+```
+
+默认后端是 `http://localhost:8080`，换地址有两种方式：
+
+```powershell
+# 环境变量
+$env:XFIM_API_URL='http://192.168.20.88:8080'; npm start
+
+# 或命令行参数
+npm start -- --api=http://192.168.20.88:8080
+```
+
+`app://` 页面里的 HTTP 请求由主进程同源代理到后端，不需要在后端配 CORS；WebSocket 走 `preload` 暴露的 `apiBase` 直连 `/ws/im`。
+
+> 注意：`npm start` 读的是 `xfim-web/dist`，改完 Web 代码要先 `npm run build:web`，否则跑的还是旧产物。
+
+## 壳能力
+
+- 原生窗框，最小 900×600；关闭窗口收进托盘，不退出进程。
+- 托盘菜单：打开、隐藏、退出。
+- 全局快捷键 `Ctrl+Alt+X` 唤起/收起；`Ctrl+Q` 退出。
+- 系统通知点击后唤起主窗口。
+- 菜单支持刷新（F5）、开发者工具（F12）、缩放、全屏。
+- `preload` 通过 `contextBridge` 暴露 `window.electronAPI` 和 `window.isElectron`，页面不直接拿 Node 能力。
+
+## 目录
+
+```
+electron/
+├─ main.js       # 主进程：窗口、托盘、菜单、app:// 协议与 API 代理
+├─ preload.js    # 渲染进程桥接
+├─ icon.png      # 窗口/托盘图标
+└─ package.json  # 仅壳自己的依赖
+```

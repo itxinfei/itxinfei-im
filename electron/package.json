@@ -1,0 +1,21 @@
+{
+  "name": "xfim-desktop",
+  "productName": "心飞 IM",
+  "version": "0.1.0",
+  "private": true,
+  "description": "心飞 IM 桌面端 Electron 壳",
+  "main": "main.js",
+  "author": "itxinfei",
+  "license": "BUSL-1.1",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "build:web": "npm --prefix ../xfim-web run build"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "electron": "45.5.0"
+  }
+}
