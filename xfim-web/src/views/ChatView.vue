@@ -147,7 +147,10 @@ function markConversationRead(conversationId: string): void {
 async function fetchMessages(id: string): Promise<ChatMessage[]> {
   if (USE_MOCK) return messagesOf(id)
   try {
-    return await chatApi.messages(id)
+    const list = await chatApi.messages(id)
+    // 首屏都没占满一页，说明这个会话根本没有更早的消息，不必等用户滚到顶部再白跑一次
+    hasMoreHistory.value = list.length >= 20
+    return list
   } catch (e) {
     console.warn('[chat] 拉取消息失败', e)
     return []
@@ -155,6 +158,9 @@ async function fetchMessages(id: string): Promise<ChatMessage[]> {
 }
 
 watch(activeId, async (id) => {
+  // 换会话要重置翻页状态，否则上一个会话"到头了"会挡住新会话的历史加载
+  hasMoreHistory.value = !USE_MOCK
+  loadingHistory.value = false
   feed.value = await fetchMessages(id)
   // 切会话即视为已读：首屏进来也算，红点不用等用户再点一次
   markConversationRead(id)
@@ -197,6 +203,52 @@ const scroller = ref<HTMLElement | null>(null)
 function scrollToBottom() {
   const el = scroller.value
   if (el) el.scrollTop = el.scrollHeight
+}
+
+/* ---------- 上滑加载更早消息 ---------- */
+/** 每页条数，和后端默认页大小保持同一量级 */
+const HISTORY_PAGE = 30
+const loadingHistory = ref(false)
+/** 是否还有更早的消息；mock 模式数据是定长的，直接置 false */
+const hasMoreHistory = ref(!USE_MOCK)
+
+/** 滚到顶部附近就补一页更早的消息，合并时保持视觉位置不跳 */
+async function loadOlder(): Promise<void> {
+  if (USE_MOCK) {
+    hasMoreHistory.value = false
+    return
+  }
+  const el = scroller.value
+  if (!el || loadingHistory.value || !hasMoreHistory.value) return
+  // 本地乐观发送的气泡 id 不是数字（local-xxx），不能当游标
+  const oldest = feed.value.find((m) => /^\d+$/.test(m.id))
+  if (!oldest) return
+
+  loadingHistory.value = true
+  const prevHeight = el.scrollHeight
+  const prevTop = el.scrollTop
+  try {
+    const older = await chatApi.messages(activeId.value, oldest.id, HISTORY_PAGE)
+    const ids = new Set(feed.value.map((m) => m.id))
+    const fresh = older.filter((m) => !ids.has(m.id))
+    // 不足一页说明到头了（后端按 id 倒序取后翻正序，返回里已排除 lastId 本身）
+    if (older.length < HISTORY_PAGE) hasMoreHistory.value = false
+    if (fresh.length) {
+      feed.value.unshift(...fresh)
+      await nextTick()
+      el.scrollTop = el.scrollHeight - prevHeight + prevTop
+    }
+  } catch (e) {
+    console.warn('[chat] 加载更早消息失败', e)
+  } finally {
+    loadingHistory.value = false
+  }
+}
+
+function onFeedScroll(): void {
+  const el = scroller.value
+  if (!el) return
+  if (el.scrollTop <= 48) void loadOlder()
 }
 
 // 首次进入直接定位到最新一条，避免露出被输入区裁掉的半条消息
@@ -618,8 +670,10 @@ const infoOpen = ref(false)
         </div>
       </div>
 
-      <div v-else ref="scroller" class="feed" role="log" aria-live="polite">
+      <div v-else ref="scroller" class="feed" role="log" aria-live="polite" @scroll.passive="onFeedScroll">
         <div class="spacer" />
+        <div v-if="loadingHistory" class="history-tip">正在加载更早的消息…</div>
+        <div v-else-if="!hasMoreHistory && feed.length" class="history-tip">没有更早的消息了</div>
         <div class="date-divider">{{ TODAY.label }} {{ TODAY.weekday }}</div>
         <MessageBubble
           v-for="(m, i) in feed"
@@ -943,6 +997,13 @@ const infoOpen = ref(false)
 
 .date-divider {
   align-self: center;
+  color: var(--dt-text-tertiary);
+  font-size: 11px;
+}
+
+.history-tip {
+  align-self: center;
+  padding: 4px 0;
   color: var(--dt-text-tertiary);
   font-size: 11px;
 }
