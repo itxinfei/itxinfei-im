@@ -17,7 +17,8 @@ public interface ImDingMessageMapper extends BaseMapper<ImDingMessage> {
     /**
      * 查询用户接收的DING消息列表
      */
-    @Select("SELECT DISTINCT d.*, u.nick_name as senderName, u.avatar as senderAvatar " +
+    @Select("SELECT DISTINCT d.*, u.nick_name as senderName, u.avatar as senderAvatar, " +
+            "CASE WHEN r.read_time IS NULL THEN 0 ELSE 1 END as is_read, r.confirmed as confirmed " +
             "FROM im_ding_message d " +
             "INNER JOIN im_ding_receipt r ON d.id = r.ding_id " +
             "LEFT JOIN sys_user u ON d.sender_id = u.user_id " +

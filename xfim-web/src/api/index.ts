@@ -24,6 +24,7 @@ import type {
   RawDocument,
   RawEmail,
   RawDing,
+  DingItem,
   RawWorkbenchOverview,
   RawTodo,
   RawApp,
@@ -1261,27 +1262,89 @@ export interface SendDingInput {
   receiptRequired?: boolean
 }
 
+/** 后端 DING 实体 → 页面统一结构；收发方向由调用方传 mine */
+function mapDing(raw: RawDing, mine: boolean): DingItem {
+  const senderName =
+    raw.senderName || raw.sender?.nickName || raw.sender?.userName || raw.fromName || (mine ? '我' : '同事')
+  return {
+    id: String(raw.id ?? ''),
+    conversationId: String(raw.conversationId ?? ''),
+    content: String(raw.content ?? raw.title ?? ''),
+    senderName,
+    dingType: String(raw.dingType ?? 'APP'),
+    priority: String(raw.priority ?? 'NORMAL'),
+    status: Number(raw.confirmed) === 1 ? 'CONFIRMED' : String(raw.status ?? 'SENT'),
+    isRead: Boolean(raw.isRead),
+    createTime: String(raw.createTime ?? raw.createdAt ?? ''),
+    mine,
+  }
+}
+
+/** mock 下的 DING 收发记录，发送后能立刻在「我发出」里看到 */
+let mockDings: DingItem[] = [
+  {
+    id: 'mock-ding-1',
+    conversationId: 's-1',
+    content: '下午 4 点前把评审结论同步到群里',
+    senderName: '李四',
+    dingType: 'APP',
+    priority: 'URGENT',
+    status: 'SENT',
+    isRead: false,
+    createTime: new Date(Date.now() - 25 * 60 * 1000).toISOString(),
+    mine: false,
+  },
+  {
+    id: 'mock-ding-2',
+    conversationId: 's-2',
+    content: '部署架构图已更新，请确认',
+    senderName: '王五',
+    dingType: 'APP',
+    priority: 'NORMAL',
+    status: 'SENT',
+    isRead: false,
+    createTime: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString(),
+    mine: false,
+  },
+]
+
 export const dingApi = {
-  async received(): Promise<RawDing[]> {
+  async received(): Promise<DingItem[]> {
     if (USE_MOCK) {
       await wait()
-      return []
+      return mockDings.filter((d) => !d.mine)
     }
-    return listOf<RawDing>(await http.get<ListResult<RawDing>>('/api/im/ding/received'))
+    return listOf<RawDing>(await http.get<ListResult<RawDing>>('/api/im/ding/received')).map((d) => mapDing(d, false))
   },
 
-  async sent(): Promise<RawDing[]> {
+  async sent(): Promise<DingItem[]> {
     if (USE_MOCK) {
       await wait()
-      return []
+      return mockDings.filter((d) => d.mine)
     }
-    return listOf<RawDing>(await http.get<ListResult<RawDing>>('/api/im/ding/sent'))
+    return listOf<RawDing>(await http.get<ListResult<RawDing>>('/api/im/ding/sent')).map((d) => mapDing(d, true))
   },
 
   async send(input: SendDingInput): Promise<string> {
     if (USE_MOCK) {
       await wait()
-      return `mock-ding-${Date.now()}`
+      const id = `mock-ding-${Date.now()}`
+      mockDings = [
+        {
+          id,
+          conversationId: String(input.conversationId),
+          content: input.content.trim(),
+          senderName: '我',
+          dingType: input.dingType ?? 'APP',
+          priority: input.priority ?? 'NORMAL',
+          status: 'SENT',
+          isRead: true,
+          createTime: new Date().toISOString(),
+          mine: true,
+        },
+        ...mockDings,
+      ]
+      return id
     }
     const conversationId = Number(input.conversationId)
     if (!Number.isFinite(conversationId) || conversationId <= 0) throw new ApiError('当前会话缺少有效 ID，无法发送 DING')
@@ -1301,9 +1364,24 @@ export const dingApi = {
     return String(id)
   },
 
+  async markRead(id: string): Promise<void> {
+    if (USE_MOCK) {
+      await wait()
+      const item = mockDings.find((d) => d.id === id)
+      if (item) item.isRead = true
+      return
+    }
+    await http.put(`/api/im/ding/${id}/read`)
+  },
+
   async confirm(id: string): Promise<void> {
     if (USE_MOCK) {
       await wait()
+      const item = mockDings.find((d) => d.id === id)
+      if (item) {
+        item.status = 'CONFIRMED'
+        item.isRead = true
+      }
       return
     }
     await http.put(`/api/im/ding/${id}/confirm`)
