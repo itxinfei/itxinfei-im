@@ -1040,6 +1040,16 @@ export const docsApi = {
     await http.post(`/api/im/document/${id}/star`, undefined, { starred })
   },
 
+  /** 新建文档：后端只返回 id，列表需重新拉取才能拿到所有者/时间等完整字段 */
+  async create(payload: { title: string; docType: string; content?: string }): Promise<string> {
+    if (USE_MOCK) {
+      await wait()
+      return `local-${Date.now()}`
+    }
+    const id = await http.post<number | string>('/api/im/document/create', payload)
+    return String(id)
+  },
+
   async share(payload: Record<string, unknown>): Promise<void> {
     if (USE_MOCK) {
       await wait()

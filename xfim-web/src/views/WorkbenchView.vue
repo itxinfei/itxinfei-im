@@ -1,12 +1,33 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import DButton from '@/components/base/DButton.vue'
 import DIcon from '@/components/base/DIcon.vue'
 import { APPS, APPROVALS, ATTENDANCE, RECENTS, SHORTCUTS, TODOS } from '@/mock/workbench'
 import { USE_MOCK, workbenchApi } from '@/api'
 import { TODAY } from '@/mock'
 
+const router = useRouter()
 const checkedOut = ref(false)
+const keyword = ref('')
+
+let noticeTimer: ReturnType<typeof setTimeout> | undefined
+const notice = ref('')
+
+/** 一次性提示：没接入的功能明确说清楚，避免点了没反应被当成卡死 */
+function tip(text: string): void {
+  notice.value = text
+  if (noticeTimer) clearTimeout(noticeTimer)
+  noticeTimer = setTimeout(() => (notice.value = ''), 2400)
+}
+
+onBeforeUnmount(() => {
+  if (noticeTimer) clearTimeout(noticeTimer)
+})
+
+function scrollTo(selector: string): void {
+  document.querySelector(selector)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
 
 /** 真实模式的数据：加载后整体替换，mock 保持常量 */
 const page = ref({
@@ -40,6 +61,79 @@ function badgeOf(s: { key: string; badge?: number }): number | undefined {
   return s.badge
 }
 
+/* ---------- 搜索：应用、待办、审批、最近文档一起过滤 ---------- */
+const kw = computed(() => keyword.value.trim().toLowerCase())
+
+function hit(...parts: string[]): boolean {
+  if (!kw.value) return true
+  return parts.join(' ').toLowerCase().includes(kw.value)
+}
+
+const visibleTodos = computed(() => page.value.todos.filter((t) => hit(t.title, t.due)))
+const visibleApprovals = computed(() => page.value.approvals.filter((a) => hit(a.title, a.from)))
+const visibleRecents = computed(() => page.value.recents.filter((r) => hit(r.name, r.time)))
+const visibleApps = computed(() => page.value.apps.filter((a) => hit(a.name)))
+
+/* ---------- 路由跳转：有页面的直接进，没页面的明确提示 ---------- */
+const SHORTCUT_ROUTE: Record<string, string> = {
+  todo: '/approval',
+  approval: '/approval',
+  doc: '/docs',
+  contacts: '/contacts',
+  calendar: '/calendar',
+}
+
+const APP_ROUTE: Record<string, string> = {
+  approval: '/approval',
+  docs: '/docs',
+  calendar: '/calendar',
+  meeting: '/chat',
+  hire: '/contacts',
+  expense: '/approval',
+  crm: '/contacts',
+}
+
+function openShortcut(key: string, label: string): void {
+  if (key === 'attendance') {
+    scrollTo('.att-card')
+    return
+  }
+  if (key === 'apps') {
+    scrollTo('.app-grid')
+    return
+  }
+  const path = SHORTCUT_ROUTE[key]
+  if (path) router.push(path)
+  else tip(`「${label}」暂未接入桌面端`)
+}
+
+function openApproval(): void {
+  router.push('/approval')
+}
+
+function openDocs(): void {
+  router.push('/docs')
+}
+
+function openRecent(id: string, name: string): void {
+  if (id === 'r3') router.push('/approval')
+  else if (id === 'r4') router.push('/calendar')
+  else if (id === 'r1' || id === 'r2') router.push('/docs')
+  else tip(`「${name}」暂未接入桌面端`)
+}
+
+function openApp(key: string, name: string): void {
+  if (key === 'attendance') {
+    scrollTo('.att-card')
+    return
+  }
+  const path = APP_ROUTE[key]
+  if (path) router.push(path)
+  else tip(`「${name}」暂未接入桌面端`)
+}
+
+const isFiltering = computed(() => kw.value.length > 0)
+
 /** 真实模式：概览 + 待办 + 待审 + 最近文档 + 应用 */
 onMounted(async () => {
   if (USE_MOCK) return
@@ -61,9 +155,9 @@ onMounted(async () => {
       <div class="head-actions">
         <div class="search">
           <DIcon name="search" :size="14" />
-          <input type="text" placeholder="搜索应用、文档、审批" aria-label="搜索工作台" />
+          <input v-model="keyword" type="text" placeholder="搜索应用、文档、审批" aria-label="搜索工作台" />
         </div>
-        <DButton size="sm" variant="secondary">
+        <DButton size="sm" variant="secondary" @click="tip('工作台自定义暂未接入')">
           <DIcon name="settings" :size="14" />
           自定义
         </DButton>
@@ -120,10 +214,16 @@ onMounted(async () => {
         <section class="card">
           <div class="card-head">
             <h2>快捷操作</h2>
-            <button class="head-link" type="button">编辑</button>
+            <button class="head-link" type="button" @click="tip('快捷操作自定义暂未接入')">编辑</button>
           </div>
           <div class="quick-grid">
-            <button v-for="s in SHORTCUTS" :key="s.key" class="quick-item" type="button">
+            <button
+              v-for="s in SHORTCUTS"
+              :key="s.key"
+              class="quick-item"
+              type="button"
+              @click="openShortcut(s.key, s.label)"
+            >
               <span class="quick-icon" :class="toneClass(s.tone)">
                 <DIcon :name="s.icon" :size="20" />
                 <span v-if="badgeOf(s)" class="quick-badge">{{ badgeOf(s) }}</span>
@@ -141,10 +241,16 @@ onMounted(async () => {
                 <DIcon name="check" :size="15" />
                 待办事项
               </h2>
-              <button class="head-link" type="button">全部 {{ page.todos.length }}</button>
+              <button class="head-link" type="button" @click="openApproval">全部 {{ visibleTodos.length }}</button>
             </div>
             <div class="list">
-              <button v-for="t in page.todos" :key="t.id" class="list-item" type="button">
+              <button
+                v-for="t in visibleTodos"
+                :key="t.id"
+                class="list-item"
+                type="button"
+                @click="openApproval"
+              >
                 <span class="dot" :class="`dot-${t.tone}`" />
                 <span class="item-main">
                   <span class="item-name">{{ t.title }}</span>
@@ -152,7 +258,7 @@ onMounted(async () => {
                 </span>
                 <span class="item-time">{{ t.dueShort }}</span>
               </button>
-              <p v-if="!page.todos.length" class="list-empty">暂无待办</p>
+              <p v-if="!visibleTodos.length" class="list-empty">{{ isFiltering ? '没有匹配的待办' : '暂无待办' }}</p>
             </div>
           </section>
 
@@ -162,10 +268,16 @@ onMounted(async () => {
                 <DIcon name="checkCircle" :size="15" />
                 待我审批
               </h2>
-              <button class="head-link" type="button">全部 {{ page.approvals.length }}</button>
+              <button class="head-link" type="button" @click="openApproval">全部 {{ visibleApprovals.length }}</button>
             </div>
             <div class="list">
-              <button v-for="a in page.approvals" :key="a.id" class="list-item" type="button">
+              <button
+                v-for="a in visibleApprovals"
+                :key="a.id"
+                class="list-item"
+                type="button"
+                @click="openApproval"
+              >
                 <span class="dot" :class="a.status === 'done' ? 'dot-success' : 'dot-warning'" />
                 <span class="item-main">
                   <span class="item-name">{{ a.title }}</span>
@@ -173,7 +285,7 @@ onMounted(async () => {
                 </span>
                 <span class="item-time" :class="{ done: a.status === 'done' }">{{ a.agoShort }}</span>
               </button>
-              <p v-if="!page.approvals.length" class="list-empty">暂无待审批</p>
+              <p v-if="!visibleApprovals.length" class="list-empty">{{ isFiltering ? '没有匹配的审批' : '暂无待审批' }}</p>
             </div>
           </section>
         </div>
@@ -182,10 +294,16 @@ onMounted(async () => {
         <section class="card">
           <div class="card-head">
             <h2>最近使用</h2>
-            <button class="head-link" type="button">更多</button>
+            <button class="head-link" type="button" @click="openDocs">更多</button>
           </div>
           <div class="recent-grid">
-            <button v-for="r in page.recents" :key="r.id" class="recent-item" type="button">
+            <button
+              v-for="r in visibleRecents"
+              :key="r.id"
+              class="recent-item"
+              type="button"
+              @click="openRecent(r.id, r.name)"
+            >
               <span class="recent-icon" :class="toneClass(r.tone)">
                 <DIcon :name="r.icon" :size="16" />
               </span>
@@ -194,7 +312,7 @@ onMounted(async () => {
                 <span class="recent-time">{{ r.time }}</span>
               </span>
             </button>
-            <p v-if="!page.recents.length" class="list-empty">暂无最近文档</p>
+            <p v-if="!visibleRecents.length" class="list-empty">{{ isFiltering ? '没有匹配的文档' : '暂无最近文档' }}</p>
           </div>
         </section>
 
@@ -203,18 +321,25 @@ onMounted(async () => {
           <div class="card-head">
             <h2>常用应用</h2>
             <span class="head-tools">
-              <button class="head-link" type="button">编辑</button>
-              <button class="head-link" type="button">管理</button>
+              <button class="head-link" type="button" @click="tip('常用应用编辑暂未接入')">编辑</button>
+              <button class="head-link" type="button" @click="tip('应用管理暂未接入')">管理</button>
             </span>
           </div>
           <div class="app-grid">
-            <button v-for="a in page.apps" :key="a.key" class="app-item" type="button">
+            <button
+              v-for="a in visibleApps"
+              :key="a.key"
+              class="app-item"
+              type="button"
+              @click="openApp(a.key, a.name)"
+            >
               <span class="app-icon" :class="toneClass(a.tone)">
                 <DIcon :name="a.icon" :size="18" />
               </span>
               <span class="app-name">{{ a.name }}</span>
             </button>
-            <button class="app-item" type="button">
+            <p v-if="!visibleApps.length" class="list-empty">{{ isFiltering ? '没有匹配的应用' : '暂无常用应用' }}</p>
+            <button class="app-item" type="button" @click="tip('应用中心暂未接入')">
               <span class="app-icon tone-dashed">
                 <DIcon name="plus" :size="18" />
               </span>
@@ -224,6 +349,7 @@ onMounted(async () => {
         </section>
       </div>
     </div>
+    <div v-if="notice" class="wb-notice" role="status">{{ notice }}</div>
   </div>
 </template>
 
@@ -236,6 +362,22 @@ onMounted(async () => {
   height: 100%;
   background: var(--dt-bg-body);
   overflow: hidden;
+}
+
+.wb-notice {
+  position: fixed;
+  left: 50%;
+  bottom: var(--dt-space-5);
+  z-index: 30;
+  transform: translateX(-50%);
+  max-width: 420px;
+  padding: var(--dt-space-2) var(--dt-space-4);
+  border: 1px solid var(--dt-border-light);
+  border-radius: var(--dt-radius-md);
+  background: var(--dt-bg-card);
+  box-shadow: var(--dt-shadow-2);
+  color: var(--dt-text-primary);
+  font-size: var(--dt-fs-sm);
 }
 
 .view-head {
