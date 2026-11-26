@@ -215,7 +215,9 @@ function onOpenImage(): void {
 .bubble {
   max-width: 620px;
   padding: 10px 14px;
-  border-radius: var(--dt-radius-lg);
+  /* 统一气泡形状（与 H5 端、原型一致）：12px 圆角，靠头像那一角切到 4px */
+  border-radius: var(--xf-radius-bubble-notch) var(--xf-radius-bubble) var(--xf-radius-bubble)
+    var(--xf-radius-bubble);
   background: var(--dt-bg-card);
   font-size: var(--dt-fs-base);
   line-height: var(--dt-lh-loose);
@@ -227,6 +229,9 @@ function onOpenImage(): void {
 .msg.self .bubble {
   background: var(--dt-brand);
   color: #fff;
+  /* 己方：头像在右侧，切角换到右上 */
+  border-radius: var(--xf-radius-bubble) var(--xf-radius-bubble-notch) var(--xf-radius-bubble)
+    var(--xf-radius-bubble);
 }
 
 .bubble.image {

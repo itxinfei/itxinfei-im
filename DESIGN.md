@@ -1,0 +1,115 @@
+# xfim 设计规范（四端统一）
+
+本文件是 xfim 四个前端工程（`xfim-web` 桌面网页端、`xfim-uniapp` H5/小程序端、`xfim-admin-ui` 管理端、`prototype` 静态原型）的**唯一视觉准绳**。
+
+## 0. 唯一真源
+
+- 数据源：`design/tokens.json`（颜色 / 间距 / 圆角 / 字号 / 行高 / 字重 / 阴影 / 尺寸 / 动效 / 字体 / 层级）
+- 生成器：`design/sync-tokens.ps1`
+- 命令：`pwsh -NoLogo -File design\sync-tokens.ps1`
+- 产物（**禁止手改**，改 json → 重跑脚本）：
+  - `xfim-web/src/styles/xfim-tokens.css`（px）
+  - `xfim-admin-ui/src/styles/xfim-tokens.css`（px）
+  - `prototype/xfim-tokens.css`（px）
+  - `xfim-uniapp/src/styles/xfim-tokens.scss`（rpx，1px = 2rpx）
+
+统一族名 `--xf-*`。各端历史命名保留为**别名**指向 `--xf-*`（`--dt-*` / `--c-*` / `--t-*` / `--bg-*` / `--bd-*`），页面无需改动。
+
+## 1. 色彩
+
+| 语义 | token | 值 |
+| --- | --- | --- |
+| 品牌主色 | `--xf-brand` | `#1b7dff` |
+| 品牌悬浮 / 按下 | `--xf-brand-hover` / `--xf-brand-active` | `#4a95ff` / `#1366d9` |
+| 品牌浅底 | `--xf-brand-light` | `#eaf2ff` |
+| 成功 | `--xf-success` | `#00b42a` |
+| 警告 | `--xf-warning` | `#ff7d00` |
+| 危险 | `--xf-danger` | `#f53f3f` |
+| 主文本 / 常规 / 次要 / 弱化 | `--xf-text-primary` / `regular` / `secondary` / `tertiary` | `#1f2329` / `#4e5969` / `#86909c` / `#c9cdd4` |
+| 页面底 / 面板 / 浅底卡 / 卡片 | `--xf-bg-body` / `panel` / `soft` / `card` | `#f5f6f7` / `#ffffff` / `#f7f8fa` / `#ffffff` |
+| 描边 / 弱描边 | `--xf-border` / `border-light` | `#e5e6eb` / `#f2f3f5` |
+
+规则：
+
+1. 页面里**禁止**写颜色字面值（`#1b7dff`、`rgba(0,0,0,.36)` 遮罩除外，遮罩属叠加层可用半透明黑）。一律 `var(--xf-*)`。
+2. 头像底色只用 `--xf-av-1` … `--xf-av-8`，不在页面里现算哈希色。
+3. 禁渐变文字、紫蓝渐变按钮、毛玻璃、左侧彩色竖条当强调、emoji 当图标。
+
+## 2. 间距（12 / 36 节奏）
+
+`--xf-space-1..8` = `4 / 8 / 12 / 16 / 24 / 32 / 36 / 48` px。移动端按 2 倍 rpx 换算（`8 / 16 / 24 / 32 / 48 / 64 / 72 / 96` rpx）。
+
+- 区块之间用 `space-5`(24) / `space-6`(32)；行内元素用 `space-2`(8) / `space-3`(12)；控件内边距用 `space-3`(12)。
+- 36px 档（`space-7`）专用于**首屏主区块间距**与**列表行高倍数**，不要拿 40 顶替。
+
+## 3. 圆角
+
+`--xf-radius-sm|md|lg|xl|2xl|bubble|bubble-notch|full` = `4 / 6 / 8 / 12 / 16 / 12 / 4 / 9999` px。
+
+- 卡片、面板：`lg`(8) 或 `xl`(12)；输入框、按钮：`md`(6)；标签徽章：`sm`(4)。
+- 同一页面圆角档不超过 3 种，不要所有元素同一圆角。
+
+## 4. 字号 / 行高
+
+`--xf-fs-xs|sm|base|md|lg|xl|2xl` = `12 / 13 / 14 / 16 / 18 / 20 / 24` px。正文 `base`(14)，辅助 `xs`(12)，标题 `lg`(18) 起。
+
+移动端字号带 `--fs-scale` 倍率（用户可调大字体），`--fs-11..20` 全部 `calc(2Xrpx * var(--fs-scale))`。
+
+## 5. 尺寸
+
+`--xf-size-header-h` 56、`row-h` 48、`control-h` 36、`toolbar-h` 44、`rail-w` 56、`panel-w` 260、`avatar` 24/32/40/56、`avatar-chat` 36。
+
+## 6. 消息气泡（四端一致，硬规范）
+
+```
+非己方：padding 10px 14px（移动 18rpx 24rpx）
+        border-radius: 4px 12px 12px 12px   ← 左上（靠头像角）切到 4px
+己方：  border-radius: 12px 4px 12px 12px   ← 右上（靠头像角）切到 4px
+背景：  非己方 --xf-bg-card，己方 --xf-brand；阴影 --xf-shadow-1
+最大宽：web 620px / 移动 78% 视口
+```
+
+对应 token：`--xf-radius-bubble`(12) + `--xf-radius-bubble-notch`(4)。
+
+- 引用回复摘要块在气泡**上方**（不嵌进气泡内），浅底 `--xf-bg-soft`，圆角 `--xf-radius-md`。
+- 撤回态文案 `[消息已撤回]`、删除态 `[消息已删除]`，均用 `--xf-text-tertiary`，不显示气泡底色差异。
+- 引用块中若原消息已删除/撤回，摘要必须遮蔽为 `[引用消息已删除]`，不得泄露原文。
+
+## 7. 组件写法约束
+
+1. 模板里禁止静态 `style="..."`；动态样式用 `:style` 绑定 token 变量。
+2. 禁止 `:deep()` 穿透与 `!important`；组件库改主题只改其自身变量（Element Plus `--el-*`、TDesign `--td-*`）。
+3. 同一动作全站只有一个名字（"保存"就是"保存"，不混"确定/提交/确认"）。
+4. 五态齐全：空态、加载态、错误态、超长文本、超多数据。
+
+## 8. 四端接入位置
+
+| 工程 | 入口 | 加载链 |
+| --- | --- | --- |
+| xfim-web | `src/main.ts` | `global.css` → `@import './tokens.css'` → `@import './xfim-tokens.css'` |
+| xfim-admin-ui | `src/main.ts` | `styles/tokens.scss`（`@use './xfim-tokens.css'`）+ `global.scss` `@use './tokens.scss'` |
+| xfim-uniapp | `src/styles/global.scss` | 顶部 `@import './xfim-tokens.scss'`，作用域 `page, .xf-app`，暗色 `.xf-app--dark` 覆盖 `--xf-*` |
+| prototype | `shared.css` / `dingtalk-h5.html` | CSS 顶部 `@import url('./xfim-tokens.css')` + 文件尾"统一色收口"块；html 加 `<link rel="stylesheet" href="xfim-tokens.css">` |
+
+暗色模式：只覆盖 `--xf-*`（品牌/文本/背景/描边/状态色），不维护第二套变量名，历史别名自动跟随。
+
+## 9. 验收
+
+```powershell
+# 四端构建
+cd D:\MyCode\xfim\xfim-web    ; & ".\node_modules\.bin\vite.cmd" build
+cd D:\MyCode\xfim\xfim-admin-ui; & ".\node_modules\.bin\vite.cmd" build
+cd D:\MyCode\xfim\xfim-uniapp  ; & npm.cmd run build:h5
+```
+
+浏览器实测（必看，不只看构建通过）：
+
+1. `getComputedStyle(document.documentElement).getPropertyValue('--xf-brand')` 应等于 `#1b7dff`。
+2. 对方气泡 `border-radius` 应为 `4px 12px 12px`，己方为 `12px 4px 12px 12px`。
+3. 桌面 1440 与手机 375 宽度各截一张，看过再交付。
+
+## 10. 已踩过的坑
+
+- 四端原本是四套命名、两套同名不同值（`--dt-brand` 曾为 `#277EFB` vs `#1b7dff`，`--dt-bg-panel` 在 web 是浅灰、在原型是纯白），所以真源另起 `--xf-*` 族名，存量名做别名，避免全站替换。
+- 原型 `--dt-border-light` 与 `--xf-border` 同值，别名映射到 `--xf-border`，否则分隔线会变浅消失。
+- 生成的 rpx 变量在 uni-app H5 构建中会被转成 `rem`（`--xf-radius-bubble: .75rem`），小程序端保持 `rpx`，两端都可用。
