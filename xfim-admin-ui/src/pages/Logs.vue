@@ -44,7 +44,9 @@
     </div>
 
     <div class="card">
+      <div class="table-wrap" role="region" tabindex="0" aria-labelledby="logs-tbl-cap">
       <table class="table">
+        <caption id="logs-tbl-cap" class="sr-only">操作日志</caption>
         <thead>
           <tr>
             <SortTh cls="w-at" label="时间" k="at" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('at')" />
@@ -79,7 +81,7 @@
           </tr>
                     <tr v-if="loading">
             <td colspan="8">
-              <div class="empty"><p>加载中…</p></div>
+              <div class="loading" role="status">加载中…</div>
             </td>
           </tr>
           <tr v-else-if="failed">
@@ -101,6 +103,7 @@
           </tr>
         </tbody>
       </table>
+      </div>
 
       <Pager :total="total" :page="page" :pages="pages" :size="size" @size="setSize" @page="setPage" />
     </div>

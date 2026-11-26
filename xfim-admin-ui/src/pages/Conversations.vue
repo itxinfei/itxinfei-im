@@ -59,7 +59,7 @@
         <tbody>
                     <tr v-if="loading">
             <td :colspan="9">
-              <div class="empty"><p>加载中…</p></div>
+              <div class="loading" role="status">加载中…</div>
             </td>
           </tr>
           <tr v-else-if="failed">

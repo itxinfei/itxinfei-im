@@ -67,7 +67,9 @@
           </div>
           <router-link to="/ding" class="link">全部 DING <XIcon name="chevronRight" :size="13" color="var(--c-brand)" /></router-link>
         </div>
+        <div class="table-wrap" role="region" tabindex="0" aria-labelledby="dash-tbl-cap">
         <table class="table">
+          <caption id="dash-tbl-cap" class="sr-only">DING 概览</caption>
           <thead>
             <tr>
               <th>编号</th>
@@ -91,6 +93,7 @@
             </tr>
           </tbody>
         </table>
+        </div>
       </div>
 
       <div class="col">

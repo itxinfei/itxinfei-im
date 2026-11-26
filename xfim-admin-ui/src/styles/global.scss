@@ -468,6 +468,39 @@ svg {
 
 /* ---------- 空态 ---------- */
 
+/* 加载态与空态分家：加载中不是"没有数据"，要转圈 + 可被读屏播报（role=status 带在标签上） */
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  padding: var(--sp-6) 0;
+  color: var(--t-3);
+  font-size: var(--fs-3);
+}
+
+.loading::before {
+  content: "";
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--bd-2);
+  border-top-color: var(--c-brand);
+  animation: xf-spin 0.8s linear infinite;
+}
+
+@keyframes xf-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* 减少动效时不取消转圈（取消就丢掉了"正在加载"的唯一线索），只放慢 */
+@media (prefers-reduced-motion: reduce) {
+  .loading::before {
+    animation-duration: 2.4s;
+  }
+}
+
 .empty {
   padding: var(--sp-6) 0;
   display: flex;

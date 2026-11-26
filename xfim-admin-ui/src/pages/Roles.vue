@@ -48,7 +48,9 @@
     </div>
 
     <div class="card">
+      <div class="table-wrap" role="region" tabindex="0" aria-labelledby="roles-tbl-cap">
       <table class="table">
+        <caption id="roles-tbl-cap" class="sr-only">角色权限列表</caption>
         <thead>
           <tr>
             <th class="w-name">角色</th>
@@ -94,7 +96,7 @@
           </tr>
                     <tr v-if="loading">
             <td colspan="8">
-              <div class="empty"><p>加载中…</p></div>
+              <div class="loading" role="status">加载中…</div>
             </td>
           </tr>
           <tr v-else-if="failed">
@@ -116,6 +118,7 @@
           </tr>
         </tbody>
       </table>
+      </div>
 
       <Pager :total="total" :page="page" :pages="pages" :size="size" unit="个" @size="setSize" @page="setPage" />
     </div>

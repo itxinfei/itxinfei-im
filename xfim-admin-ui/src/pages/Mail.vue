@@ -43,7 +43,9 @@
     </div>
 
     <div class="card">
+      <div class="table-wrap" role="region" tabindex="0" aria-labelledby="mail-tbl-cap">
       <table class="table">
+        <caption id="mail-tbl-cap" class="sr-only">邮件列表</caption>
         <thead>
           <tr>
             <th>主题</th>
@@ -58,7 +60,7 @@
         <tbody>
                     <tr v-if="loading">
             <td colspan="7">
-              <div class="empty"><p>加载中…</p></div>
+              <div class="loading" role="status">加载中…</div>
             </td>
           </tr>
           <tr v-else-if="failed">
@@ -106,6 +108,7 @@
           </tr>
         </tbody>
       </table>
+      </div>
 
       <Pager :total="total" :page="page" :pages="pages" :size="size" @size="setSize" @page="setPage" />
     </div>

@@ -33,7 +33,9 @@
         <button class="btn btn--sm btn--ghost" @click="sel.clear()">取消选择</button>
       </div>
 
+      <div class="table-wrap" role="region" tabindex="0" aria-labelledby="msgs-tbl-cap">
       <table class="table">
+        <caption id="msgs-tbl-cap" class="sr-only">消息审计列表</caption>
         <thead>
           <tr>
             <th class="w-check">
@@ -81,7 +83,7 @@
           </tr>
           <tr v-if="loading">
             <td colspan="8">
-              <div class="empty"><p>加载中…</p></div>
+              <div class="loading" role="status">加载中…</div>
             </td>
           </tr>
           <tr v-else-if="failed">
@@ -104,6 +106,7 @@
           </tr>
         </tbody>
       </table>
+      </div>
 
       <Pager :total="total" :page="page" :pages="pages" :size="size" @size="setSize" @page="setPage" />
     </div>
