@@ -1046,6 +1046,20 @@ public class ImMessageServiceImpl implements ImMessageService {
     }
 
     /**
+     * 只清某个用户自己的会话列表缓存（未读/置顶这类"我的视角"状态变化用这个）
+     */
+    private void evictConversationListCache(Long userId) {
+        if (userId == null) {
+            return;
+        }
+        try {
+            redisUtil.delete(CACHE_KEY_CONVERSATION_LIST + userId);
+        } catch (Exception e) {
+            log.warn("清除会话列表缓存失败: userId={}", userId, e);
+        }
+    }
+
+    /**
      * 清除某会话所有成员的会话列表缓存（会话摘要可能已变化）
      */
     private void clearConversationListCache(Long conversationId) {
@@ -1129,6 +1143,8 @@ public class ImMessageServiceImpl implements ImMessageService {
         if (readCount > 0) {
             decrementSessionUnread(conversationId, userId, readCount);
             imConversationMemberMapper.decrementUnreadCount(conversationId, userId, readCount);
+            // 会话列表有 Redis 缓存，不清掉的话标已读后刷新列表还是旧未读数
+            evictConversationListCache(userId);
             if (maxMessageId != null) {
                 updateSessionLastRead(conversationId, userId, maxMessageId);
                 imConversationMemberMapper.updateLastReadMessageId(conversationId, userId, maxMessageId);
@@ -1157,6 +1173,8 @@ public class ImMessageServiceImpl implements ImMessageService {
             decrementSessionUnread(conversationId, userId, currentUnread);
         }
         imConversationMemberMapper.updateUnreadCount(conversationId, userId, 0);
+        // 未读数已清零，会话列表缓存里的旧红点必须一起失效
+        evictConversationListCache(userId);
 
         // lastRead 推到会话内最新一条，回执里的 messageId 才有意义
         ImMessage lastMessage = imMessageMapper.selectLastMessageByConversationId(conversationId);

@@ -194,13 +194,14 @@ export const chatApi = {
     )
   },
 
-  async messages(sessionId: string): Promise<ChatMessage[]> {
+  /** lastId 传当前最早一条的 id 可向上翻页，后端按 id 倒序取 N 条后翻回正序返回 */
+  async messages(sessionId: string, lastId?: string, limit = 20): Promise<ChatMessage[]> {
     if (USE_MOCK) {
       await wait()
       return messagesOf(sessionId).length ? messagesOf(sessionId) : [...messages]
     }
     return listOf<RawMessage>(
-      await http.get<ListResult<RawMessage>>(`/api/im/message/list/${sessionId}`),
+      await http.get<ListResult<RawMessage>>(`/api/im/message/list/${sessionId}`, { lastId, limit }),
     ).map(mapMessage)
   },
 
