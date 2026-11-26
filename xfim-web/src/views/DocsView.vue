@@ -6,6 +6,7 @@ import DIcon from '@/components/base/DIcon.vue'
 import DModal from '@/components/base/DModal.vue'
 import { DOCS, DOC_TYPE, PERSON_SPACES, STORAGE, TEAM_SPACES, type DocItem } from '@/mock/docs'
 import { USE_MOCK, docsApi } from '@/api'
+import type { RawDocument } from '@/api/types'
 
 const kind = ref('recent')
 const keyword = ref('')
@@ -80,6 +81,83 @@ const teamCounts = computed<Record<string, number>>(() => {
 
 const preview = ref<DocItem | null>(null)
 
+/* ---------- 文档正文：打开即拉详情，doc 类型可编辑保存 ---------- */
+const detail = ref<RawDocument | null>(null)
+const detailLoading = ref(false)
+const detailError = ref('')
+const editTitle = ref('')
+const editContent = ref('')
+const savedTitle = ref('')
+const savedContent = ref('')
+const saving = ref(false)
+const saveMessage = ref('')
+
+const editable = computed(() => preview.value?.type === 'doc')
+const dirty = computed(() => editTitle.value !== savedTitle.value || editContent.value !== savedContent.value)
+
+async function openDoc(d: DocItem): Promise<void> {
+  preview.value = d
+  detail.value = null
+  detailError.value = ''
+  saveMessage.value = ''
+  editTitle.value = d.name
+  editContent.value = ''
+  if (!editable.value) return
+  detailLoading.value = true
+  try {
+    const raw = await docsApi.detail(d.id)
+    if (!raw) throw new Error('文档不存在或已被删除')
+    detail.value = raw
+    editTitle.value = raw.title || d.name
+    editContent.value = raw.content || ''
+    savedTitle.value = editTitle.value
+    savedContent.value = editContent.value
+  } catch (e) {
+    detailError.value = e instanceof Error ? e.message : '正文加载失败'
+  } finally {
+    detailLoading.value = false
+  }
+}
+
+function closeDoc(): void {
+  preview.value = null
+  detail.value = null
+  detailError.value = ''
+  saveMessage.value = ''
+}
+
+async function saveDoc(): Promise<void> {
+  if (!preview.value || !dirty.value || saving.value) return
+  const title = editTitle.value.trim()
+  if (!title) {
+    detailError.value = '文档标题不能为空'
+    return
+  }
+  saving.value = true
+  detailError.value = ''
+  saveMessage.value = ''
+  try {
+    await docsApi.save(preview.value.id, { title, content: editContent.value })
+    savedTitle.value = title
+    savedContent.value = editContent.value
+    preview.value.name = title
+    preview.value.updated = '刚刚'
+    const d = docs.value.find((x) => String(x.id) === String(preview.value?.id))
+    if (d) {
+      d.name = title
+      d.updated = '刚刚'
+    }
+    const nextVersion = Number(detail.value?.version ?? 1) + 1
+    if (detail.value) detail.value.version = nextVersion
+    if (preview.value) preview.value.size = `v${nextVersion}`
+    saveMessage.value = '已保存'
+  } catch (e) {
+    detailError.value = e instanceof Error ? e.message : '保存失败，请稍后重试'
+  } finally {
+    saving.value = false
+  }
+}
+
 /* ---------- 新建文档 ---------- */
 const createOpen = ref(false)
 const creating = ref(false)
@@ -121,7 +199,8 @@ async function submitCreate(): Promise<void> {
     kind.value = 'recent'
     keyword.value = ''
     createOpen.value = false
-    preview.value = docs.value.find((d) => String(d.id) === id) ?? null
+    const created = docs.value.find((d) => String(d.id) === id)
+    if (created) await openDoc(created)
   } catch (e) {
     createError.value = '创建失败，请稍后重试'
     console.warn('[docs] 创建文档失败', e)
@@ -201,7 +280,7 @@ const usedPct = computed(() => Math.round((STORAGE.used / STORAGE.total) * 100))
               <DIcon name="list" :size="14" />
             </button>
           </div>
-          <DButton variant="primary" size="sm">
+          <DButton variant="primary" size="sm" @click="openCreate">
             <DIcon name="plus" :size="14" />
             新建
           </DButton>
@@ -217,8 +296,8 @@ const usedPct = computed(() => Math.round((STORAGE.used / STORAGE.total) * 100))
             class="doc-card"
             role="button"
             tabindex="0"
-            @click="preview = d"
-            @keydown.enter="preview = d"
+            @click="openDoc(d)"
+            @keydown.enter="openDoc(d)"
           >
             <div class="card-top">
               <span class="doc-icon" :class="`tone-${DOC_TYPE[d.type].tone}`">
@@ -254,8 +333,8 @@ const usedPct = computed(() => Math.round((STORAGE.used / STORAGE.total) * 100))
             class="list-row"
             role="button"
             tabindex="0"
-            @click="preview = d"
-            @keydown.enter="preview = d"
+            @click="openDoc(d)"
+            @keydown.enter="openDoc(d)"
           >
             <span class="cell-name">
               <span class="doc-icon sm" :class="`tone-${DOC_TYPE[d.type].tone}`">
@@ -277,7 +356,7 @@ const usedPct = computed(() => Math.round((STORAGE.used / STORAGE.total) * 100))
       </div>
     </main>
 
-    <DModal :model-value="!!preview" title="文档信息" :width="440" @update:model-value="preview = null">
+    <DModal :model-value="!!preview" :title="editable ? '编辑文档' : '文档信息'" :width="760" @update:model-value="closeDoc">
       <div v-if="preview" class="preview">
         <div class="pv-head">
           <span class="doc-icon" :class="`tone-${DOC_TYPE[preview.type].tone}`">
@@ -285,17 +364,41 @@ const usedPct = computed(() => Math.round((STORAGE.used / STORAGE.total) * 100))
           </span>
           <div>
             <h3>{{ preview.name }}</h3>
-            <p>{{ DOC_TYPE[preview.type].label }} · {{ preview.space }}</p>
+            <p>{{ DOC_TYPE[preview.type].label }} · {{ preview.space }} · {{ preview.owner }}</p>
           </div>
         </div>
+
+        <template v-if="editable">
+          <div v-if="detailLoading" class="pv-state">正文加载中…</div>
+          <div v-else-if="detailError && !detail" class="pv-state danger">{{ detailError }}</div>
+          <label v-else class="doc-field">
+            <span>标题</span>
+            <input v-model="editTitle" type="text" maxlength="80" placeholder="文档标题" />
+          </label>
+          <label v-if="!detailLoading && detail" class="doc-field">
+            <span>正文</span>
+            <textarea
+              v-model="editContent"
+              rows="14"
+              placeholder="输入正文，支持换行；保存后后端生成新版本"
+            />
+          </label>
+          <p v-if="detailError && detail" class="pv-error">{{ detailError }}</p>
+        </template>
+        <p v-else class="pv-state">该类型在桌面端只支持查看信息，正文编辑请使用 Web 端。</p>
+
         <dl class="pv-info">
-          <div><dt>所有者</dt><dd>{{ preview.owner }}</dd></div>
           <div><dt>更新时间</dt><dd>{{ preview.updated }}</dd></div>
-          <div><dt>大小</dt><dd>{{ preview.size }}</dd></div>
+          <div><dt>大小</dt><dd>{{ preview.size || '—' }}</dd></div>
+          <div v-if="detail?.version"><dt>版本</dt><dd>v{{ detail.version }}</dd></div>
         </dl>
       </div>
       <template #footer>
-        <DButton variant="secondary" @click="preview = null">关闭</DButton>
+        <span v-if="saveMessage" class="save-ok" role="status">{{ saveMessage }}</span>
+        <DButton variant="secondary" @click="closeDoc">关闭</DButton>
+        <DButton v-if="editable && detail" variant="primary" :disabled="!dirty || saving" @click="saveDoc">
+          {{ saving ? '保存中…' : '保存' }}
+        </DButton>
       </template>
     </DModal>
 
@@ -739,6 +842,71 @@ const usedPct = computed(() => Math.round((STORAGE.used / STORAGE.total) * 100))
   display: flex;
   flex-direction: column;
   gap: var(--dt-space-4);
+}
+
+/* 文档编辑：标题单行、正文多行，只用 token */
+.doc-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dt-space-1);
+  font-size: var(--dt-fs-sm);
+  color: var(--dt-text-secondary);
+}
+
+.doc-field input,
+.doc-field textarea {
+  width: 100%;
+  padding: var(--dt-space-3);
+  border: 1px solid var(--dt-border-light);
+  border-radius: var(--dt-radius-sm);
+  background: var(--dt-bg-panel);
+  color: var(--dt-text-primary);
+  font-family: inherit;
+  font-size: var(--dt-fs-base);
+  line-height: 1.7;
+}
+
+.doc-field input {
+  height: 38px;
+  padding: 0 var(--dt-space-3);
+  font-size: var(--dt-fs-md);
+  font-weight: var(--dt-fw-medium);
+}
+
+.doc-field textarea {
+  resize: vertical;
+  min-height: 240px;
+}
+
+.doc-field input:focus,
+.doc-field textarea:focus {
+  border-color: var(--dt-brand);
+  outline: none;
+}
+
+.pv-state {
+  padding: var(--dt-space-6);
+  text-align: center;
+  font-size: var(--dt-fs-sm);
+  color: var(--dt-text-secondary);
+  background: var(--dt-bg-panel);
+  border-radius: var(--dt-radius-md);
+}
+
+.pv-state.danger,
+.pv-error {
+  color: var(--dt-danger);
+}
+
+.pv-error {
+  font-size: var(--dt-fs-sm);
+}
+
+.save-ok {
+  margin-right: auto;
+  align-self: center;
+  font-size: var(--dt-fs-sm);
+  color: var(--dt-success);
 }
 
 .create-form {

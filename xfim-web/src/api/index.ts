@@ -1051,6 +1051,9 @@ function mapDoc(raw: RawDocument, meId: string, meName: string): DocItem {
 }
 
 export const docsApi = {
+  /** mock 正文：真实模式读后端 content，mock 给一份可编辑的初始文本 */
+  mockContents: {} as Record<string, string>,
+
   /** 页面直用数据：mock 直接给常量，真实模式拉列表并补当前用户 id 判断归属 */
   async page(): Promise<DocItem[]> {
     if (USE_MOCK) {
@@ -1087,9 +1090,30 @@ export const docsApi = {
   async detail(id: string): Promise<RawDocument | null> {
     if (USE_MOCK) {
       await wait()
-      return null
+      const doc = DOCS.find((d) => String(d.id) === String(id))
+      if (!doc) return null
+      return {
+        id: doc.id,
+        title: doc.name,
+        docType: doc.type,
+        content:
+          docsApi.mockContents[id] ??
+          `${doc.name}\n\n一、背景\n\n这是「${doc.name}」的正文示例，可直接编辑后保存。\n\n二、要点\n\n1. 桌面端支持标题与正文编辑，保存后版本号递增。\n2. mock 数据只存在当前会话，刷新页面会恢复初始内容。\n3. 真实模式会把标题和正文提交到 /api/im/document/update。`,
+      }
     }
     return http.get<RawDocument>(`/api/im/document/${id}`)
+  },
+
+  /** 保存标题与正文；autoSave=false 让后端按一次修改生成新版本 */
+  async save(id: string, payload: { title: string; content: string }): Promise<void> {
+    if (USE_MOCK) {
+      await wait()
+      docsApi.mockContents[id] = payload.content
+      const doc = DOCS.find((d) => String(d.id) === String(id))
+      if (doc) doc.name = payload.title
+      return
+    }
+    await http.put('/api/im/document/update', { id, ...payload, autoSave: false })
   },
 
   async search(keyword: string): Promise<RawDocument[]> {
