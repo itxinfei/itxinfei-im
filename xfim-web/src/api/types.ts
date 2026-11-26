@@ -295,6 +295,28 @@ export interface RawWorkbenchOverview {
   isOnline?: boolean
 }
 
+export interface AttendanceToday {
+  id?: string | number
+  attendanceDate?: string
+  checkInTime?: string
+  checkOutTime?: string
+  checkInStatus?: string
+  checkOutStatus?: string
+  workMinutes?: number
+  checkInLocation?: string
+  checkOutLocation?: string
+}
+
+export interface AttendanceStats {
+  workDays?: number
+  totalDays?: number
+  attendanceDays?: number
+  lateCount?: number
+  earlyCount?: number
+  absentCount?: number
+  totalWorkMinutes?: number
+}
+
 export interface RawTodo {
   id: string | number
   title?: string
