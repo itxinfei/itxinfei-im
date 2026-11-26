@@ -1033,7 +1033,7 @@ const infoOpen = ref(false)
         </button>
         <button
           v-if="canRecall(msgMenu.msg)"
-          class="menu-item danger"
+          class="menu-item"
           type="button"
           role="menuitem"
           @click="doRecall(msgMenu.msg)"
