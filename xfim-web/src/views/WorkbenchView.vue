@@ -3,7 +3,9 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import DButton from '@/components/base/DButton.vue'
 import DIcon from '@/components/base/DIcon.vue'
+import DModal from '@/components/base/DModal.vue'
 import { APPS, APPROVALS, ATTENDANCE, RECENTS, SHORTCUTS, TODOS } from '@/mock/workbench'
+import type { TodoItem } from '@/mock/workbench'
 import { USE_MOCK, attendanceApi, workbenchApi } from '@/api'
 import type { AttendanceStats, AttendanceToday } from '@/api/types'
 import { TODAY } from '@/mock'
@@ -119,8 +121,8 @@ const toneClass = (tone: string) => `tone-${tone}`
 
 /** 快捷入口徽标：真实模式取接口计数，mock 用常量 */
 function badgeOf(s: { key: string; badge?: number }): number | undefined {
-  if (s.key === 'todo') return USE_MOCK ? s.badge : page.value.stats.todoCount || undefined
-  if (s.key === 'approval') return USE_MOCK ? s.badge : page.value.stats.approvalCount || undefined
+  if (s.key === 'todo') return page.value.todos.length || undefined
+  if (s.key === 'approval') return page.value.approvals.filter((a) => a.status !== 'done').length || undefined
   return s.badge
 }
 
@@ -197,8 +199,61 @@ function openApp(key: string, name: string): void {
 
 const isFiltering = computed(() => kw.value.length > 0)
 
-/** 真实模式：上班/下班打卡，成功后重拉今日状态与月度统计 */
-async function punch(): Promise<void> {
+/* ---------- 待办：新建与完成 ---------- */
+const todoOpen = ref(false)
+const todoSaving = ref(false)
+const todoError = ref('')
+const todoForm = ref({ title: '', description: '', priority: 2 })
+
+function openTodo(): void {
+  todoForm.value = { title: '', description: '', priority: 2 }
+  todoError.value = ''
+  todoOpen.value = true
+}
+
+async function submitTodo(): Promise<void> {
+  const title = todoForm.value.title.trim()
+  if (!title || todoSaving.value) return
+  todoSaving.value = true
+  todoError.value = ''
+  try {
+    const id = await workbenchApi.createTodo({
+      title,
+      description: todoForm.value.description.trim() || undefined,
+      priority: todoForm.value.priority,
+    })
+    page.value.todos.unshift({
+      id,
+      title,
+      due: todoForm.value.description.trim() || '无截止时间',
+      dueShort: '新建',
+      tone: todoForm.value.priority >= 3 ? 'danger' : todoForm.value.priority === 2 ? 'warning' : 'brand',
+    })
+    page.value.stats.todoCount = page.value.todos.length
+    todoOpen.value = false
+    tip('待办已创建')
+  } catch (e) {
+    todoError.value = e instanceof Error ? e.message : '创建失败，请稍后重试'
+  } finally {
+    todoSaving.value = false
+  }
+}
+
+async function completeTodo(t: TodoItem): Promise<void> {
+  const idx = page.value.todos.findIndex((x) => x.id === t.id)
+  const removed = idx >= 0 ? page.value.todos.splice(idx, 1)[0] : null
+  page.value.stats.todoCount = page.value.todos.length
+  try {
+    await workbenchApi.completeTodo(t.id)
+    tip('已完成待办')
+  } catch (e) {
+    if (removed) page.value.todos.splice(idx, 0, removed)
+    page.value.stats.todoCount = page.value.todos.length
+    tip(e instanceof Error ? e.message : '完成失败，请稍后重试')
+  }
+}
+
+/** 真实模式：上班/下班打卡，成功后重拉今日状态与月度统计 */async function punch(): Promise<void> {
   if (punchDisabled.value) return
   if (USE_MOCK) {
     checkedOut.value = !checkedOut.value
@@ -326,23 +381,25 @@ onMounted(async () => {
                 <DIcon name="check" :size="15" />
                 待办事项
               </h2>
-              <button class="head-link" type="button" @click="openApproval">全部 {{ visibleTodos.length }}</button>
+              <button class="head-link" type="button" @click="openTodo">新建</button>
             </div>
             <div class="list">
-              <button
-                v-for="t in visibleTodos"
-                :key="t.id"
-                class="list-item"
-                type="button"
-                @click="openApproval"
-              >
+              <div v-for="t in visibleTodos" :key="t.id" class="list-item">
+                <button
+                  class="todo-check"
+                  type="button"
+                  :aria-label="`完成待办：${t.title}`"
+                  @click="completeTodo(t)"
+                >
+                  <DIcon name="check" :size="12" />
+                </button>
                 <span class="dot" :class="`dot-${t.tone}`" />
                 <span class="item-main">
                   <span class="item-name">{{ t.title }}</span>
                   <span class="item-sub">{{ t.due }}</span>
                 </span>
                 <span class="item-time">{{ t.dueShort }}</span>
-              </button>
+              </div>
               <p v-if="!visibleTodos.length" class="list-empty">{{ isFiltering ? '没有匹配的待办' : '暂无待办' }}</p>
             </div>
           </section>
@@ -434,6 +491,33 @@ onMounted(async () => {
         </section>
       </div>
     </div>
+    <DModal v-model="todoOpen" title="新建待办" :width="460">
+      <div class="todo-form">
+        <label class="todo-field">
+          <span>标题</span>
+          <input v-model="todoForm.title" type="text" maxlength="60" placeholder="要做什么" />
+        </label>
+        <label class="todo-field">
+          <span>描述</span>
+          <textarea v-model="todoForm.description" rows="3" maxlength="200" placeholder="补充说明（可选）" />
+        </label>
+        <label class="todo-field">
+          <span>优先级</span>
+          <select v-model.number="todoForm.priority">
+            <option :value="1">低</option>
+            <option :value="2">中</option>
+            <option :value="3">高</option>
+          </select>
+        </label>
+        <p v-if="todoError" class="todo-error">{{ todoError }}</p>
+      </div>
+      <template #footer>
+        <DButton variant="secondary" @click="todoOpen = false">取消</DButton>
+        <DButton variant="primary" :disabled="!todoForm.title.trim() || todoSaving" @click="submitTodo">
+          {{ todoSaving ? '创建中…' : '创建' }}
+        </DButton>
+      </template>
+    </DModal>
     <div v-if="notice" class="wb-notice" role="status">{{ notice }}</div>
   </div>
 </template>
@@ -762,6 +846,67 @@ onMounted(async () => {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--dt-space-4);
   align-items: start;
+}
+
+/* 待办完成按钮：小圆环，点一下即完成 */
+.todo-check {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--dt-border);
+  border-radius: var(--dt-radius-full);
+  color: var(--dt-text-tertiary);
+}
+
+.todo-check:hover {
+  border-color: var(--dt-brand);
+  color: var(--dt-brand);
+}
+
+.todo-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dt-space-3);
+}
+
+.todo-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dt-space-1);
+  font-size: var(--dt-fs-sm);
+  color: var(--dt-text-secondary);
+}
+
+.todo-field input,
+.todo-field textarea,
+.todo-field select {
+  width: 100%;
+  padding: var(--dt-space-2) var(--dt-space-3);
+  border: 1px solid var(--dt-border-light);
+  border-radius: var(--dt-radius-sm);
+  background: var(--dt-bg-panel);
+  color: var(--dt-text-primary);
+  font-family: inherit;
+  font-size: var(--dt-fs-sm);
+}
+
+.todo-field textarea {
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.todo-field input:focus,
+.todo-field textarea:focus,
+.todo-field select:focus {
+  border-color: var(--dt-brand);
+  outline: none;
+}
+
+.todo-error {
+  font-size: var(--dt-fs-sm);
+  color: var(--dt-danger);
 }
 
 .list {

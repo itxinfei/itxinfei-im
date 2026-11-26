@@ -1639,6 +1639,16 @@ export const workbenchApi = {
     await http.put(`/api/im/workbench/todos/${id}/complete`)
   },
 
+  /** 新建待办：后端只收标题/描述/优先级，截止日期暂无入参 */
+  async createTodo(payload: { title: string; description?: string; priority?: number }): Promise<string> {
+    if (USE_MOCK) {
+      await wait()
+      return `local-todo-${Date.now()}`
+    }
+    const id = await http.post<string | number>('/api/im/workbench/todos', payload)
+    return String(id)
+  },
+
   async apps(): Promise<unknown[]> {
     if (USE_MOCK) {
       await wait()
