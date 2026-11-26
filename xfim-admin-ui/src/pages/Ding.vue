@@ -59,7 +59,7 @@
         <thead>
           <tr>
             <th class="w-check">
-              <XCheck :checked="sel.allOn.value" :mixed="sel.partOn.value" @toggle="sel.toggleAll()" />
+              <XCheck label="全选当前页" :checked="sel.allOn.value" :mixed="sel.partOn.value" @toggle="sel.toggleAll()" />
             </th>
             <th class="w-id">编号</th>
             <th>事项</th>
@@ -89,7 +89,7 @@
             </td>
           </tr><tr v-for="d in paged" :key="d.id" :class="{ 'is-picked': sel.has(d.id) }" @click="open(d)">
             <td class="w-check">
-              <XCheck :checked="sel.has(d.id)" @toggle="sel.toggle(d.id)" />
+              <XCheck :label="`选择 ${d.title}`" :checked="sel.has(d.id)" @toggle="sel.toggle(d.id)" />
             </td>
             <td class="mono muted">{{ d.id }}</td>
             <td class="strong ell" :title="d.title">{{ d.title }}</td>

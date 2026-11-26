@@ -40,6 +40,7 @@
           <tr>
             <th class="w-check">
               <XCheck
+                label="全选当前页"
                 :checked="sel.allOn.value"
                 :mixed="sel.partOn.value"
                 @toggle="sel.toggleAll()"
@@ -57,7 +58,7 @@
         <tbody>
           <tr v-for="m in paged" :key="m.id" :class="{ 'is-picked': sel.has(m.id) }" @click="open(m)">
             <td class="w-check">
-              <XCheck :checked="sel.has(m.id)" @toggle="sel.toggle(m.id)" />
+              <XCheck :label="`选择这条消息 ${m.id}`" :checked="sel.has(m.id)" @toggle="sel.toggle(m.id)" />
             </td>
             <td>
               <div class="cell">
