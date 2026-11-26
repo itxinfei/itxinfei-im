@@ -109,7 +109,7 @@
                 <div class="empty"><p>该部门还没有成员，等待成员调入</p></div>
               </td>
             </tr>
-            <tr v-for="m in sortedMem" :key="m.id" @click="openMem(m)">
+            <tr v-for="m in pagedMem" :key="m.id" @click="openMem(m)">
               <td>
                 <div class="mem">
                   <XAvatar :name="m.name" :size="30" :seed="m.id" />
@@ -151,12 +151,19 @@
           </div>
         </div>
 
-        <footer class="pager">
-          <span class="muted">
-            {{ tab === 'members'
-              ? `共 ${totalMem} 位直属成员`
-              : `共 ${sel.children ? sel.children.length : 0} 个下级部门` }}
-          </span>
+        <Pager
+          v-if="tab === 'members'"
+          :total="totalMem"
+          :page="memPage"
+          :pages="memPages"
+          :size="memSize"
+          :size-options="memSizeOptions"
+          unit="位"
+          @size="setMemSize"
+          @page="setMemPage"
+        />
+        <footer v-else class="pager">
+          <span class="muted">共 {{ sel.children ? sel.children.length : 0 }} 个下级部门</span>
         </footer>
       </section>
     </div>
@@ -336,6 +343,7 @@
 import { useFilterQuery } from '@/composables/useFilterQuery'
 import { useTable } from '@/composables/useTable'
 import SortTh from '@/components/SortTh.vue'
+import Pager from '@/components/Pager.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
@@ -450,9 +458,25 @@ const postOptions = computed(() => {
   return cur && !orgPosts.includes(cur) ? [cur, ...orgPosts] : orgPosts
 })
 
-/** 成员表不分页，只接排序 */
-const { sorted: sortedMem, total: totalMem, sortKey, sortDir, sortBy } = useTable(members, {
-  paging: false,
+/**
+ * 成员表原来写死不分页：真实部门 400+ 人时全量铺开，表头随页面滚走。
+ * 改成 20 条一页；「下级部门」那个 tab 是树形列表，不受影响。
+ */
+const {
+  sorted: sortedMem,
+  paged: pagedMem,
+  total: totalMem,
+  page: memPage,
+  pages: memPages,
+  size: memSize,
+  sizeOptions: memSizeOptions,
+  sortKey,
+  sortDir,
+  sortBy,
+  setPage: setMemPage,
+  setSize: setMemSize,
+} = useTable(members, {
+  pageSize: 20,
   sorters: { at: (m) => m.at },
 })
 

@@ -95,7 +95,7 @@
                 <button class="btn btn--sm btn--ghost" @click="load">重试</button>
               </div>
             </td>
-          </tr><tr v-for="u in sorted" :key="u.id" :class="{ 'is-picked': sel.has(u.id) }" @click="openDrawer(u)">
+          </tr><tr v-for="u in paged" :key="u.id" :class="{ 'is-picked': sel.has(u.id) }" @click="openDrawer(u)">
               <td class="w-check">
                 <XCheck :checked="sel.has(u.id)" @toggle="sel.toggle(u.id)" />
               </td>
@@ -132,9 +132,7 @@
         </table>
         </div>
 
-        <footer class="pager">
-          <span class="muted">共 {{ total }} 位用户</span>
-        </footer>
+        <Pager :total="total" :page="page" :pages="pages" :size="size" :size-options="sizeOptions" unit="位" @size="setSize" @page="setPage" />
       </section>
     </div>
 
@@ -427,6 +425,7 @@ import { useFilterQuery } from '@/composables/useFilterQuery'
 import { useTable } from '@/composables/useTable'
 import { useSelection } from '@/composables/useSelection'
 import SortTh from '@/components/SortTh.vue'
+import Pager from '@/components/Pager.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import XIcon from '@/components/XIcon.vue'
@@ -917,9 +916,13 @@ async function saveEdit() {
 watch(drawer, (v) => {
   if (!v) editing.value = false
 })
-/** 不分页，只接排序 */
-const { sorted, total, sortKey, sortDir, sortBy } = useTable(filtered, {
-  paging: false,
+/**
+ * 用户表原来写死不分页：真实组织 400+ 人时一次性渲染 400 多行 DOM，
+ * 滚动卡、表头也保不住（.table-wrap 没有纵向滚动条，sticky 等于失效）。
+ * 改成默认 20 条一页，筛选结果再多也只有一屏的量。
+ */
+const { sorted, paged, total, page, pages, size, sizeOptions, sortKey, sortDir, sortBy, setPage, setSize } = useTable(filtered, {
+  pageSize: 20,
   sorters: { joined: (u) => u.joined },
 })
 
