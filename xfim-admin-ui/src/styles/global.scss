@@ -424,6 +424,38 @@ svg {
   font-variant-numeric: tabular-nums;
 }
 
+/* 表格滚动容器契约：表格只在容器里横滚，页面本身不横滚。
+   容器要能聚焦，只靠键盘的人才能滚到右侧列；表头吸顶，滚出去后仍知道列是什么。 */
+.table-wrap {
+  overflow: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+}
+
+.table-wrap:focus-visible {
+  outline: 2px solid var(--c-brand);
+  outline-offset: 2px;
+}
+
+.table-wrap .table thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+}
+
+/* 只给读屏用的说明文字（表格 caption 用它，视觉上不出现第二行标题） */
+.sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
 .table th:first-child,
 .table td:first-child {
   padding-left: var(--sp-4);
@@ -503,7 +535,9 @@ svg {
 .toolbar {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 12px;
+  row-gap: 8px;
   padding: 12px var(--sp-3);
   margin-bottom: var(--sp-3);
 }
@@ -579,8 +613,9 @@ svg {
 
 .chips {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
-  flex: none;
+  min-width: 0;
 }
 
 .chips button {
