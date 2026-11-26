@@ -18,7 +18,7 @@ export interface MailItem {
   time: string
   unread: boolean
   starred: boolean
-  folder: 'inbox' | 'sent' | 'draft'
+  folder: 'inbox' | 'sent' | 'draft' | 'trash'
   attachments: Attachment[]
   /** 抄送/收件人列表，阅读区展示 */
   ccs: string[]

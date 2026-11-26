@@ -24,7 +24,6 @@ const FOLDERS: { key: Folder; label: string; icon: 'mail' | 'star' | 'arrowUp' |
 
 function folderOf(f: Folder): MailItem[] {
   if (f === 'star') return mails.value.filter((m) => m.starred)
-  if (f === 'trash') return []
   return mails.value.filter((m) => m.folder === f)
 }
 
@@ -42,10 +41,19 @@ const selected = computed<MailItem | undefined>(() => mails.value.find((m) => m.
 
 function openMail(m: MailItem) {
   selectedId.value = m.id
+  // 回复框跟着当前邮件走：否则在 A 邮件里写了一半，点开 B 会直接把 A 的内容发给 B
+  reply.value = ''
   if (m.unread) {
     m.unread = false
     if (!USE_MOCK) mailApi.markRead(m.id).catch(() => undefined)
   }
+}
+
+/** 切文件夹：列表换了，右侧阅读区也必须跟着落到该文件夹第一封，不然会串邮件 */
+function switchFolder(key: Folder): void {
+  folder.value = key
+  keyword.value = ''
+  selectedId.value = folderOf(key)[0]?.id ?? ''
 }
 
 function markAllRead() {
@@ -59,9 +67,28 @@ function toggleStar(m: MailItem) {
   if (!USE_MOCK) mailApi.star(m.id, m.starred).catch(() => undefined)
 }
 
+/** 删除 = 移入垃圾箱：本地立刻从当前文件夹消失，选中项落到同文件夹下一封 */
+async function moveToTrash(m: MailItem): Promise<void> {
+  if (!USE_MOCK) {
+    try {
+      await mailApi.trash(m.id)
+    } catch {
+      return
+    }
+  }
+  m.folder = 'trash'
+  if (selectedId.value === m.id) selectedId.value = folderOf(folder.value)[0]?.id ?? ''
+}
+
 /* ---------- 回复 ---------- */
 const reply = ref('')
+const replyEl = ref<HTMLTextAreaElement | null>(null)
 const replies = ref<Record<string, string[]>>({})
+
+/** 顶部「回复」按钮：把焦点落到回复框，不额外弹窗 */
+function focusReply(): void {
+  replyEl.value?.focus()
+}
 
 function sendReply() {
   const text = reply.value.trim()
@@ -120,6 +147,16 @@ async function sendCompose() {
   selectedId.value = id
 }
 
+/** 转发：把原邮件正文带到写邮件弹窗，收件人留空由用户填 */
+function forwardMail(m: MailItem): void {
+  compose.value = {
+    to: '',
+    subject: `转发：${m.subject}`,
+    body: `\n\n---------- 原始邮件 ----------\n发件人：${m.from} <${m.email}>\n时间：${m.time}\n\n${m.body.join('\n')}`,
+  }
+  composeOpen.value = true
+}
+
 const folderLabel = computed(() => FOLDERS.find((f) => f.key === folder.value)?.label ?? '收件箱')
 
 /* 真实后端模式：拉邮件列表并选中第一封 */
@@ -159,7 +196,7 @@ onMounted(async () => {
           class="folder-row"
           :class="{ active: folder === f.key }"
           type="button"
-          @click="folder = f.key"
+          @click="switchFolder(f.key)"
         >
           <DIcon :name="f.icon" :size="15" />
           <span class="folder-label">{{ f.label }}</span>
@@ -247,8 +284,12 @@ onMounted(async () => {
             </div>
           </div>
           <div class="rh-actions">
-            <button class="icon-btn" type="button" title="回复" aria-label="回复"><DIcon name="reply" :size="16" /></button>
-            <button class="icon-btn" type="button" title="转发" aria-label="转发"><DIcon name="forward" :size="16" /></button>
+            <button class="icon-btn" type="button" title="回复" aria-label="回复" @click="focusReply">
+              <DIcon name="reply" :size="16" />
+            </button>
+            <button class="icon-btn" type="button" title="转发" aria-label="转发" @click="forwardMail(selected)">
+              <DIcon name="forward" :size="16" />
+            </button>
             <button
               class="icon-btn"
               :class="{ on: selected.starred }"
@@ -259,7 +300,9 @@ onMounted(async () => {
             >
               <DIcon name="star" :size="16" />
             </button>
-            <button class="icon-btn" type="button" title="删除" aria-label="删除"><DIcon name="close" :size="16" /></button>
+            <button class="icon-btn" type="button" title="删除" aria-label="删除" @click="moveToTrash(selected)">
+              <DIcon name="close" :size="16" />
+            </button>
           </div>
         </div>
 
@@ -270,14 +313,13 @@ onMounted(async () => {
 
           <div v-if="selected.attachments.length" class="attachments">
             <div class="att-title">附件（{{ selected.attachments.length }}）</div>
-            <button v-for="a in selected.attachments" :key="a.name" class="att-card" type="button">
+            <div v-for="a in selected.attachments" :key="a.name" class="att-card" title="附件仅展示，下载能力待接入">
               <span class="att-icon"><DIcon name="file" :size="16" /></span>
               <span class="att-main">
                 <span class="att-name ellipsis">{{ a.name }}</span>
                 <span class="att-size">{{ a.size }}</span>
               </span>
-              <DIcon name="download" :size="15" />
-            </button>
+            </div>
           </div>
 
           <div v-for="(r, i) in replies[selected.id] ?? []" :key="'r' + i" class="my-reply">
@@ -288,7 +330,7 @@ onMounted(async () => {
 
         <div class="reply-bar">
           <div class="reply-box">
-            <textarea v-model="reply" rows="2" :placeholder="`回复给 ${selected.from}…`" aria-label="回复邮件" />
+            <textarea ref="replyEl" v-model="reply" rows="2" :placeholder="`回复给 ${selected.from}…`" aria-label="回复邮件" />
             <div class="reply-foot">
               <span class="reply-tip">Shift + Enter 换行</span>
               <DButton variant="primary" size="sm" :disabled="!reply.trim()" @click="sendReply">发送</DButton>
@@ -767,11 +809,6 @@ onMounted(async () => {
   background: var(--dt-bg-panel);
   text-align: left;
   color: var(--dt-text-secondary);
-}
-
-.att-card:hover {
-  border-color: var(--dt-brand);
-  background: var(--dt-brand-light);
 }
 
 .att-icon {
