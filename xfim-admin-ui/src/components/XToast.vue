@@ -43,23 +43,27 @@ function colorOf(t: ToastTone) {
   gap: 8px;
   max-width: 420px;
   padding: 10px 16px 10px 12px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.94);
+  border-radius: var(--xf-radius-lg);
+  background: color-mix(in srgb, var(--xf-bg-card) 94%, transparent);
   border: 1px solid var(--bd-1);
-  box-shadow: 0 12px 28px -10px rgba(16, 24, 40, 0.24), inset 3px 0 0 var(--c-brand);
+  box-shadow: 0 12px 28px -10px color-mix(in srgb, var(--xf-text-primary) 24%, transparent),
+    inset 3px 0 0 var(--c-brand);
   overflow: hidden;
 }
 
 .ts__item.is-success {
-  box-shadow: 0 12px 28px -10px rgba(16, 24, 40, 0.24), inset 3px 0 0 var(--c-success);
+  box-shadow: 0 12px 28px -10px color-mix(in srgb, var(--xf-text-primary) 24%, transparent),
+    inset 3px 0 0 var(--c-success);
 }
 
 .ts__item.is-danger {
-  box-shadow: 0 12px 28px -10px rgba(16, 24, 40, 0.24), inset 3px 0 0 var(--c-danger);
+  box-shadow: 0 12px 28px -10px color-mix(in srgb, var(--xf-text-primary) 24%, transparent),
+    inset 3px 0 0 var(--c-danger);
 }
 
 .ts__item.is-warn {
-  box-shadow: 0 12px 28px -10px rgba(16, 24, 40, 0.24), inset 3px 0 0 var(--c-warn);
+  box-shadow: 0 12px 28px -10px color-mix(in srgb, var(--xf-text-primary) 24%, transparent),
+    inset 3px 0 0 var(--c-warn);
 }
 
 .ts__ic {

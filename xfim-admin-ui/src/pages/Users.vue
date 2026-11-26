@@ -1441,7 +1441,7 @@ async function bulkSetStatus(to: 'active' | 'disabled') {
 
 .btn.is-danger {
   color: var(--c-danger);
-  border-color: #fbd4d4;
+  border-color: var(--line-danger);
   background: var(--xf-bg-card);
 }
 
@@ -1532,7 +1532,7 @@ async function bulkSetStatus(to: 'active' | 'disabled') {
 
 .fm .field.is-err {
   border-color: var(--c-danger);
-  background: #fffafa;
+  background: color-mix(in srgb, var(--xf-danger) 2%, #fff);
 }
 
 .fm .field.is-err:focus {
@@ -1641,7 +1641,7 @@ async function bulkSetStatus(to: 'active' | 'disabled') {
 }
 
 .table--imp tbody tr.is-bad td {
-  background: #fff7f7;
+  background: color-mix(in srgb, var(--xf-danger) 1%, #fff);
 }
 
 .imp__err {

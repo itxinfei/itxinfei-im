@@ -4,7 +4,11 @@
       <div v-if="modelValue" class="dlg" @mousedown.self="cancel">
         <div class="dlg__box" role="dialog" aria-modal="true">
           <span class="dlg__ic" :class="`is-${tone}`">
-            <XIcon :name="tone === 'danger' ? 'alert' : 'checkCircle'" :size="20" color="#fff" />
+            <XIcon
+              :name="tone === 'danger' ? 'alert' : 'checkCircle'"
+              :size="20"
+              color="var(--xf-text-inverse)"
+            />
           </span>
           <h3>{{ title }}</h3>
           <p>{{ desc }}</p>
@@ -54,7 +58,7 @@ function confirm() {
   align-items: center;
   justify-content: center;
   padding: var(--sp-4);
-  background: rgba(15, 23, 42, 0.34);
+  background: var(--xf-bg-mask);
   backdrop-filter: blur(3px);
 }
 
@@ -63,8 +67,8 @@ function confirm() {
   max-width: 400px;
   padding: 26px var(--sp-4) var(--sp-4);
   border-radius: var(--r-3);
-  background: #fff;
-  box-shadow: 0 28px 60px -20px rgba(16, 24, 40, 0.42);
+  background: var(--xf-bg-card);
+  box-shadow: 0 28px 60px -20px color-mix(in srgb, var(--xf-text-primary) 42%, transparent);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -82,13 +86,13 @@ function confirm() {
 }
 
 .dlg__ic.is-danger {
-  background: linear-gradient(135deg, #ff6a6a, #f53f3f);
-  box-shadow: 0 10px 22px -10px rgba(245, 63, 63, 0.9);
+  background: var(--grad-danger);
+  box-shadow: 0 10px 22px -10px color-mix(in srgb, var(--xf-danger) 90%, transparent);
 }
 
 .dlg__ic.is-primary {
-  background: linear-gradient(135deg, #2a8bff, #1b7dff);
-  box-shadow: 0 10px 22px -10px rgba(27, 125, 255, 0.9);
+  background: var(--grad-brand);
+  box-shadow: 0 10px 22px -10px color-mix(in srgb, var(--xf-brand) 90%, transparent);
 }
 
 .dlg__box h3 {

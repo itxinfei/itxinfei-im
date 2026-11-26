@@ -1,7 +1,7 @@
 <template>
   <div class="stat" :class="`stat--${tone}`">
     <div class="stat__top">
-      <span class="stat__icon"><XIcon :name="icon" :size="20" color="#fff" /></span>
+      <span class="stat__icon"><XIcon :name="icon" :size="20" color="var(--xf-text-inverse)" /></span>
       <span class="stat__title">{{ title }}</span>
     </div>
     <div class="stat__value">{{ value }}</div>
@@ -47,7 +47,7 @@ withDefaults(
 .stat:hover {
   box-shadow: var(--sd-2);
   transform: translateY(-2px);
-  border-color: #dbe2ee;
+  border-color: var(--line-brand);
 }
 
 .stat__top {
@@ -115,38 +115,38 @@ withDefaults(
 }
 
 .stat--brand .stat__icon {
-  background: linear-gradient(135deg, #2a8bff, #1b7dff);
-  box-shadow: 0 6px 14px -6px rgba(27, 125, 255, 0.7);
+  background: var(--grad-brand);
+  box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--xf-brand) 70%, transparent);
 }
 
 .stat--brand .stat__glow {
-  background: radial-gradient(circle, rgba(27, 125, 255, 0.18), transparent 70%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--xf-brand) 18%, transparent), transparent 70%);
 }
 
 .stat--violet .stat__icon {
-  background: linear-gradient(135deg, #9a7bff, #7e5bff);
-  box-shadow: 0 6px 14px -6px rgba(126, 91, 255, 0.7);
+  background: var(--grad-violet);
+  box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--xf-purple) 70%, transparent);
 }
 
 .stat--violet .stat__glow {
-  background: radial-gradient(circle, rgba(126, 91, 255, 0.18), transparent 70%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--xf-purple) 18%, transparent), transparent 70%);
 }
 
 .stat--success .stat__icon {
-  background: linear-gradient(135deg, #14b37c, #00a870);
-  box-shadow: 0 6px 14px -6px rgba(0, 168, 112, 0.65);
+  background: var(--grad-success);
+  box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--xf-av-3) 65%, transparent);
 }
 
 .stat--success .stat__glow {
-  background: radial-gradient(circle, rgba(0, 168, 112, 0.16), transparent 70%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--xf-av-3) 16%, transparent), transparent 70%);
 }
 
 .stat--warn .stat__icon {
-  background: linear-gradient(135deg, #ff9f2e, #ff8800);
-  box-shadow: 0 6px 14px -6px rgba(255, 136, 0, 0.65);
+  background: var(--grad-warn);
+  box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--xf-av-4) 65%, transparent);
 }
 
 .stat--warn .stat__glow {
-  background: radial-gradient(circle, rgba(255, 136, 0, 0.16), transparent 70%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--xf-av-4) 16%, transparent), transparent 70%);
 }
 </style>
