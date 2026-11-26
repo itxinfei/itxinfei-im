@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 import DAvatar from '@/components/base/DAvatar.vue'
@@ -7,7 +7,7 @@ import DButton from '@/components/base/DButton.vue'
 import DIcon from '@/components/base/DIcon.vue'
 import { COMPANY, DEPARTMENTS, MY_GROUPS, type Department, type Person } from '@/mock/org'
 import { sessions } from '@/mock'
-import { USE_MOCK, contactApi } from '@/api'
+import { USE_MOCK, chatApi, contactApi } from '@/api'
 import type { RootState } from '@/store'
 
 type Tab = 'org' | 'groups'
@@ -78,6 +78,46 @@ function enterGroup(name: string) {
   const s = sessions.find((x) => x.name === name)
   if (s) store.commit('ui/SET_ACTIVE_SESSION', s.id)
   router.push('/chat')
+}
+
+/* ---------- 联系人操作 ---------- */
+let noticeTimer: ReturnType<typeof setTimeout> | undefined
+const notice = ref('')
+const messaging = ref(false)
+
+function tip(text: string): void {
+  notice.value = text
+  if (noticeTimer) clearTimeout(noticeTimer)
+  noticeTimer = setTimeout(() => (notice.value = ''), 2400)
+}
+
+onBeforeUnmount(() => {
+  if (noticeTimer) clearTimeout(noticeTimer)
+})
+
+/** 发消息：优先找到该联系人的现有会话；没有会话时不假装能发，明确提示 */
+async function messagePerson(name: string): Promise<void> {
+  if (messaging.value) return
+  messaging.value = true
+  try {
+    let sessionId = ''
+    if (USE_MOCK) {
+      sessionId = sessions.find((s) => s.name === name)?.id ?? ''
+    } else {
+      const list = await chatApi.conversations()
+      sessionId = list.find((s) => s.name === name)?.id ?? ''
+    }
+    if (!sessionId) {
+      tip(`「${name}」暂无会话，新建单聊待接入`)
+      return
+    }
+    store.commit('ui/SET_ACTIVE_SESSION', sessionId)
+    router.push('/chat')
+  } catch {
+    tip('会话列表加载失败，请稍后重试')
+  } finally {
+    messaging.value = false
+  }
 }
 
 /** 搜索命中时把命中部门自动展开 */
@@ -251,10 +291,10 @@ onMounted(async () => {
             <span class="cell-dept">{{ p.dept }}</span>
             <span class="cell-phone">{{ p.phone }}</span>
             <span class="cell-op">
-              <button class="mini-btn" type="button" title="发消息" aria-label="发消息" @click.stop>
+              <button class="mini-btn" type="button" title="发消息" aria-label="发消息" @click.stop="messagePerson(p.name)">
                 <DIcon name="message" :size="15" />
               </button>
-              <button class="mini-btn" type="button" title="语音通话" aria-label="语音通话" @click.stop>
+              <button class="mini-btn" type="button" title="语音通话暂未开放" aria-label="语音通话" disabled>
                 <DIcon name="phone" :size="15" />
               </button>
             </span>
@@ -279,15 +319,16 @@ onMounted(async () => {
           {{ selected.online ? '在线' : '离线' }}
         </div>
         <div class="profile-actions">
-          <DButton variant="primary" block>
+          <DButton variant="primary" block :loading="messaging" @click="messagePerson(selected.name)">
             <DIcon name="message" :size="15" />
             发消息
           </DButton>
-          <DButton variant="secondary" block>
+          <DButton variant="secondary" block disabled title="视频通话暂未开放">
             <DIcon name="video" :size="15" />
             视频通话
           </DButton>
         </div>
+        <p class="action-hint">视频通话暂未开放</p>
       </div>
 
       <dl class="info">
@@ -316,11 +357,8 @@ onMounted(async () => {
           <span class="sb-chip">全员大群</span>
         </div>
       </section>
-
-      <div class="detail-foot">
-        <button class="link-btn" type="button">查看完整资料</button>
-      </div>
     </aside>
+    <div v-if="notice" class="contacts-notice" role="status">{{ notice }}</div>
   </div>
 </template>
 
@@ -729,6 +767,16 @@ onMounted(async () => {
   color: var(--dt-brand);
 }
 
+.mini-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.mini-btn:disabled:hover {
+  background: transparent;
+  color: var(--dt-text-secondary);
+}
+
 .empty {
   padding: var(--dt-space-8) 0;
   text-align: center;
@@ -813,6 +861,29 @@ onMounted(async () => {
 
 .profile-actions .d-button {
   justify-content: center;
+}
+
+.action-hint {
+  margin-top: var(--dt-space-2);
+  color: var(--dt-text-secondary);
+  font-size: var(--dt-fs-xs);
+  text-align: center;
+}
+
+.contacts-notice {
+  position: fixed;
+  left: 50%;
+  bottom: var(--dt-space-5);
+  z-index: 30;
+  transform: translateX(-50%);
+  max-width: 420px;
+  padding: var(--dt-space-2) var(--dt-space-4);
+  border: 1px solid var(--dt-border-light);
+  border-radius: var(--dt-radius-md);
+  background: var(--dt-bg-card);
+  box-shadow: var(--dt-shadow-2);
+  color: var(--dt-text-primary);
+  font-size: var(--dt-fs-sm);
 }
 
 .info {
@@ -976,17 +1047,6 @@ onMounted(async () => {
   border: 1px solid var(--dt-border-light);
   font-size: 11px;
   color: var(--dt-text-regular);
-}
-
-.detail-foot {
-  padding: var(--dt-space-3) var(--dt-space-5);
-  border-top: 1px solid var(--dt-border-light);
-}
-
-.link-btn {
-  font-size: var(--dt-fs-xs);
-  color: var(--dt-brand);
-  text-align: left;
 }
 
 /* 窄窗（Electron 最小 900）：详情面板让位给表格 */
