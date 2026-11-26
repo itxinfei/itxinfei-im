@@ -82,7 +82,7 @@ withDefaults(
   color: var(--dt-brand);
 }
 .v-ghost:hover:not(:disabled) {
-  background: #dbeafe;
+  background: color-mix(in srgb, var(--xf-brand) 12%, #fff);
 }
 
 .v-text {

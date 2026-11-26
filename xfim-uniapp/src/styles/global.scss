@@ -27,6 +27,10 @@ page,
   /* 分段控件轨道（指示块用 --bg-card，轨道要比它暗一档） */
   --seg-track: #eceef1;
 
+  /* 全屏看图皮肤：整幅必须是实色深底，带透明度会把下面的消息透出来 */
+  --viewer-bg: #0b0c0e;
+  --viewer-plate: #2a2e35;
+
   /* 字号（乘 --fs-scale，设置页的字体大小档位只动这一个倍率） */
   --fs-11: calc(22rpx * var(--fs-scale));
   --fs-12: calc(24rpx * var(--fs-scale));
@@ -168,7 +172,9 @@ textarea {
 }
 
 /* H5 端真实节点是 uni-textarea / uni-input 的内部元素，
-   上面两条会被编译器改写成组件选择器，这里按真实 class 再兜一层 */
+   上面两条会被编译器改写成组件选择器，这里按真实 class 再兜一层。
+   uni 给这些内部节点写了行内样式，只能用 !important 压（同类豁免见文末弹窗段）。 */
+/* stylelint-disable declaration-no-important */
 .uni-textarea-textarea,
 .uni-input-input {
   color: var(--t-1) !important;
@@ -194,6 +200,7 @@ uni-input {
   max-height: 240rpx;
   overflow-y: auto !important;
 }
+/* stylelint-enable declaration-no-important */
 
 .xf-app {
   display: flex;
@@ -321,6 +328,10 @@ uni-input {
    只在 H5 生效（App/小程序用的是原生弹窗，不吃这份 CSS）。
    按钮颜色由 uni 用行内 style 写死，必须 !important 才盖得住。
    ========================================================================== */
+/* stylelint-disable declaration-no-important --
+   这一段覆盖的是 uni-app H5 内建弹窗/Toast 的 DOM，颜色与尺寸由 uni 用行内 style 写死，
+   不加 !important 盖不住。真正的根治是弃用 uni.showModal/showToast 换自研 XModal（B5），
+   在换之前这里是有意保留的唯一豁免区，新增规则别往这一段塞。 */
 .uni-mask {
   background: rgba(15, 23, 42, 0.45) !important;
   -webkit-backdrop-filter: blur(2px);
@@ -341,14 +352,14 @@ uni-input {
 .uni-modal__title {
   font-size: 17px !important;
   font-weight: 600 !important;
-  color: #1f2329 !important;
+  color: var(--xf-text-primary) !important;
 }
 
 .uni-modal__bd {
   padding: 10px 24px 24px !important;
   font-size: 15px !important;
   line-height: 1.65 !important;
-  color: #4e5969 !important;
+  color: var(--xf-text-regular) !important;
 }
 
 .uni-modal__ft {
@@ -369,15 +380,15 @@ uni-input {
 }
 
 .uni-modal__btn_default {
-  color: #4e5969 !important;
+  color: var(--xf-text-regular) !important;
 }
 
 .uni-modal__btn_primary {
-  color: #1b7dff !important;
+  color: var(--xf-brand) !important;
 }
 
 .uni-modal__btn:active {
-  background: #f5f7fa !important;
+  background: var(--xf-bg-soft) !important;
 }
 
 /* H5 轻提示（uni.showToast）：默认是 76 灰黑 + 16px 大字，压一档成深色卡片 */
@@ -393,3 +404,5 @@ uni-input {
   line-height: 1.45 !important;
   font-weight: 500 !important;
 }
+
+/* stylelint-enable declaration-no-important */
