@@ -1250,6 +1250,17 @@ export const mailApi = {
 
 // ---------------- DING ----------------
 
+export interface SendDingInput {
+  /** 发往哪个会话；目标用户为空时后端发给会话全部成员 */
+  conversationId: string | number
+  content: string
+  dingType?: 'APP' | 'SMS' | 'CALL'
+  priority?: 'NORMAL' | 'URGENT'
+  targetUsers?: Array<string | number>
+  expireHours?: number
+  receiptRequired?: boolean
+}
+
 export const dingApi = {
   async received(): Promise<RawDing[]> {
     if (USE_MOCK) {
@@ -1265,6 +1276,29 @@ export const dingApi = {
       return []
     }
     return listOf<RawDing>(await http.get<ListResult<RawDing>>('/api/im/ding/sent'))
+  },
+
+  async send(input: SendDingInput): Promise<string> {
+    if (USE_MOCK) {
+      await wait()
+      return `mock-ding-${Date.now()}`
+    }
+    const conversationId = Number(input.conversationId)
+    if (!Number.isFinite(conversationId) || conversationId <= 0) throw new ApiError('当前会话缺少有效 ID，无法发送 DING')
+    const targetUsers = (input.targetUsers ?? [])
+      .map((id) => Number(id))
+      .filter((id) => Number.isFinite(id) && id > 0)
+    const id = await http.post<number>('/api/im/ding/send', {
+      conversationId,
+      content: input.content.trim(),
+      dingType: input.dingType ?? 'APP',
+      priority: input.priority ?? 'NORMAL',
+      // 空数组会被后端当成“指定了 0 个接收人”，不传才是“会话全员”
+      ...(targetUsers.length ? { targetUsers } : {}),
+      expireHours: input.expireHours ?? 24,
+      receiptRequired: input.receiptRequired ?? true,
+    })
+    return String(id)
   },
 
   async confirm(id: string): Promise<void> {

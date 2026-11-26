@@ -2,12 +2,14 @@ package com.itxinfei.im.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import tools.jackson.databind.ObjectMapper;
+import com.itxinfei.im.domain.ImConversationMember;
 import com.itxinfei.im.domain.ImDingMessage;
 import com.itxinfei.im.domain.ImDingReceipt;
 import com.itxinfei.im.domain.ImDingTemplate;
 import com.itxinfei.common.core.domain.entity.SysUser;
 import com.itxinfei.im.dto.ding.DingSendRequest;
 import com.itxinfei.im.exception.BusinessException;
+import com.itxinfei.im.mapper.ImConversationMemberMapper;
 import com.itxinfei.im.mapper.ImDingMessageMapper;
 import com.itxinfei.im.mapper.ImDingReceiptMapper;
 import com.itxinfei.im.mapper.ImDingTemplateMapper;
@@ -57,12 +59,30 @@ public class ImDingMessageServiceImpl implements ImDingMessageService {
     @Autowired
     private ImSysUserMapper userMapper;
 
+    @Autowired
+    private ImConversationMemberMapper conversationMemberMapper;
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long sendDing(DingSendRequest request, Long userId) {
         List<Long> targetList = request.getTargetUsers();
         if (targetList == null && request.getReceiverIds() != null) {
             targetList = Arrays.asList(request.getReceiverIds());
+        }
+
+        // targetUsers 为空表示发给会话全体成员（排除发送者本人）
+        if (targetList == null || targetList.isEmpty()) {
+            List<ImConversationMember> members =
+                    conversationMemberMapper.selectByConversationId(request.getConversationId());
+            targetList = members.stream()
+                    .filter(member -> member.getIsDeleted() == null || member.getIsDeleted() == 0)
+                    .map(ImConversationMember::getUserId)
+                    .filter(receiverId -> receiverId != null && !receiverId.equals(userId))
+                    .distinct()
+                    .collect(Collectors.toList());
+            if (targetList.isEmpty()) {
+                throw new BusinessException("会话中没有其他可接收成员");
+            }
         }
 
         // 批量验证接收者（1次查询替代N次）

@@ -9,7 +9,7 @@ import MessageBubble from '@/components/chat/MessageBubble.vue'
 import Composer from '@/components/chat/Composer.vue'
 import SearchPanel from '@/components/chat/SearchPanel.vue'
 import { messagesOf, sessions as seedSessions, TODAY, type ChatMessage, type Session } from '@/mock'
-import { USE_MOCK, authApi, chatApi, contactApi, fileApi, fileKindOfName, mapMessage, mentionApi, realtime, type CreateConversationInput, type MentionItem, type RealtimeStatus } from '@/api'
+import { USE_MOCK, authApi, chatApi, contactApi, dingApi, fileApi, fileKindOfName, mapMessage, mentionApi, realtime, type CreateConversationInput, type MentionItem, type RealtimeStatus } from '@/api'
 import { getToken } from '@/api/http'
 import type { RootState } from '@/store'
 
@@ -931,13 +931,33 @@ function onRemoteRead(frame: Record<string, unknown>): void {
 
 /* ---------- DING ---------- */
 const dingOpen = ref(false)
-const dingTargets = ref(['张三', '李四'])
-const dingType = ref<'app' | 'call' | 'sms'>('app')
-const dingText = ref('今天下午 3 点需求评审，请准时参加！')
-const dingDate = ref(TODAY.date)
+const dingText = ref('')
+const dingSending = ref(false)
+const dingError = ref('')
 
-function removeTarget(name: string) {
-  dingTargets.value = dingTargets.value.filter((n) => n !== name)
+function openDing(): void {
+  dingText.value = ''
+  dingError.value = ''
+  dingOpen.value = true
+}
+
+async function sendDing(): Promise<void> {
+  if (dingSending.value) return
+  dingError.value = ''
+  if (!dingText.value.trim()) {
+    dingError.value = '请填写 DING 内容'
+    return
+  }
+  dingSending.value = true
+  try {
+    await dingApi.send({ conversationId: activeSession.value.id, content: dingText.value, dingType: 'APP' })
+    dingOpen.value = false
+    tip('DING 已发送给本会话全部成员')
+  } catch (e) {
+    dingError.value = e instanceof Error ? e.message : 'DING 发送失败，请稍后重试'
+  } finally {
+    dingSending.value = false
+  }
 }
 
 /* 新建会话 */
@@ -1138,7 +1158,7 @@ const infoOpen = ref(false)
               <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3-8.7A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L8 10a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.9.6 2.9.7A2 2 0 0 1 22 16.9z" />
             </svg>
           </button>
-          <button class="icon-btn ding" type="button" aria-label="发起 DING" @click="dingOpen = true">钉</button>
+          <button class="icon-btn ding" type="button" aria-label="发起 DING" @click="openDing">钉</button>
           <button class="icon-btn" type="button" aria-label="群信息" @click="infoOpen = !infoOpen">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
               <circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2" />
@@ -1373,34 +1393,47 @@ const infoOpen = ref(false)
     <!-- DING 弹窗 -->
     <DModal v-model="dingOpen" title="发起 DING" :width="480">
       <div class="field">
-        <label class="label">接收人</label>
-        <div class="targets">
-          <span v-for="t in dingTargets" :key="t" class="target">
-            {{ t }}
-            <button type="button" aria-label="移除" @click="removeTarget(t)">×</button>
+        <label class="label">发送范围</label>
+        <div class="ding-scope">
+          <DAvatar :name="activeSession.name" size="md" :square="activeSession.group" />
+          <span class="ding-scope-text">
+            <strong>{{ activeSession.name }}</strong>
+            <small>{{ activeSession.group ? `${activeSession.members ?? 0} 位成员全部接收` : '当前单聊会话' }}</small>
           </span>
-          <input class="target-input" type="text" placeholder="搜索更多成员…" />
         </div>
       </div>
       <div class="field">
-        <label class="label">DING 类型</label>
-        <div class="seg">
-          <button type="button" :class="{ on: dingType === 'app' }" @click="dingType = 'app'">应用内通知</button>
-          <button type="button" :class="{ on: dingType === 'call' }" @click="dingType = 'call'">电话通知</button>
-          <button type="button" :class="{ on: dingType === 'sms' }" @click="dingType = 'sms'">短信通知</button>
+        <label class="label">提醒方式</label>
+        <div class="ding-types" aria-label="DING 提醒方式">
+          <span class="on">应用内通知</span>
+          <span class="off" title="电话提醒需第三方服务，暂未开通">电话通知</span>
+          <span class="off" title="短信提醒需第三方服务，暂未开通">短信通知</span>
         </div>
+        <p class="ding-hint">电话、短信提醒需第三方服务，当前仅发送应用内 DING。</p>
       </div>
       <div class="field">
         <label class="label" for="ding-content">DING 内容</label>
-        <textarea id="ding-content" v-model="dingText" class="textarea" rows="3" />
+        <textarea
+          id="ding-content"
+          v-model="dingText"
+          class="textarea"
+          rows="3"
+          maxlength="500"
+          placeholder="写清楚要对方处理的事项和截止时间"
+        />
+        <span class="ding-count">{{ dingText.length }} / 500</span>
       </div>
-      <div class="field">
-        <label class="label" for="ding-date">提醒时间</label>
-        <input id="ding-date" v-model="dingDate" class="date" type="date" />
-      </div>
+      <p v-if="dingError" class="create-error" role="alert">{{ dingError }}</p>
       <template #footer>
         <DButton @click="dingOpen = false">取消</DButton>
-        <DButton variant="warning" @click="dingOpen = false">发送 DING</DButton>
+        <DButton
+          variant="warning"
+          :disabled="!dingText.trim()"
+          :loading="dingSending"
+          @click="sendDing"
+        >
+          发送 DING
+        </DButton>
       </template>
     </DModal>
 
@@ -1979,64 +2012,7 @@ const infoOpen = ref(false)
   margin-bottom: var(--dt-space-2);
 }
 
-.targets {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--dt-space-2);
-  min-height: var(--dt-control-h);
-  padding: var(--dt-space-1) var(--dt-space-2);
-  border: 1px solid var(--dt-border);
-  border-radius: var(--dt-radius-md);
-}
-
-.target {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--dt-space-1);
-  padding: 2px 4px 2px 8px;
-  border-radius: var(--dt-radius-sm);
-  background: var(--dt-brand-light);
-  color: var(--dt-brand);
-  font-size: var(--dt-fs-xs);
-}
-
-.target button {
-  color: inherit;
-  line-height: 1;
-}
-
-.target-input {
-  flex: 1;
-  min-width: 120px;
-  border: none;
-  outline: none;
-  font-size: var(--dt-fs-sm);
-  background: transparent;
-}
-
-.seg {
-  display: flex;
-  gap: var(--dt-space-2);
-}
-
-.seg button {
-  height: var(--dt-control-h-sm);
-  padding: 0 var(--dt-space-3);
-  border-radius: var(--dt-radius-md);
-  border: 1px solid var(--dt-border);
-  color: var(--dt-text-regular);
-  font-size: var(--dt-fs-sm);
-}
-
-.seg button.on {
-  border-color: var(--dt-brand);
-  color: var(--dt-brand);
-  background: var(--dt-brand-light);
-}
-
-.textarea,
-.date {
+.textarea {
   width: 100%;
   border: 1px solid var(--dt-border);
   border-radius: var(--dt-radius-md);
@@ -2046,13 +2022,8 @@ const infoOpen = ref(false)
   resize: vertical;
 }
 
-.textarea:focus,
-.date:focus {
+.textarea:focus {
   border-color: var(--dt-brand);
-}
-
-.date {
-  height: var(--dt-control-h);
 }
 
 /* 新建会话弹窗 */
@@ -2201,5 +2172,74 @@ const infoOpen = ref(false)
   margin-top: var(--dt-space-3);
   color: var(--dt-danger);
   font-size: var(--dt-fs-xs);
+}
+
+.ding-scope {
+  display: flex;
+  align-items: center;
+  gap: var(--dt-space-3);
+  padding: var(--dt-space-2) var(--dt-space-3);
+  border: 1px solid var(--dt-border);
+  border-radius: var(--dt-radius-md);
+}
+
+.ding-scope-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ding-scope-text strong {
+  color: var(--dt-text-primary);
+  font-size: var(--dt-fs-sm);
+  font-weight: var(--dt-fw-medium);
+}
+
+.ding-scope-text small {
+  color: var(--dt-text-secondary);
+  font-size: var(--dt-fs-xs);
+}
+
+.ding-types {
+  display: flex;
+  gap: var(--dt-space-2);
+}
+
+.ding-types span {
+  height: var(--dt-control-h-sm);
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--dt-space-3);
+  border: 1px solid var(--dt-border);
+  border-radius: var(--dt-radius-md);
+  color: var(--dt-text-secondary);
+  font-size: var(--dt-fs-sm);
+}
+
+.ding-types span.on {
+  border-color: var(--dt-brand);
+  background: var(--dt-brand-light);
+  color: var(--dt-brand);
+}
+
+.ding-types span.off {
+  background: var(--dt-bg-hover);
+  color: var(--dt-text-tertiary);
+  cursor: not-allowed;
+}
+
+.ding-hint {
+  margin-top: var(--dt-space-2);
+  color: var(--dt-text-secondary);
+  font-size: var(--dt-fs-xs);
+}
+
+.ding-count {
+  display: block;
+  margin-top: var(--dt-space-1);
+  color: var(--dt-text-secondary);
+  font-size: var(--dt-fs-xs);
+  text-align: right;
 }
 </style>
