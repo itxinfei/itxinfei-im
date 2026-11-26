@@ -892,7 +892,7 @@ const infoOpen = ref(false)
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
             <circle cx="11" cy="11" r="8" /><path d="M21 21l-4.35-4.35" />
           </svg>
-          <input type="text" placeholder="搜索会话、消息…" aria-label="搜索会话" />
+          <input type="text" placeholder="搜索会话、消息…" aria-label="搜索会话" @focus="searchOpen = true" />
         </div>
         <button class="add" type="button" aria-label="新建会话">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
