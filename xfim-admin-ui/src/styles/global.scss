@@ -84,6 +84,22 @@ input[type='radio'] {
   cursor: pointer;
 }
 
+/* ---------- 键盘焦点 ----------
+   基础控件在 65 行把 outline 抹了，靠 :focus-visible 把可见焦点还回来：
+   鼠标点不出框，只有键盘 Tab 才有，这也是 WCAG 2.4.7 的最低要求。
+   自带焦点环的控件（.field / .search / .table-wrap）在这里让路，避免双层描边。 */
+:focus-visible {
+  outline: 2px solid var(--c-brand);
+  outline-offset: 2px;
+}
+
+.field:focus-visible,
+.search input:focus-visible,
+.inp input:focus-visible,
+.table-wrap:focus-visible {
+  outline: none;
+}
+
 img,
 svg {
   display: block;

@@ -41,24 +41,25 @@
         <p class="form__sub">使用管理员账号登录，支持企业统一身份（SSO）接入。</p>
 
         <div class="field-wrap">
-          <label class="lbl">账号</label>
+          <label class="lbl" for="login-account">账号</label>
           <div class="inp" :class="{ 'is-err': err && !form.account }">
             <XIcon name="user" :size="16" color="var(--t-4)" />
-            <input v-model.trim="form.account" placeholder="请输入账号 / 工号" @keyup.enter="submit" />
+            <input id="login-account" v-model.trim="form.account" placeholder="请输入账号 / 工号" @keyup.enter="submit" />
           </div>
         </div>
 
         <div class="field-wrap">
-          <label class="lbl">密码</label>
+          <label class="lbl" for="login-password">密码</label>
           <div class="inp" :class="{ 'is-err': err && !form.password }">
             <XIcon name="lock" :size="16" color="var(--t-4)" />
             <input
+              id="login-password"
               v-model.trim="form.password"
               :type="show ? 'text' : 'password'"
               placeholder="请输入密码"
               @keyup.enter="submit"
             />
-            <button class="eye" @click="show = !show" :title="show ? '隐藏' : '显示'">
+            <button class="eye" :aria-label="show ? '隐藏密码' : '显示密码'" :title="show ? '隐藏' : '显示'" @click="show = !show">
               <XIcon :name="show ? 'eyeOff' : 'eye'" :size="16" color="var(--t-4)" />
             </button>
           </div>

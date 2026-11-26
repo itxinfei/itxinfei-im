@@ -118,7 +118,7 @@ export const dingApi = {
     USE_MOCK ? mockApi.dingNudge(id) : notReady(`DING 催办（id=${id}）`),
   /** PUT /api/im/ding/{id}/cancel */
   revoke: (id: string): Promise<void> =>
-    USE_MOCK ? mockApi.dingRevoke(id) : http.put<void>(`/api/im/ding/${id}/cancel`),
+    USE_MOCK ? mockApi.dingRevoke(id).then(() => undefined) : http.put<void>(`/api/im/ding/${id}/cancel`),
   /** POST /api/im/ding/send */
   create: (body: unknown) =>
     USE_MOCK ? mockApi.dingCreate(body as Record<string, unknown>) : http.post<Record<string, unknown>>('/api/im/ding/send', body),

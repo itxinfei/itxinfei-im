@@ -32,11 +32,21 @@ const shown = computed<number[]>(() => {
       <option v-for="n in sizeOptions" :key="n" :value="n">{{ n }} {{ unit }}/页</option>
     </select>
     <span class="grow" />
-    <button class="ibtn" :disabled="page === 1" @click="emit('page', page - 1)">
+    <button class="ibtn" aria-label="上一页" :disabled="page === 1" @click="emit('page', page - 1)">
       <XIcon name="chevronLeft" :size="15" />
     </button>
-    <button v-for="p in shown" :key="p" class="pg" :class="{ 'is-on': p === page }" @click="emit('page', p)">{{ p }}</button>
-    <button class="ibtn" :disabled="page === pages" @click="emit('page', page + 1)">
+    <button
+      v-for="p in shown"
+      :key="p"
+      class="pg"
+      :class="{ 'is-on': p === page }"
+      :aria-label="`第 ${p} 页`"
+      :aria-current="p === page ? 'page' : undefined"
+      @click="emit('page', p)"
+    >
+      {{ p }}
+    </button>
+    <button class="ibtn" aria-label="下一页" :disabled="page === pages" @click="emit('page', page + 1)">
       <XIcon name="chevronRight" :size="15" />
     </button>
   </footer>
