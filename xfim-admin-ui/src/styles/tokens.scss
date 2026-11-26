@@ -52,6 +52,15 @@
   --line-danger: color-mix(in srgb, var(--xf-danger) 26%, #fff);
   --bg-brand-ghost: color-mix(in srgb, var(--xf-brand) 3%, #fff);
 
+  /* 登录页深色主视觉：纯色藏青底 + 工程网格。深色皮肤的色值只允许待在这一段 */
+  --hero-bg: #0d2247;
+  --hero-accent: #9dc4ff;
+  --hero-text: #e2ecff;
+  --hero-label: #d6e4ff;
+  --hero-grid: rgba(255, 255, 255, 0.045);
+  --hero-vignette: rgba(2, 8, 20, 0.45);
+  --hero-title-grad: linear-gradient(96deg, #ffffff 20%, #cfe0ff 62%, #a8c6ff 100%);
+
   /* 结构 */
   --h-top: 64px;
   --w-side: 248px;

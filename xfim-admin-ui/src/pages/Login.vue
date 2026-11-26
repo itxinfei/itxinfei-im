@@ -7,7 +7,7 @@
 
       <header class="logo">
         <span class="logo__mark">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="logo__svg">
             <path d="M4 5h16v10H9l-4 3v-3H4z" />
             <path d="M8.5 10h.01M12 10h.01M15.5 10h.01" />
           </svg>
@@ -22,7 +22,7 @@
 
         <ul class="points">
           <li v-for="p in points" :key="p.t">
-            <span class="points__ic"><XIcon :name="p.icon" :size="15" color="#fff" /></span>
+            <span class="points__ic"><XIcon :name="p.icon" :size="15" color="var(--xf-text-inverse)" /></span>
             <div><b>{{ p.t }}</b><i>{{ p.d }}</i></div>
           </li>
         </ul>
@@ -154,20 +154,24 @@ async function submit() {
   display: flex;
   flex-direction: column;
   /* 纯色主视觉：原来 150deg 三段渐变 + 两团彩色光晕糊在一起，右下泛紫、右上泛蓝，跟全站纯色体系不是一路 */
-  background: #0d2247;
-  color: #fff;
+  background: var(--hero-bg);
+  color: var(--xf-text-inverse);
 }
 
 .brand-side__grid {
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+    linear-gradient(var(--hero-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--hero-grid) 1px, transparent 1px);
   background-size: 46px 46px;
   /* 网格不再用径向遮罩收边，均匀铺满才像工程底纹；四角用一层很淡的暗角压住视线 */
-  box-shadow: inset 0 0 180px 40px rgba(2, 8, 20, 0.45);
+  box-shadow: inset 0 0 180px 40px var(--hero-vignette);
   pointer-events: none;
+}
+
+.logo__svg {
+  stroke: var(--xf-text-inverse);
 }
 
 /* 光晕整块删掉，左侧只留纯色底 + 工程网格；模板里的 .halo 节点保留但不再绘制，方便以后要回退 */
@@ -190,8 +194,8 @@ async function submit() {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #4a9dff, #1b7dff 60%, #6b5bff);
-  box-shadow: 0 8px 22px -8px rgba(27, 125, 255, 0.95);
+  background: var(--grad-brand-logo);
+  box-shadow: 0 8px 22px -8px color-mix(in srgb, var(--xf-brand) 95%, transparent);
 }
 
 .logo__txt {
@@ -209,7 +213,7 @@ async function submit() {
   font-style: normal;
   font-size: 9.5px;
   letter-spacing: 1.6px;
-  color: rgba(255, 255, 255, 0.52);
+  color: color-mix(in srgb, var(--xf-text-inverse) 52%, transparent);
 }
 
 .brand-side__body {
@@ -226,9 +230,9 @@ async function submit() {
   border-radius: 999px;
   font-size: 11.5px;
   letter-spacing: 1.2px;
-  color: #9dc4ff;
-  background: rgba(88, 154, 255, 0.16);
-  border: 1px solid rgba(120, 174, 255, 0.28);
+  color: var(--hero-accent);
+  background: color-mix(in srgb, var(--xf-brand-300) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--xf-brand-300) 28%, transparent);
 }
 
 h1 {
@@ -237,7 +241,7 @@ h1 {
   line-height: 1.22;
   font-weight: 650;
   letter-spacing: -1px;
-  background: linear-gradient(96deg, #ffffff 20%, #cfe0ff 62%, #a8c6ff 100%);
+  background: var(--hero-title-grad);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -247,7 +251,7 @@ h1 {
   margin-top: 16px;
   font-size: 14px;
   line-height: 1.85;
-  color: rgba(226, 236, 255, 0.74);
+  color: color-mix(in srgb, var(--hero-text) 74%, transparent);
   max-width: 420px;
 }
 
@@ -272,8 +276,8 @@ h1 {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: color-mix(in srgb, var(--xf-text-inverse) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--xf-text-inverse) 16%, transparent);
   backdrop-filter: blur(6px);
 }
 
@@ -281,13 +285,13 @@ h1 {
   display: block;
   font-size: 13.5px;
   font-weight: 600;
-  color: #fff;
+  color: var(--xf-text-inverse);
 }
 
 .points i {
   font-style: normal;
   font-size: 12px;
-  color: rgba(214, 228, 255, 0.62);
+  color: color-mix(in srgb, var(--hero-label) 62%, transparent);
 }
 
 .brand-side__foot {
@@ -297,13 +301,13 @@ h1 {
   align-items: center;
   gap: 10px;
   font-size: 11.5px;
-  color: rgba(255, 255, 255, 0.4);
+  color: color-mix(in srgb, var(--xf-text-inverse) 40%, transparent);
 }
 
 .sep {
   width: 1px;
   height: 12px;
-  background: rgba(255, 255, 255, 0.22);
+  background: color-mix(in srgb, var(--xf-text-inverse) 22%, transparent);
 }
 
 /* ---------- 右侧表单 ---------- */
@@ -352,19 +356,19 @@ h1 {
   height: 44px;
   padding: 0 12px;
   border-radius: var(--r-2);
-  background: #fff;
+  background: var(--xf-bg-card);
   border: 1px solid var(--bd-1);
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .inp:focus-within {
-  border-color: rgba(27, 125, 255, 0.5);
-  box-shadow: 0 0 0 3px rgba(27, 125, 255, 0.12);
+  border-color: color-mix(in srgb, var(--xf-brand) 50%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--xf-brand) 12%, transparent);
 }
 
 .inp.is-err {
-  border-color: rgba(245, 63, 63, 0.5);
-  box-shadow: 0 0 0 3px rgba(245, 63, 63, 0.1);
+  border-color: color-mix(in srgb, var(--xf-danger) 50%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--xf-danger) 10%, transparent);
 }
 
 .inp input {
@@ -444,8 +448,8 @@ h1 {
   font-size: 14.5px;
   font-weight: 600;
   letter-spacing: 1px;
-  color: #fff;
-  background: linear-gradient(120deg, #2a8bff, #1b7dff 55%, #4a6dff);
+  color: var(--xf-text-inverse);
+  background: var(--grad-brand-logo);
   box-shadow: var(--sd-brand);
   display: flex;
   align-items: center;
@@ -473,8 +477,8 @@ h1 {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.45);
-  border-top-color: #fff;
+  border: 2px solid color-mix(in srgb, var(--xf-text-inverse) 45%, transparent);
+  border-top-color: var(--xf-text-inverse);
   animation: spin 0.7s linear infinite;
 }
 

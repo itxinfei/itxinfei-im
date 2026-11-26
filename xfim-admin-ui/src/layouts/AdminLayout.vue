@@ -3,7 +3,7 @@
     <aside class="side" :class="{ 'is-compact': compact }">
       <div class="brand">
         <span class="brand__mark">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke-width="1.9" class="brand__svg" stroke-linecap="round" stroke-linejoin="round">
             <path d="M4 5h16v10H9l-4 3v-3H4z" />
             <path d="M8.5 10h.01M12 10h.01M15.5 10h.01" />
           </svg>
@@ -25,7 +25,7 @@
             <li v-for="it in g.children" :key="it.path">
               <router-link :to="it.path" class="nav__item" :class="{ 'is-active': route.path === it.path }" :title="it.label">
                 <span class="nav__bar" />
-                <XIcon :name="it.icon" :size="18" :color="route.path === it.path ? '#fff' : 'var(--t-3)'" />
+                <XIcon :name="it.icon" :size="18" :color="route.path === it.path ? 'var(--xf-text-inverse)' : 'var(--t-3)'" />
                 <span v-if="!compact" class="nav__label">{{ it.label }}</span>
                 <span v-if="!compact && it.badge" class="nav__badge">{{ it.badge }}</span>
               </router-link>
@@ -372,8 +372,8 @@ onUnmounted(() => {
   display: flex;
   min-height: 100vh;
   background:
-    radial-gradient(900px 420px at 82% -8%, rgba(126, 91, 255, 0.1), transparent 62%),
-    radial-gradient(720px 380px at 8% 2%, rgba(27, 125, 255, 0.08), transparent 60%),
+    radial-gradient(900px 420px at 82% -8%, color-mix(in srgb, var(--xf-purple) 10%, transparent), transparent 62%),
+    radial-gradient(720px 380px at 8% 2%, color-mix(in srgb, var(--xf-brand) 8%, transparent), transparent 60%),
     var(--bg-app);
 }
 
@@ -383,7 +383,7 @@ onUnmounted(() => {
   flex: none;
   display: flex;
   flex-direction: column;
-  background: rgba(255, 255, 255, 0.82);
+  background: color-mix(in srgb, var(--xf-text-inverse) 82%, transparent);
   backdrop-filter: saturate(180%) blur(18px);
   border-right: 1px solid var(--bd-1);
   position: sticky;
@@ -433,6 +433,10 @@ onUnmounted(() => {
   flex: none;
 }
 
+.brand__svg {
+  stroke: var(--xf-text-inverse);
+}
+
 .brand__mark {
   position: relative;
   width: 40px;
@@ -441,8 +445,8 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #3d93ff, #1b7dff 45%, #6b5bff);
-  box-shadow: 0 8px 20px -8px rgba(27, 125, 255, 0.85);
+  background: var(--grad-brand-logo);
+  box-shadow: 0 8px 20px -8px color-mix(in srgb, var(--xf-brand) 85%, transparent);
   flex: none;
   overflow: hidden;
 }
@@ -453,7 +457,7 @@ onUnmounted(() => {
   inset: -40% -40% auto auto;
   width: 76px;
   height: 76px;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.55), transparent 62%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--xf-text-inverse) 55%, transparent), transparent 62%);
   animation: shine 5.5s ease-in-out infinite;
 }
 
@@ -467,7 +471,7 @@ onUnmounted(() => {
   inset: 0;
   border-radius: 12px;
   pointer-events: none;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.34);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--xf-text-inverse) 34%, transparent);
 }
 
 .brand__text {
@@ -548,14 +552,14 @@ onUnmounted(() => {
 }
 
 .nav__item:hover {
-  background: rgba(27, 125, 255, 0.06);
+  background: color-mix(in srgb, var(--xf-brand) 6%, transparent);
   color: var(--t-1);
 }
 
 .nav__item.is-active {
-  color: #fff;
-  background: linear-gradient(96deg, #2a8bff, #1b7dff 58%, #4a6dff);
-  box-shadow: 0 6px 16px -8px rgba(27, 125, 255, 0.9);
+  color: var(--xf-text-inverse);
+  background: var(--grad-brand-logo);
+  box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--xf-brand) 90%, transparent);
 }
 
 .nav__bar {
@@ -590,7 +594,7 @@ onUnmounted(() => {
   padding: 0 5px;
   border-radius: 999px;
   background: var(--c-danger);
-  color: #fff;
+  color: var(--xf-text-inverse);
   font-size: 11px;
   font-weight: 600;
   display: inline-flex;
@@ -609,7 +613,7 @@ onUnmounted(() => {
   gap: 10px;
   padding: 8px;
   border-radius: 12px;
-  background: rgba(244, 246, 251, 0.9);
+  background: color-mix(in srgb, var(--xf-bg-soft) 90%, transparent);
   border: 1px solid var(--bd-2);
 }
 
@@ -660,7 +664,7 @@ onUnmounted(() => {
   position: sticky;
   top: 0;
   z-index: 9;
-  background: rgba(255, 255, 255, 0.72);
+  background: color-mix(in srgb, var(--xf-text-inverse) 72%, transparent);
   backdrop-filter: saturate(180%) blur(16px);
   border-bottom: 1px solid var(--bd-2);
 }
@@ -709,9 +713,9 @@ onUnmounted(() => {
 
 .cmd__in.is-open,
 .cmd__in:focus-within {
-  background: #fff;
-  border-color: rgba(27, 125, 255, 0.4);
-  box-shadow: 0 0 0 3px rgba(27, 125, 255, 0.1);
+  background: var(--xf-bg-card);
+  border-color: color-mix(in srgb, var(--xf-brand) 40%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--xf-brand) 10%, transparent);
 }
 
 .cmd__in input {
@@ -732,7 +736,7 @@ onUnmounted(() => {
   border: 1px solid var(--bd-1);
   border-radius: 4px;
   padding: 1px 4px;
-  background: #fff;
+  background: var(--xf-bg-card);
 }
 
 .cmd__clr {
@@ -750,7 +754,7 @@ onUnmounted(() => {
 
 .cmd__clr:hover {
   color: var(--t-2);
-  background: #e9edf4;
+  background: var(--xf-bg-hover);
 }
 
 .cmd__panel {
@@ -761,8 +765,9 @@ onUnmounted(() => {
   padding: 8px;
   border-radius: var(--r-3);
   border: 1px solid var(--bd-1);
-  background: #fff;
-  box-shadow: 0 20px 48px -20px rgba(31, 35, 41, 0.28), 0 2px 8px rgba(31, 35, 41, 0.06);
+  background: var(--xf-bg-card);
+  box-shadow: 0 20px 48px -20px color-mix(in srgb, var(--xf-text-primary) 28%, transparent),
+    0 2px 8px color-mix(in srgb, var(--xf-text-primary) 6%, transparent);
   z-index: 40;
 }
 
@@ -791,7 +796,7 @@ onUnmounted(() => {
   border: 1px solid var(--bd-1);
   border-radius: 4px;
   padding: 2px 4px;
-  background: #fff;
+  background: var(--xf-bg-card);
 }
 
 .cmd__list {
@@ -831,7 +836,7 @@ onUnmounted(() => {
 }
 
 .cmd__list li.is-on .cmd__ic {
-  background: #fff;
+  background: var(--xf-bg-card);
   color: var(--c-brand);
 }
 
@@ -920,7 +925,7 @@ onUnmounted(() => {
   height: 6px;
   border-radius: 50%;
   background: var(--c-danger);
-  box-shadow: 0 0 0 2px #fff;
+  box-shadow: 0 0 0 2px var(--xf-bg-card);
 }
 
 .top__sep {

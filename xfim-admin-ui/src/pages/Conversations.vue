@@ -223,6 +223,7 @@ import LineChart from '@/components/LineChart.vue'
 import XDrawer from '@/components/XDrawer.vue'
 import XDialog from '@/components/XDialog.vue'
 import { toast } from '@/components/toast'
+import { cssToken } from '@/components/cssToken'
 import { downloadText, exportCsv } from '@/components/download'
 import { conversations } from '@/mock'
 import { conversationApi } from '@/api'
@@ -426,7 +427,7 @@ const convSeries = computed(() => {
     const factor = 0.78 + ((i * 5 + seed) % 10) / 22
     return Math.max(1, Math.round((c.messages / 26) * factor))
   })
-  return [{ name: '消息量', color: '#1b7dff', values }]
+  return [{ name: '消息量', color: cssToken('--xf-brand'), values }]
 })
 
 /* ---------- 解散确认 ---------- */
@@ -742,8 +743,10 @@ async function dissolve() {
   white-space: nowrap;
 }
 
-tr.is-sel {
-  background: #f4f9ff !important;
+/* 选中行：原来靠 !important 压全局 hover，现在提到 .table tbody 层级，优先级自然够 */
+.table tbody tr.is-sel,
+.table tbody tr.is-sel:hover {
+  background: color-mix(in srgb, var(--xf-brand) 5%, #fff);
 }
 
 tr {

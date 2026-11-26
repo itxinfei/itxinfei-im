@@ -415,7 +415,7 @@ svg {
 }
 
 .table tbody tr:hover:not(:has(.empty)) {
-  background: #f5f8ff;
+  background: color-mix(in srgb, var(--xf-brand) 4%, #fff);
 }
 
 /* 数值列（大小、条数、百分比）统一右对齐 + 等宽数字，扫读时小数点对齐 */
