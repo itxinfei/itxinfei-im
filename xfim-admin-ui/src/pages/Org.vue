@@ -96,7 +96,15 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-if="!sortedMem.length">
+            <tr v-if="staffFailed">
+              <td colspan="6">
+                <div class="empty">
+                  <p>没取到成员数据</p>
+                  <button class="btn btn--sm btn--ghost" @click="loadStaff">重试</button>
+                </div>
+              </td>
+            </tr>
+            <tr v-else-if="!sortedMem.length">
               <td colspan="6">
                 <div class="empty"><p>该部门还没有成员，等待成员调入</p></div>
               </td>
@@ -428,6 +436,8 @@ interface Mem {
 }
 
 const members = ref<Mem[]>([])
+/** 成员表取数失败：区分「这个部门真没人」和「接口挂了」，两者文案不能共用 */
+const staffFailed = ref(false)
 const drawer = ref(false)
 const curMem = ref<Mem | null>(null)
 const curMemId = ref('')
@@ -447,9 +457,16 @@ const { sorted: sortedMem, total: totalMem, sortKey, sortDir, sortBy } = useTabl
 })
 
 async function loadStaff() {
-  const rows = (await orgApi.staff(sel.value.id)) as unknown as Mem[]
-  members.value = rows
-  if (curMemId.value) curMem.value = rows.find((m) => m.id === curMemId.value) ?? null
+  try {
+    const rows = (await orgApi.staff(sel.value.id)) as unknown as Mem[]
+    members.value = rows
+    staffFailed.value = false
+    if (curMemId.value) curMem.value = rows.find((m) => m.id === curMemId.value) ?? null
+  } catch {
+    /* 取不到成员就明确报错，别让上一部门的名单挂在新部门下面 */
+    members.value = []
+    staffFailed.value = true
+  }
 }
 
 watch(

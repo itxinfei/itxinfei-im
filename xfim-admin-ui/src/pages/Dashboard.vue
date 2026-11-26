@@ -13,6 +13,12 @@
       </div>
     </header>
 
+    <div v-if="overviewFailed" class="alert" role="alert">
+      <XIcon name="alert" :size="16" color="var(--c-danger)" />
+      <p>概览接口没取到数据，下面显示的是本地示例数值，不是实时统计。</p>
+      <button class="btn btn--sm btn--ghost" @click="load">重试</button>
+    </div>
+
     <section class="kpis">
       <StatCard
         v-for="k in overview.kpis"
@@ -155,10 +161,11 @@ import { dashboardApi } from '@/api'
 import { toast } from '@/components/toast'
 import { exportCsv } from '@/components/download'
 
-/** 先用本地数据渲染，接口回来再覆盖，避免首屏空白 */
+/** 先用本地数据渲染，接口回来再覆盖，避免首屏空白；取不到时明确告诉用户这是示例值 */
 const overview = ref(overviewSeed)
+const overviewFailed = ref(false)
 
-onMounted(async () => {
+async function load() {
   try {
     const raw = (await dashboardApi.overview()) as typeof overviewSeed & Record<string, unknown>
     /* mock 与真实两种返回形状：mock 带 kpis/trend；真实只有 5 个数字，按名字覆盖 KPI 值 */
@@ -175,10 +182,14 @@ onMounted(async () => {
         ],
       }
     }
+    overviewFailed.value = false
   } catch {
-    /* 失败时保留本地数据，错误提示已由 http 层给出 */
+    /* 取不到就置错误态：本地示例只是占位，不能让人误以为是真的 */
+    overviewFailed.value = true
   }
-})
+}
+
+onMounted(load)
 
 const ranges = ['近 7 天', '近 30 天', '本季度']
 const range = ref('近 7 天')
@@ -202,9 +213,10 @@ function exportDaily() {
   toast(`${range.value}的日报已导出`, 'success')
 }
 
-function refresh() {
+async function refresh() {
+  await load()
   const at = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
-  toast(`数据已刷新 · ${at}`, 'success')
+  toast(overviewFailed.value ? '刷新失败，仍显示上一次的数据' : `数据已刷新 · ${at}`, overviewFailed.value ? 'warn' : 'success')
 }
 
 function statusText(s: string) {

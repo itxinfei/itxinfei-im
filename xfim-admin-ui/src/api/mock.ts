@@ -232,7 +232,7 @@ function staffOf(dept: DeptNode): DeptStaff[] {
   return store.deptStaff[dept.id]
 }
 
-export const mockApi = {
+const mockApiRaw = {
   async login(body: { username: string; password: string }): Promise<LoginResult> {
     await wait(320)
     if (!body.username.trim()) throw new Error('请输入账号')
@@ -755,3 +755,33 @@ export const mockApi = {
     return overview
   },
 }
+
+/* ---------------- 故障注入（仅开发环境生效） -------------
+   验错误态用的开关：`localStorage.xf_fail = 'all'` 或写具体方法名
+   （如 `'userList,mailList'`），地址栏也认 `?xf_fail=all`。
+   命中的 mock 方法直接抛「接口异常」，页面必须给出错误态 + 重试，不许白屏。
+   生产构建里 faultList() 恒为空，这段代码等于不存在。 */
+function faultList(): string[] {
+  if (!import.meta.env.DEV) return []
+  const spec = new URLSearchParams(location.search).get('xf_fail') ?? localStorage.getItem('xf_fail') ?? ''
+  return spec
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+}
+
+export const mockApi = new Proxy(mockApiRaw, {
+  get(target, prop, receiver) {
+    const fn = Reflect.get(target, prop, receiver)
+    if (typeof fn !== 'function') return fn
+    const name = String(prop)
+    return async (...args: unknown[]) => {
+      const list = faultList()
+      if (list.includes('all') || list.includes(name)) {
+        await wait(140)
+        throw new Error(`接口异常（mock 注入故障：${name}）`)
+      }
+      return (fn as (...a: unknown[]) => unknown).apply(target, args)
+    }
+  },
+})
