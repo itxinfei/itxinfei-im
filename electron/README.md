@@ -40,6 +40,37 @@ npm start -- --api=http://192.168.20.88:8080
 
 > 注意：`npm start` 读的是 `xfim-web/dist`，改完 Web 代码要先 `npm run build:web`，否则跑的还是旧产物。
 
+## 打包 Windows 安装包
+
+打包会先构建 `xfim-web`，再把产物放进 `resources/web`，不需要额外手工复制：
+
+```powershell
+cd D:\MyCode\xfim\electron
+npm install
+
+# 只生成未压缩目录，用于本地排查
+npm run pack:dir
+
+# 生成安装包 + 便携版（输出到 release/）
+npm run dist:win
+```
+
+国内网络建议先设镜像，避免下载 Electron 和 NSIS 超时：
+
+```powershell
+$env:ELECTRON_MIRROR='https://npmmirror.com/mirrors/electron/'
+$env:ELECTRON_BUILDER_BINARIES_MIRROR='https://npmmirror.com/mirrors/electron-builder-binaries/'
+npm run dist:win
+```
+
+产物：
+
+- `release/XinFeiIM-0.1.0-x64.exe`：NSIS 安装包，可选安装目录，创建桌面/开始菜单快捷方式。
+- `release/XinFeiIM-0.1.0-portable.exe`：免安装便携版。
+- `release/win-unpacked/`：解包目录，`pack:dir` 和 `dist:win` 都会生成一部分，方便直接运行 `心飞 IM.exe`。
+
+安装包未做代码签名，Windows SmartScreen 可能提示「未知发布者」，内部分发选「仍要运行」即可。正式对外发布前需要补签名证书。
+
 ## 壳能力
 
 - 原生窗框，最小 900×600；关闭窗口收进托盘，不退出进程。

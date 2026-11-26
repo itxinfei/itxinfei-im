@@ -10,12 +10,65 @@
   "scripts": {
     "start": "electron .",
     "dev": "electron . --dev",
-    "build:web": "npm --prefix ../xfim-web run build"
+    "build:web": "npm --prefix ../xfim-web run build",
+    "pack:dir": "npm run build:web && electron-builder --dir",
+    "dist:win": "npm run build:web && electron-builder --win"
   },
   "engines": {
     "node": ">=20"
   },
   "devDependencies": {
-    "electron": "45.5.0"
+    "electron": "45.5.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.itxinfei.xfim",
+    "productName": "心飞 IM",
+    "copyright": "Copyright © 2026 itxinfei",
+    "asar": true,
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "icon.png",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../xfim-web/dist",
+        "to": "web"
+      }
+    ],
+    "win": {
+      "icon": "icon.png",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "心飞IM"
+    },
+    "portable": {
+      "artifactName": "XinFeiIM-${version}-portable.exe"
+    },
+    "artifactName": "XinFeiIM-${version}-${arch}.${ext}"
   }
 }

@@ -21,7 +21,10 @@ protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }
 ]);
 
-const DIST_DIR = path.join(__dirname, '..', 'xfim-web', 'dist');
+// 开发时读同仓库 xfim-web/dist；打包后构建产物放在 resources/web
+const DIST_DIR = app.isPackaged
+  ? path.join(process.resourcesPath, 'web')
+  : path.join(__dirname, '..', 'xfim-web', 'dist');
 const ICON_PATH = path.join(__dirname, 'icon.png');
 const DEV_SERVER = 'http://localhost:5210';
 
