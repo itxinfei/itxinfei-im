@@ -339,7 +339,7 @@ onMounted(async () => {
               <span class="app-name">{{ a.name }}</span>
             </button>
             <p v-if="!visibleApps.length" class="list-empty">{{ isFiltering ? '没有匹配的应用' : '暂无常用应用' }}</p>
-            <button class="app-item" type="button" @click="tip('应用中心暂未接入')">
+            <button v-if="!isFiltering" class="app-item" type="button" @click="tip('应用中心暂未接入')">
               <span class="app-icon tone-dashed">
                 <DIcon name="plus" :size="18" />
               </span>
