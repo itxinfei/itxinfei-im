@@ -64,8 +64,9 @@
           <button class="btn btn--sm btn--ghost" @click="sel.clear()">取消选择</button>
         </div>
 
-        <div class="tbl-scroll">
+        <div class="tbl-scroll table-wrap" role="region" tabindex="0" aria-labelledby="users-tbl-cap">
         <table class="table">
+          <caption id="users-tbl-cap" class="sr-only">用户列表</caption>
           <thead>
             <tr>
               <th class="w-check">

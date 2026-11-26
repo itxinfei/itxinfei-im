@@ -44,7 +44,9 @@
     </div>
 
     <div class="card">
+      <div class="table-wrap" role="region" tabindex="0" aria-labelledby="groups-tbl-cap">
       <table class="table">
+        <caption id="groups-tbl-cap" class="sr-only">群组列表</caption>
         <thead>
           <tr>
             <th class="w-id">群号</th>
@@ -104,6 +106,7 @@
           </tr>
         </tbody>
       </table>
+      </div>
 
       <Pager :total="total" :page="page" :pages="pages" :size="size" @size="setSize" @page="setPage" />
     </div>

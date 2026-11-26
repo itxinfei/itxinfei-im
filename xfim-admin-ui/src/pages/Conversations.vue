@@ -38,7 +38,9 @@
     </div>
 
     <div class="card">
+      <div class="table-wrap" role="region" tabindex="0" aria-labelledby="conv-tbl-cap">
       <table class="table">
+        <caption id="conv-tbl-cap" class="sr-only">会话列表</caption>
         <thead>
           <tr>
             <th class="w-check">
@@ -105,6 +107,7 @@
           </tr>
         </tbody>
       </table>
+      </div>
 
       <Pager :total="total" :page="page" :pages="pages" :size="size" @size="setSize" @page="setPage" />
     </div>

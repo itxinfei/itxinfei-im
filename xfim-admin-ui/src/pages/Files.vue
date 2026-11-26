@@ -44,7 +44,9 @@
     </div>
 
     <div class="card">
+      <div class="table-wrap" role="region" tabindex="0" aria-labelledby="files-tbl-cap">
       <table class="table">
+        <caption id="files-tbl-cap" class="sr-only">文件列表</caption>
         <thead>
           <tr>
             <th class="w-id">文件 ID</th>
@@ -106,6 +108,7 @@
           </tr>
         </tbody>
       </table>
+      </div>
 
       <Pager :total="total" :page="page" :pages="pages" :size="size" @size="setSize" @page="setPage" />
     </div>
