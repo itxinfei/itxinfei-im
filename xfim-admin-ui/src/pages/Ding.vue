@@ -6,13 +6,13 @@
       </div>
       <div class="pg-head__act">
         <button class="btn btn--ghost" @click="exportDings"><XIcon name="download" :size="15" /> 导出记录</button>
-        <button class="btn btn--primary" @click="newDrawer = true"><XIcon name="plus" :size="15" color="#fff" /> 新建 DING</button>
+        <button class="btn btn--primary" @click="newDrawer = true"><XIcon name="plus" :size="15" color="var(--xf-text-inverse)" /> 新建 DING</button>
       </div>
     </header>
 
     <section class="stats">
       <div v-for="s in dingStats" :key="s.label" class="mini" :class="`is-${s.tone}`">
-        <span class="mini__ic"><XIcon :name="s.icon" :size="16" color="#fff" /></span>
+        <span class="mini__ic"><XIcon :name="s.icon" :size="16" color="var(--xf-text-inverse)" /></span>
         <div class="mini__body">
           <span class="mini__label">{{ s.label }}</span>
           <b class="mini__val">{{ s.value }}</b>
@@ -714,9 +714,9 @@ async function createDing() {
 }
 
 .search:focus-within {
-  background: #fff;
-  border-color: rgba(27, 125, 255, 0.4);
-  box-shadow: 0 0 0 3px rgba(27, 125, 255, 0.1);
+  background: var(--xf-bg-card);
+  border-color: color-mix(in srgb, var(--xf-brand) 40%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--xf-brand) 10%, transparent);
 }
 
 .search input {
@@ -752,7 +752,7 @@ async function createDing() {
 }
 
 .tabs button.is-on {
-  background: #fff;
+  background: var(--xf-bg-card);
   color: var(--t-1);
   font-weight: 600;
   box-shadow: var(--sd-1);
@@ -784,7 +784,7 @@ async function createDing() {
   border: 1px solid var(--bd-1);
   font-size: var(--fs-1);
   color: var(--t-3);
-  background: #fff;
+  background: var(--xf-bg-card);
   cursor: pointer;
   transition: color 0.16s, border-color 0.16s, background 0.16s;
 }
@@ -795,7 +795,7 @@ async function createDing() {
 
 .chips button.is-on {
   color: var(--c-brand-600);
-  border-color: #cfe1ff;
+  border-color: var(--line-brand);
   background: var(--c-brand-50);
   font-weight: 600;
 }
@@ -864,11 +864,11 @@ async function createDing() {
   border-radius: 50%;
 }
 
-.status.is-pending i { background: var(--c-warn); box-shadow: 0 0 0 3px rgba(255, 136, 0, 0.12); }
-.status.is-confirmed i { background: var(--c-success); box-shadow: 0 0 0 3px rgba(0, 168, 112, 0.12); }
-.status.is-timeout i { background: var(--c-danger); box-shadow: 0 0 0 3px rgba(245, 63, 63, 0.12); }
+.status.is-pending i { background: var(--c-warn); box-shadow: 0 0 0 3px color-mix(in srgb, var(--xf-av-4) 12%, transparent); }
+.status.is-confirmed i { background: var(--c-success); box-shadow: 0 0 0 3px color-mix(in srgb, var(--xf-av-3) 12%, transparent); }
+.status.is-timeout i { background: var(--c-danger); box-shadow: 0 0 0 3px color-mix(in srgb, var(--xf-danger) 12%, transparent); }
 .status.is-revoked { color: var(--t-4); }
-.status.is-revoked i { background: var(--t-4); box-shadow: 0 0 0 3px rgba(169, 177, 189, 0.14); }
+.status.is-revoked i { background: var(--t-4); box-shadow: 0 0 0 3px color-mix(in srgb, var(--xf-text-tertiary) 14%, transparent); }
 
 .acts {
   display: flex;
@@ -885,7 +885,7 @@ async function createDing() {
 }
 
 .linkbtn:hover {
-  background: rgba(27, 125, 255, 0.08);
+  background: color-mix(in srgb, var(--xf-brand) 8%, transparent);
 }
 
 .linkbtn.is-muted {
@@ -952,7 +952,7 @@ async function createDing() {
 
 .pg.is-on {
   background: var(--c-brand);
-  color: #fff;
+  color: var(--xf-text-inverse);
   font-weight: 600;
   box-shadow: var(--sd-brand);
 }
@@ -995,13 +995,13 @@ tr {
   justify-content: center;
   font-size: 12px;
   font-weight: 700;
-  color: #fff;
+  color: var(--xf-text-inverse);
   letter-spacing: 0.4px;
 }
 
-.det__lv.lv-P0 { background: linear-gradient(135deg, #ff6a6a, #f53f3f); box-shadow: 0 8px 18px -8px rgba(245, 63, 63, 0.8); }
-.det__lv.lv-P1 { background: linear-gradient(135deg, #ffa640, #ff8800); box-shadow: 0 8px 18px -8px rgba(255, 136, 0, 0.8); }
-.det__lv.lv-P2 { background: linear-gradient(135deg, #9aa6b8, #7b8798); box-shadow: 0 8px 18px -8px rgba(123, 135, 152, 0.7); }
+.det__lv.lv-P0 { background: var(--grad-danger); box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--xf-danger) 80%, transparent); }
+.det__lv.lv-P1 { background: var(--grad-warn); box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--xf-av-4) 80%, transparent); }
+.det__lv.lv-P2 { background: var(--grad-neutral); box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--xf-text-secondary) 70%, transparent); }
 
 .det__meta {
   min-width: 0;
@@ -1040,7 +1040,7 @@ tr {
   justify-content: space-between;
   gap: 10px;
   padding: 11px 14px;
-  background: #fff;
+  background: var(--xf-bg-card);
   font-size: var(--fs-2);
 }
 
@@ -1126,13 +1126,13 @@ tr {
   height: 9px;
   border-radius: 50%;
   background: var(--t-4);
-  box-shadow: 0 0 0 3px rgba(134, 144, 156, 0.1);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--xf-text-secondary) 10%, transparent);
 }
 
-.tl li.is-brand .tl__dot { background: var(--c-brand); box-shadow: 0 0 0 3px rgba(27, 125, 255, 0.12); }
-.tl li.is-success .tl__dot { background: var(--c-success); box-shadow: 0 0 0 3px rgba(0, 168, 112, 0.12); }
-.tl li.is-warn .tl__dot { background: var(--c-warn); box-shadow: 0 0 0 3px rgba(255, 136, 0, 0.12); }
-.tl li.is-danger .tl__dot { background: var(--c-danger); box-shadow: 0 0 0 3px rgba(245, 63, 63, 0.12); }
+.tl li.is-brand .tl__dot { background: var(--c-brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--xf-brand) 12%, transparent); }
+.tl li.is-success .tl__dot { background: var(--c-success); box-shadow: 0 0 0 3px color-mix(in srgb, var(--xf-av-3) 12%, transparent); }
+.tl li.is-warn .tl__dot { background: var(--c-warn); box-shadow: 0 0 0 3px color-mix(in srgb, var(--xf-av-4) 12%, transparent); }
+.tl li.is-danger .tl__dot { background: var(--c-danger); box-shadow: 0 0 0 3px color-mix(in srgb, var(--xf-danger) 12%, transparent); }
 
 .tl__body {
   flex: 1;
@@ -1216,19 +1216,19 @@ tr {
 
 .adv.is-timeout {
   background: var(--c-danger-50);
-  color: #b02a2a;
+  color: color-mix(in srgb, var(--xf-danger) 55%, var(--xf-text-primary));
   box-shadow: inset 3px 0 0 var(--c-danger);
 }
 
 .adv.is-pending {
   background: var(--c-warn-50);
-  color: #94520a;
+  color: color-mix(in srgb, var(--xf-warning) 55%, var(--xf-text-primary));
   box-shadow: inset 3px 0 0 var(--c-warn);
 }
 
 .adv.is-confirmed {
   background: var(--c-success-50);
-  color: #0a6b48;
+  color: color-mix(in srgb, var(--xf-av-3) 55%, var(--xf-text-primary));
   box-shadow: inset 3px 0 0 var(--c-success);
 }
 
@@ -1240,8 +1240,8 @@ tr {
 
 .btn.is-danger {
   color: var(--c-danger);
-  border-color: #fbd4d4;
-  background: #fff;
+  border-color: var(--line-danger);
+  background: var(--xf-bg-card);
 }
 
 .btn.is-danger:hover {

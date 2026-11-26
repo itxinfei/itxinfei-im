@@ -6,13 +6,13 @@
       </div>
       <div class="pg-head__act">
         <button class="btn btn--ghost" :disabled="!expiredCount" @click="cleanExpired"><XIcon name="refresh" :size="15" /> 清理过期文件{{ expiredCount ? ` (${expiredCount})` : "" }}</button>
-        <button class="btn btn--primary" @click="openUpload"><XIcon name="upload" :size="15" color="#fff" /> 上传文件</button>
+        <button class="btn btn--primary" @click="openUpload"><XIcon name="upload" :size="15" color="var(--xf-text-inverse)" /> 上传文件</button>
       </div>
     </header>
 
     <section class="stats">
       <div v-for="s in fileStats" :key="s.label" class="mini" :class="`is-${s.tone}`">
-        <span class="mini__ic"><XIcon :name="s.icon" :size="16" color="#fff" /></span>
+        <span class="mini__ic"><XIcon :name="s.icon" :size="16" color="var(--xf-text-inverse)" /></span>
         <div class="mini__body">
           <span class="mini__label">{{ s.label }}</span>
           <b class="mini__val">{{ s.value }}</b>
@@ -371,7 +371,7 @@ function typeIcon(t: string) {
   return { doc: 'file', img: 'eye', video: 'video', zip: 'folder', other: 'file' }[t] ?? 'file'
 }
 function typeColor(t: string) {
-  return { doc: '#1b7dff', img: '#0aa8c0', video: '#7e5bff', zip: '#e57800', other: '#86909c' }[t] ?? '#86909c'
+  return { doc: 'var(--xf-brand)', img: 'var(--xf-cyan)', video: 'var(--xf-purple)', zip: 'var(--xf-warning)', other: 'var(--xf-text-secondary)' }[t] ?? 'var(--xf-text-secondary)'
 }
 function statusText(s: string) {
   return { normal: '正常', deleted: '已删除', expired: '已过期' }[s] ?? s
@@ -585,9 +585,9 @@ async function doUpload() {
 }
 
 .search:focus-within {
-  background: #fff;
-  border-color: rgba(27, 125, 255, 0.4);
-  box-shadow: 0 0 0 3px rgba(27, 125, 255, 0.1);
+  background: var(--xf-bg-card);
+  border-color: color-mix(in srgb, var(--xf-brand) 40%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--xf-brand) 10%, transparent);
 }
 
 .search input {
@@ -623,7 +623,7 @@ async function doUpload() {
 }
 
 .tabs button.is-on {
-  background: #fff;
+  background: var(--xf-bg-card);
   color: var(--t-1);
   font-weight: 600;
   box-shadow: var(--sd-1);
@@ -656,7 +656,7 @@ async function doUpload() {
   border: 1px solid var(--bd-1);
   font-size: var(--fs-1);
   color: var(--t-3);
-  background: #fff;
+  background: var(--xf-bg-card);
   cursor: pointer;
   transition: color 0.16s, border-color 0.16s, background 0.16s;
 }
@@ -667,7 +667,7 @@ async function doUpload() {
 
 .chips button.is-on {
   color: var(--c-brand-600);
-  border-color: #cfe1ff;
+  border-color: var(--line-brand);
   background: var(--c-brand-50);
   font-weight: 600;
 }
@@ -715,8 +715,8 @@ async function doUpload() {
 }
 
 .fic.is-doc { background: var(--c-brand-50); }
-.fic.is-img { background: #e6f8fb; }
-.fic.is-video { background: #f1edff; }
+.fic.is-img { background: var(--xf-cyan-light); }
+.fic.is-video { background: var(--xf-purple-light); }
 .fic.is-zip { background: var(--c-warn-50); }
 .fic.is-other { background: var(--bg-soft); }
 
@@ -742,9 +742,9 @@ async function doUpload() {
   border-radius: 50%;
 }
 
-.status.is-normal i { background: var(--c-success); box-shadow: 0 0 0 3px rgba(0, 168, 112, 0.12); }
-.status.is-deleted i { background: var(--t-4); box-shadow: 0 0 0 3px rgba(134, 144, 156, 0.12); }
-.status.is-expired i { background: var(--c-warn); box-shadow: 0 0 0 3px rgba(255, 136, 0, 0.12); }
+.status.is-normal i { background: var(--c-success); box-shadow: 0 0 0 3px color-mix(in srgb, var(--xf-av-3) 12%, transparent); }
+.status.is-deleted i { background: var(--t-4); box-shadow: 0 0 0 3px color-mix(in srgb, var(--xf-text-secondary) 12%, transparent); }
+.status.is-expired i { background: var(--c-warn); box-shadow: 0 0 0 3px color-mix(in srgb, var(--xf-av-4) 12%, transparent); }
 
 .acts {
   display: flex;
@@ -761,7 +761,7 @@ async function doUpload() {
 }
 
 .linkbtn:hover {
-  background: rgba(27, 125, 255, 0.08);
+  background: color-mix(in srgb, var(--xf-brand) 8%, transparent);
 }
 
 .linkbtn.is-muted {
@@ -818,7 +818,7 @@ async function doUpload() {
 
 .pg.is-on {
   background: var(--c-brand);
-  color: #fff;
+  color: var(--xf-text-inverse);
   font-weight: 600;
   box-shadow: var(--sd-brand);
 }
@@ -895,7 +895,7 @@ tr {
   justify-content: space-between;
   gap: 10px;
   padding: 11px 14px;
-  background: #fff;
+  background: var(--xf-bg-card);
   font-size: var(--fs-2);
 }
 
@@ -1006,7 +1006,7 @@ tr {
 }
 
 .life > span {
-  background: #fff;
+  background: var(--xf-bg-card);
   padding: 11px 14px;
   font-size: var(--fs-2);
 }
@@ -1027,8 +1027,8 @@ tr {
 
 .btn.is-danger {
   color: var(--c-danger);
-  border-color: #fbd4d4;
-  background: #fff;
+  border-color: var(--line-danger);
+  background: var(--xf-bg-card);
 }
 
 .btn.is-danger:hover:not(:disabled) {
@@ -1053,7 +1053,7 @@ tr {
   padding: 36px 20px;
   border: 1px dashed var(--bd-1);
   border-radius: var(--r-3);
-  background: #fbfcfe;
+  background: var(--bg-brand-ghost);
   cursor: pointer;
   transition: all 0.16s;
 }
