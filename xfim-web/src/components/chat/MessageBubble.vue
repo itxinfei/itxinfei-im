@@ -48,9 +48,9 @@ function onOpenImage(): void {
     :class="{ self: message.self, compact }"
     @contextmenu.prevent="emit('menu', message, $event)"
   >
-    <DAvatar v-if="!compact" :name="message.author" size="md" class="msg-avatar" />
-    <!-- 同一人连续发言时只占位不重复头像，保证气泡左缘对齐 -->
-    <span v-else class="msg-avatar ghost" aria-hidden="true" />
+    <!-- 每条消息都带自己的头像：头像贴在气泡外侧（别人在左、自己在右），
+         连续发言只收间距、不省头像，和钉钉一致 -->
+    <DAvatar :name="message.author" size="md" class="msg-avatar" />
 
     <div class="msg-body">
       <div v-if="!message.self && !compact" class="sender">
@@ -130,7 +130,7 @@ function onOpenImage(): void {
 <style scoped>
 .msg {
   display: flex;
-  gap: var(--dt-space-3);
+  gap: var(--dt-space-2);
   max-width: 860px;
 }
 
@@ -139,20 +139,14 @@ function onOpenImage(): void {
   flex-direction: row-reverse;
 }
 
+/* 头像与气泡顶端对齐，不跟气泡内的首行文字错位 */
 .msg-avatar {
   margin-top: 2px;
 }
 
-/* 连续消息的头像占位，宽度与 md 头像一致（32px） */
-.msg-avatar.ghost {
-  width: 32px;
-  height: 32px;
-  flex-shrink: 0;
-}
-
-/* 同一发送者的连续消息收紧间距，避免每条都像独立话题 */
+/* 同一发送者的连续消息收紧间距；头像仍各自独立，只压行距不压头像 */
 .msg.compact {
-  margin-top: -8px;
+  margin-top: -4px;
 }
 
 .msg-body {
