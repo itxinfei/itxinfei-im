@@ -1,5 +1,6 @@
 <template>
   <view class="xf-app" :class="{ 'xf-app--dark': isDark }">
+    <XFeedback />
     <view class="status" />
     <XNav title="聊天设置" />
 
@@ -89,6 +90,8 @@
 </template>
 
 <script setup lang="ts">
+import XFeedback from '@/components/XFeedback.vue'
+import { showToast, showModal } from '@/ui/feedback'
 import { computed, ref } from 'vue'
 import { isDark } from '@/store/theme'
 import { onLoad } from '@dcloudio/uni-app'
@@ -97,8 +100,9 @@ import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
 import XSwitch from '@/components/XSwitch.vue'
 import XSheet from '@/components/XSheet.vue'
-import { SESSIONS, DEPTS } from '@/mock'
+import type { Session } from '@/api'
 import { sessions } from '@/store/im'
+import { depts } from '@/store/org'
 
 const id = ref(0)
 const mute = ref(false)
@@ -120,7 +124,7 @@ function openEdit(kind: 'name' | 'notice') {
 function saveEdit() {
   const v = editText.value.trim()
   if (!v) {
-    uni.showToast({ title: '内容不能为空', icon: 'none' })
+    showToast({ title: '内容不能为空', icon: 'none' })
     return
   }
   if (editKind.value === 'name') {
@@ -137,16 +141,18 @@ function saveEdit() {
     // 存储失败不影响本次生效
   }
   editKind.value = ''
-  uni.showToast({ title: '已保存', icon: 'success' })
+  showToast({ title: '已保存', icon: 'success' })
 }
 
 function toSearch() {
   uni.navigateTo({ url: `/pages/search/search?q=${encodeURIComponent(groupName.value)}` })
 }
 
+const FALLBACK: Session = { id: 0, name: '群聊', avatar: '', time: '', summary: '', group: true }
+
 onLoad((q) => {
   id.value = Number(q?.id ?? 0)
-  const s = sessions.find((x) => x.id === id.value) || SESSIONS[0]
+  const s = sessions.find((x) => x.id === id.value) || sessions[0] || FALLBACK
   groupName.value = s.name
   try {
     const n = uni.getStorageSync(`xf-group-${id.value}-name`)
@@ -158,35 +164,37 @@ onLoad((q) => {
   }
 })
 
-const session = computed(() => SESSIONS.find((s) => s.id === id.value) || SESSIONS[0])
+const session = computed<Session>(
+  () => sessions.find((s) => s.id === id.value) || sessions[0] || FALLBACK,
+)
 const isGroup = computed(() => !!session.value.group)
 
-// 群成员取产品设计部前 8 人当示例数据
-const memberList = computed(() => DEPTS[0].members.map((m) => m.name))
+/* 群成员取产品设计部前 8 人当示例数据 */
+const memberList = computed(() => (depts[0]?.members || []).map((m) => m.name))
 
 function toProfile(n: string) {
   uni.navigateTo({ url: `/pages/profile/profile?name=${n}` })
 }
 
 function confirmClear() {
-  uni.showModal({
+  showModal({
     title: '清空聊天记录',
     content: '清空后不可恢复，确定继续吗？',
     confirmColor: '#f53f3f',
     success: (r) => {
-      if (r.confirm) uni.showToast({ title: '已清空', icon: 'success' })
+      if (r.confirm) showToast({ title: '已清空', icon: 'success' })
     },
   })
 }
 
 function confirmQuit() {
-  uni.showModal({
+  showModal({
     title: '退出群聊',
     content: '退出后将不再接收该群消息',
     confirmColor: '#f53f3f',
     success: (r) => {
       if (r.confirm) {
-        uni.showToast({ title: '已退出', icon: 'success' })
+        showToast({ title: '已退出', icon: 'success' })
         setTimeout(() => uni.navigateBack(), 800)
       }
     },
@@ -198,7 +206,7 @@ function invite() {
   const code = `XFIM-${id.value}-8K2M9Q`
   uni.setClipboardData({
     data: `邀请你加入「${groupName.value}」，邀请码：${code}`,
-    success: () => uni.showToast({ title: '邀请码已复制', icon: 'success' }),
+    success: () => showToast({ title: '邀请码已复制', icon: 'success' }),
   })
 }
 </script>

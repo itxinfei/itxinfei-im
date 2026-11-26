@@ -1,5 +1,6 @@
 <template>
   <view class="xf-app" :class="{ 'xf-app--dark': isDark }">
+    <XFeedback />
     <view class="status" />
     <XNav title="设置" />
 
@@ -92,6 +93,8 @@
 </template>
 
 <script setup lang="ts">
+import XFeedback from '@/components/XFeedback.vue'
+import { showToast, showModal } from '@/ui/feedback'
 import { ref } from 'vue'
 import { isDark, followSystem, setMode } from '@/store/theme'
 import XNav from '@/components/XNav.vue'
@@ -135,25 +138,25 @@ function onDark(v: boolean) {
 }
 
 function clearCache() {
-  uni.showModal({
+  showModal({
     title: '清除缓存',
     content: '将清除图片与文件缓存，聊天记录不会丢失',
     success: (r) => {
       if (r.confirm) {
         cache.value = '0 B'
-        uni.showToast({ title: '已清除', icon: 'success' })
+        showToast({ title: '已清除', icon: 'success' })
       }
     },
   })
 }
 
 function logout() {
-  uni.showModal({
+  showModal({
     title: '退出登录',
     content: '退出后需要重新登录',
     confirmColor: '#f53f3f',
     success: (r) => {
-      if (r.confirm) uni.showToast({ title: '已退出', icon: 'success' })
+      if (r.confirm) showToast({ title: '已退出', icon: 'success' })
     },
   })
 }

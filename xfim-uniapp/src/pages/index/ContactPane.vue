@@ -29,7 +29,7 @@
             <XIcon name="users" :size="19" color="var(--c-brand)" />
           </view>
           <text class="row__label">我的群组</text>
-          <text class="row__value">5</text>
+          <text class="row__value">{{ groupCount }}</text>
           <XIcon name="chevronRight" :size="14" color="var(--t-4)" />
         </view>
         <view class="row" @tap="openAppCenter('通讯录')">
@@ -37,18 +37,18 @@
             <XIcon name="building" :size="19" color="var(--c-brand)" />
           </view>
           <text class="row__label">组织通讯录</text>
-          <text class="row__value">32 位</text>
+          <text class="row__value">{{ memberCount }} 位</text>
           <XIcon name="chevronRight" :size="14" color="var(--t-4)" />
         </view>
       </view>
 
       <view class="sechead">
         <text class="sechead__txt">组织架构</text>
-        <text class="sechead__sub">32 人 · 5 个部门</text>
+        <text class="sechead__sub">{{ memberCount }} 人 · {{ depts.length }} 个部门</text>
       </view>
 
       <view class="card">
-        <view v-for="d in DEPTS" :key="d.name" class="dept">
+        <view v-for="d in depts" :key="d.name" class="dept">
           <view class="row row--dept" @tap="toggle(d.name)">
             <view class="row__ico">
               <XIcon name="building" :size="19" color="var(--c-brand)" />
@@ -71,20 +71,26 @@
       </view>
 
       <view class="foot">
-        <text class="foot__txt">已显示 5 个部门，点击部门展开成员</text>
+        <text class="foot__txt">已显示 {{ depts.length }} 个部门，点击部门展开成员</text>
       </view>
     </scroll-view>
   </view>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { showModal } from '@/ui/feedback'
+import { computed, ref } from 'vue'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
-import { DEPTS, type OrgMember } from '@/mock'
+import { type OrgMember } from '@/api/types'
+import { depts, memberTotal } from '@/store/org'
+import { sessions } from '@/store/im'
 import { openAppCenter } from '@/store/apps'
 
 const open = ref('产品设计部')
+
+const memberCount = computed(() => memberTotal())
+const groupCount = computed(() => sessions.filter((s) => s.group).length)
 
 function toggle(name: string) {
   open.value = open.value === name ? '' : name
@@ -99,7 +105,7 @@ function toSearch() {
 }
 
 function newFriends() {
-  uni.showModal({
+  showModal({
     title: '新的好友（4）',
     content: '张三、李四、王五、赵六 申请与你成为同事，可在搜索页确认。',
     cancelText: '稍后处理',
@@ -110,11 +116,12 @@ function newFriends() {
   })
 }
 
-/* 群组不再空提示：列出真实会话，点确认直接进第一个群 */
+/* 群组不再空提示：直接列会话里的真实群，点确认进消息页 */
 function myGroups() {
-  uni.showModal({
-    title: '我的群组（5）',
-    content: '产品需求评审群\n设计评审群\n全员公告群\n供应商协同群\n值班交接群',
+  const groups = sessions.filter((s) => s.group)
+  showModal({
+    title: `我的群组（${groups.length}）`,
+    content: groups.map((g) => g.name).join('\n'),
     cancelText: '关闭',
     confirmText: '进入列表',
     success: (r) => {

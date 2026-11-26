@@ -9,17 +9,17 @@
 
     <scroll-view scroll-y class="list" :show-scrollbar="false">
       <view class="profile" @tap="toProfile">
-        <XAvatar :name="ME.avatar" :size="56" />
+        <XAvatar :name="me.avatar" :size="56" />
         <view class="profile__info">
           <view class="profile__name-row">
-            <text class="profile__name">{{ ME.name }}</text>
+            <text class="profile__name">{{ me.name }}</text>
             <view class="profile__vip">
               <XIcon name="star" :size="11" color="var(--c-warning)" />
-              <text class="profile__vip-txt">{{ ME.vip }}</text>
+              <text class="profile__vip-txt">{{ me.vip }}</text>
             </view>
           </view>
-          <text class="profile__acc">{{ ME.account }}</text>
-          <text class="profile__dept">{{ ME.dept }} · {{ ME.title }}</text>
+          <text class="profile__acc">{{ me.account }}</text>
+          <text class="profile__dept">{{ me.dept }} · {{ me.title }}</text>
         </view>
         <XIcon name="chevronRight" :size="15" color="var(--t-4)" />
       </view>
@@ -59,9 +59,10 @@
 </template>
 
 <script setup lang="ts">
+import { showToast, showModal } from '@/ui/feedback'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
-import { ME } from '@/mock'
+import { me } from '@/store/me'
 
 /* 图标统一为品牌单色底，避免一页出现五种色块（11 规范：纯色、统一圆角） */
 const ICON_COLOR = 'var(--c-brand)'
@@ -81,7 +82,7 @@ const list2 = [
 ]
 
 function toast(t: string) {
-  uni.showToast({ title: t, icon: 'none' })
+  showToast({ title: t, icon: 'none' })
 }
 
 function onRow(it: { label: string }) {
@@ -94,7 +95,7 @@ function onRow(it: { label: string }) {
 /* 「帮助与反馈」「关于」给真实落点：前者给渠道，后者进关于页 */
 function onRow2(it: { label: string }) {
   if (it.label === '关于 心飞IM') return toAbout()
-  uni.showModal({
+  showModal({
     title: '帮助与反馈',
     content: '遇到问题可发邮件至 support@xfim.cn，或在群内 @ 管理员，工作日内 4 小时响应。',
     showCancel: false,
@@ -115,7 +116,7 @@ function toAbout() {
 }
 
 function toProfile() {
-  uni.navigateTo({ url: `/pages/profile/profile?name=${ME.name}` })
+  uni.navigateTo({ url: `/pages/profile/profile?name=${me.name}` })
 }
 </script>
 

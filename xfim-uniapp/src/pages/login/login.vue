@@ -1,5 +1,6 @@
 <template>
   <view class="xf-app login" :class="{ 'xf-app--dark': isDark }">
+    <XFeedback />
     <view class="xf-status" />
 
     <view class="main">
@@ -77,6 +78,8 @@
 </template>
 
 <script setup lang="ts">
+import XFeedback from '@/components/XFeedback.vue'
+import { showModal } from '@/ui/feedback'
 import { ref } from 'vue'
 import XIcon from '@/components/XIcon.vue'
 import { isDark } from '@/store/theme'
@@ -136,7 +139,7 @@ function toDoc(kind: 'user' | 'privacy') {
 }
 
 function toHelp() {
-  uni.showModal({
+  showModal({
     title: '忘记密码',
     content: '请联系企业管理员重置密码，或使用绑定的手机号接收验证码重置。',
     showCancel: false,

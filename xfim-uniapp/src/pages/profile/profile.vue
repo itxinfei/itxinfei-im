@@ -1,5 +1,6 @@
 <template>
   <view class="xf-app" :class="{ 'xf-app--dark': isDark }">
+    <XFeedback />
     <view class="status" />
     <XNav title="个人资料">
       <template #right>
@@ -45,7 +46,7 @@
         <XIcon name="message" :size="18" color="#ffffff" />
         <text class="btn__txt btn__txt--primary">发消息</text>
       </view>
-      <view class="btn" @tap="toast('视频通话')">
+      <view class="btn" @tap="videoCall">
         <XIcon name="video" :size="18" color="var(--c-brand)" />
         <text class="btn__txt">视频通话</text>
       </view>
@@ -54,13 +55,17 @@
 </template>
 
 <script setup lang="ts">
+import XFeedback from '@/components/XFeedback.vue'
+import { showToast } from '@/ui/feedback'
 import { computed, ref } from 'vue'
 import { isDark } from '@/store/theme'
 import { onLoad } from '@dcloudio/uni-app'
 import XNav from '@/components/XNav.vue'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
-import { DEPTS, ME } from '@/mock'
+import { depts } from '@/store/org'
+import { me } from '@/store/me'
+import { sessions } from '@/store/im'
 
 const name = ref('张三')
 
@@ -69,15 +74,15 @@ onLoad((q) => {
 })
 
 const member = computed(() => {
-  for (const d of DEPTS) {
+  for (const d of depts) {
     const hit = d.members.find((m) => m.name === name.value)
     if (hit) return hit
   }
-  return { name: ME.name, title: ME.title, dept: ME.dept, phone: '138****1024' }
+  return { name: me.name, title: me.title, dept: me.dept, phone: '138****1024' }
 })
 
 const leader = computed(() => {
-  const d = DEPTS.find((x) => x.name === member.value.dept)
+  const d = depts.find((x) => x.name === member.value.dept)
   return d ? d.leader : '—'
 })
 
@@ -94,14 +99,16 @@ const fields = computed(() => [
   { k: '汇报给', v: leader.value },
 ])
 
-const groups = ['产品需求评审群', '技术架构组', '前端开发小组', '产品设计部']
+const groups = computed(() =>
+  sessions.filter((s) => s.group).map((s) => s.name).slice(0, 4),
+)
 
 function toChat() {
   uni.navigateTo({ url: '/pages/chat/chat?id=1' })
 }
 
-function toast(t: string) {
-  uni.showToast({ title: `正在发起「${t}」`, icon: 'none' })
+function videoCall() {
+  showToast({ title: '移动端视频通话暂未开放，可先用桌面端发起', icon: 'none' })
 }
 </script>
 

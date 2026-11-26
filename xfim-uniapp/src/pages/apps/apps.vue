@@ -1,5 +1,6 @@
 <template>
   <view class="xf-app" :class="{ 'xf-app--dark': isDark }">
+    <XFeedback />
     <view class="status" />
     <XNav title="应用中心" />
 
@@ -71,6 +72,8 @@
 </template>
 
 <script setup lang="ts">
+import XFeedback from '@/components/XFeedback.vue'
+import { showToast } from '@/ui/feedback'
 import { computed, ref } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import { isDark } from '@/store/theme'
@@ -270,7 +273,7 @@ function openApp(a: AppItem) {
 function launch() {
   const name = active.value?.label ?? ''
   active.value = null
-  uni.showToast({ title: `正在打开「${name}」`, icon: 'none' })
+  showToast({ title: `正在打开「${name}」`, icon: 'none' })
 }
 
 function locate(name: string) {

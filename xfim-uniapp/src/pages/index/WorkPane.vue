@@ -4,11 +4,11 @@
       <view class="hero__top">
         <view class="hero__user">
           <view class="hero__av">
-            <XAvatar :name="ME.avatar" :size="46" />
+            <XAvatar :name="me.avatar" :size="46" />
           </view>
           <view class="hero__info">
-            <text class="hero__name">{{ ME.name }}</text>
-            <text class="hero__dept">{{ ME.dept }} · {{ ME.title }}</text>
+            <text class="hero__name">{{ me.name }}</text>
+            <text class="hero__dept">{{ me.dept }} · {{ me.title }}</text>
           </view>
         </view>
         <view class="hero__bell" @tap="notice">
@@ -41,7 +41,7 @@
       </view>
 
       <view class="quick">
-        <view v-for="q in QUICK_ACTIONS" :key="q.label" class="quick__item" @tap="openApps(q.label)">
+        <view v-for="q in quickApps" :key="q.label" class="quick__item" @tap="openApps(q.label)">
           <view class="quick__ico" :style="{ background: q.bg }">
             <XIcon :name="q.icon" :size="22" :color="q.color" />
           </view>
@@ -58,7 +58,7 @@
       </view>
 
       <view class="apps">
-        <view v-for="a in COMMON_APPS" :key="a.label" class="apps__item" @tap="openApps(a.label)">
+        <view v-for="a in commonApps" :key="a.label" class="apps__item" @tap="openApps(a.label)">
           <view class="apps__ico" :style="{ background: a.bg }">
             <XIcon :name="a.icon" :size="24" :color="a.color" />
             <view v-if="a.badge" class="apps__badge">
@@ -96,10 +96,12 @@
 </template>
 
 <script setup lang="ts">
+import { showToast } from '@/ui/feedback'
 import { ref } from 'vue'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
-import { COMMON_APPS, ME, QUICK_ACTIONS } from '@/mock'
+import { commonApps, quickApps } from '@/store/catalog'
+import { me } from '@/store/me'
 import { openAppCenter } from '@/store/apps'
 import { unreadCount } from '@/store/notice'
 
@@ -107,7 +109,7 @@ const punched = ref(false)
 
 function punch() {
   punched.value = !punched.value
-  uni.showToast({ title: punched.value ? '已下班打卡 18:06' : '已上班打卡 09:02', icon: 'none' })
+  showToast({ title: punched.value ? '已下班打卡 18:06' : '已上班打卡 09:02', icon: 'none' })
 }
 
 /* 点应用直接进应用中心并定位到该应用，找不到就停在列表 */

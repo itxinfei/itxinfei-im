@@ -1,5 +1,6 @@
 <template>
   <view class="xf-app chat" :class="{ 'xf-app--dark': isDark }">
+    <XFeedback />
     <view class="status" />
     <view class="nav">
       <view class="nav__back" @tap="back">
@@ -97,8 +98,8 @@
           </view>
         </view>
 
-        <view v-if="m.mine" class="mrow__av-self" @tap="toProfile(ME.name)">
-          <XAvatar :name="ME.avatar" :size="36" />
+        <view v-if="m.mine" class="mrow__av-self" @tap="toProfile(me.name)">
+          <XAvatar :name="me.avatar" :size="36" />
         </view>
       </view>
 
@@ -236,14 +237,18 @@
 </template>
 
 <script setup lang="ts">
+import XFeedback from '@/components/XFeedback.vue'
+import { showToast } from '@/ui/feedback'
 import { computed, nextTick, ref, watch } from 'vue'
 import { isDark } from '@/store/theme'
 import { onLoad } from '@dcloudio/uni-app'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
 import XSheet from '@/components/XSheet.vue'
-import { ME, MESSAGES, SESSIONS, type Msg } from '@/mock'
-import { markRead, sessions } from '@/store/im'
+import { type Msg } from '@/api/types'
+import { messageApi } from '@/api'
+import { markRead, sessions, touchSession } from '@/store/im'
+import { me } from '@/store/me'
 
 const subtitle = ref('8 人 · 3 人在线')
 const currentId = ref(0)
@@ -251,7 +256,7 @@ const currentId = ref(0)
 const title = computed(
   () => sessions.find((x) => x.id === currentId.value)?.name ?? '产品需求评审群',
 )
-const msgs = ref<Msg[]>([...MESSAGES])
+const msgs = ref<Msg[]>([])
 const draft = ref('')
 const plusOpen = ref(false)
 const emojiOpen = ref(false)
@@ -275,7 +280,7 @@ const fwdList = computed(() => {
 const SECRET_TIPS = ['消息仅在当前两台设备间加密传输', '发出后 60 秒自动销毁，不落云端', '对方截屏会在本会话内提示']
 
 /** 单聊的副标题是「在线」，用绿色表达；群聊的「N 人在线」保持次要灰 */
-const isGroupChat = computed(() => !!SESSIONS.find((x) => x.id === currentId.value)?.group)
+const isGroupChat = computed(() => !!sessions.find((x) => x.id === currentId.value)?.group)
 
 const EMOJIS = [
   '😀', '😄', '😁', '😆', '😅', '😂', '🙂', '😊', '😇',
@@ -301,17 +306,25 @@ onLoad((q) => {
   const id = Number(q?.id ?? 0)
   currentId.value = id
   markRead(id)
-  const s = SESSIONS.find((x) => x.id === id)
-  if (!s) return
-  subtitle.value = s.group ? '8 人 · 3 人在线' : '在线'
-  if (!s.group) {
-    // 单聊：换一套更贴近一对一的上下文，避免看起来像群聊
-    msgs.value = MESSAGES.filter((m) => m.type !== 'system').slice(0, 5)
-  }
+  const s = sessions.find((x) => x.id === id)
+  subtitle.value = s && !s.group ? '在线' : '8 人 · 3 人在线'
+  void loadMessages()
   // 首帧渲染慢，隔一会儿再贴一次底，避免进会话时最后一行被输入栏压住
   scrollToEnd(80)
   setTimeout(() => scrollToEnd(0), 320)
 })
+
+/** 历史消息走接口；单聊仍按原设计只取近 5 条、不带系统提示 */
+async function loadMessages() {
+  try {
+    const list = await messageApi.list(currentId.value)
+    msgs.value = isGroupChat.value ? list : list.filter((m) => m.type !== 'system').slice(0, 5)
+  } catch {
+    msgs.value = []
+    showToast({ title: '消息加载失败，下拉重试', icon: 'none' })
+  }
+  scrollToEnd(0)
+}
 
 function back() {
   uni.navigateBack()
@@ -336,7 +349,7 @@ function openSecret() {
 function toggleSecret() {
   secretOn.value = !secretOn.value
   secretOpen.value = false
-  uni.showToast({ title: secretOn.value ? '密聊已开启' : '已关闭密聊', icon: 'none' })
+  showToast({ title: secretOn.value ? '密聊已开启' : '已关闭密聊', icon: 'none' })
 }
 
 function toSettings() {  uni.navigateTo({ url: `/pages/settings/settings?id=${currentId.value}` })
@@ -377,19 +390,33 @@ function scrollToEnd(delay = 30) {
 function send() {
   const t = draft.value.trim()
   if (!t) return
+  const tempId = -Date.now()
+  const secret = secretOn.value
   msgs.value.push({
-    id: Date.now(),
+    id: tempId,
     mine: true,
     time: nowTime(),
     type: 'text',
     text: t,
     readCount: '未读',
-    secret: secretOn.value,
+    secret,
   })
   draft.value = ''
   plusOpen.value = false
   emojiOpen.value = false
   scrollToEnd()
+
+  /* 先上屏再落接口：网络慢时输入不卡；失败保留气泡并提示，用户能看到自己发过什么 */
+  void messageApi
+    .send(currentId.value, t)
+    .then((m) => {
+      const at = msgs.value.findIndex((x) => x.id === tempId)
+      if (at >= 0) msgs.value[at] = { ...m, secret: secret || undefined }
+      touchSession(currentId.value, secret ? '[密聊] 新消息' : t, m.time || nowTime())
+    })
+    .catch(() => {
+      showToast({ title: '发送失败，请重试', icon: 'none' })
+    })
 }
 
 /* 面板一展开消息区就变矮，滚动位置不跟过去会露出半行气泡，所以必须重新贴底 */
@@ -428,7 +455,7 @@ function openActs(m: Msg) {
 function actCopy() {
   uni.setClipboardData({
     data: actMsg.value?.text ?? '',
-    success: () => uni.showToast({ title: '已复制', icon: 'none' }),
+    success: () => showToast({ title: '已复制', icon: 'none' }),
   })
   actMsg.value = null
 }
@@ -471,7 +498,7 @@ function doForward() {
   forwardOpen.value = false
   forwardTo.value = []
   actMsg.value = null
-  uni.showToast({ title: `已转发给 ${n} 个会话`, icon: 'none' })
+  showToast({ title: `已转发给 ${n} 个会话`, icon: 'none' })
 }
 
 function actRecall() {
@@ -479,7 +506,8 @@ function actRecall() {
   const id = actMsg.value.id
   msgs.value = msgs.value.filter((m) => m.id !== id)
   actMsg.value = null
-  uni.showToast({ title: '已撤回', icon: 'none' })
+  void messageApi.recall(currentId.value, id).catch(() => {})
+  showToast({ title: '已撤回', icon: 'none' })
 }
 
 function actDelete() {
@@ -500,7 +528,7 @@ function nowTime() {
 
 function plusTap(label: string) {
   plusOpen.value = false
-  uni.showToast({ title: `正在打开「${label}」`, icon: 'none' })
+  showToast({ title: `正在打开「${label}」`, icon: 'none' })
 }
 </script>
 

@@ -1,5 +1,6 @@
 <template>
   <view class="xf-app" :class="{ 'xf-app--dark': isDark }">
+    <XFeedback />
     <view class="status" />
     <XNav title="通知">
       <template #right>
@@ -70,6 +71,8 @@
 </template>
 
 <script setup lang="ts">
+import XFeedback from '@/components/XFeedback.vue'
+import { showToast } from '@/ui/feedback'
 import { computed, ref } from 'vue'
 import { isDark } from '@/store/theme'
 import XNav from '@/components/XNav.vue'
@@ -77,7 +80,7 @@ import XIcon from '@/components/XIcon.vue'
 import XSheet from '@/components/XSheet.vue'
 import { openAppCenter } from '@/store/apps'
 import { notices, readAll, readOne, unreadCount } from '@/store/notice'
-import type { Notice, NoticeKind } from '@/mock'
+import type { Notice, NoticeKind } from '@/api/types'
 
 /** 五类通知各给一个语义图标，颜色沿用全局令牌，不另造色 */
 const META: Record<NoticeKind, { icon: string; color: string; bg: string; btn: string; to: string }> = {
@@ -107,11 +110,11 @@ function open(n: Notice) {
 
 function doReadAll() {
   if (!unreadCount.value) {
-    uni.showToast({ title: '没有未读通知', icon: 'none' })
+    showToast({ title: '没有未读通知', icon: 'none' })
     return
   }
   readAll()
-  uni.showToast({ title: '已全部标为已读', icon: 'none' })
+  showToast({ title: '已全部标为已读', icon: 'none' })
 }
 
 function go() {

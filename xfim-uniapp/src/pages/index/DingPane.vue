@@ -18,7 +18,7 @@
     </view>
 
     <scroll-view scroll-y class="list" :show-scrollbar="false">
-      <view v-for="(d, i) in list" :key="i" class="ding" @tap="openDing(d)">
+      <view v-for="d in list" :key="d.id ?? d.title" class="ding" @tap="openDing(d)">
         <view class="ding__row">
           <text class="ding__title">{{ d.title }}</text>
         </view>
@@ -34,7 +34,7 @@
 
       <view v-if="!list.length" class="empty">
         <XIcon name="bell" :size="40" color="var(--t-4)" />
-        <text class="empty__txt">暂无 DING</text>
+        <text class="empty__txt">{{ tab === 'in' ? '没有收到的 DING' : '没有发出的 DING' }}</text>
       </view>
 
       <view class="list__foot" />
@@ -52,38 +52,42 @@
 </template>
 
 <script setup lang="ts">
+import { showToast } from '@/ui/feedback'
 import { computed, ref } from 'vue'
 import XIcon from '@/components/XIcon.vue'
 import XSheet from '@/components/XSheet.vue'
-import { DINGS_IN, DINGS_OUT, type DingItem } from '@/mock'
+import { type DingItem } from '@/api/types'
+import { confirmDing as confirmDingApi, dingsIn, dingsOut } from '@/store/ding'
 
 const tab = ref('in')
-/* DING 的确认要能落到数据上，所以拷一份本地可变状态，而不是直接读常量 */
-const incoming = ref<DingItem[]>(DINGS_IN.map((d) => ({ ...d })))
-const outgoing = ref<DingItem[]>(DINGS_OUT.map((d) => ({ ...d })))
-const list = computed(() => (tab.value === 'in' ? incoming.value : outgoing.value))
-const pendingCount = computed(() => incoming.value.filter((d) => d.status === 'pending').length)
+/* 收发列表由 store 持有，接口刷新与确认动作都在 store 里落库 */
+const list = computed(() => (tab.value === 'in' ? dingsIn : dingsOut))
+const pendingCount = computed(() => dingsIn.filter((d) => d.status === 'pending').length)
 const active = ref<DingItem | null>(null)
+
+function toast(t: string) {
+  showToast({ title: `正在打开「${t}」`, icon: 'none' })
+}
 
 function openDing(d: DingItem) {
   if (d.status === 'pending') {
     active.value = d
     return
   }
-  uni.showToast({ title: `查看：「${d.title.slice(0, 12)}…」`, icon: 'none' })
+  showToast({ title: `查看：「${d.title.slice(0, 12)}…」`, icon: 'none' })
 }
 
-function confirmDing() {
+async function confirmDing() {
   if (!active.value) return
-  active.value.status = 'done'
-  active.value.statusText = '已确认'
+  const id = active.value.id
   active.value = null
-  uni.showToast({ title: '已确认收到', icon: 'success' })
+  await confirmDingApi(id)
+  showToast({ title: '已确认收到', icon: 'success' })
 }
 
 function remindLater() {
   active.value = null
-  uni.showToast({ title: '已设为稍后提醒', icon: 'none' })
+  showToast({ title: '已设为稍后提醒', icon: 'none' })
 }
 </script>
 
