@@ -70,7 +70,7 @@
           <thead>
             <tr>
               <th class="w-check">
-                <XCheck :checked="sel.allOn.value" :mixed="sel.partOn.value" @toggle="sel.toggleAll()" />
+                <XCheck label="全选当前页" :checked="sel.allOn.value" :mixed="sel.partOn.value" @toggle="sel.toggleAll()" />
               </th>
               <th>用户</th>
               <th class="w-dept">部门</th>
@@ -97,7 +97,7 @@
             </td>
           </tr><tr v-for="u in paged" :key="u.id" :class="{ 'is-picked': sel.has(u.id) }" @click="openDrawer(u)">
               <td class="w-check">
-                <XCheck :checked="sel.has(u.id)" @toggle="sel.toggle(u.id)" />
+                <XCheck :label="`选择 ${u.name}`" :checked="sel.has(u.id)" @toggle="sel.toggle(u.id)" />
               </td>
               <td>
                 <div class="usr">
@@ -927,7 +927,7 @@ const { sorted, paged, total, page, pages, size, sizeOptions, sortKey, sortDir, 
 })
 
 /* ---------- 多选与批量启停 ---------- */
-const sel = useSelection(sorted)
+const sel = useSelection(paged)
 const bulkBusy = ref(false)
 
 watch([kw, status, dept], () => sel.clear())

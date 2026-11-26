@@ -265,7 +265,7 @@
           </div>
           <ul class="mpick__list">
             <li v-for="c in candView" :key="c.id" :class="{ 'is-on': isPicked(c.id) }">
-              <XCheck :checked="isPicked(c.id)" :disabled="memBusy" @toggle="togglePick(c.id)" />
+              <XCheck :label="`选择 ${c.name} 加入本群`" :checked="isPicked(c.id)" :disabled="memBusy" @toggle="togglePick(c.id)" />
               <XAvatar :name="c.name" :seed="c.id" :size="30" />
               <div class="mpick__t" @click="togglePick(c.id)">
                 <b>{{ c.name }}</b>

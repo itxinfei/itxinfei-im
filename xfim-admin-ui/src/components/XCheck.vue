@@ -1,10 +1,12 @@
 <template>
-  <label class="xcheck" :class="{ 'is-disabled': disabled }" title="选择">
+  <!-- 勾选框本身没有可见文字，必须由调用方给出可读名称，否则读屏只会念「复选框」 -->
+  <label class="xcheck" :class="{ 'is-disabled': disabled }">
     <input
       type="checkbox"
       :checked="checked"
       :indeterminate.prop="mixed"
       :disabled="disabled"
+      :aria-label="label"
       @click.stop
       @change="$emit('toggle')"
     />
@@ -18,7 +20,7 @@
 <script setup lang="ts">
 import XIcon from '@/components/XIcon.vue'
 
-defineProps<{ checked?: boolean; mixed?: boolean; disabled?: boolean }>()
+defineProps<{ checked?: boolean; mixed?: boolean; disabled?: boolean; label: string }>()
 defineEmits<{ (e: 'toggle'): void }>()
 </script>
 
