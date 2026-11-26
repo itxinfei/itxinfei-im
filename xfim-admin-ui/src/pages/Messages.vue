@@ -544,7 +544,7 @@ async function markRisk() {
   border-radius: 6px;
   font-size: 11px;
   line-height: 20px;
-  color: color-mix(in srgb, var(--xf-danger) 55%, var(--xf-text-primary));
+  color: var(--text-danger);
   background: var(--c-danger-50);
 }
 
@@ -728,7 +728,7 @@ tr {
 .quote.is-risk {
   background: var(--c-danger-50);
   border-left-color: var(--c-danger);
-  color: color-mix(in srgb, var(--xf-danger) 55%, var(--xf-text-primary));
+  color: var(--text-danger);
 }
 
 /* 气泡 */

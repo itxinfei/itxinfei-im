@@ -52,6 +52,14 @@
   --line-danger: color-mix(in srgb, var(--xf-danger) 26%, #fff);
   --bg-brand-ghost: color-mix(in srgb, var(--xf-brand) 3%, #fff);
 
+  /* 深色语义文字：浅底上的警示/成功/紫色小字，用语义色压暗到能过对比度又不刺眼 */
+  --text-danger: color-mix(in srgb, var(--xf-danger) 78%, var(--xf-text-primary));
+  --text-danger-deep: color-mix(in srgb, var(--xf-danger) 55%, var(--xf-text-primary));
+  --text-warn: color-mix(in srgb, var(--xf-warning) 72%, var(--xf-text-primary));
+  --text-success: color-mix(in srgb, var(--xf-av-3) 78%, var(--xf-text-primary));
+  --text-violet: color-mix(in srgb, var(--xf-purple) 70%, var(--xf-text-primary));
+  --text-brand-strong: color-mix(in srgb, var(--xf-brand-hover) 62%, var(--xf-text-primary));
+
   /* 登录页深色主视觉：纯色藏青底 + 工程网格。深色皮肤的色值只允许待在这一段 */
   --hero-bg: #0d2247;
   --hero-accent: #9dc4ff;

@@ -95,14 +95,14 @@ svg {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #d5dae3;
+  background: color-mix(in srgb, var(--xf-text-secondary) 22%, #fff);
   border-radius: var(--r-full);
   border: 2px solid transparent;
   background-clip: content-box;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #bcc4d0;
+  background: color-mix(in srgb, var(--xf-text-secondary) 35%, #fff);
   background-clip: content-box;
 }
 
@@ -164,15 +164,15 @@ svg {
 
 .btn--primary {
   border-color: transparent;
-  background: linear-gradient(135deg, #2a8bff, var(--c-brand));
+  background: var(--grad-brand);
   color: #fff;
   box-shadow: var(--sd-brand);
 }
 
 .btn--primary:hover {
-  background: linear-gradient(135deg, #3d97ff, #1673f0);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--xf-brand) 72%, #fff), var(--xf-brand-hover));
   color: #fff;
-  box-shadow: 0 10px 26px -8px rgba(27, 125, 255, 0.6);
+  box-shadow: 0 10px 26px -8px color-mix(in srgb, var(--xf-brand) 60%, transparent);
 }
 
 .btn--ghost {
@@ -186,14 +186,14 @@ svg {
 
 .btn--danger {
   border-color: transparent;
-  background: linear-gradient(135deg, #ff5f5f, var(--c-danger));
+  background: var(--grad-danger);
   color: #fff;
-  box-shadow: 0 8px 20px -8px rgba(245, 63, 63, 0.62);
+  box-shadow: 0 8px 20px -8px color-mix(in srgb, var(--xf-danger) 62%, transparent);
 }
 
 .btn--danger:hover {
   color: #fff;
-  background: linear-gradient(135deg, #ff7272, #e63535);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--xf-danger) 72%, #fff), color-mix(in srgb, var(--xf-danger) 88%, var(--xf-text-primary)));
 }
 
 .btn--sm {
@@ -233,7 +233,7 @@ svg {
 
 .field:focus {
   border-color: var(--c-brand-300);
-  box-shadow: 0 0 0 3px rgba(27, 125, 255, 0.12);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--xf-brand) 12%, transparent);
 }
 
 /* ---------- 小指标条（DING / 消息审计共用） ---------- */
@@ -272,23 +272,23 @@ svg {
 }
 
 .mini.is-brand .mini__ic {
-  background: linear-gradient(135deg, #2a8bff, #1b7dff);
-  box-shadow: 0 6px 14px -6px rgba(27, 125, 255, 0.7);
+  background: var(--grad-brand);
+  box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--xf-brand) 70%, transparent);
 }
 
 .mini.is-warn .mini__ic {
-  background: linear-gradient(135deg, #ff9f2e, #ff8800);
-  box-shadow: 0 6px 14px -6px rgba(255, 136, 0, 0.65);
+  background: var(--grad-warn);
+  box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--xf-av-4) 65%, transparent);
 }
 
 .mini.is-danger .mini__ic {
-  background: linear-gradient(135deg, #ff6a6a, #f53f3f);
-  box-shadow: 0 6px 14px -6px rgba(245, 63, 63, 0.65);
+  background: var(--grad-danger);
+  box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--xf-danger) 65%, transparent);
 }
 
 .mini.is-success .mini__ic {
-  background: linear-gradient(135deg, #14b37c, #00a870);
-  box-shadow: 0 6px 14px -6px rgba(0, 168, 112, 0.65);
+  background: var(--grad-success);
+  box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--xf-av-3) 65%, transparent);
 }
 
 .mini__body {
@@ -340,23 +340,23 @@ svg {
 }
 
 .tag--violet {
-  background: #f2eeff;
-  color: #5f43c9;
+  background: var(--xf-purple-light);
+  color: var(--text-violet);
 }
 
 .tag--success {
   background: var(--c-success-50);
-  color: #00875a;
+  color: var(--text-success);
 }
 
 .tag--warn {
   background: var(--c-warn-50);
-  color: #b25f00;
+  color: var(--text-warn);
 }
 
 .tag--danger {
   background: var(--c-danger-50);
-  color: #c22f2f;
+  color: var(--text-danger);
 }
 
 .tag--neutral {
@@ -386,7 +386,7 @@ svg {
   font-size: var(--fs-1);
   font-weight: 600;
   color: var(--t-2);
-  background: #f4f6fa;
+  background: color-mix(in srgb, var(--xf-brand) 3%, var(--xf-bg-soft));
   border-bottom: 1px solid var(--bd-2);
   white-space: nowrap;
 }
@@ -409,7 +409,7 @@ svg {
 }
 
 /* 整行可点开详情的页（12 页里 11 页都是），行本身要能看出可点：
-   原来 #fafcff 几乎和卡片白底没差别，鼠标移上去像没反应 */
+   原来那层几乎和卡片白底没差别，鼠标移上去像没反应 */
 .table tbody tr:not(:has(.empty)) {
   cursor: pointer;
 }
@@ -591,8 +591,8 @@ svg {
 
 .search:focus-within {
   background: #fff;
-  border-color: rgba(27, 125, 255, 0.4);
-  box-shadow: 0 0 0 3px rgba(27, 125, 255, 0.1);
+  border-color: color-mix(in srgb, var(--xf-brand) 40%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--xf-brand) 10%, transparent);
 }
 
 .search input {
@@ -669,7 +669,7 @@ svg {
 
 .chips button.is-on {
   color: var(--c-brand-600);
-  border-color: #cfe1ff;
+  border-color: var(--line-brand);
   background: var(--c-brand-50);
   font-weight: 600;
 }
@@ -704,11 +704,11 @@ svg {
   border-radius: 50%;
 }
 
-.status.is-success i { background: var(--c-success); box-shadow: 0 0 0 3px rgba(0, 168, 112, 0.12); }
-.status.is-warn i { background: var(--c-warn); box-shadow: 0 0 0 3px rgba(255, 136, 0, 0.12); }
-.status.is-danger i { background: var(--c-danger); box-shadow: 0 0 0 3px rgba(245, 63, 63, 0.12); }
-.status.is-neutral i { background: var(--t-4); box-shadow: 0 0 0 3px rgba(134, 144, 156, 0.12); }
-.status.is-brand i { background: var(--c-brand); box-shadow: 0 0 0 3px rgba(27, 125, 255, 0.12); }
+.status.is-success i { background: var(--c-success); box-shadow: 0 0 0 3px color-mix(in srgb, var(--xf-av-3) 12%, transparent); }
+.status.is-warn i { background: var(--c-warn); box-shadow: 0 0 0 3px color-mix(in srgb, var(--xf-av-4) 12%, transparent); }
+.status.is-danger i { background: var(--c-danger); box-shadow: 0 0 0 3px color-mix(in srgb, var(--xf-danger) 12%, transparent); }
+.status.is-neutral i { background: var(--t-4); box-shadow: 0 0 0 3px color-mix(in srgb, var(--xf-text-secondary) 12%, transparent); }
+.status.is-brand i { background: var(--c-brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--xf-brand) 12%, transparent); }
 
 .acts {
   display: flex;
@@ -725,7 +725,7 @@ svg {
 }
 
 .linkbtn:hover {
-  background: rgba(27, 125, 255, 0.08);
+  background: color-mix(in srgb, var(--xf-brand) 8%, transparent);
 }
 
 .linkbtn.is-muted {
@@ -904,7 +904,7 @@ svg {
 
 .pub__ta:focus {
   border-color: var(--c-brand-300);
-  box-shadow: 0 0 0 3px rgba(27, 125, 255, 0.1);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--xf-brand) 10%, transparent);
 }
 
 .pub__cnt {
@@ -958,7 +958,7 @@ svg {
   height: 22px;
   flex: none;
   border-radius: 11px;
-  background: #d8dde7;
+  background: color-mix(in srgb, var(--xf-text-secondary) 25%, #fff);
   padding: 2px;
   display: flex;
   transition: background 0.18s;
@@ -969,7 +969,7 @@ svg {
   height: 18px;
   border-radius: 9px;
   background: #fff;
-  box-shadow: 0 1px 3px rgba(31, 35, 41, 0.18);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--xf-text-primary) 18%, transparent);
   transition: transform 0.18s;
 }
 
@@ -1074,7 +1074,7 @@ svg {
 }
 
 .table tbody tr.is-picked td {
-  background: rgba(27, 125, 255, 0.04);
+  background: color-mix(in srgb, var(--xf-brand) 4%, transparent);
 }
 
 /* ---------- CSV 批量导入（用户、部门共用） ---------- */
@@ -1149,7 +1149,7 @@ svg {
 }
 
 .table--imp tbody tr.is-bad td {
-  background: #fff7f7;
+  background: color-mix(in srgb, var(--xf-danger) 1%, #fff);
 }
 
 .imp__err {

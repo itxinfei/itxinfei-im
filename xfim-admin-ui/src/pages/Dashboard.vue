@@ -373,7 +373,7 @@ function toneColor(t: string) {
   background: var(--c-brand-50);
   font-size: var(--fs-2);
   line-height: 1.6;
-  color: color-mix(in srgb, var(--xf-brand-hover) 55%, var(--xf-text-primary));
+  color: var(--text-brand-strong);
 }
 
 .link {

@@ -1216,19 +1216,19 @@ tr {
 
 .adv.is-timeout {
   background: var(--c-danger-50);
-  color: color-mix(in srgb, var(--xf-danger) 55%, var(--xf-text-primary));
+  color: var(--text-danger);
   box-shadow: inset 3px 0 0 var(--c-danger);
 }
 
 .adv.is-pending {
   background: var(--c-warn-50);
-  color: color-mix(in srgb, var(--xf-warning) 55%, var(--xf-text-primary));
+  color: var(--text-warn);
   box-shadow: inset 3px 0 0 var(--c-warn);
 }
 
 .adv.is-confirmed {
   background: var(--c-success-50);
-  color: color-mix(in srgb, var(--xf-av-3) 55%, var(--xf-text-primary));
+  color: var(--text-success);
   box-shadow: inset 3px 0 0 var(--c-success);
 }
 
