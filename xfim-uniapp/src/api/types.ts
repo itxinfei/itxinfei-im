@@ -51,6 +51,11 @@ export interface RawMessage {
   senderName?: string
   senderAvatar?: string
   content?: string
+  /** 后端字段是 messageType，取值 TEXT/IMAGE/FILE/VOICE/VIDEO */
+  messageType?: string
   msgType?: number | string
+  fileName?: string
+  fileSize?: number | string
+  fileUrl?: string
   createTime?: string
 }

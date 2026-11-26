@@ -69,7 +69,19 @@ function mapConversation(c: RawConversation): Session {
     time: toClock(c.lastTime) || toClock(c.createTime),
     summary: c.lastMessage || '',
     unread: c.unreadCount || 0,
+    atMe: !!(c as any).atMe,
+    mute: !!(c as any).mute,
+    tag: (c as any).tag,
   }
+}
+
+function toMsgType(raw?: string | number): Msg['type'] {
+  const s = String(raw ?? '').toUpperCase()
+  if (s === 'IMAGE' || s === '2') return 'image'
+  if (s === 'FILE' || s === '3') return 'file'
+  if (s === 'SYSTEM' || s === '4') return 'system'
+  if (s === 'TODO' || s === '5') return 'todo'
+  return 'text'
 }
 
 function mapMessage(m: RawMessage): Msg {
@@ -79,8 +91,10 @@ function mapMessage(m: RawMessage): Msg {
     name: m.senderName,
     avatar: m.senderAvatar,
     time: toClock(m.createTime),
-    type: 'text',
+    type: toMsgType(m.messageType ?? m.msgType),
     text: m.content || '',
+    fileName: m.fileName,
+    fileSize: m.fileSize ? `${Math.max(1, Math.round(Number(m.fileSize) / 1024))} KB` : undefined,
   }
 }
 

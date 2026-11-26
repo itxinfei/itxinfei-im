@@ -62,7 +62,7 @@ test.describe('聊天页 · 布局硬规范', () => {
     expect(Math.abs(box!.x + box!.width / 2 - 390 / 2)).toBeLessThanOrEqual(2)
   })
 
-  test('气泡尖角：他人左上、自己右上为 8rpx，其余 12rpx', async ({ app }) => {
+  test('气泡尖角：他人左上、自己右上为 8rpx，其余 24rpx', async ({ app }) => {
     await app.open(CHAT)
     const radii = await app.page.evaluate(() => {
       const b = document.querySelector('.bubble') as HTMLElement
@@ -75,10 +75,10 @@ test.describe('聊天页 · 布局硬规范', () => {
       }
       return { theirs: cs(b), mine: cs(m) }
     })
-    // 8rpx ≈ 4.16px，12rpx ≈ 6.24px（750rpx 基准换算）
+    // 8rpx ≈ 4.16px，24rpx ≈ 12.48px（750rpx 基准换算，令牌见 xfim-tokens.scss）
     expect(radii.theirs[0]).toBeCloseTo(4.16, 1)
-    expect(radii.theirs[1]).toBeCloseTo(6.24, 1)
-    expect(radii.mine[0]).toBeCloseTo(6.24, 1)
+    expect(radii.theirs[1]).toBeCloseTo(12.48, 1)
+    expect(radii.mine[0]).toBeCloseTo(12.48, 1)
     expect(radii.mine[1]).toBeCloseTo(4.16, 1)
   })
 })

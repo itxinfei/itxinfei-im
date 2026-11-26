@@ -269,8 +269,8 @@ test.describe('关于页与账号安全', () => {
 
     await app.page.locator('.row').filter({ hasText: '登录设备管理' }).click()
     await app.page.waitForTimeout(500)
-    await expect(app.page.locator('.uni-modal')).toContainText('iPhone 15')
-    await app.page.locator('.uni-modal').getByText('全部下线').click()
+    await expect(app.page.locator('.xf-modal')).toContainText('iPhone 15')
+    await app.page.locator('.xf-modal').getByText('全部下线').click()
     await app.page.waitForTimeout(500)
     await expect(
       app.page.locator('.row').filter({ hasText: '登录设备管理' }).locator('.row__value'),

@@ -1,13 +1,32 @@
 /**
- * 工作台通知中心。mock 数据同样是普通数组，页面要能"点一条就变已读、红点跟着少"，
- * 所以用 reactive 包一层，首页铃铛和通知页共用同一份，跨页才算数。
+ * 工作台通知中心。种子先渲染，接口回来再替换；
+ * "点一条就变已读、红点跟着少"仍然靠这份 reactive 跨页生效。
  */
 import { computed, reactive } from 'vue'
 import { NOTICES, type Notice } from '@/mock'
+import { noticeApi } from '@/api'
 
 export const notices = reactive<Notice[]>(NOTICES.map((n) => ({ ...n })))
 
 export const unreadCount = computed(() => notices.filter((n) => !n.read).length)
+
+let loading: Promise<void> | null = null
+
+export function loadNotices(): Promise<void> {
+  if (loading) return loading
+  loading = noticeApi
+    .list()
+    .then((list) => {
+      if (Array.isArray(list) && list.length) notices.splice(0, notices.length, ...list)
+    })
+    .catch(() => {
+      /* 离线时保留种子 */
+    })
+    .finally(() => {
+      loading = null
+    })
+  return loading
+}
 
 export function readOne(id: number) {
   const n = notices.find((x) => x.id === id)
@@ -16,4 +35,5 @@ export function readOne(id: number) {
 
 export function readAll() {
   for (const n of notices) n.read = true
+  void noticeApi.readAll().catch(() => {})
 }
