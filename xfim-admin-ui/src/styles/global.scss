@@ -501,6 +501,25 @@ svg {
   padding-right: var(--sp-4);
 }
 
+/* 页面级错误条：接口挂了但页面还有内容时用，别让人误读旧数据 */
+.alert {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 10px var(--sp-3);
+  margin-bottom: var(--sp-3);
+  border: 1px solid var(--line-danger);
+  border-radius: var(--r-2);
+  background: var(--c-danger-50);
+  color: var(--text-danger);
+  font-size: var(--fs-2);
+}
+
+.alert p {
+  flex: 1;
+  min-width: 0;
+}
+
 /* ---------- 空态 ---------- */
 
 /* 加载态与空态分家：加载中不是"没有数据"，要转圈 + 可被读屏播报（role=status 带在标签上） */
