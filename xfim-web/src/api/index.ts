@@ -6,7 +6,7 @@
  *
  * 路径约定：IM 接口自带 /api 前缀（/api/im/*），若依原生接口无前缀（/login、/getInfo）。
  */
-import { http, getToken, setToken, clearToken } from './http'
+import { http, getToken, setToken, clearToken, ApiError } from './http'
 export { realtime, type ImRealtime, type RealtimeStatus } from './ws'
 import type {
   ChatMessage,
@@ -260,6 +260,16 @@ export interface SearchPage {
   items: SearchHit[]
 }
 
+export interface CreateConversationInput {
+  type: 'PRIVATE' | 'GROUP'
+  /** 单聊：对方用户 ID */
+  targetId?: string | number
+  groupName?: string
+  groupAvatar?: string
+  /** 群聊成员；后端 Long 数组，真实模式会过滤非数字 ID */
+  memberIds?: Array<string | number>
+}
+
 export const chatApi = {
   async conversations(): Promise<Session[]> {
     if (USE_MOCK) {
@@ -269,6 +279,62 @@ export const chatApi = {
     return listOf<RawConversation>(await http.get<ListResult<RawConversation>>('/api/im/conversation/list')).map(
       mapConversation,
     )
+  },
+
+  /**
+   * 新建单聊/群聊。
+   * 单聊若已存在同名会话，mock 直接返回原会话，避免左栏出现两个同名私聊。
+   */
+  async create(input: CreateConversationInput): Promise<Session> {
+    if (USE_MOCK) {
+      await wait()
+      if (input.type === 'PRIVATE') {
+        const person = ALL_PEOPLE.find((p) => String(p.id) === String(input.targetId))
+        const name = person?.name ?? String(input.targetId ?? '新会话')
+        const existing = sessions.find((s) => !s.group && s.name === name)
+        if (existing) return existing
+        const created: Session = {
+          id: `s-local-${Date.now()}`,
+          name,
+          group: false,
+          online: person?.online,
+          subtitle: '暂无消息',
+          preview: '',
+          time: '',
+        }
+        sessions.unshift(created)
+        return created
+      }
+      const name = (input.groupName ?? '').trim() || '新群聊'
+      const created: Session = {
+        id: `s-local-${Date.now()}`,
+        name,
+        group: true,
+        members: (input.memberIds?.length ?? 0) + 1,
+        subtitle: '暂无消息',
+        preview: '',
+        time: '',
+      }
+      sessions.unshift(created)
+      return created
+    }
+
+    if (input.type === 'PRIVATE') {
+      const targetId = Number(input.targetId)
+      if (!Number.isFinite(targetId) || targetId <= 0) throw new ApiError('该联系人缺少有效用户 ID，无法发起会话')
+      const raw = await http.post<RawConversation>('/api/im/conversation/create', { type: 'PRIVATE', targetId })
+      return mapConversation(raw)
+    }
+    const memberIds = (input.memberIds ?? [])
+      .map((id) => Number(id))
+      .filter((id) => Number.isFinite(id) && id > 0)
+    const raw = await http.post<RawConversation>('/api/im/conversation/create', {
+      type: 'GROUP',
+      groupName: input.groupName?.trim(),
+      groupAvatar: input.groupAvatar,
+      memberIds,
+    })
+    return mapConversation(raw)
   },
 
   /** lastId 传当前最早一条的 id 可向上翻页，后端按 id 倒序取 N 条后翻回正序返回 */
