@@ -770,6 +770,29 @@ function faultList(): string[] {
     .filter(Boolean)
 }
 
+/* 数据量注入（仅 DEV）：`localStorage.xf_rows = 200` 就把列表类返回值撑到 200 条，
+   用来验「超多数据」下表头吸顶、横向滚动、分页器页码折叠。
+   克隆出来的行 id 加后缀，避免 Vue 的 key 重复；非数组或没有 id 的返回值原样放过。 */
+function rowTarget(): number {
+  if (!import.meta.env.DEV) return 0
+  return Number(localStorage.getItem('xf_rows') ?? 0) || 0
+}
+
+/** 只有「列表」类接口能被撑大；组织树（orgTree）被撑大只会长出重复的根部门 */
+const INFLATABLE = /(List$|orgStaff)$/
+
+function inflate(value: unknown, target: number): unknown {
+  if (!target || !Array.isArray(value) || value.length === 0) return value
+  const base = value as Array<Record<string, unknown>>
+  if (typeof base[0]?.id !== 'string') return value
+  const out: Array<Record<string, unknown>> = [...base]
+  for (let i = 1; out.length < target; i++) {
+    const src = base[i % base.length]
+    out.push({ ...src, id: `${src.id}-${i}` })
+  }
+  return out.slice(0, target)
+}
+
 export const mockApi = new Proxy(mockApiRaw, {
   get(target, prop, receiver) {
     const fn = Reflect.get(target, prop, receiver)
@@ -781,7 +804,10 @@ export const mockApi = new Proxy(mockApiRaw, {
         await wait(140)
         throw new Error(`接口异常（mock 注入故障：${name}）`)
       }
-      return (fn as (...a: unknown[]) => unknown).apply(target, args)
+      // mock 方法都是 async，必须等落地后再看是不是数组，直接 Array.isArray(Promise) 恒为假
+      const res = await (fn as (...a: unknown[]) => unknown).apply(target, args)
+      const rows = INFLATABLE.test(name) ? rowTarget() : 0
+      return rows ? inflate(res, rows) : res
     }
   },
 })

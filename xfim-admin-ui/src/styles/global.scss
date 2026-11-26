@@ -465,6 +465,12 @@ svg {
   overflow: auto;
   max-inline-size: 100%;
   container-type: inline-size;
+  /**
+   * 没有纵向滚动条时 thead 的 sticky 是空转的：容器随行数长高，
+   * 表头只会跟着页面一起滚出去。给一个视口高度上限，让表在容器内滚，
+   * 50 条/页时表头才真的钉在顶上。
+   */
+  max-block-size: calc(100vh - var(--sp-6) * 6);
 }
 
 .table-wrap:focus-visible {
