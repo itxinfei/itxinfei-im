@@ -9,7 +9,7 @@
           <button v-for="r in ranges" :key="r" :class="{ 'is-on': range === r }" @click="range = r">{{ r }}</button>
         </div>
         <button class="btn btn--ghost" @click="exportDaily"><XIcon name="download" :size="15" /> 导出日报</button>
-        <button class="btn btn--primary" @click="refresh"><XIcon name="refresh" :size="15" color="#fff" /> 刷新数据</button>
+        <button class="btn btn--primary" @click="refresh"><XIcon name="refresh" :size="15" color="var(--xf-text-inverse)" /> 刷新数据</button>
       </div>
     </header>
 
@@ -214,7 +214,7 @@ function statusTone(s: string) {
   return s === 'timeout' ? 'danger' : s === 'pending' ? 'warn' : 'success'
 }
 function toneColor(t: string) {
-  return t === 'danger' ? '#f53f3f' : t === 'warn' ? '#ff8800' : '#00a870'
+  return t === 'danger' ? 'var(--xf-danger)' : t === 'warn' ? 'var(--xf-av-4)' : 'var(--xf-av-3)'
 }
 </script>
 
@@ -271,7 +271,7 @@ function toneColor(t: string) {
 }
 
 .seg button.is-on {
-  background: #fff;
+  background: var(--xf-bg-card);
   color: var(--t-1);
   font-weight: 600;
   box-shadow: var(--sd-1);
@@ -373,7 +373,7 @@ function toneColor(t: string) {
   background: var(--c-brand-50);
   font-size: var(--fs-2);
   line-height: 1.6;
-  color: #2a5f9e;
+  color: color-mix(in srgb, var(--xf-brand-hover) 55%, var(--xf-text-primary));
 }
 
 .link {

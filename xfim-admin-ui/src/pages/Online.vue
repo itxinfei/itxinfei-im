@@ -12,7 +12,7 @@
 
     <section class="stats">
       <div v-for="s in stats" :key="s.label" class="mini" :class="`is-${s.tone}`">
-        <span class="mini__ic"><XIcon :name="s.icon" :size="16" color="#fff" /></span>
+        <span class="mini__ic"><XIcon :name="s.icon" :size="16" color="var(--xf-text-inverse)" /></span>
         <div class="mini__body">
           <span class="mini__label">{{ s.label }}</span>
           <b class="mini__val">{{ s.value }}</b>
@@ -410,7 +410,7 @@ async function doKickAll() {
   padding: 12px 14px;
   border-radius: var(--r-2);
   background: var(--c-danger-50);
-  color: #b02a2a;
+  color: color-mix(in srgb, var(--xf-danger) 55%, var(--xf-text-primary));
   font-size: var(--fs-2);
   line-height: 1.6;
   box-shadow: inset 3px 0 0 var(--c-danger);
@@ -442,7 +442,7 @@ async function doKickAll() {
 }
 
 .log li:nth-child(odd) {
-  background: #fbfcfe;
+  background: var(--bg-brand-ghost);
 }
 
 .log__t {
@@ -461,8 +461,8 @@ async function doKickAll() {
 
 .btn.is-danger {
   color: var(--c-danger);
-  border-color: #fbd4d4;
-  background: #fff;
+  border-color: var(--line-danger);
+  background: var(--xf-bg-card);
 }
 
 .btn.is-danger:hover {
