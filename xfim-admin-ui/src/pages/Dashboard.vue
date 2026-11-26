@@ -84,7 +84,7 @@
           <tbody>
             <tr v-for="d in overview.dings" :key="d.id">
               <td class="mono muted">{{ d.id }}</td>
-              <td class="strong">{{ d.title }}</td>
+              <td class="strong clip" :title="d.title">{{ d.title }}</td>
               <td>{{ d.from }}</td>
               <td class="muted">{{ d.to }}</td>
               <td><span class="tag" :class="`tag--${d.level === 'P0' ? 'danger' : d.level === 'P1' ? 'warn' : 'neutral'}`">{{ d.level }}</span></td>

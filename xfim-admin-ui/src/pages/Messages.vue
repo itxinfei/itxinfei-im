@@ -65,8 +65,8 @@
                 <span v-if="m.status === 'risk'" class="hit">敏感词命中</span>
               </div>
             </td>
-            <td class="strong">{{ m.from }}</td>
-            <td class="w-conv"><span class="ell">{{ m.conv }}</span></td>
+            <td class="strong clip" :title="m.from">{{ m.from }}</td>
+            <td class="w-conv"><span class="ell" :title="m.conv">{{ m.conv }}</span></td>
             <td>
               <span class="kind">
                 <XIcon :name="typeIcon(m.type)" :size="13" color="var(--t-3)" />

@@ -69,7 +69,7 @@
               </div>
             </td>
             <td><span class="tag" :class="`tag--${modTone(l.mod)}`">{{ l.mod }}</span></td>
-            <td class="act">{{ l.act }}</td>
+            <td class="act clip" :title="l.act">{{ l.act }}</td>
             <td><span class="status" :class="l.result === 'success' ? 'is-success' : 'is-danger'"><i />{{ l.result === 'success' ? '成功' : '失败' }}</span></td>
             <td class="mono muted">{{ l.ip }}</td>
             <td class="mono num" :class="{ 'is-slow': l.ms > 500 }">{{ l.ms }} ms</td>
