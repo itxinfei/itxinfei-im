@@ -215,6 +215,8 @@ export const DEPTS: Dept[] = [
 ]
 
 export interface DingItem {
+  /** 接口返回的稳定 id；本地种子数据也补一份，确认/回执要按 id 走 */
+  id?: string | number
   title: string
   from: string
   time: string

@@ -27,18 +27,23 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import XIcon from '@/components/XIcon.vue'
+import { sessions } from '@/store/im'
 
 defineProps<{ modelValue: string }>()
 defineEmits<{ (e: 'update:modelValue', v: string): void }>()
 
-const tabs = [
-  { key: 'msg', label: '消息', icon: 'message', badge: 9 },
+/** 未读角标按会话真实汇总，别写死一个 9 —— 清完未读它必须跟着消失 */
+const totalUnread = computed(() => sessions.reduce((n, s) => n + (s.unread || 0), 0))
+
+const tabs = computed(() => [
+  { key: 'msg', label: '消息', icon: 'message', badge: totalUnread.value },
   { key: 'wb', label: '工作台', icon: 'grid' },
   { key: 'ding', label: 'DING', icon: 'plus', center: true },
   { key: 'contact', label: '通讯录', icon: 'users' },
   { key: 'my', label: '我的', icon: 'user' },
-]
+])
 </script>
 
 <style scoped>

@@ -10,6 +10,8 @@
 
 ### 新增
 
+- feat(uniapp): 页面数据源统一到 `store` + `@/api`，七类数据（会话/消息/通讯录/DING/通知/应用目录/当前用户）不再由页面直接引用 `src/mock`；mock 仍默认开启，接真实后端只改环境变量
+- feat(uniapp): TabBar 未读角标改按会话真实未读汇总；消息四档筛选与 DING 两页签空态分文案；资料页视频通话改为「暂未开放」明确提示
 - feat(P2.3): 用户域切换若依 SysUser 并下线 im_user
 - feat(P2.2): 迁移 IM controller/service/config 并切换若依认证
 - feat(P2.1): 新建 xfim-im 模块并迁移 IM 数据层（domain/dto/vo/mapper/XML）

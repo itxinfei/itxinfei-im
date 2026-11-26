@@ -50,12 +50,12 @@ test.describe('聊天设置', () => {
     await app.open('/pages/settings/settings?id=0')
     await app.page.getByText('清空聊天记录', { exact: true }).click()
     await app.page.waitForTimeout(500)
-    await expect(app.page.locator('.uni-modal')).toBeVisible()
-    await expect(app.page.locator('.uni-modal')).toContainText('清空')
-    await app.page.locator('.uni-modal').getByText('取消').click()
+    await expect(app.page.locator('.xf-modal')).toBeVisible()
+    await expect(app.page.locator('.xf-modal')).toContainText('清空')
+    await app.page.locator('.xf-modal').getByText('取消').click()
     await app.page.waitForTimeout(500)
-    // uni-app 的 modal 关闭是宿主 display:none，DOM 保留，因此断言不可见而非移除
-    await expect(app.page.locator('.uni-modal'), '取消后弹窗应关闭').toBeHidden()
+    // 自绘弹窗用 v-if 卸载，关闭即从 DOM 移除；不再依赖 uni 宿主的 display:none
+    await expect(app.page.locator('.xf-modal'), '取消后弹窗应关闭').toBeHidden()
   })
 
   test('点成员进入个人资料', async ({ app }) => {
@@ -120,8 +120,8 @@ test.describe('设置', () => {
     await app.open('/pages/preferences/preferences')
     await app.page.getByText('清除缓存', { exact: true }).click()
     await app.page.waitForTimeout(500)
-    await expect(app.page.locator('.uni-modal')).toBeVisible()
-    await app.page.locator('.uni-modal').getByText('确定').click()
+    await expect(app.page.locator('.xf-modal')).toBeVisible()
+    await app.page.locator('.xf-modal').getByText('确定').click()
     await app.page.waitForTimeout(600)
     await expect(app.page.locator('.uni-modal')).toBeHidden()
     await expect(app.page.getByText('0 B', { exact: true })).toBeVisible()
