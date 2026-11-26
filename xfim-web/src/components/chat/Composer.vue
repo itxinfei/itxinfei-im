@@ -4,11 +4,38 @@ import DButton from '@/components/base/DButton.vue'
 
 /** draft：父组件传入的草稿正文，用于切会话回填；update:draft 每次输入变化都抛出，供父组件落库 */
 const props = defineProps<{ draft?: string }>()
-const emit = defineEmits<{ send: [text: string]; 'update:draft': [text: string] }>()
+const emit = defineEmits<{
+  send: [text: string]
+  'update:draft': [text: string]
+  /** 选了文件：mode 决定发图片消息还是普通文件消息 */
+  'pick-file': [file: File, mode: 'image' | 'file']
+}>()
 
 const draft = ref(props.draft ?? '')
 const focused = ref(false)
 const area = ref<HTMLTextAreaElement | null>(null)
+/** 隐藏的文件选择器：图片入口限 image/*，附件入口不限；消息类型最终按文件 MIME 判定 */
+const fileInput = ref<HTMLInputElement | null>(null)
+
+// 选完立刻清空 value，否则同一文件连选两次不会再触发 change
+function onPick(mode: 'image' | 'file') {
+  const el = fileInput.value
+  if (!el) return
+  el.accept = mode === 'image' ? 'image/*' : ''
+  el.value = ''
+  el.click()
+}
+
+function onFileChange(e: Event) {
+  const el = e.target as HTMLInputElement
+  const file = el.files?.[0]
+  if (file) {
+    // 以文件真实 MIME 为准：从"附件"入口选到图片也按图片消息发，避免 PNG 被当成普通文件发出去
+    const mode = file.type.startsWith('image/') ? 'image' : 'file'
+    emit('pick-file', file, mode)
+  }
+  el.value = ''
+}
 
 // 切会话时父组件换草稿：同步进输入框并重算高度
 watch(
@@ -67,6 +94,8 @@ function onTool(key: string) {
   if (key === 'mention') insert('@')
   else if (key === 'emoji') insert('🙂')
   else if (key === 'code') insert('```\n\n```')
+  else if (key === 'image') onPick('image')
+  else if (key === 'attach') onPick('file')
   else area.value?.focus()
 }
 
@@ -104,6 +133,7 @@ function onKeydown(e: KeyboardEvent) {
       </button>
       <span class="tool-sep" />
       <button class="tool ding" type="button" title="发起 DING" aria-label="发起 DING">钉</button>
+      <input ref="fileInput" class="file-input" type="file" aria-hidden="true" tabindex="-1" @change="onFileChange" />
     </div>
 
     <div class="editor-wrap">
@@ -227,5 +257,10 @@ function onKeydown(e: KeyboardEvent) {
 .tip {
   font-size: 11px;
   color: var(--dt-text-tertiary);
+}
+
+/* 文件选择器不走布局，只由工具栏按钮 click() 唤起 */
+.file-input {
+  display: none;
 }
 </style>

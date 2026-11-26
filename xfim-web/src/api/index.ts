@@ -98,6 +98,20 @@ export function mapConversation(raw: RawConversation): Session {
   }
 }
 
+/** 文件类消息的扩展名大类：决定气泡图标配色，图片走另一条分支 */
+export function fileKindOfName(name?: string | null): 'pdf' | 'doc' | 'xls' | 'zip' | 'other' {
+  const n = (name ?? '').toLowerCase()
+  if (n.endsWith('.pdf')) return 'pdf'
+  if (/\.(docx?|wps|rtf|txt|md|markdown|json|log)$/.test(n)) return 'doc'
+  if (/\.(xlsx?|csv)$/.test(n)) return 'xls'
+  if (/\.(zip|rar|7z|gz|tar|bz2)$/.test(n)) return 'zip'
+  return 'other'
+}
+
+function fileKindOf(raw: RawMessage): 'pdf' | 'doc' | 'xls' | 'zip' | 'other' {
+  return fileKindOfName(raw.fileName ?? raw.content)
+}
+
 /** 消息：后端字段 → 页面 ChatMessage */
 export function mapMessage(raw: RawMessage): ChatMessage {
   const type = (raw.contentType ?? raw.type ?? 'text').toLowerCase()
@@ -116,8 +130,14 @@ export function mapMessage(raw: RawMessage): ChatMessage {
     raw.fileSize === undefined || raw.fileSize === null
       ? undefined
       : typeof raw.fileSize === 'number'
-        ? `${Math.round(raw.fileSize / 1024)} KB`
+        ? raw.fileSize < 1024
+          ? `${raw.fileSize} B`
+          : raw.fileSize < 1024 * 1024
+            ? `${Math.round(raw.fileSize / 1024)} KB`
+            : `${(raw.fileSize / (1024 * 1024)).toFixed(1)} MB`
         : raw.fileSize
+  // 空字符串一律转 undefined：模板里用 v-if 判空，'' 会当成"有值"渲染出坏图
+  const url = (v?: string | null) => (v && v.trim() ? v : undefined)
   return {
     id: String(raw.id),
     sessionId: String(raw.conversationId ?? ''),
@@ -130,6 +150,10 @@ export function mapMessage(raw: RawMessage): ChatMessage {
     edited: Boolean(raw.isEdited),
     fileName: raw.fileName,
     fileSize,
+    fileType: kind === 'file' ? fileKindOf(raw) : undefined,
+    fileId: raw.fileId === null || raw.fileId === undefined ? undefined : String(raw.fileId),
+    fileUrl: url(raw.fileUrl),
+    thumbUrl: url(raw.thumbUrl),
   }
 }
 
@@ -222,18 +246,37 @@ export const chatApi = {
     }
   },
 
-  /** 发送消息。type 是后端必填（ImMessageSendRequest），clientMsgId 用于幂等与服务端 ACK 对齐 */
-  async send(sessionId: string, content: string, clientMsgId?: string): Promise<RawMessage> {
+  /**
+   * 发送消息。type 是后端必填（ImMessageSendRequest），clientMsgId 用于幂等与服务端 ACK 对齐。
+   * 文件/图片消息：content 仍需非空（后端 @NotBlank），传文件名；真正的文件信息用 fileId 交给服务端回填。
+   */
+  async send(
+    sessionId: string,
+    content: string,
+    clientMsgId?: string,
+    meta?: { type?: 'TEXT' | 'IMAGE' | 'FILE'; fileId?: string; fileName?: string; fileSize?: number },
+  ): Promise<RawMessage> {
     if (USE_MOCK) {
       await wait()
-      return { id: `local-${Date.now()}`, conversationId: sessionId, content, type: 'TEXT' }
+      return {
+        id: `local-${Date.now()}`,
+        conversationId: sessionId,
+        content,
+        type: meta?.type ?? 'TEXT',
+        fileId: meta?.fileId,
+        fileName: meta?.fileName,
+        fileSize: meta?.fileSize,
+      }
     }
     const conversationId = Number(sessionId)
     return http.post<RawMessage>('/api/im/message/send', {
       conversationId: Number.isFinite(conversationId) ? conversationId : sessionId,
-      type: 'TEXT',
+      type: meta?.type ?? 'TEXT',
       content,
       clientMsgId,
+      ...(meta?.fileId ? { fileId: Number(meta.fileId) || meta.fileId } : {}),
+      ...(meta?.fileName ? { fileName: meta.fileName } : {}),
+      ...(meta?.fileSize ? { fileSize: meta.fileSize } : {}),
     })
   },
 
@@ -278,6 +321,63 @@ export const chatApi = {
       return
     }
     await http.put(`/api/im/conversation/${conversationId}/muted`, undefined, { muted })
+  },
+}
+
+/** 上传后的文件资产（对应后端 ImFileVO），fileUrl/thumbUrl 是服务端现签的临时地址 */
+export interface UploadedFile {
+  fileId: string
+  fileName: string
+  fileSize: number
+  /** image/video/audio/document/other */
+  fileType: string
+  fileExtension: string
+  fileUrl?: string
+  thumbUrl?: string
+}
+
+export const fileApi = {
+  /** 表单上传（multipart），后端落对象存储并返回 fileId + 预签名地址 */
+  async upload(file: File): Promise<UploadedFile> {
+    if (USE_MOCK) {
+      await wait(300)
+      return {
+        fileId: `mock-${Date.now()}`,
+        fileName: file.name,
+        fileSize: file.size,
+        fileType: file.type.startsWith('image/') ? 'image' : 'other',
+        fileExtension: file.name.split('.').pop() ?? '',
+        fileUrl: URL.createObjectURL(file),
+      }
+    }
+    const form = new FormData()
+    form.append('file', file, file.name)
+    const raw = await http.upload<{
+      fileId?: string | number
+      fileName?: string
+      fileSize?: number
+      fileType?: string
+      fileExtension?: string
+      fileUrl?: string | null
+      thumbUrl?: string | null
+    }>('/api/im/file/upload', form)
+    if (!raw?.fileId) throw new Error('上传未返回 fileId')
+    return {
+      fileId: String(raw.fileId),
+      fileName: raw.fileName ?? file.name,
+      fileSize: raw.fileSize ?? file.size,
+      fileType: raw.fileType ?? 'other',
+      fileExtension: raw.fileExtension ?? (file.name.split('.').pop() ?? ''),
+      fileUrl: raw.fileUrl ?? undefined,
+      thumbUrl: raw.thumbUrl ?? undefined,
+    }
+  },
+
+  /** 重新签一个访问地址：消息里的预签名 URL 有时效，图片加载失败时用它刷新 */
+  async previewUrl(fileId: string): Promise<string | undefined> {
+    if (USE_MOCK) return undefined
+    const raw = await http.get<string | { url?: string }>(`/api/im/file/preview/${fileId}`)
+    return typeof raw === 'string' ? raw : raw?.url
   },
 }
 

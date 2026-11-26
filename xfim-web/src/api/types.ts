@@ -81,6 +81,14 @@ export interface RawMessage {
   fileName?: string
   fileSize?: number | string
   isRevoked?: boolean | number
+  /** 文件资产ID：文件/图片消息以它为准，服务端据此反查文件名与访问地址 */
+  fileId?: string | number | null
+  /** 文件大类：image/video/audio/document/other */
+  fileType?: string | null
+  /** 服务端现签的可访问地址（预签名 GET，带时效） */
+  fileUrl?: string | null
+  /** 图片缩略图地址，同为预签名地址 */
+  thumbUrl?: string | null
 }
 
 export interface RawUser {

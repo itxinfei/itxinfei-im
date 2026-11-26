@@ -20,7 +20,15 @@ export interface ChatMessage {
   edited?: boolean
   fileName?: string
   fileSize?: string
-  fileType?: 'pdf' | 'doc' | 'xls' | 'zip'
+  fileType?: 'pdf' | 'doc' | 'xls' | 'zip' | 'other'
+  /** 文件资产ID：真实模式下图片/文件消息靠它现签访问地址 */
+  fileId?: string
+  /** 服务端现签的可访问地址（预签名 GET，带时效，过期需重新获取） */
+  fileUrl?: string
+  /** 图片缩略图地址 */
+  thumbUrl?: string
+  /** 上传中占位：上传完成前不显示下载/放大入口 */
+  uploading?: boolean
   /** 图片占位比例，用于本地生成缩略图，不依赖外链 */
   imageRatio?: string
   imageHue?: number

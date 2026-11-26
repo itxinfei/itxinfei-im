@@ -26,6 +26,8 @@
   --dt-bg-active: #eaf3ff;
   --dt-bg-sidebar: #f2f3f5;
   --dt-bg-mask: rgba(15, 23, 42, 0.45);
+  /* 图片查看器遮罩：比普通弹层更暗，让图片成为唯一视觉焦点 */
+  --dt-bg-viewer: rgba(0, 0, 0, 0.72);
 
   --dt-border: #e5e6eb;
   --dt-border-light: #f2f3f5;
