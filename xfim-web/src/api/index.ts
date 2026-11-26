@@ -147,6 +147,7 @@ export function mapMessage(raw: RawMessage): ChatMessage {
     kind,
     text: kind === 'text' ? raw.content ?? '' : undefined,
     time: toClock(raw.createdAt ?? raw.sendTime),
+    sentAt: parseSentAt(raw),
     edited: Boolean(raw.isEdited),
     fileName: raw.fileName,
     fileSize,
@@ -154,6 +155,35 @@ export function mapMessage(raw: RawMessage): ChatMessage {
     fileId: raw.fileId === null || raw.fileId === undefined ? undefined : String(raw.fileId),
     fileUrl: url(raw.fileUrl),
     thumbUrl: url(raw.thumbUrl),
+    replyTo: mapQuoted(raw.quotedMessage),
+  }
+}
+
+/** 引用摘要：后端已对撤回/删除的原消息做遮蔽，这里只做字段裁剪与空值兜底 */
+/** 服务端毫秒时间戳；兼容只有 "yyyy-MM-dd HH:mm:ss" 字符串的老报文 */
+function parseSentAt(raw: RawMessage): number | undefined {
+  if (raw.timestamp !== undefined && raw.timestamp !== null && raw.timestamp !== '') {
+    const n = Number(raw.timestamp)
+    return Number.isFinite(n) && n > 0 ? n : undefined
+  }
+  const text = raw.createdAt ?? raw.sendTime
+  if (!text) return undefined
+  // 后端字符串无时区，本地时区直接解析
+  const parsed = Date.parse(text.replace(' ', 'T'))
+  return Number.isFinite(parsed) ? parsed : undefined
+}
+
+/** 引用摘要：后端已对撤回/删除的原消息做遮蔽，这里只做字段裁剪与空值兜底 */
+function mapQuoted(raw: RawMessage['quotedMessage']): ChatMessage['replyTo'] {
+  if (!raw) return undefined
+  const content = (raw.content ?? '').trim()
+  const fallback = raw.isFile ? '[文件]' : ''
+  const summary = content || fallback
+  if (!summary) return undefined
+  return {
+    id: raw.id === undefined || raw.id === null ? '' : String(raw.id),
+    author: raw.senderName ?? '',
+    summary: summary.length > 60 ? `${summary.slice(0, 60)}…` : summary,
   }
 }
 
@@ -277,7 +307,14 @@ export const chatApi = {
     sessionId: string,
     content: string,
     clientMsgId?: string,
-    meta?: { type?: 'TEXT' | 'IMAGE' | 'FILE'; fileId?: string; fileName?: string; fileSize?: number },
+    meta?: {
+      type?: 'TEXT' | 'IMAGE' | 'FILE'
+      fileId?: string
+      fileName?: string
+      fileSize?: number
+      /** 引用回复的原消息 id */
+      replyToMessageId?: string
+    },
   ): Promise<RawMessage> {
     if (USE_MOCK) {
       await wait()
@@ -300,6 +337,7 @@ export const chatApi = {
       ...(meta?.fileId ? { fileId: Number(meta.fileId) || meta.fileId } : {}),
       ...(meta?.fileName ? { fileName: meta.fileName } : {}),
       ...(meta?.fileSize ? { fileSize: meta.fileSize } : {}),
+      ...(meta?.replyToMessageId ? { replyToMessageId: Number(meta.replyToMessageId) || meta.replyToMessageId } : {}),
     })
   },
 
@@ -379,12 +417,25 @@ export const chatApi = {
     }
   },
 
+  /** 撤回：服务端标记 is_revoked 并广播，被引用过的消息会同时做遮蔽 */
   async recall(messageId: string): Promise<void> {
     if (USE_MOCK) {
       await wait()
       return
     }
     await http.del(`/api/im/message/${messageId}/recall`)
+  },
+
+  /**
+   * 删除（标记删除，不做物理删除）：仅影响自己的视图，但被引用场景由服务端遮蔽。
+   * 后端对非发送者的删除请求会拒（400），这里不预先判断，交给服务端裁决。
+   */
+  async removeMessage(messageId: string): Promise<void> {
+    if (USE_MOCK) {
+      await wait()
+      return
+    }
+    await http.del(`/api/im/message/${messageId}`)
   },
 
   async markRead(conversationId: string): Promise<void> {
