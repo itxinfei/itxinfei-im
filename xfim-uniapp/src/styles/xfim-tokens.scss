@@ -1,0 +1,146 @@
+/* ============================================================
+   心飞前端设计 Token —— 生成文件，禁止手改
+   真源：design/tokens.json    生成：design/sync-tokens.ps1
+   目标：xfim-uniapp
+   改色/改间距/改圆角只改真源，然后重跑脚本；四端会一起变。
+   ============================================================ */
+page, .xf-app {
+  /* 品牌与语义色 */
+  --xf-brand: #1b7dff;
+  --xf-brand-hover: #0f6ae0;
+  --xf-brand-active: #0a57ba;
+  --xf-brand-light: #eaf3ff;
+  --xf-brand-300: #66aaff;
+  --xf-brand-glow: rgba(27, 125, 255, 0.16);
+  --xf-text-primary: #1f2329;
+  --xf-text-regular: #4e5969;
+  --xf-text-secondary: #86909c;
+  --xf-text-tertiary: #c9cdd4;
+  --xf-text-inverse: #ffffff;
+  --xf-bg-body: #f5f6f7;
+  --xf-bg-panel: #ffffff;
+  --xf-bg-soft: #f7f8fa;
+  --xf-bg-card: #ffffff;
+  --xf-bg-hover: #f2f3f5;
+  --xf-bg-active: #eaf3ff;
+  --xf-bg-sidebar: #f2f3f5;
+  --xf-bg-chip: #f2f4f8;
+  --xf-bg-mask: rgba(15, 23, 42, 0.45);
+  --xf-bg-viewer: rgba(0, 0, 0, 0.72);
+  --xf-border: #e5e6eb;
+  --xf-border-light: #f2f3f5;
+  --xf-success: #00b42a;
+  --xf-success-light: #e8ffea;
+  --xf-warning: #ff7d00;
+  --xf-warning-light: #fff7e8;
+  --xf-danger: #f53f3f;
+  --xf-danger-light: #ffece8;
+  --xf-unread: #f53f3f;
+  --xf-purple: #7e5bff;
+  --xf-purple-light: #f2eeff;
+  --xf-cyan: #14c0d8;
+  --xf-cyan-light: #e6f8fb;
+  --xf-pink: #f0497a;
+  --xf-pink-light: #ffeef3;
+  --xf-gold: #b17d28;
+  --xf-gold-light: #fdf4e6;
+  --xf-av-1: #3370ff;
+  --xf-av-2: #7e5bff;
+  --xf-av-3: #00a870;
+  --xf-av-4: #ff8800;
+  --xf-av-5: #14c0d8;
+  --xf-av-6: #f0497a;
+  --xf-av-7: #8f959e;
+  --xf-av-8: #b17d28;
+  /* 间距 4/8/12/16/24/32/36/48 */
+  --xf-space-1: 8rpx;
+  --xf-space-2: 16rpx;
+  --xf-space-3: 24rpx;
+  --xf-space-4: 32rpx;
+  --xf-space-5: 48rpx;
+  --xf-space-6: 64rpx;
+  --xf-space-7: 72rpx;
+  --xf-space-8: 96rpx;
+  --xf-radius-sm: 8rpx;
+  --xf-radius-md: 12rpx;
+  --xf-radius-lg: 16rpx;
+  --xf-radius-xl: 24rpx;
+  --xf-radius-2xl: 32rpx;
+  --xf-radius-bubble: 24rpx;
+  --xf-radius-bubble-notch: 8rpx;
+  --xf-radius-full: 19998rpx;
+  /* 字号 12/13/14/16/18/20/24 */
+  --xf-fs-xs: 24rpx;
+  --xf-fs-sm: 26rpx;
+  --xf-fs-base: 28rpx;
+  --xf-fs-md: 32rpx;
+  --xf-fs-lg: 36rpx;
+  --xf-fs-xl: 40rpx;
+  --xf-fs-2xl: 48rpx;
+  --xf-lh-tight: 1.25;
+  --xf-lh-normal: 1.5;
+  --xf-lh-loose: 1.7;
+  --xf-fw-regular: 400;
+  --xf-fw-medium: 500;
+  --xf-fw-semibold: 600;
+  --xf-shadow-1: 0 1px 2px rgba(31, 35, 41, 0.06);
+  --xf-shadow-2: 0 4px 16px rgba(31, 35, 41, 0.1);
+  --xf-shadow-3: 0 12px 32px rgba(31, 35, 41, 0.16);
+  /* 结构尺寸 */
+  --xf-size-header-h: 112rpx;
+  --xf-size-row-h: 96rpx;
+  --xf-size-control-h: 72rpx;
+  --xf-size-control-h-sm: 64rpx;
+  --xf-size-toolbar-h: 88rpx;
+  --xf-size-rail-w: 112rpx;
+  --xf-size-panel-w: 520rpx;
+  --xf-size-avatar-sm: 48rpx;
+  --xf-size-avatar-md: 64rpx;
+  --xf-size-avatar-lg: 80rpx;
+  --xf-size-avatar-xl: 112rpx;
+  --xf-size-avatar-chat: 72rpx;
+  --xf-ease: cubic-bezier(0.2, 0, 0.2, 1);
+  --xf-duration-fast: 120ms;
+  --xf-duration-base: 200ms;
+  --xf-font: 'AlibabaPuHuiTi', 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+  --xf-font-mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
+  --xf-z-panel: 10;
+  --xf-z-sticky: 100;
+  --xf-z-modal: 1000;
+  --xf-z-toast: 2000;
+}
+
+/* 存量 --c-* / --t-* / --bg-* / --bd-* 别名（rpx 端点，只收颜色） */
+page, .xf-app {
+  --bd-1: var(--xf-border);
+  --bd-2: var(--xf-border-light);
+  --bg-body: var(--xf-bg-body);
+  --bg-card: var(--xf-bg-card);
+  --bg-chip: var(--xf-bg-chip);
+  --bg-soft: var(--xf-bg-soft);
+  --c-badge: var(--xf-danger);
+  --c-brand: var(--xf-brand);
+  --c-brand-active: var(--xf-brand-active);
+  --c-brand-glow: var(--xf-brand-glow);
+  --c-brand-hover: var(--xf-brand-hover);
+  --c-brand-light: var(--xf-brand-light);
+  --c-cyan: var(--xf-cyan);
+  --c-cyan-light: var(--xf-cyan-light);
+  --c-danger: var(--xf-danger);
+  --c-danger-light: var(--xf-danger-light);
+  --c-gold: var(--xf-gold);
+  --c-gold-light: var(--xf-gold-light);
+  --c-pink: var(--xf-pink);
+  --c-pink-light: var(--xf-pink-light);
+  --c-purple: var(--xf-purple);
+  --c-purple-light: var(--xf-purple-light);
+  --c-success: var(--xf-success);
+  --c-success-light: var(--xf-success-light);
+  --c-warning: var(--xf-warning);
+  --c-warning-light: var(--xf-warning-light);
+  --t-1: var(--xf-text-primary);
+  --t-2: var(--xf-text-regular);
+  --t-3: var(--xf-text-secondary);
+  --t-4: var(--xf-text-tertiary);
+}
+

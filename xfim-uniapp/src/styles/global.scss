@@ -1,3 +1,7 @@
+/* 统一设计令牌：颜色/语义色真源来自 design/tokens.json（生成文件，勿手改）。
+   本文件只保留移动端独有的 rpx 字号阶梯、间距、圆角、结构高度与消息行规范。 */
+@import './xfim-tokens.scss';
+
 /* 字号缩放：设置里的「字体大小」只改这一个倍率，下面所有字号令牌跟着走。
    放在 :root 是为了能被运行时（html 元素）直接改写，page 层再定义会覆盖掉。 */
 :root {
@@ -9,49 +13,12 @@
    ========================================================================== */
 page,
 .xf-app {
-  /* 品牌 */
-  --c-brand: #1b7dff;
-  --c-brand-hover: #0f6ae0;
-  --c-brand-active: #0a57ba;
-  --c-brand-light: #eaf3ff;
-  --c-brand-glow: rgba(27, 125, 255, 0.16);
-
-  /* 文本 */
-  --t-1: #1f2329;
-  --t-2: #4e5969;
-  --t-3: #86909c;
-  --t-4: #c9cdd4;
-
-  /* 背景 / 描边 */
-  --bg-body: #f5f6f7;
-  --bg-soft: #f7f8fa;
-  --bg-card: #ffffff;
-  /* 图标底板：比卡片深、比页面底浅，彩色线稿图标压在上面才不飘 */
-  --bg-chip: #f2f4f8;
-  --bd-1: #e5e6eb;
-  --bd-2: #f2f3f5;
-
-  /* 状态 */
-  --c-success: #00b42a;
-  --c-success-light: #e8ffea;
-  --c-warning: #ff7d00;
-  --c-warning-light: #fff3e8;
-  --c-danger: #f53f3f;
-  --c-danger-light: #ffece8;
-  --c-purple: #7e5bff;
-  --c-purple-light: #f0edff;
-  --c-cyan: #14c0d8;
-  --c-cyan-light: #e6f8fb;
-  --c-pink: #f0497a;
-  --c-pink-light: #ffeaf1;
-  --c-gold: #c19635;
-  --c-gold-light: #fdf6e7;
-
-  /* 顶栏大色块（工作台 hero）。暗色下收成深蓝，避免大面积高饱和 */
+  /* 颜色令牌（品牌/文本/背景/描边/状态色）由 xfim-tokens.scss 提供：
+     新代码统一写 var(--xf-brand)、var(--xf-text-primary)，存量 --c-* / --t-* 是指向
+     --xf-* 的别名，暗色模式只覆盖 --xf-* 即可全站生效。 */
   --c-hero: var(--c-brand);
 
-  /* 未读徽标：底要够深才能压住白字，与 danger 的图标/文字用途分开 */
-  --c-badge: #f53f3f;
+  /* 未读徽标文字色：底由 --c-badge（= danger）承担，白字常驻 */
   --c-badge-txt: #ffffff;
 
   /* 开关关闭态轨道 */
@@ -106,47 +73,47 @@ page,
 
 /* ==========================================================================
    暗色令牌（.xf-app--dark 由 src/store/theme.ts 挂在页面根节点上）
-   只覆盖颜色，字号/间距/圆角/结构高度与亮色共用。
-   品牌色在暗底上整体提亮一档，保证文字与描边的对比度不掉。
+   只覆盖统一色令牌 --xf-*，存量 --c-* / --t-* 别名会自动跟随，
+   所以暗色模式不需要再维护第二套变量名。
    ========================================================================== */
 .xf-app--dark {
-  --c-brand: #3d8bff;
-  --c-brand-hover: #5a9dff;
-  --c-brand-active: #2f7ceb;
-  --c-brand-light: #16273d;
-  --c-brand-glow: rgba(61, 139, 255, 0.2);
+  --xf-brand: #3d8bff;
+  --xf-brand-hover: #5a9dff;
+  --xf-brand-active: #2f7ceb;
+  --xf-brand-light: #16273d;
+  --xf-brand-glow: rgba(61, 139, 255, 0.2);
 
-  --t-1: #e8e9eb;
-  --t-2: #b7bbc2;
-  --t-3: #8b9099;
-  --t-4: #5a5f68;
+  --xf-text-primary: #e8e9eb;
+  --xf-text-regular: #b7bbc2;
+  --xf-text-secondary: #8b9099;
+  --xf-text-tertiary: #5a5f68;
 
-  --bg-body: #121317;
-  --bg-soft: #1f2126;
-  --bg-card: #1b1d22;
-  --bg-chip: #26282e;
-  --bd-1: #2f3138;
-  --bd-2: #26282e;
+  --xf-bg-body: #121317;
+  --xf-bg-soft: #1f2126;
+  --xf-bg-card: #1b1d22;
+  --xf-bg-chip: #26282e;
+  --xf-border: #2f3138;
+  --xf-border-light: #26282e;
 
-  --c-success: #23c343;
-  --c-success-light: #12271a;
-  --c-warning: #ff9a2e;
-  --c-warning-light: #2b2013;
-  --c-danger: #ff6b6b;
-  --c-danger-light: #2a1618;
-  --c-purple: #9a7dff;
-  --c-purple-light: #221c33;
-  --c-cyan: #3ad0e4;
-  --c-cyan-light: #10262a;
-  --c-pink: #ff7a9c;
-  --c-pink-light: #2a1a21;
-  --c-gold: #e0b64f;
-  --c-gold-light: #2a2416;
+  --xf-success: #23c343;
+  --xf-success-light: #12271a;
+  --xf-warning: #ff9a2e;
+  --xf-warning-light: #2b2013;
+  --xf-danger: #ff6b6b;
+  --xf-danger-light: #2a1618;
+  --xf-purple: #9a7dff;
+  --xf-purple-light: #221c33;
+  --xf-cyan: #3ad0e4;
+  --xf-cyan-light: #10262a;
+  --xf-pink: #ff7a9c;
+  --xf-pink-light: #2a1a21;
+  --xf-gold: #e0b64f;
+  --xf-gold-light: #2a2416;
 
   --c-hero: #16345c;
 
+  /* 暗底上 danger 会偏亮，徽标单独压深一档 */
   --c-badge: #cf2f2f;
-  --c-badge-txt: #ffffff;
 
   --sw-off: #3b3f47;
 

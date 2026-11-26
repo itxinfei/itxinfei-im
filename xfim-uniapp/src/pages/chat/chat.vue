@@ -683,20 +683,24 @@ function plusTap(label: string) {
 
 .bubble {
   padding: 18rpx var(--sp-3);
-  border-radius: 8rpx var(--r-2) var(--r-2) var(--r-2);
+  /* 统一气泡形状（与 Web 端、原型一致）：12px 圆角，靠头像那一角切到 4px（rpx 由 token 换算） */
+  border-radius: var(--xf-radius-bubble-notch) var(--xf-radius-bubble) var(--xf-radius-bubble)
+    var(--xf-radius-bubble);
   background: var(--bg-card);
   box-shadow: 0 1rpx 4rpx rgba(31, 35, 41, 0.04);
 }
 
 .bubble--mine {
   background: var(--c-brand);
-  border-radius: var(--r-2) 8rpx var(--r-2) var(--r-2);
+  /* 己方：头像在右侧，切角换到右上 */
+  border-radius: var(--xf-radius-bubble) var(--xf-radius-bubble-notch) var(--xf-radius-bubble)
+    var(--xf-radius-bubble);
 }
 
 .bubble--image {
   padding: 6rpx;
   background: var(--bg-card);
-  border-radius: var(--r-3);
+  border-radius: var(--xf-radius-bubble);
 }
 
 .bubble__txt {
