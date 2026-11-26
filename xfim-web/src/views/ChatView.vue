@@ -26,6 +26,13 @@ const activeSession = computed(
 /** 本地消息副本，发送时追加；真实模式下从 /api/im/message/list/{id} 拉取 */
 const feed = ref<ChatMessage[]>(USE_MOCK ? messagesOf(activeId.value) : [])
 
+/**
+ * mock 模式下本地发出的消息。
+ * messagesOf() 每次都重放种子常量，会话切走再切回会把刚发的消息弄丢，
+ * 这里按会话缓存一份，拉取时补到种子消息后面。
+ */
+const localSent = new Map<string, ChatMessage[]>()
+
 /* ---------- 实时通道 ---------- */
 /** 连接状态；mock 模式不建连，恒为 open */
 const connState = ref<RealtimeStatus>(USE_MOCK ? 'open' : 'connecting')
@@ -69,6 +76,26 @@ function previewOfMessage(msg: ChatMessage): string {
   if (msg.kind === 'file') return msg.fileName ? `[文件] ${msg.fileName}` : '[文件]'
   if (msg.kind === 'system') return msg.text ?? '[系统消息]'
   return msg.text ?? ''
+}
+
+/** 本地新消息入缓存（仅 mock）：保证切换会话后能重新拼回来 */
+function rememberLocalMessage(msg: ChatMessage): void {
+  if (!USE_MOCK) return
+  const list = localSent.get(msg.sessionId) ?? []
+  list.push(msg)
+  localSent.set(msg.sessionId, list)
+}
+
+/** 发送后同步会话列表：预览、时间、草稿、未读都要跟着变，否则左栏一直显示旧消息 */
+function touchSessionAfterSend(msg: ChatMessage): void {
+  const session = sessionList.value.find((s) => s.id === msg.sessionId)
+  if (!session) return
+  session.preview = previewOfMessage(msg)
+  session.subtitle = session.preview
+  session.time = msg.time || '刚刚'
+  session.draft = false
+  session.draftText = ''
+  session.unread = undefined
 }
 
 /** 重拉会话列表：首次进入和断线重连后都要跑一遍，补齐推送期间漏掉的未读 */
@@ -146,7 +173,7 @@ function markConversationRead(conversationId: string): void {
 
 
 async function fetchMessages(id: string): Promise<ChatMessage[]> {
-  if (USE_MOCK) return messagesOf(id)
+  if (USE_MOCK) return [...messagesOf(id), ...(localSent.get(id) ?? [])]
   try {
     const list = await chatApi.messages(id)
     // 首屏都没占满一页，说明这个会话根本没有更早的消息，不必等用户滚到顶部再白跑一次
@@ -601,12 +628,15 @@ const pendingSends = new Map<string, ChatMessage>()
 
 async function send(text: string) {
   const clientMsgId = `c-${Date.now()}-${seq++}`
+  // 发送期间用户可能切会话：会话 id 必须在这里锁定，await 之后再读 activeId 会发错人
+  const conversationId = activeId.value
+  if (!conversationId) return
   // 引用只认服务端已落库的消息 id：本地未回填的 tmp-id 发给后端会找不到原消息
   const replyTo = quoteTarget.value && /^\d+$/.test(quoteTarget.value.id) ? quoteTarget.value : null
   // 必须先 reactive 再入列：直接改普通对象字段不会触发重渲染（气泡会永远停在"发送中"）
   const optimistic = reactive<ChatMessage>({
     id: `tmp-${clientMsgId}`,
-    sessionId: activeId.value,
+    sessionId: conversationId,
     author: '我',
     self: true,
     kind: 'text',
@@ -617,6 +647,8 @@ async function send(text: string) {
     read: '发送中',
   })
   feed.value.push(optimistic)
+  rememberLocalMessage(optimistic)
+  touchSessionAfterSend(optimistic)
   nextTick(scrollToBottom)
   if (USE_MOCK) {
     optimistic.read = '送达'
@@ -627,15 +659,16 @@ async function send(text: string) {
   pendingSends.set(clientMsgId, optimistic)
   try {
     // 用服务端返回的 VO 校正本地气泡：临时 id → 真实 id，时间以服务端为准
-    const vo = await chatApi.send(activeId.value, text, clientMsgId, {
+    const vo = await chatApi.send(conversationId, text, clientMsgId, {
       replyToMessageId: replyTo?.id,
     })
-    const real = mapMessage({ ...vo, conversationId: activeId.value })
+    const real = mapMessage({ ...vo, conversationId })
     if (real.id) optimistic.id = real.id
     if (real.time) optimistic.time = real.time
     if (real.sentAt) optimistic.sentAt = real.sentAt
     if (real.replyTo) optimistic.replyTo = real.replyTo
     optimistic.read = '送达'
+    touchSessionAfterSend(optimistic)
     quoteTarget.value = null
   } catch (e) {
     console.warn('[chat] 发送失败', e)
@@ -681,6 +714,8 @@ async function onPickFile(file: File, mode: 'image' | 'file'): Promise<void> {
     read: '上传中',
   })
   feed.value.push(optimistic)
+  rememberLocalMessage(optimistic)
+  touchSessionAfterSend(optimistic)
   nextTick(scrollToBottom)
   if (USE_MOCK) {
     optimistic.uploading = false
@@ -713,6 +748,7 @@ async function onPickFile(file: File, mode: 'image' | 'file'): Promise<void> {
     optimistic.read = '送达'
     if (real.sentAt) optimistic.sentAt = real.sentAt
     if (real.replyTo) optimistic.replyTo = real.replyTo
+    touchSessionAfterSend(optimistic)
     quoteTarget.value = null
   } catch (e) {
     console.warn('[chat] 文件发送失败', e)
