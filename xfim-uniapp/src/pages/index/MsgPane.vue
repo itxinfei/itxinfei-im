@@ -52,7 +52,7 @@
 
       <view v-if="!filtered.length" class="empty">
         <XIcon name="search" :size="40" color="var(--t-4)" />
-        <text class="empty__txt">该筛选下暂无会话</text>
+        <text class="empty__txt">{{ emptyText }}</text>
       </view>
 
       <view class="list__foot" />
@@ -61,13 +61,23 @@
 </template>
 
 <script setup lang="ts">
+import { showToast } from '@/ui/feedback'
 import { computed, ref } from 'vue'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
-import type { Session } from '@/mock'
+import type { Session } from '@/api/types'
 import { clearUnread, sessions } from '@/store/im'
 
 const cur = ref('all')
+
+/** 空态按筛选给具体文案：用户知道是「没有未读」还是「根本没有会话」 */
+const EMPTY: Record<string, string> = {
+  all: '暂无会话',
+  at: '没有 @ 你的会话',
+  unread: '没有未读会话',
+  file: '没有文件会话',
+}
+const emptyText = computed(() => EMPTY[cur.value] || '暂无会话')
 
 /** 文件会话的判定：筛选和徽标都走它，避免两处口径不一致导致「文件 0」却是满屏 */
 const isFile = (s: Session) => /\.(mp4|docx|pdf|zip)|图片|文件/.test(s.summary)
@@ -88,7 +98,7 @@ const filtered = computed<Session[]>(() => {
 
 function clear(s: Session) {
   clearUnread(s.id)
-  uni.showToast({ title: '已标为已读', icon: 'none' })
+  showToast({ title: '已标为已读', icon: 'none' })
 }
 
 function openChat(s: Session) {

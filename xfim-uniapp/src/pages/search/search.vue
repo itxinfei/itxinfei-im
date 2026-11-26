@@ -111,7 +111,11 @@ import { onLoad } from '@dcloudio/uni-app'
 import { isDark } from '@/store/theme'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
-import { DEPTS, ME, MESSAGES, SESSIONS } from '@/mock'
+import { type Msg } from '@/api/types'
+import { depts } from '@/store/org'
+import { me } from '@/store/me'
+import { sessions } from '@/store/im'
+import { messageApi } from '@/api'
 
 const kw = ref('')
 const history = ref(['需求评审', '王五', '部署架构图'])
@@ -119,13 +123,26 @@ const history = ref(['需求评审', '王五', '部署架构图'])
 /* 从聊天设置「查找聊天记录」进来时带 q，进来就直接是结果页 */
 onLoad((q) => {
   if (q?.q) kw.value = String(q.q)
+  void loadChatMsgs()
 })
 
+/* 聊天记录仍只查当前第一个会话的历史，等后端全局搜索接口就位再换成跨会话检索 */
+const chatMsgs = ref<Msg[]>([])
+async function loadChatMsgs() {
+  const conv = sessions[0]
+  if (!conv) return
+  try {
+    chatMsgs.value = await messageApi.list(conv.id)
+  } catch {
+    chatMsgs.value = []
+  }
+}
+
 const allPeople = computed(() => [
-  { name: ME.name, title: ME.title, dept: ME.dept },
-  ...DEPTS.flatMap((d) => d.members),
+  { name: me.name, title: me.title, dept: me.dept },
+  ...depts.flatMap((d) => d.members),
 ])
-const recent = computed(() => SESSIONS.slice(0, 3))
+const recent = computed(() => sessions.slice(0, 3))
 
 const hitPeople = computed(() => {
   const k = kw.value.trim()
@@ -136,16 +153,16 @@ const hitPeople = computed(() => {
 const hitGroups = computed(() => {
   const k = kw.value.trim()
   if (!k) return []
-  return SESSIONS.filter((s) => s.group && s.name.includes(k))
+  return sessions.filter((s) => s.group && s.name.includes(k))
 })
 
 /* 聊天记录的命中项要以会话身份出现，只挂发送者名字会让人以为搜到了别的对话；
    同一会话命中多条时只取最新一条做代表，不然列表里会连出几行同名会话 */
 const hitMsgs = computed(() => {
   const k = kw.value.trim()
-  if (!k) return []
-  const conv = SESSIONS[0]
-  const hit = MESSAGES.filter((m) => `${m.text || ''}${m.fileName || ''}`.includes(k))
+  const conv = sessions[0]
+  if (!k || !conv) return []
+  const hit = chatMsgs.value.filter((m) => `${m.text || ''}${m.fileName || ''}`.includes(k))
   if (!hit.length) return []
   const latest = hit[hit.length - 1]
   return [

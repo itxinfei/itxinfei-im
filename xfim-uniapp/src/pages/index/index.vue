@@ -1,5 +1,6 @@
 <template>
   <view class="xf-app" :class="{ 'xf-app--dark': isDark }">
+    <XFeedback />
     <view v-if="tab !== 'wb'" class="xf-status" />
 
     <view class="xf-body">
@@ -15,6 +16,7 @@
 </template>
 
 <script setup lang="ts">
+import XFeedback from '@/components/XFeedback.vue'
 import { ref } from 'vue'
 import { isDark } from '@/store/theme'
 import TabBar from '@/components/TabBar.vue'

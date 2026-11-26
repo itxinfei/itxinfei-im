@@ -1,5 +1,6 @@
 <template>
   <view class="xf-app" :class="{ 'xf-app--dark': isDark }">
+    <XFeedback />
     <view class="status" />
     <XNav title="关于 心飞IM" />
 
@@ -55,6 +56,8 @@
 </template>
 
 <script setup lang="ts">
+import XFeedback from '@/components/XFeedback.vue'
+import { showToast, showModal } from '@/ui/feedback'
 import { ref } from 'vue'
 import { isDark } from '@/store/theme'
 import XNav from '@/components/XNav.vue'
@@ -64,14 +67,14 @@ const checked = ref(false)
 
 function checkUpdate() {
   if (checked.value) {
-    uni.showToast({ title: '当前已是最新版本', icon: 'none' })
+    showToast({ title: '当前已是最新版本', icon: 'none' })
     return
   }
   uni.showLoading({ title: '检查中' })
   setTimeout(() => {
     uni.hideLoading()
     checked.value = true
-    uni.showToast({ title: '已是最新版本 8.2.0', icon: 'none' })
+    showToast({ title: '已是最新版本 8.2.0', icon: 'none' })
   }, 900)
 }
 
@@ -80,7 +83,7 @@ function openDoc(type: 'agreement' | 'privacy' | 'oss') {
 }
 
 function feedback() {
-  uni.showModal({
+  showModal({
     title: '帮助与反馈',
     content: '遇到问题可发邮件至 support@xfim.cn，或在群内 @ 管理员，工作日内 4 小时响应。',
     showCancel: false,
@@ -89,12 +92,12 @@ function feedback() {
 }
 
 function rate() {
-  uni.showModal({
+  showModal({
     title: '给我们评分',
     content: '感谢使用心飞 IM。你的评价会直接同步到产品团队。',
     confirmText: '去评分',
     success: (r) => {
-      if (r.confirm) uni.showToast({ title: '内测版本暂未上架应用市场', icon: 'none' })
+      if (r.confirm) showToast({ title: '内测版本暂未上架应用市场', icon: 'none' })
     },
   })
 }

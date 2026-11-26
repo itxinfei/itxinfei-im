@@ -1,5 +1,6 @@
 <template>
   <view class="xf-app" :class="{ 'xf-app--dark': isDark }">
+    <XFeedback />
     <view class="status" />
     <XNav title="账号与安全" />
 
@@ -53,6 +54,8 @@
 </template>
 
 <script setup lang="ts">
+import XFeedback from '@/components/XFeedback.vue'
+import { showToast, showModal } from '@/ui/feedback'
 import { ref } from 'vue'
 import { isDark } from '@/store/theme'
 import XNav from '@/components/XNav.vue'
@@ -65,7 +68,7 @@ const devices = ref(3)
 const lock = ref(false)
 
 function editPhone() {
-  uni.showModal({
+  showModal({
     title: '修改手机号',
     content: '验证码已发送至当前号码，请在新号码页面完成验证后生效。',
     showCancel: false,
@@ -74,7 +77,7 @@ function editPhone() {
 }
 
 function editMail() {
-  uni.showModal({
+  showModal({
     title: '企业邮箱',
     content: '企业邮箱由管理员统一分配，如需变更请联系 IT 服务台。',
     showCancel: false,
@@ -83,38 +86,38 @@ function editMail() {
 }
 
 function editPwd() {
-  uni.showModal({
+  showModal({
     title: '修改登录密码',
     content: '新密码需 8 位以上，包含大小写字母与数字，且不得与最近三次相同。',
     confirmText: '去修改',
     success: (r) => {
-      if (r.confirm) uni.showToast({ title: '密码修改入口仅管理后台可用', icon: 'none' })
+      if (r.confirm) showToast({ title: '密码修改入口仅管理后台可用', icon: 'none' })
     },
   })
 }
 
 function showDevices() {
-  uni.showModal({
+  showModal({
     title: '登录设备（3 台）',
     content: 'iPhone 15 · 武汉 · 刚刚\nMacBook Pro · 武汉 · 2 小时前\nWindows 客户端 · 武汉 · 昨天 18:40',
     confirmText: '全部下线',
     success: (r) => {
       if (r.confirm) {
         devices.value = 1
-        uni.showToast({ title: '已下线其他 2 台设备', icon: 'none' })
+        showToast({ title: '已下线其他 2 台设备', icon: 'none' })
       }
     },
   })
 }
 
 function closeAccount() {
-  uni.showModal({
+  showModal({
     title: '注销账号',
     content: '注销后聊天记录与文件将永久删除，且不可恢复。确定继续吗？',
     confirmColor: '#f53f3f',
     confirmText: '确定注销',
     success: (r) => {
-      if (r.confirm) uni.showToast({ title: '注销申请已提交，管理员审核后生效', icon: 'none' })
+      if (r.confirm) showToast({ title: '注销申请已提交，管理员审核后生效', icon: 'none' })
     },
   })
 }
