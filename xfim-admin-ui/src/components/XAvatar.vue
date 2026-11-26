@@ -10,7 +10,16 @@ const props = withDefaults(
   { size: 36, square: false, seed: '' },
 )
 
-const PALETTE = ['#3370ff', '#7e5bff', '#00a870', '#ff8800', '#14c0d8', '#f0497a', '#a25ddc', '#c19635']
+const PALETTE = [
+  'var(--xf-av-1)',
+  'var(--xf-av-2)',
+  'var(--xf-av-3)',
+  'var(--xf-av-4)',
+  'var(--xf-av-5)',
+  'var(--xf-av-6)',
+  '#a25ddc',
+  '#c19635',
+]
 
 function hash(str: string) {
   let h = 2166136261
@@ -37,7 +46,7 @@ const style = computed(() => {
     height: `${props.size}px`,
     fontSize: `${Math.round(props.size * 0.42)}px`,
     borderRadius: props.square ? 'var(--r-2)' : '50%',
-    background: `linear-gradient(140deg, ${color}f2, ${color}cc)`,
+    background: `linear-gradient(140deg, ${color}, color-mix(in srgb, ${color} 80%, transparent))`,
   }
 })
 </script>
@@ -48,10 +57,10 @@ const style = computed(() => {
   align-items: center;
   justify-content: center;
   flex: none;
-  color: #fff;
+  color: var(--xf-text-inverse);
   font-weight: 600;
   letter-spacing: 0.2px;
-  box-shadow: 0 2px 6px -1px rgba(16, 24, 40, 0.18);
+  box-shadow: 0 2px 6px -1px color-mix(in srgb, var(--xf-text-primary) 18%, transparent);
   user-select: none;
 }
 </style>

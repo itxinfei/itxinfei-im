@@ -853,7 +853,7 @@ async function addMany() {
 
 .chips button.is-on {
   color: var(--c-brand-600);
-  border-color: #cfe1ff;
+  border-color: var(--line-brand);
   background: var(--c-brand-50);
   font-weight: 600;
 }
@@ -890,7 +890,7 @@ async function addMany() {
 }
 
 .pol.is-mute {
-  color: #94520a;
+  color: color-mix(in srgb, var(--xf-warning) 55%, var(--xf-text-primary));
   background: var(--c-warn-50);
   padding: 3px 7px;
   border-radius: 6px;
@@ -1114,7 +1114,7 @@ tr {
 }
 
 .an li:hover {
-  background: #eef2f9;
+  background: color-mix(in srgb, var(--xf-brand) 5%, var(--xf-bg-soft));
 }
 
 .an__top {
@@ -1145,7 +1145,7 @@ tr {
   margin-top: 9px;
   height: 4px;
   border-radius: 999px;
-  background: #e9eef6;
+  background: color-mix(in srgb, var(--xf-brand) 4%, var(--xf-bg-soft));
   overflow: hidden;
 }
 
@@ -1172,7 +1172,7 @@ tr {
 }
 
 .mem__av {
-  box-shadow: 0 3px 9px -3px rgba(16, 24, 40, 0.3);
+  box-shadow: 0 3px 9px -3px color-mix(in srgb, var(--xf-text-primary) 30%, transparent);
 }
 
 .mem__more {
@@ -1189,7 +1189,7 @@ tr {
 
 .btn.is-danger {
   color: var(--c-danger);
-  border-color: #fbd4d4;
+  border-color: var(--line-danger);
   background: var(--xf-bg-card);
 }
 
@@ -1252,7 +1252,7 @@ tr {
   border-radius: var(--r-2);
   font-size: var(--fs-2);
   color: var(--t-2);
-  background: #fbfcfe;
+  background: var(--bg-brand-ghost);
   transition: all 0.16s;
 }
 
@@ -1267,7 +1267,7 @@ tr {
   padding: 10px 12px;
   border: 1px solid var(--bd-1);
   border-radius: var(--r-2);
-  background: #fbfcff;
+  background: var(--bg-brand-ghost);
 }
 
 .mpick__head {

@@ -66,7 +66,7 @@ onUnmounted(() => {
   z-index: 60;
   display: flex;
   justify-content: flex-end;
-  background: rgba(15, 23, 42, 0.3);
+  background: var(--xf-bg-mask);
   backdrop-filter: blur(2px);
 }
 
@@ -77,7 +77,7 @@ onUnmounted(() => {
   flex-direction: column;
   background: var(--bg-card);
   border-radius: var(--r-3) 0 0 var(--r-3);
-  box-shadow: -18px 0 44px -12px rgba(16, 24, 40, 0.28);
+  box-shadow: -18px 0 44px -12px color-mix(in srgb, var(--xf-text-primary) 28%, transparent);
   overflow: hidden;
 }
 
@@ -108,7 +108,7 @@ onUnmounted(() => {
   width: 32px;
   height: 32px;
   flex: none;
-  border-radius: 9px;
+  border-radius: var(--xf-radius-lg);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -136,7 +136,7 @@ onUnmounted(() => {
   gap: 10px;
   padding: 14px var(--sp-4);
   border-top: 1px solid var(--bd-2);
-  background: #fcfdff;
+  background: var(--bg-brand-ghost);
 }
 
 .dr__foot :deep(.grow) {

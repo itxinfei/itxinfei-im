@@ -50,9 +50,9 @@ defineEmits<{ (e: 'toggle'): void }>()
   width: 16px;
   height: 16px;
   border: 1.5px solid var(--bd-1);
-  border-radius: 4px;
-  background: #fff;
-  color: #fff;
+  border-radius: var(--xf-radius-sm);
+  background: var(--xf-bg-card);
+  color: var(--xf-text-inverse);
   transition: border-color 0.15s, background 0.15s;
 }
 
@@ -73,8 +73,8 @@ defineEmits<{ (e: 'toggle'): void }>()
 .xcheck__dash {
   width: 8px;
   height: 1.5px;
-  border-radius: 1px;
-  background: #fff;
+  border-radius: var(--xf-radius-sm);
+  background: var(--xf-text-inverse);
 }
 
 .xcheck.is-disabled {

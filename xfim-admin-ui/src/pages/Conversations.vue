@@ -614,9 +614,9 @@ async function dissolve() {
   margin-bottom: var(--sp-3);
   border-radius: var(--r-2);
   background: var(--c-brand-50);
-  border: 1px solid #d3e4ff;
+  border: 1px solid var(--line-brand);
   font-size: var(--fs-2);
-  color: #2a5f9e;
+  color: color-mix(in srgb, var(--xf-brand-hover) 55%, var(--xf-text-primary));
 }
 
 .batch b {
@@ -647,7 +647,7 @@ async function dissolve() {
 
 .btn.is-danger {
   color: var(--c-danger);
-  border-color: #fbd4d4;
+  border-color: var(--line-danger);
   background: var(--xf-bg-card);
 }
 
@@ -671,10 +671,10 @@ async function dissolve() {
   justify-content: center;
 }
 
-.conv__ic.is-group { background: linear-gradient(135deg, #3d93ff, #1b7dff); }
-.conv__ic.is-single { background: linear-gradient(135deg, #2cbf8e, #00a870); }
-.conv__ic.is-external { background: linear-gradient(135deg, #9a7bff, #7e5bff); }
-.conv__ic.is-bot { background: linear-gradient(135deg, #ffab45, #ff8800); }
+.conv__ic.is-group { background: var(--grad-brand); }
+.conv__ic.is-single { background: var(--grad-success); }
+.conv__ic.is-external { background: var(--grad-violet); }
+.conv__ic.is-bot { background: var(--grad-warn); }
 
 .conv__meta {
   display: flex;
