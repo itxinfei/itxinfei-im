@@ -131,4 +131,45 @@ export const http = {
   post: <T>(url: string, body?: unknown, query?: Query) => request<T>('POST', url, body, query),
   put: <T>(url: string, body?: unknown, query?: Query) => request<T>('PUT', url, body, query),
   del: <T>(url: string, body?: unknown, query?: Query) => request<T>('DELETE', url, body, query),
+
+  /**
+   * 表单上传（multipart/form-data）。
+   * 不能手写 Content-Type，boundary 必须由浏览器自己加，否则后端解析失败直接 400。
+   * 超时比普通请求长：图片/文件上传受上行带宽影响，15s 对 20MB 文件不够用。
+   */
+  async upload<T>(url: string, form: FormData, timeout = 120000): Promise<T> {
+    const headers: Record<string, string> = {}
+    const token = getToken()
+    if (token) headers.Authorization = `Bearer ${token}`
+
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), timeout)
+
+    let res: Response
+    try {
+      res = await fetch(BASE + url, { method: 'POST', headers, body: form, signal: controller.signal })
+    } catch (e) {
+      if (e instanceof DOMException && e.name === 'AbortError') throw new TimeoutError()
+      throw new ApiError('上传失败，服务端可能未启动')
+    } finally {
+      clearTimeout(timer)
+    }
+
+    if (res.status === 401) {
+      clearToken()
+      throw new ApiError('登录状态已失效，请重新登录', 401)
+    }
+
+    let json: Envelope<T> | null = null
+    try {
+      json = (await res.json()) as Envelope<T>
+    } catch {
+      throw new ApiError(`响应解析失败（HTTP ${res.status}）`, res.status)
+    }
+    if (!res.ok) {
+      throw new ApiError(json?.msg ?? json?.message ?? `上传失败（HTTP ${res.status}）`, res.status)
+    }
+    if (typeof json?.code === 'number' && json.code !== 200) throw new ApiError(json.msg ?? '上传失败', json.code)
+    return (json?.data ?? json) as T
+  },
 }

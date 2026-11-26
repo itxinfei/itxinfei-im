@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useStore } from 'vuex'
 import DAvatar from '@/components/base/DAvatar.vue'
 import DButton from '@/components/base/DButton.vue'
@@ -8,7 +8,7 @@ import SessionItem from '@/components/chat/SessionItem.vue'
 import MessageBubble from '@/components/chat/MessageBubble.vue'
 import Composer from '@/components/chat/Composer.vue'
 import { messagesOf, sessions as seedSessions, TODAY, type ChatMessage, type Session } from '@/mock'
-import { USE_MOCK, authApi, chatApi, mapMessage, mentionApi, realtime, type MentionItem, type RealtimeStatus } from '@/api'
+import { USE_MOCK, authApi, chatApi, fileApi, fileKindOfName, mapMessage, mentionApi, realtime, type MentionItem, type RealtimeStatus } from '@/api'
 import { getToken } from '@/api/http'
 import type { RootState } from '@/store'
 
@@ -445,7 +445,8 @@ const pendingSends = new Map<string, ChatMessage>()
 
 async function send(text: string) {
   const clientMsgId = `c-${Date.now()}-${seq++}`
-  const optimistic: ChatMessage = {
+  // 必须先 reactive 再入列：直接改普通对象字段不会触发重渲染（气泡会永远停在"发送中"）
+  const optimistic = reactive<ChatMessage>({
     id: `tmp-${clientMsgId}`,
     sessionId: activeId.value,
     author: '我',
@@ -454,7 +455,7 @@ async function send(text: string) {
     text,
     time: '刚刚',
     read: '发送中',
-  }
+  })
   feed.value.push(optimistic)
   nextTick(scrollToBottom)
   if (USE_MOCK) {
@@ -476,6 +477,139 @@ async function send(text: string) {
   } finally {
     // ACK 兜底窗口留 30s，防止 Map 无限增长
     window.setTimeout(() => pendingSends.delete(clientMsgId), 30000)
+  }
+}
+
+/* ---------- 图片 / 文件消息 ---------- */
+
+/** 图片查看器地址，空串表示关闭 */
+const viewerSrc = ref('')
+
+/**
+ * 选文件后先落一个本地气泡（图片用 objectURL 立刻可见），再上传 → 发消息 → 用服务端 VO 校正。
+ * 上传失败的气泡留在列表里标「发送失败」，用户能看到自己刚才选了哪个文件。
+ */
+async function onPickFile(file: File, mode: 'image' | 'file'): Promise<void> {
+  const convId = activeId.value
+  if (!convId) return
+  const isImage = mode === 'image' && file.type.startsWith('image/')
+  const localUrl = isImage ? URL.createObjectURL(file) : undefined
+  const clientMsgId = `c-${Date.now()}-${seq++}`
+  const optimistic = reactive<ChatMessage>({
+    id: `tmp-${clientMsgId}`,
+    sessionId: convId,
+    author: '我',
+    self: true,
+    kind: isImage ? 'image' : 'file',
+    fileName: file.name,
+    fileSize: file.size < 1024 ? `${file.size} B` : `${Math.round(file.size / 1024)} KB`,
+    fileType: isImage ? undefined : fileKindOfName(file.name),
+    fileUrl: localUrl,
+    thumbUrl: localUrl,
+    uploading: true,
+    time: '刚刚',
+    read: '上传中',
+  })
+  feed.value.push(optimistic)
+  nextTick(scrollToBottom)
+  if (USE_MOCK) {
+    optimistic.uploading = false
+    optimistic.read = '送达'
+    return
+  }
+
+  try {
+    const up = await fileApi.upload(file)
+    // 文件消息的 content 传文件名：后端 ImMessageSendRequest.content 是 @NotBlank
+    const vo = await chatApi.send(convId, up.fileName, clientMsgId, {
+      type: isImage ? 'IMAGE' : 'FILE',
+      fileId: up.fileId,
+      fileName: up.fileName,
+      fileSize: up.fileSize,
+    })
+    const real = mapMessage({ ...vo, conversationId: convId })
+    if (real.id) optimistic.id = real.id
+    if (real.time) optimistic.time = real.time
+    if (real.fileId) optimistic.fileId = real.fileId
+    if (real.fileSize) optimistic.fileSize = real.fileSize
+    if (real.fileUrl) {
+      optimistic.fileUrl = real.fileUrl
+      // 服务端没生成缩略图时，thumbnail 字段要跟着指向现签地址，
+      // 否则气泡会一直停留在本地 blob:（本地预览被回收后就成了裂图）
+      optimistic.thumbUrl = real.thumbUrl ?? real.fileUrl
+    }
+    optimistic.uploading = false
+    optimistic.read = '送达'
+  } catch (e) {
+    console.warn('[chat] 文件发送失败', e)
+    optimistic.uploading = false
+    optimistic.read = '发送失败'
+  } finally {
+    // 只有当气泡已经换用服务端地址后才回收本地 objectURL；
+    // 否则气泡仍在引用 blob，回收会让图片立刻裂成 ERR_FILE_NOT_FOUND
+    if (localUrl && optimistic.fileUrl && optimistic.fileUrl !== localUrl) {
+      const stale = localUrl
+      window.setTimeout(() => URL.revokeObjectURL(stale), 5000)
+    }
+  }
+}
+
+function openImage(m: ChatMessage): void {
+  const src = m.fileUrl ?? m.thumbUrl
+  if (src) viewerSrc.value = src
+}
+
+function closeViewer(): void {
+  viewerSrc.value = ''
+}
+
+/** 预签名地址过期会 403/404，图片 onerror 时重签一次；再失败就清掉地址退回占位图 */
+async function refreshImage(m: ChatMessage): Promise<void> {
+  if (!m.fileId) {
+    m.fileUrl = undefined
+    m.thumbUrl = undefined
+    return
+  }
+  try {
+    const fresh = await fileApi.previewUrl(m.fileId)
+    if (!fresh) throw new Error('重签为空')
+    m.fileUrl = fresh
+    m.thumbUrl = fresh
+  } catch (e) {
+    console.warn('[chat] 图片地址刷新失败', e)
+    m.fileUrl = undefined
+    m.thumbUrl = undefined
+  }
+}
+
+/**
+ * 下载：用带 Authorization 头的 fetch 取二进制再触发本地下载。
+ * 原因：/api/im/file/download/{id} 被 Spring Security 拦在 controller 前，
+ * URL 上挂 ?token= 拿不到登录态（返回 401）；预签名直链又是跨域的，
+ * a[download] 会被浏览器忽略变成新开标签。fetch + Blob 是唯一既能带鉴权又能落到本地文件的路径。
+ */
+async function downloadFile(m: ChatMessage): Promise<void> {
+  if (USE_MOCK) return
+  if (!m.fileId) {
+    if (m.fileUrl) window.open(m.fileUrl, '_blank', 'noopener')
+    return
+  }
+  try {
+    const token = getToken()
+    const resp = await fetch(`/api/im/file/download/${m.fileId}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
+    if (!resp.ok) throw new Error(`下载失败（HTTP ${resp.status}）`)
+    const blob = await resp.blob()
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = m.fileName || 'file'
+    a.click()
+    window.setTimeout(() => URL.revokeObjectURL(url), 10000)
+  } catch (e) {
+    console.warn('[chat] 下载失败，回退直链', e)
+    if (m.fileUrl) window.open(m.fileUrl, '_blank', 'noopener')
   }
 }
 
@@ -680,10 +814,19 @@ const infoOpen = ref(false)
           :key="m.id"
           :message="m"
           :compact="condense(i)"
+          @open-image="openImage"
+          @download="downloadFile"
+          @refresh-image="refreshImage"
         />
       </div>
 
-      <Composer v-if="tab !== 'at'" :draft="draftText" @update:draft="onDraftInput" @send="send" />
+      <Composer
+        v-if="tab !== 'at'"
+        :draft="draftText"
+        @update:draft="onDraftInput"
+        @send="send"
+        @pick-file="onPickFile"
+      />
     </section>
 
     <!-- 右侧群信息面板 -->
@@ -744,6 +887,12 @@ const infoOpen = ref(false)
         <DButton variant="warning" @click="dingOpen = false">发送 DING</DButton>
       </template>
     </DModal>
+
+    <!-- 图片查看器：点遮罩关闭，图片本身不关闭 -->
+    <div v-if="viewerSrc" class="viewer" role="dialog" aria-label="查看图片" @click.self="closeViewer">
+      <button class="viewer-close" type="button" aria-label="关闭" @click="closeViewer">×</button>
+      <img :src="viewerSrc" alt="图片预览" />
+    </div>
   </div>
 </template>
 
@@ -1006,6 +1155,43 @@ const infoOpen = ref(false)
   padding: 4px 0;
   color: var(--dt-text-tertiary);
   font-size: 11px;
+}
+
+/* 图片查看器：全屏遮罩 + contain，大图不溢出也不裁切 */
+.viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: var(--dt-space-8);
+  background: var(--dt-bg-viewer);
+}
+
+.viewer img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: var(--dt-radius-md);
+}
+
+.viewer-close {
+  position: absolute;
+  top: var(--dt-space-5);
+  right: var(--dt-space-5);
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--dt-radius-full);
+  color: var(--dt-text-inverse);
+  font-size: 20px;
+  line-height: 1;
+  opacity: 0.8;
+}
+
+.viewer-close:hover {
+  opacity: 1;
 }
 
 /* 内容不足一屏时把消息压到底部，和桌面 IM 行为一致 */

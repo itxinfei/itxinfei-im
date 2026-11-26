@@ -18,6 +18,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
@@ -66,14 +67,16 @@ public class ImFileServiceImpl implements ImFileService {
         String fileExtension = FileUtils.getFileExtension(originalFilename);
         String fileType = FileUtils.getFileType(fileExtension);
 
-        String fileName = UUID.randomUUID().toString() + "." + fileExtension;
+        // 对象键用随机名，避免同名文件互相覆盖；file_name 存原始名，聊天里要显示用户认得的文件名，
+        // 之前这里把 UUID 名直接写进 file_name，导致任何文件发出去都变成一串 uuid.xxx
+        String storedName = UUID.randomUUID().toString() + "." + fileExtension;
         String datePath = LocalDate.now().format(SystemConstants.DATE_FORMAT_SLASH);
-        String relativePath = datePath + "/" + fileName;
+        String relativePath = datePath + "/" + storedName;
 
         objectStorage.put(relativePath, file, file.getContentType());
 
         ImFileAsset fileAsset = new ImFileAsset();
-        fileAsset.setFileName(fileName);
+        fileAsset.setFileName(displayNameOf(originalFilename, storedName));
         fileAsset.setFilePath(relativePath);
         fileAsset.setFileSize(file.getSize());
         fileAsset.setFileType(fileType);
@@ -95,6 +98,31 @@ public class ImFileServiceImpl implements ImFileService {
             result.add(uploadFile(file, userId));
         }
         return result;
+    }
+
+    /**
+     * 展示用文件名：剥掉部分客户端带上的本地路径，清掉换行/制表等控制字符，限长 200。
+     * <p>originalFilename 在不同浏览器下可能是 {@code a.png}，也可能是 {@code C:\Users\x\a.png}；
+     * 直接入库会污染聊天展示位与下载响应头（换行还会造成头注入）。</p>
+     *
+     * @param originalFilename 客户端原名
+     * @param fallback         清洗后为空时的兜底（对象存储名）
+     * @return 可安全展示的文件名
+     */
+    private String displayNameOf(String originalFilename, String fallback) {
+        if (!StringUtils.hasText(originalFilename)) {
+            return fallback;
+        }
+        String name = originalFilename.trim();
+        int slash = Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\'));
+        if (slash >= 0 && slash < name.length() - 1) {
+            name = name.substring(slash + 1);
+        }
+        name = name.replaceAll("[\\r\\n\\t\\u0000]", "").trim();
+        if (!StringUtils.hasText(name) || ".".equals(name) || "..".equals(name)) {
+            return fallback;
+        }
+        return name.length() > 200 ? name.substring(0, 200) : name;
     }
 
     @Override

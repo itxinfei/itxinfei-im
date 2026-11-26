@@ -1,10 +1,34 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import DAvatar from '@/components/base/DAvatar.vue'
 import type { ChatMessage } from '@/mock'
 
 const props = defineProps<{ message: ChatMessage; compact?: boolean }>()
 
+/** 图片/文件的真实访问地址：优先缩略图，其次原图（都是服务端现签的临时地址） */
+const emit = defineEmits<{
+  'open-image': [ChatMessage]
+  download: [ChatMessage]
+  'refresh-image': [ChatMessage]
+}>()
+
+const imageSrc = computed(() => props.message.thumbUrl ?? props.message.fileUrl)
+/** 图标上显示真实扩展名（PDF/TXT/DOCX…），比统一写 FILE 更容易一眼分辨 */
+const iconLabel = computed(() => {
+  const ext = (props.message.fileName ?? '').split('.').pop() ?? ''
+  return ext && ext.length <= 4 ? ext.toUpperCase() : 'FILE'
+})
 const hue = props.message.imageHue ?? 210
+
+/** 预签名地址过期会 403/404，让父组件重签一次；重签失败就把占位图顶上 */
+function onImgError(): void {
+  if (props.message.fileId) emit('refresh-image', props.message)
+}
+
+function onOpenImage(): void {
+  if (props.message.uploading) return
+  if (imageSrc.value) emit('open-image', props.message)
+}
 </script>
 
 <template>
@@ -28,9 +52,15 @@ const hue = props.message.imageHue ?? 210
       <!-- 文本 -->
       <div v-if="message.kind === 'text'" class="bubble">{{ message.text }}</div>
 
-      <!-- 图片：本地 SVG 缩略图，不依赖外链 -->
-      <div v-else-if="message.kind === 'image'" class="bubble image">
-        <svg viewBox="0 0 160 100" class="thumb" aria-label="图片消息">
+      <!-- 图片：有真实地址就渲染原图，没有则退回本地 SVG 占位 -->
+      <div
+        v-else-if="message.kind === 'image'"
+        class="bubble image"
+        :class="{ clickable: Boolean(imageSrc) && !message.uploading }"
+        @click="onOpenImage"
+      >
+        <img v-if="imageSrc" :src="imageSrc" class="thumb-img" alt="图片消息" loading="lazy" @error="onImgError" />
+        <svg v-else viewBox="0 0 160 100" class="thumb" aria-label="图片消息">
           <defs>
             <linearGradient :id="`sky-${message.id}`" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" :stop-color="`hsl(${hue} 70% 62%)`" />
@@ -42,20 +72,29 @@ const hue = props.message.imageHue ?? 210
           <path d="M0 100 L44 54 L74 82 L104 58 L160 100 Z" fill="rgba(12,32,64,.42)" />
           <path d="M0 100 L30 72 L58 92 L92 70 L160 100 Z" fill="rgba(12,32,64,.62)" />
         </svg>
+        <div v-if="message.uploading" class="upload-mask">上传中…</div>
       </div>
 
       <!-- 文件 -->
-      <div v-else-if="message.kind === 'file'" class="file-card">
-        <div class="file-icon" :class="message.fileType">{{ (message.fileType ?? 'file').toUpperCase() }}</div>
-        <div class="file-meta">
-          <div class="file-name">{{ message.fileName }}</div>
-          <div class="file-size">{{ message.fileSize }}</div>
+      <div
+        v-else-if="message.kind === 'file'"
+        class="file-card"
+        :class="{ clickable: !message.uploading }"
+        :title="message.uploading ? '上传中' : '点击下载'"
+        @click="!message.uploading && emit('download', message)"
+      >
+        <div class="file-icon" :class="message.fileType ?? 'other'">
+          {{ iconLabel }}
         </div>
-        <button class="file-dl" type="button" aria-label="下载">
+        <div class="file-meta">
+          <div class="file-name">{{ message.fileName ?? '未命名文件' }}</div>
+          <div class="file-size">{{ message.uploading ? '上传中…' : message.fileSize ?? '' }}</div>
+        </div>
+        <span class="file-dl" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
           </svg>
-        </button>
+        </span>
       </div>
 
       <div class="meta">
@@ -136,6 +175,33 @@ const hue = props.message.imageHue ?? 210
   padding: 0;
   overflow: hidden;
   max-width: 260px;
+  position: relative;
+}
+
+.bubble.image.clickable {
+  cursor: zoom-in;
+}
+
+/* 真实图片：限宽限高 + 居中裁切，横竖图都不会把气泡撑变形 */
+.thumb-img {
+  display: block;
+  max-width: 240px;
+  max-height: 180px;
+  width: auto;
+  height: auto;
+  object-fit: cover;
+  background: var(--dt-bg-panel);
+}
+
+/* 上传中的遮罩：半透明盖住占位图，避免用户误以为已经发出去 */
+.upload-mask {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.36);
+  color: #fff;
+  font-size: var(--dt-fs-xs);
 }
 
 .thumb {
@@ -154,6 +220,14 @@ const hue = props.message.imageHue ?? 210
   border-radius: var(--dt-radius-lg);
   background: var(--dt-bg-card);
   box-shadow: var(--dt-shadow-1);
+}
+
+.file-card.clickable {
+  cursor: pointer;
+}
+
+.file-card.clickable:hover {
+  background: var(--dt-bg-hover);
 }
 
 .file-icon {
@@ -177,6 +251,12 @@ const hue = props.message.imageHue ?? 210
 }
 .file-icon.xls {
   background: #00a870;
+}
+.file-icon.zip {
+  background: #8a63d2;
+}
+.file-icon.other {
+  background: var(--dt-text-tertiary);
 }
 
 .file-meta {
