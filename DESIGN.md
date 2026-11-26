@@ -121,3 +121,6 @@ cd D:\MyCode\xfim\xfim-uniapp  ; & npm.cmd run build:h5
 - SVG 的 `stroke="#fff"` 这类**表现属性**不认 CSS 变量，`stroke: var(--xf-*)` 必须写成 CSS 声明（`XIcon` 的 `color` 因此改成走 `:style`）。
 - 图形图标的渐变底统一收在 `--grad-brand` / `-violet` / `-success` / `-warn` / `-danger` / `-neutral` / `-brand-logo`，页面里不再拼渐变端点。
 - `!important` 压不住样式时，先看是不是层级没提到 `.table tbody tr.is-sel` 这种位置；靠 `!important` 顶上去的写法一律改掉。
+- stylelint 只看 `customSyntax` 一份语法：只写 `postcss-html` 时 `.scss` 会被静默跳过（零报错不等于干净），必须给 `**/*.scss` 单配 `postcss-scss`。
+- 唯一允许保留 `!important` 的地方是**覆盖 uni-app 内建 DOM 的行内样式**（`uni.showModal` / `uni.showToast` / `uni-input` 内部节点），且在 `global.scss` 里用 `stylelint-disable` 圈成明确的两块豁免区；新代码不许往这两块里加东西。
+- 三端护栏用 `npm run guard:style`（`design/guard-style.mjs` + `design/style-baseline.json`），基线当前 0/0/0，只许降不许涨；涨了 CI 就红。

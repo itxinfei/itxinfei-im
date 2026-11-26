@@ -229,7 +229,7 @@ const items: NavItem[] = [
   right: -8px;
   min-width: 16px;
   height: 16px;
-  padding: 0 4px;
+  padding: 0 var(--xf-space-1);
   border-radius: var(--dt-radius-full);
   background: var(--dt-unread);
   color: #fff;
@@ -241,7 +241,7 @@ const items: NavItem[] = [
 }
 
 .rail-label {
-  font-size: 12px;
+  font-size: var(--xf-fs-xs);
   line-height: 1.2;
   letter-spacing: 0.2px;
 }

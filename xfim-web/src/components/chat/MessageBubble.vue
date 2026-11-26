@@ -168,7 +168,7 @@ function onOpenImage(): void {
 .sender {
   font-size: var(--dt-fs-xs);
   color: var(--dt-text-secondary);
-  margin-bottom: 4px;
+  margin-bottom: var(--xf-space-1);
 }
 
 .role {
@@ -362,7 +362,7 @@ function onOpenImage(): void {
   display: flex;
   align-items: center;
   gap: var(--dt-space-2);
-  margin-top: 4px;
+  margin-top: var(--xf-space-1);
   font-size: 11px;
   color: var(--dt-text-tertiary);
 }
