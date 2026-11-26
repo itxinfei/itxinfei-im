@@ -72,7 +72,7 @@
               <th class="w-check">
                 <XCheck label="全选当前页" :checked="sel.allOn.value" :mixed="sel.partOn.value" @toggle="sel.toggleAll()" />
               </th>
-              <th>用户</th>
+              <th class="w-usr">用户</th>
               <th class="w-dept">部门</th>
               <th>角色</th>
               <th>手机号</th>
@@ -1282,7 +1282,13 @@ async function bulkSetStatus(to: 'active' | 'disabled') {
 }
 
 .w-status { width: 80px; }
-.w-dept { width: 156px; }
+/**
+ * 用户列原来没写死，被其他列挤到 129px：头像 34 + 间距 10 之后只剩 ~50px，
+ * 四个字的名字会截成两个字加省略号。这里给它 146（能容下五个汉字的名字），
+ * 部门列让 6px 出来，两边都还收得住。
+ */
+.w-usr { width: 146px; }
+.w-dept { width: 150px; }
 .w-act { width: 96px; }
 
 .table th,
