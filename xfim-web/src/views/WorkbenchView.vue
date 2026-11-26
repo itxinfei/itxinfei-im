@@ -4,12 +4,75 @@ import { useRouter } from 'vue-router'
 import DButton from '@/components/base/DButton.vue'
 import DIcon from '@/components/base/DIcon.vue'
 import { APPS, APPROVALS, ATTENDANCE, RECENTS, SHORTCUTS, TODOS } from '@/mock/workbench'
-import { USE_MOCK, workbenchApi } from '@/api'
+import { USE_MOCK, attendanceApi, workbenchApi } from '@/api'
+import type { AttendanceStats, AttendanceToday } from '@/api/types'
 import { TODAY } from '@/mock'
 
 const router = useRouter()
 const checkedOut = ref(false)
 const keyword = ref('')
+
+/* ---------- 考勤：真实模式读今日打卡 + 月度统计 ---------- */
+const att = ref<AttendanceToday>({})
+const attStats = ref<AttendanceStats>({})
+const attBusy = ref(false)
+
+function hhmm(value?: string): string {
+  if (!value) return ''
+  const m = value.match(/(\d{1,2}):(\d{2})/)
+  return m ? `${m[1].padStart(2, '0')}:${m[2]}` : ''
+}
+
+function locationText(raw?: string): string {
+  if (!raw) return ''
+  try {
+    const obj = JSON.parse(raw) as { address?: string }
+    return obj.address || ''
+  } catch {
+    return raw
+  }
+}
+
+const attMode = computed(() => {
+  if (att.value.checkOutTime) return 'out'
+  if (att.value.checkInTime) return 'in'
+  return 'none'
+})
+
+const attTime = computed(() => {
+  if (USE_MOCK) return checkedOut.value ? '18:06' : ATTENDANCE.checkIn
+  return hhmm(att.value.checkOutTime) || hhmm(att.value.checkInTime) || clock
+})
+
+const attUnit = computed(() => {
+  if (USE_MOCK) return checkedOut.value ? '已下班打卡' : '已上班打卡'
+  return attMode.value === 'out' ? '已下班打卡' : attMode.value === 'in' ? '已上班打卡' : '尚未打卡'
+})
+
+const attLocation = computed(() => {
+  if (USE_MOCK) return ATTENDANCE.location
+  return locationText(att.value.checkOutLocation) || locationText(att.value.checkInLocation) ||
+    (page.value.stats.online ? '在线 · 桌面端已连接' : '离线 · 桌面端未连接')
+})
+
+const punchLabel = computed(() => {
+  if (USE_MOCK) return checkedOut.value ? '上班打卡' : '下班打卡'
+  if (attMode.value === 'out') return '今日已完成'
+  return attMode.value === 'in' ? '下班打卡' : '上班打卡'
+})
+
+const punchDisabled = computed(() => !USE_MOCK && (attBusy.value || attMode.value === 'out'))
+
+const attHint = computed(() => {
+  if (USE_MOCK) return `当前 ${clock} · 标准工时 09:00–18:00`
+  if (attMode.value === 'out') {
+    const late = att.value.checkOutStatus === 'EARLY' ? ' · 早退' : ''
+    return `工时 ${Math.floor(Number(att.value.workMinutes ?? 0) / 60)} 小时${Math.floor(Number(att.value.workMinutes ?? 0) % 60)} 分${late}`
+  }
+  if (attMode.value === 'in') return `上班 ${hhmm(att.value.checkInTime)}${att.value.checkInStatus === 'LATE' ? ' · 迟到' : ' · 正常'}`
+  return `当前 ${clock} · 标准工时 09:00–18:00`
+})
+
 
 let noticeTimer: ReturnType<typeof setTimeout> | undefined
 const notice = ref('')
@@ -134,14 +197,39 @@ function openApp(key: string, name: string): void {
 
 const isFiltering = computed(() => kw.value.length > 0)
 
-/** 真实模式：概览 + 待办 + 待审 + 最近文档 + 应用 */
+/** 真实模式：上班/下班打卡，成功后重拉今日状态与月度统计 */
+async function punch(): Promise<void> {
+  if (punchDisabled.value) return
+  if (USE_MOCK) {
+    checkedOut.value = !checkedOut.value
+    return
+  }
+  attBusy.value = true
+  try {
+    const kind = attMode.value === 'in' ? 'out' : 'in'
+    att.value = await attendanceApi.punch(kind)
+    tip(kind === 'in' ? '上班打卡成功' : '下班打卡成功')
+    const now = new Date()
+    attStats.value = await attendanceApi.stats(now.getFullYear(), now.getMonth() + 1).catch(() => attStats.value)
+  } catch (e) {
+    tip(e instanceof Error ? e.message : '打卡失败，请稍后重试')
+  } finally {
+    attBusy.value = false
+  }
+}
+
+/** 真实模式：概览 + 待办 + 待审 + 最近文档 + 应用 + 考勤 */
 onMounted(async () => {
   if (USE_MOCK) return
-  try {
-    page.value = await workbenchApi.page()
-  } catch {
-    /* 保持空态 */
-  }
+  const now = new Date()
+  const [pageData, today, stats] = await Promise.all([
+    workbenchApi.page().catch(() => null),
+    attendanceApi.today().catch(() => null),
+    attendanceApi.stats(now.getFullYear(), now.getMonth() + 1).catch(() => null),
+  ])
+  if (pageData) page.value = pageData
+  if (today) att.value = today
+  if (stats) attStats.value = stats
 })
 </script>
 
@@ -171,13 +259,12 @@ onMounted(async () => {
           <div class="att-left">
             <div class="att-greet">{{ greeting }}，{{ page.meName }}</div>
             <div class="att-time">
-              {{ checkedOut ? '18:06' : (USE_MOCK ? ATTENDANCE.checkIn : clock) }}
-              <span class="att-unit">{{ USE_MOCK ? (checkedOut ? '已下班打卡' : '已上班打卡') : '当前时间' }}</span>
+              {{ attTime }}
+              <span class="att-unit">{{ attUnit }}</span>
             </div>
             <div class="att-meta">
               <DIcon name="pin" :size="13" />
-              <template v-if="USE_MOCK">{{ ATTENDANCE.location }}</template>
-              <template v-else>{{ page.stats.online ? '在线 · 桌面端已连接' : '离线 · 桌面端未连接' }}</template>
+              {{ attLocation }}
               <span class="att-sep">·</span>
               {{ TODAY.label }} {{ TODAY.weekday }}
             </div>
@@ -187,15 +274,13 @@ onMounted(async () => {
             <button
               class="punch-btn"
               type="button"
-              :disabled="!USE_MOCK"
-              :title="USE_MOCK ? '' : '考勤打卡接口尚未接入'"
-              @click="checkedOut = !checkedOut"
+              :disabled="punchDisabled"
+              :title="punchDisabled && !USE_MOCK ? '今日上下班均已打卡' : ''"
+              @click="punch"
             >
-              {{ USE_MOCK ? (checkedOut ? '上班打卡' : '下班打卡') : '考勤待接入' }}
+              {{ attBusy ? '打卡中…' : punchLabel }}
             </button>
-            <span class="att-hint">
-              {{ USE_MOCK ? `当前 ${clock} · 标准工时 09:00–18:00` : '当前时间 ' + clock + ' · 后端暂无考勤打卡接口' }}
-            </span>
+            <span class="att-hint">{{ attHint }}</span>
           </div>
 
           <dl v-if="USE_MOCK" class="att-stats">
@@ -204,9 +289,9 @@ onMounted(async () => {
             <div class="stat"><dd>{{ ATTENDANCE.leaveDays }}</dd><dt>请假天数</dt></div>
           </dl>
           <dl v-else class="att-stats">
-            <div class="stat"><dd>{{ page.stats.conversations }}</dd><dt>会话数</dt></div>
-            <div class="stat"><dd>{{ page.stats.unread }}</dd><dt>未读消息</dt></div>
-            <div class="stat"><dd>{{ page.stats.todoCount }}</dd><dt>待办事项</dt></div>
+            <div class="stat"><dd>{{ attStats.attendanceDays ?? 0 }}</dd><dt>本月出勤</dt></div>
+            <div class="stat"><dd>{{ attStats.lateCount ?? 0 }}</dd><dt>迟到次数</dt></div>
+            <div class="stat"><dd>{{ attStats.earlyCount ?? 0 }}</dd><dt>早退次数</dt></div>
           </dl>
         </section>
 

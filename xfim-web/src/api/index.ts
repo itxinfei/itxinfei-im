@@ -28,6 +28,8 @@ import type {
   RawWorkbenchOverview,
   RawTodo,
   RawApp,
+  AttendanceToday,
+  AttendanceStats,
 } from './types'
 import { sessions, messagesOf, messages, me } from '@/mock'
 import { DEPARTMENTS, ALL_PEOPLE, MY_GROUPS, findPerson } from '@/mock/org'
@@ -1388,8 +1390,50 @@ export const dingApi = {
   },
 }
 
-// ---------------- 工作台 ----------------
+// ---------------- 考勤打卡 ----------------
 
+/** mock 打卡状态：只用于本地演示，真实模式走后端 /api/im/attendance */
+let mockToday: AttendanceToday = {
+  attendanceDate: new Date().toISOString().slice(0, 10),
+  checkInTime: `${new Date().toISOString().slice(0, 10)}T09:02:00`,
+  checkInStatus: 'NORMAL',
+  checkInLocation: ATTENDANCE.location,
+}
+const mockAttStats: AttendanceStats = { attendanceDays: 20, lateCount: ATTENDANCE.late, earlyCount: ATTENDANCE.early, workDays: 22 }
+
+export const attendanceApi = {
+  async today(): Promise<AttendanceToday> {
+    if (USE_MOCK) {
+      await wait()
+      return { ...mockToday }
+    }
+    return http.get<AttendanceToday>('/api/im/attendance/today')
+  },
+
+  async stats(year: number, month: number): Promise<AttendanceStats> {
+    if (USE_MOCK) {
+      await wait()
+      return { ...mockAttStats }
+    }
+    return http.get<AttendanceStats>('/api/im/attendance/statistics', { year, month })
+  },
+
+  /** clock 为 'HH:mm' 的当前时间，仅用于本地 mock 展示 */
+  async punch(kind: 'in' | 'out', location?: string): Promise<AttendanceToday> {
+    if (USE_MOCK) {
+      await wait()
+      const now = new Date()
+      const time = `${now.toISOString().slice(0, 10)}T${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:00`
+      if (kind === 'in') mockToday = { ...mockToday, checkInTime: time, checkInStatus: 'NORMAL', checkInLocation: location || ATTENDANCE.location }
+      else mockToday = { ...mockToday, checkOutTime: time, checkOutStatus: 'NORMAL', checkOutLocation: location || ATTENDANCE.location }
+      return { ...mockToday }
+    }
+    const url = kind === 'in' ? '/api/im/attendance/checkIn' : '/api/im/attendance/checkOut'
+    return http.post<AttendanceToday>(url, undefined, { location, deviceInfo: 'desktop' })
+  },
+}
+
+// ---------------- 工作台 ----------------
 /** 工作台页面直用数据：mock 直接给常量，真实模式拼真实接口 */
 export interface WorkbenchPage {
   meName: string

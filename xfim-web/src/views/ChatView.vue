@@ -471,6 +471,7 @@ async function doRemove(m: ChatMessage): Promise<void> {
 // 首次进入直接定位到最新一条，避免露出被输入区裁掉的半条消息
 onMounted(async () => {
   rememberSessionMeta(sessionList.value)
+  document.addEventListener('click', onDocClick)
   // 首屏就把 DING 收件箱拉回来，页签角标不用等用户点开
   void loadDings()
   if (USE_MOCK) {
@@ -532,6 +533,7 @@ onMounted(async () => {
 })
 
 onUnmounted(() => {
+  document.removeEventListener('click', onDocClick)
   for (const off of unsubscribers.splice(0)) off()
   if (flashTimer) clearTimeout(flashTimer)
   if (noticeTimer) clearTimeout(noticeTimer)
@@ -736,6 +738,52 @@ async function toggleMute(session: Session): Promise<void> {
     session.muted = !next
     console.warn('[chat] 免打扰切换失败', e)
   }
+}
+
+/* ---------- 会话「更多」菜单：全部走真实接口 ---------- */
+const moreOpen = ref(false)
+
+async function pinActive(): Promise<void> {
+  moreOpen.value = false
+  await togglePin(activeSession.value)
+  tip(activeSession.value.pinned ? '已置顶会话' : '已取消置顶')
+}
+
+async function muteActive(): Promise<void> {
+  moreOpen.value = false
+  await toggleMute(activeSession.value)
+  tip(activeSession.value.muted ? '已开启消息免打扰' : '已关闭消息免打扰')
+}
+
+/** 清掉当前会话未读：本地先归零，接口失败再刷会话列表兜底 */
+async function markActiveRead(): Promise<void> {
+  moreOpen.value = false
+  const s = activeSession.value
+  const prev = s.unread
+  s.unread = 0
+  try {
+    await chatApi.markRead(s.id)
+    tip('已标记本会话全部已读')
+  } catch (e) {
+    s.unread = prev
+    console.warn('[chat] 标记已读失败', e)
+    tip('标记已读失败，请稍后重试')
+  }
+}
+
+async function copyActiveId(): Promise<void> {
+  moreOpen.value = false
+  try {
+    await navigator.clipboard.writeText(String(activeSession.value.id))
+    tip('会话编号已复制')
+  } catch {
+    tip(`会话编号：${activeSession.value.id}`)
+  }
+}
+
+function onDocClick(e: MouseEvent): void {
+  if (!moreOpen.value) return
+  if (!(e.target as HTMLElement | null)?.closest('.more-wrap')) moreOpen.value = false
 }
 
 /** 同一个人连续发的消息折叠展示：不重复头像与昵称，只保留气泡 */
@@ -1251,11 +1299,30 @@ const infoOpen = ref(false)
               <circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2" />
             </svg>
           </button>
-          <button class="icon-btn" type="button" aria-label="更多" @click="tip('会话操作菜单待接入')">
-            <svg viewBox="0 0 24 24" fill="currentColor">
-              <circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" />
-            </svg>
-          </button>
+          <span class="more-wrap">
+            <button
+              class="icon-btn"
+              :class="{ active: moreOpen }"
+              type="button"
+              aria-label="更多"
+              :aria-expanded="moreOpen"
+              @click.stop="moreOpen = !moreOpen"
+            >
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" />
+              </svg>
+            </button>
+            <div v-if="moreOpen" class="more-menu" role="menu" aria-label="会话操作">
+              <button type="button" role="menuitem" @click="pinActive">
+                {{ activeSession.pinned ? '取消置顶' : '置顶会话' }}
+              </button>
+              <button type="button" role="menuitem" @click="muteActive">
+                {{ activeSession.muted ? '关闭免打扰' : '消息免打扰' }}
+              </button>
+              <button type="button" role="menuitem" @click="markActiveRead">标记全部已读</button>
+              <button type="button" role="menuitem" @click="copyActiveId">复制会话编号</button>
+            </div>
+          </span>
         </div>
       </header>
 
@@ -1821,6 +1888,40 @@ const infoOpen = ref(false)
 .head-actions {
   display: flex;
   gap: var(--dt-space-1);
+}
+
+/* 会话「更多」：相对按钮定位，点空白处由 document 监听收起 */
+.more-wrap {
+  position: relative;
+  display: flex;
+}
+
+.more-menu {
+  position: absolute;
+  top: calc(100% + var(--dt-space-2));
+  right: 0;
+  z-index: 20;
+  min-width: 132px;
+  padding: var(--dt-space-1);
+  border: 1px solid var(--dt-border-light);
+  border-radius: var(--dt-radius-md);
+  background: var(--dt-bg-card);
+  box-shadow: var(--dt-shadow-2);
+}
+
+.more-menu button {
+  display: block;
+  width: 100%;
+  padding: var(--dt-space-2) var(--dt-space-3);
+  border-radius: var(--dt-radius-sm);
+  text-align: left;
+  font-size: var(--dt-fs-sm);
+  color: var(--dt-text-primary);
+  white-space: nowrap;
+}
+
+.more-menu button:hover {
+  background: var(--dt-bg-hover);
 }
 
 .icon-btn {
