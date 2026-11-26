@@ -307,16 +307,16 @@ function onOpenImage(): void {
 }
 
 .file-icon.pdf {
-  background: #e5484d;
+  background: var(--xf-danger);
 }
 .file-icon.doc {
-  background: #3370ff;
+  background: var(--xf-av-1);
 }
 .file-icon.xls {
-  background: #00a870;
+  background: var(--xf-av-3);
 }
 .file-icon.zip {
-  background: #8a63d2;
+  background: var(--xf-purple);
 }
 .file-icon.other {
   background: var(--dt-text-tertiary);

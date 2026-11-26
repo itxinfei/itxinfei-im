@@ -926,7 +926,7 @@ function plusTap(label: string) {
   inset: 0;
   z-index: 30;
   /* 全屏看图就该是纯黑底，留透明度会把下面的消息透出来，看着像没盖住 */
-  background: #0b0c0e;
+  background: var(--viewer-bg);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -939,7 +939,7 @@ function plusTap(label: string) {
   width: calc(100% - var(--sp-6));
   height: 640rpx;
   border-radius: var(--r-2);
-  background: #2a2e35;
+  background: var(--viewer-plate);
   display: flex;
   align-items: center;
   justify-content: center;

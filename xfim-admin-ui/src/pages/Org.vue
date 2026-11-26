@@ -1284,9 +1284,9 @@ tr {
   font-size: var(--fs-2);
 }
 
-.rel__k {
+.rel span.rel__k {
   color: var(--t-3);
-  background: var(--bg-brand-ghost) !important;
+  background: var(--bg-brand-ghost);
 }
 
 .rel__v {

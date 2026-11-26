@@ -1277,8 +1277,8 @@ const infoOpen = ref(false)
   gap: var(--dt-space-2);
   padding: 6px var(--dt-space-5);
   font-size: var(--dt-fs-sm);
-  color: var(--dt-warning, #ff7d00);
-  background: var(--dt-bg-hover, #faf6ee);
+  color: var(--xf-warning);
+  background: color-mix(in srgb, var(--xf-warning) 8%, #fff);
   border-bottom: 1px solid var(--dt-border-light);
 }
 

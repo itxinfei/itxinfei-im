@@ -566,11 +566,12 @@ tr {
   grid-column: 1 / -1;
 }
 
-.attach {
+/* 附件名比同行的键值文字更该显眼，层级提到 .kv li 里盖过 .kv li b 的正文色 */
+.kv li .attach {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--c-brand) !important;
+  color: var(--c-brand);
 }
 
 .blk {
