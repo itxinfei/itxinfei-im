@@ -17,8 +17,8 @@ const PALETTE = [
   'var(--xf-av-4)',
   'var(--xf-av-5)',
   'var(--xf-av-6)',
-  '#a25ddc',
-  '#c19635',
+  'var(--xf-av-9)',
+  'var(--xf-av-10)',
 ]
 
 function hash(str: string) {
