@@ -306,7 +306,12 @@
           </div>
         </div>
 
-        <ul class="mlist">
+        <div v-if="memLoading" class="loading" role="status">正在拉取成员…</div>
+        <div v-else-if="memFailed" class="alert" role="alert">
+          <p>没取到成员数据，这里的空不是「该群没有成员」</p>
+          <button class="linkbtn" @click="loadMembers">重试</button>
+        </div>
+        <ul v-else class="mlist">
           <li v-for="m in memFiltered" :key="m.name">
             <XAvatar :name="m.name" :seed="m.id" :size="34" />
             <div class="mlist__t">
@@ -323,7 +328,9 @@
             </button>
           </li>
         </ul>
-        <div v-if="!memFiltered.length" class="empty">没有匹配的成员</div>
+        <div v-if="!memLoading && !memFailed && !memFiltered.length" class="empty">
+          {{ memberList.length ? '没有匹配的成员' : '该群还没有成员' }}
+        </div>
       </div>
 
       <template #footer>
@@ -629,14 +636,24 @@ function syncTotal(total: number) {
   if (g) g.members = total
 }
 
+/** 成员名单是抽屉里唯一的真接口，失败不能装成「该群还没有成员」 */
+const memLoading = ref(false)
+const memFailed = ref(false)
+
 async function loadMembers() {
   if (!cur.value) return
+  memLoading.value = true
   try {
     const res = (await groupApi.members(cur.value.id)) as { total: number; members: Mem[] }
     memberList.value = res.members
+    memFailed.value = false
     syncTotal(res.total)
   } catch (e) {
+    memberList.value = []
+    memFailed.value = true
     toast((e as Error).message || '成员拉取失败', 'danger')
+  } finally {
+    memLoading.value = false
   }
 }
 
