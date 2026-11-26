@@ -9,7 +9,7 @@ import MessageBubble from '@/components/chat/MessageBubble.vue'
 import Composer from '@/components/chat/Composer.vue'
 import SearchPanel from '@/components/chat/SearchPanel.vue'
 import { messagesOf, sessions as seedSessions, TODAY, type ChatMessage, type Session } from '@/mock'
-import { USE_MOCK, authApi, chatApi, fileApi, fileKindOfName, mapMessage, mentionApi, realtime, type MentionItem, type RealtimeStatus } from '@/api'
+import { USE_MOCK, authApi, chatApi, contactApi, fileApi, fileKindOfName, mapMessage, mentionApi, realtime, type CreateConversationInput, type MentionItem, type RealtimeStatus } from '@/api'
 import { getToken } from '@/api/http'
 import type { RootState } from '@/store'
 
@@ -890,6 +890,109 @@ function removeTarget(name: string) {
   dingTargets.value = dingTargets.value.filter((n) => n !== name)
 }
 
+/* 新建会话 */
+interface CreateUser {
+  id: string
+  name: string
+  dept: string
+}
+
+const createOpen = ref(false)
+const createType = ref<'PRIVATE' | 'GROUP'>('PRIVATE')
+const createUsers = ref<CreateUser[]>([])
+const createSelected = ref<string[]>([])
+const createKeyword = ref('')
+const createGroupName = ref('')
+const createLoading = ref(false)
+const createSaving = ref(false)
+const createError = ref('')
+
+const filteredCreateUsers = computed(() => {
+  const keyword = createKeyword.value.trim().toLowerCase()
+  if (!keyword) return createUsers.value
+  return createUsers.value.filter(
+    (u) => u.name.toLowerCase().includes(keyword) || u.dept.toLowerCase().includes(keyword),
+  )
+})
+
+const canCreate = computed(() => {
+  if (createSaving.value) return false
+  if (createType.value === 'PRIVATE') return createSelected.value.length === 1
+  return Boolean(createGroupName.value.trim()) && createSelected.value.length > 0
+})
+
+function setCreateType(type: 'PRIVATE' | 'GROUP') {
+  if (createType.value === type) return
+  createType.value = type
+  createSelected.value = []
+  createError.value = ''
+}
+
+async function openCreate() {
+  createOpen.value = true
+  createError.value = ''
+  createType.value = 'PRIVATE'
+  createKeyword.value = ''
+  createGroupName.value = ''
+  createSelected.value = []
+  if (createUsers.value.length) return
+  createLoading.value = true
+  try {
+    const raw = await contactApi.users()
+    const seen = new Set<string>()
+    const people: CreateUser[] = []
+    for (const u of raw) {
+      const id = String(u.userId ?? u.id ?? '')
+      if (!id || seen.has(id)) continue
+      seen.add(id)
+      people.push({
+        id,
+        name: u.nickName ?? u.nickname ?? u.userName ?? '未命名成员',
+        dept: u.deptName ?? u.departmentName ?? '',
+      })
+    }
+    createUsers.value = people
+    if (!people.length) createError.value = '通讯录暂无成员，无法发起会话'
+  } catch (e) {
+    console.warn('[chat] 加载通讯录失败', e)
+    createError.value = '成员加载失败，请检查服务端后重试'
+  } finally {
+    createLoading.value = false
+  }
+}
+
+function toggleCreateUser(id: string) {
+  if (createType.value === 'PRIVATE') {
+    createSelected.value = [id]
+    return
+  }
+  createSelected.value = createSelected.value.includes(id)
+    ? createSelected.value.filter((x) => x !== id)
+    : [...createSelected.value, id]
+}
+
+async function submitCreate() {
+  if (!canCreate.value) return
+  createError.value = ''
+  createSaving.value = true
+  try {
+    const input: CreateConversationInput =
+      createType.value === 'PRIVATE'
+        ? { type: 'PRIVATE', targetId: createSelected.value[0] }
+        : { type: 'GROUP', groupName: createGroupName.value.trim(), memberIds: createSelected.value }
+    const created = await chatApi.create(input)
+    if (!sessionList.value.some((s) => s.id === created.id)) sessionList.value.unshift(created)
+    tab.value = 'all'
+    select(created.id)
+    createOpen.value = false
+    tip(createType.value === 'PRIVATE' ? `已打开与「${created.name}」的会话` : `已创建群聊「${created.name}」`)
+  } catch (e) {
+    createError.value = e instanceof Error ? e.message : '创建会话失败，请稍后重试'
+  } finally {
+    createSaving.value = false
+  }
+}
+
 /* 右侧信息面板 */
 const infoOpen = ref(false)
 </script>
@@ -905,7 +1008,7 @@ const infoOpen = ref(false)
           </svg>
           <input type="text" placeholder="搜索会话、消息…" aria-label="搜索会话" @focus="searchOpen = true" />
         </div>
-        <button class="add" type="button" aria-label="新建会话" @click="tip('新建会话待接入')">
+        <button class="add" type="button" aria-label="新建会话" @click="openCreate">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
             <path d="M12 5v14M5 12h14" />
           </svg>
@@ -1131,6 +1234,91 @@ const infoOpen = ref(false)
         <p class="notice">本周五交付 UI 稿终版，评审通过后进入联调。</p>
       </div>
     </aside>
+
+    <!-- 新建会话 -->
+    <DModal v-model="createOpen" title="新建会话" :width="520">
+      <div class="create-tabs" role="tablist" aria-label="会话类型">
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="createType === 'PRIVATE'"
+          :class="{ active: createType === 'PRIVATE' }"
+          @click="setCreateType('PRIVATE')"
+        >
+          单聊
+        </button>
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="createType === 'GROUP'"
+          :class="{ active: createType === 'GROUP' }"
+          @click="setCreateType('GROUP')"
+        >
+          群聊
+        </button>
+      </div>
+
+      <div v-if="createLoading" class="create-empty">正在加载通讯录…</div>
+      <template v-else>
+        <div class="create-toolbar">
+          <input
+            v-model="createKeyword"
+            type="search"
+            class="create-search"
+            placeholder="搜索姓名或部门"
+            aria-label="搜索成员"
+          />
+          <span v-if="createType === 'GROUP'" class="create-count">已选 {{ createSelected.length }} 人</span>
+        </div>
+
+        <div v-if="filteredCreateUsers.length" class="create-members" role="listbox">
+          <button
+            v-for="person in filteredCreateUsers"
+            :key="person.id"
+            type="button"
+            class="create-person"
+            :class="{ selected: createSelected.includes(person.id) }"
+            :aria-selected="createSelected.includes(person.id)"
+            role="option"
+            @click="toggleCreateUser(person.id)"
+          >
+            <DAvatar :name="person.name" :size="32" />
+            <span class="create-person-text">
+              <strong>{{ person.name }}</strong>
+              <span>{{ person.dept || '未分配部门' }}</span>
+            </span>
+            <span v-if="createSelected.includes(person.id)" class="create-check" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20 6L9 17l-5-5" />
+              </svg>
+            </span>
+          </button>
+        </div>
+        <div v-else class="create-empty">
+          {{ createUsers.length ? '没有匹配的成员' : '通讯录暂无可选成员' }}
+        </div>
+
+        <div v-if="createType === 'GROUP'" class="create-group-name">
+          <label class="label" for="create-group-name">群名称</label>
+          <input
+            id="create-group-name"
+            v-model="createGroupName"
+            type="text"
+            maxlength="30"
+            placeholder="最多 30 个字"
+          />
+        </div>
+
+        <p v-if="createError" class="create-error" role="alert">{{ createError }}</p>
+      </template>
+
+      <template #footer>
+        <DButton @click="createOpen = false">取消</DButton>
+        <DButton variant="primary" :disabled="!canCreate" :loading="createSaving" @click="submitCreate">
+          创建
+        </DButton>
+      </template>
+    </DModal>
 
     <!-- DING 弹窗 -->
     <DModal v-model="dingOpen" title="发起 DING" :width="480">
@@ -1815,5 +2003,153 @@ const infoOpen = ref(false)
 
 .date {
   height: var(--dt-control-h);
+}
+
+/* 新建会话弹窗 */
+.create-tabs {
+  display: flex;
+  gap: var(--dt-space-5);
+  margin-bottom: var(--dt-space-4);
+  border-bottom: 1px solid var(--dt-border-light);
+}
+
+.create-tabs button {
+  padding: 0 0 var(--dt-space-2);
+  border-bottom: 2px solid transparent;
+  color: var(--dt-text-secondary);
+  font-size: var(--dt-fs-sm);
+}
+
+.create-tabs button.active {
+  border-bottom-color: var(--dt-brand);
+  color: var(--dt-brand);
+  font-weight: var(--dt-fw-semibold);
+}
+
+.create-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--dt-space-3);
+  margin-bottom: var(--dt-space-2);
+}
+
+.create-search {
+  flex: 1;
+  height: var(--dt-control-h-sm);
+  padding: 0 var(--dt-space-3);
+  border: 1px solid var(--dt-border);
+  border-radius: var(--dt-radius-md);
+  background: var(--dt-bg-card);
+  font-size: var(--dt-fs-sm);
+  outline: none;
+}
+
+.create-search:focus {
+  border-color: var(--dt-brand);
+}
+
+.create-count {
+  color: var(--dt-text-secondary);
+  font-size: var(--dt-fs-xs);
+  white-space: nowrap;
+}
+
+.create-members {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 264px;
+  overflow-y: auto;
+}
+
+.create-person {
+  display: flex;
+  align-items: center;
+  gap: var(--dt-space-3);
+  width: 100%;
+  padding: var(--dt-space-2) var(--dt-space-3);
+  border-radius: var(--dt-radius-md);
+  text-align: left;
+}
+
+.create-person:hover {
+  background: var(--dt-bg-hover);
+}
+
+.create-person.selected {
+  background: var(--dt-brand-light);
+}
+
+.create-person-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.create-person-text strong {
+  color: var(--dt-text-primary);
+  font-size: var(--dt-fs-sm);
+  font-weight: var(--dt-fw-medium);
+}
+
+.create-person.selected .create-person-text strong {
+  color: var(--dt-brand);
+}
+
+.create-person-text span {
+  overflow: hidden;
+  color: var(--dt-text-secondary);
+  font-size: var(--dt-fs-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.create-check {
+  width: 18px;
+  height: 18px;
+  display: grid;
+  flex: none;
+  place-items: center;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--dt-brand);
+  color: var(--dt-text-inverse);
+}
+
+.create-check svg {
+  width: 12px;
+  height: 12px;
+}
+
+.create-empty {
+  padding: var(--dt-space-6) 0;
+  color: var(--dt-text-secondary);
+  font-size: var(--dt-fs-sm);
+  text-align: center;
+}
+
+.create-group-name {
+  margin-top: var(--dt-space-4);
+}
+
+.create-group-name input {
+  width: 100%;
+  height: var(--dt-control-h);
+  padding: 0 var(--dt-space-3);
+  border: 1px solid var(--dt-border);
+  border-radius: var(--dt-radius-md);
+  font-size: var(--dt-fs-sm);
+  outline: none;
+}
+
+.create-group-name input:focus {
+  border-color: var(--dt-brand);
+}
+
+.create-error {
+  margin-top: var(--dt-space-3);
+  color: var(--dt-danger);
+  font-size: var(--dt-fs-xs);
 }
 </style>
