@@ -5,8 +5,9 @@ import DButton from '@/components/base/DButton.vue'
 import DIcon from '@/components/base/DIcon.vue'
 import DModal from '@/components/base/DModal.vue'
 import { APPS, APPROVALS, ATTENDANCE, RECENTS, SHORTCUTS, TODOS } from '@/mock/workbench'
-import type { TodoItem } from '@/mock/workbench'
+import type { AppItem, TodoItem } from '@/mock/workbench'
 import { USE_MOCK, attendanceApi, workbenchApi } from '@/api'
+import type { WorkbenchLayout } from '@/api'
 import type { AttendanceStats, AttendanceToday } from '@/api/types'
 import { TODAY } from '@/mock'
 
@@ -94,6 +95,88 @@ function scrollTo(selector: string): void {
   document.querySelector(selector)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
+/* ---------- 工作台自定义：显示哪些快捷操作与常用应用 ---------- */
+const layout = ref<WorkbenchLayout>({ shortcuts: [], apps: [] })
+const layoutOpen = ref(false)
+const layoutTab = ref<'shortcuts' | 'apps'>('shortcuts')
+const layoutBusy = ref(false)
+const layoutDraft = ref<WorkbenchLayout>({ shortcuts: [], apps: [] })
+
+const shownShortcuts = computed(() => {
+  let list = SHORTCUTS
+  if (layout.value.shortcuts.length) {
+    const byKey = new Map(SHORTCUTS.map((s) => [s.key, s]))
+    list = layout.value.shortcuts.map((k) => byKey.get(k)).filter((s): s is (typeof SHORTCUTS)[number] => !!s)
+  }
+  return list.filter((s) => hit(s.label))
+})
+
+const shownApps = computed(() => {
+  let list = page.value.apps
+  if (layout.value.apps.length) {
+    const byKey = new Map(page.value.apps.map((a) => [a.key, a]))
+    list = layout.value.apps.map((k) => byKey.get(k)).filter((a): a is AppItem => !!a)
+  }
+  return list.filter((a) => hit(a.name))
+})
+
+function openLayout(tab: 'shortcuts' | 'apps'): void {
+  layoutTab.value = tab
+  layoutDraft.value = {
+    shortcuts: layout.value.shortcuts.length ? [...layout.value.shortcuts] : SHORTCUTS.map((s) => s.key),
+    apps: layout.value.apps.length ? [...layout.value.apps] : page.value.apps.map((a) => a.key),
+  }
+  layoutOpen.value = true
+}
+
+function toggleLayoutKey(group: 'shortcuts' | 'apps', key: string): void {
+  const arr = layoutDraft.value[group]
+  const idx = arr.indexOf(key)
+  if (idx >= 0) arr.splice(idx, 1)
+  else arr.push(key)
+}
+
+function setLayoutGroup(group: 'shortcuts' | 'apps', all: boolean): void {
+  layoutDraft.value[group] = all
+    ? (group === 'shortcuts' ? SHORTCUTS.map((s) => s.key) : page.value.apps.map((a) => a.key))
+    : []
+}
+
+async function saveLayout(): Promise<void> {
+  if (layoutBusy.value) return
+  if (!layoutDraft.value.shortcuts.length) {
+    tip('至少保留一个快捷操作')
+    layoutTab.value = 'shortcuts'
+    return
+  }
+  layoutBusy.value = true
+  try {
+    await workbenchApi.saveLayout(layoutDraft.value)
+    layout.value = { shortcuts: [...layoutDraft.value.shortcuts], apps: [...layoutDraft.value.apps] }
+    layoutOpen.value = false
+    tip('工作台布局已保存')
+  } catch (e) {
+    tip(e instanceof Error ? e.message : '保存失败，请稍后重试')
+  } finally {
+    layoutBusy.value = false
+  }
+}
+
+async function resetLayout(): Promise<void> {
+  if (layoutBusy.value) return
+  layoutBusy.value = true
+  try {
+    await workbenchApi.resetLayout()
+    layout.value = { shortcuts: [], apps: [] }
+    layoutOpen.value = false
+    tip('已恢复默认布局')
+  } catch (e) {
+    tip(e instanceof Error ? e.message : '重置失败，请稍后重试')
+  } finally {
+    layoutBusy.value = false
+  }
+}
+
 /** 真实模式的数据：加载后整体替换，mock 保持常量 */
 const page = ref({
   meName: '心飞',
@@ -137,7 +220,6 @@ function hit(...parts: string[]): boolean {
 const visibleTodos = computed(() => page.value.todos.filter((t) => hit(t.title, t.due)))
 const visibleApprovals = computed(() => page.value.approvals.filter((a) => hit(a.title, a.from)))
 const visibleRecents = computed(() => page.value.recents.filter((r) => hit(r.name, r.time)))
-const visibleApps = computed(() => page.value.apps.filter((a) => hit(a.name)))
 
 /* ---------- 路由跳转：有页面的直接进，没页面的明确提示 ---------- */
 const SHORTCUT_ROUTE: Record<string, string> = {
@@ -159,6 +241,10 @@ const APP_ROUTE: Record<string, string> = {
 }
 
 function openShortcut(key: string, label: string): void {
+  if (key === 'todo') {
+    scrollTo('.todo-card')
+    return
+  }
   if (key === 'attendance') {
     scrollTo('.att-card')
     return
@@ -190,6 +276,10 @@ function openRecent(id: string, name: string): void {
 function openApp(key: string, name: string): void {
   if (key === 'attendance') {
     scrollTo('.att-card')
+    return
+  }
+  if (key === 'more') {
+    openLayout('apps')
     return
   }
   const path = APP_ROUTE[key]
@@ -275,16 +365,23 @@ async function completeTodo(t: TodoItem): Promise<void> {
 
 /** 真实模式：概览 + 待办 + 待审 + 最近文档 + 应用 + 考勤 */
 onMounted(async () => {
-  if (USE_MOCK) return
+  const layoutReq = workbenchApi.layout().catch(() => null)
+  if (USE_MOCK) {
+    const saved = await layoutReq
+    if (saved) layout.value = saved
+    return
+  }
   const now = new Date()
-  const [pageData, today, stats] = await Promise.all([
+  const [pageData, today, stats, saved] = await Promise.all([
     workbenchApi.page().catch(() => null),
     attendanceApi.today().catch(() => null),
     attendanceApi.stats(now.getFullYear(), now.getMonth() + 1).catch(() => null),
+    layoutReq,
   ])
   if (pageData) page.value = pageData
   if (today) att.value = today
   if (stats) attStats.value = stats
+  if (saved) layout.value = saved
 })
 </script>
 
@@ -300,7 +397,7 @@ onMounted(async () => {
           <DIcon name="search" :size="14" />
           <input v-model="keyword" type="text" placeholder="搜索应用、文档、审批" aria-label="搜索工作台" />
         </div>
-        <DButton size="sm" variant="secondary" @click="tip('工作台自定义暂未接入')">
+        <DButton size="sm" variant="secondary" @click="openLayout('shortcuts')">
           <DIcon name="settings" :size="14" />
           自定义
         </DButton>
@@ -354,11 +451,11 @@ onMounted(async () => {
         <section class="card">
           <div class="card-head">
             <h2>快捷操作</h2>
-            <button class="head-link" type="button" @click="tip('快捷操作自定义暂未接入')">编辑</button>
+            <button class="head-link" type="button" @click="openLayout('shortcuts')">编辑</button>
           </div>
           <div class="quick-grid">
             <button
-              v-for="s in SHORTCUTS"
+              v-for="s in shownShortcuts"
               :key="s.key"
               class="quick-item"
               type="button"
@@ -375,7 +472,7 @@ onMounted(async () => {
 
         <!-- 待办 + 审批 -->
         <div class="two-col">
-          <section class="card">
+          <section class="card todo-card">
             <div class="card-head">
               <h2>
                 <DIcon name="check" :size="15" />
@@ -463,13 +560,13 @@ onMounted(async () => {
           <div class="card-head">
             <h2>常用应用</h2>
             <span class="head-tools">
-              <button class="head-link" type="button" @click="tip('常用应用编辑暂未接入')">编辑</button>
-              <button class="head-link" type="button" @click="tip('应用管理暂未接入')">管理</button>
+              <button class="head-link" type="button" @click="openLayout('apps')">编辑</button>
+              <button class="head-link" type="button" @click="openLayout('apps')">管理</button>
             </span>
           </div>
           <div class="app-grid">
             <button
-              v-for="a in visibleApps"
+              v-for="a in shownApps"
               :key="a.key"
               class="app-item"
               type="button"
@@ -480,17 +577,75 @@ onMounted(async () => {
               </span>
               <span class="app-name">{{ a.name }}</span>
             </button>
-            <p v-if="!visibleApps.length" class="list-empty">{{ isFiltering ? '没有匹配的应用' : '暂无常用应用' }}</p>
-            <button v-if="!isFiltering" class="app-item" type="button" @click="tip('应用中心暂未接入')">
-              <span class="app-icon tone-dashed">
-                <DIcon name="plus" :size="18" />
-              </span>
-              <span class="app-name">添加应用</span>
-            </button>
+            <p v-if="!shownApps.length" class="list-empty">{{ isFiltering ? '没有匹配的应用' : '暂无常用应用' }}</p>
           </div>
         </section>
       </div>
     </div>
+    <DModal v-model="layoutOpen" title="自定义工作台" :width="620">
+      <div class="layout-tabs" role="tablist">
+        <button
+          class="layout-tab"
+          :class="{ active: layoutTab === 'shortcuts' }"
+          type="button"
+          role="tab"
+          :aria-selected="layoutTab === 'shortcuts'"
+          @click="layoutTab = 'shortcuts'"
+        >
+          快捷操作
+        </button>
+        <button
+          class="layout-tab"
+          :class="{ active: layoutTab === 'apps' }"
+          type="button"
+          role="tab"
+          :aria-selected="layoutTab === 'apps'"
+          @click="layoutTab = 'apps'"
+        >
+          常用应用
+        </button>
+      </div>
+      <div class="layout-toolbar">
+        <span>{{ layoutTab === 'shortcuts' ? '勾选要显示的快捷操作' : '勾选要显示的常用应用' }}</span>
+        <button class="head-link" type="button" @click="setLayoutGroup(layoutTab, true)">全选</button>
+        <button class="head-link" type="button" @click="setLayoutGroup(layoutTab, false)">清空</button>
+      </div>
+      <div v-if="layoutTab === 'shortcuts'" class="layout-grid">
+        <label v-for="s in SHORTCUTS" :key="s.key" class="layout-item">
+          <input
+            type="checkbox"
+            :checked="layoutDraft.shortcuts.includes(s.key)"
+            @change="toggleLayoutKey('shortcuts', s.key)"
+          />
+          <span class="layout-icon" :class="toneClass(s.tone)">
+            <DIcon :name="s.icon" :size="16" />
+          </span>
+          <span>{{ s.label }}</span>
+        </label>
+      </div>
+      <div v-else class="layout-grid">
+        <label v-for="a in page.apps" :key="a.key" class="layout-item">
+          <input
+            type="checkbox"
+            :checked="layoutDraft.apps.includes(a.key)"
+            @change="toggleLayoutKey('apps', a.key)"
+          />
+          <span class="layout-icon" :class="toneClass(a.tone)">
+            <DIcon :name="a.icon" :size="16" />
+          </span>
+          <span>{{ a.name }}</span>
+        </label>
+        <p v-if="!page.apps.length" class="list-empty">暂无可配置的应用</p>
+      </div>
+      <p class="layout-hint">取消勾选的项目会从工作台隐藏，随时可以再打开。</p>
+      <template #footer>
+        <DButton variant="secondary" :disabled="layoutBusy" @click="resetLayout">恢复默认</DButton>
+        <DButton variant="secondary" @click="layoutOpen = false">取消</DButton>
+        <DButton variant="primary" :disabled="layoutBusy" @click="saveLayout">
+          {{ layoutBusy ? '保存中…' : '保存' }}
+        </DButton>
+      </template>
+    </DModal>
     <DModal v-model="todoOpen" title="新建待办" :width="460">
       <div class="todo-form">
         <label class="todo-field">
@@ -863,6 +1018,86 @@ onMounted(async () => {
 .todo-check:hover {
   border-color: var(--dt-brand);
   color: var(--dt-brand);
+}
+
+/* 自定义工作台：两档开关 + 勾选网格 */
+.layout-tabs {
+  display: flex;
+  gap: var(--dt-space-1);
+  padding: 3px;
+  border-radius: var(--dt-radius-md);
+  background: var(--dt-bg-body);
+}
+
+.layout-tab {
+  flex: 1;
+  padding: var(--dt-space-2) var(--dt-space-3);
+  border-radius: var(--dt-radius-sm);
+  color: var(--dt-text-secondary);
+  font-size: var(--dt-fs-sm);
+}
+
+.layout-tab.active {
+  background: var(--dt-bg-card);
+  color: var(--dt-text-primary);
+  box-shadow: var(--dt-shadow-1);
+}
+
+.layout-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--dt-space-3);
+  margin: var(--dt-space-3) 0 var(--dt-space-2);
+  font-size: var(--dt-fs-sm);
+  color: var(--dt-text-secondary);
+}
+
+.layout-toolbar span {
+  flex: 1;
+}
+
+.layout-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--dt-space-2);
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.layout-item {
+  display: flex;
+  align-items: center;
+  gap: var(--dt-space-2);
+  padding: var(--dt-space-2);
+  border: 1px solid var(--dt-border-light);
+  border-radius: var(--dt-radius-sm);
+  font-size: var(--dt-fs-sm);
+  color: var(--dt-text-primary);
+  cursor: pointer;
+}
+
+.layout-item:has(input:checked) {
+  border-color: var(--dt-brand);
+  background: var(--dt-brand-light);
+}
+
+.layout-item input {
+  accent-color: var(--dt-brand);
+}
+
+.layout-icon {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: var(--dt-radius-sm);
+}
+
+.layout-hint {
+  margin-top: var(--dt-space-3);
+  font-size: 12px;
+  color: var(--dt-text-tertiary);
 }
 
 .todo-form {

@@ -1500,6 +1500,14 @@ export interface WorkbenchPage {
   apps: AppItem[]
 }
 
+/** 工作台个性化布局：快捷操作与常用应用的显示顺序；空数组表示全部显示 */
+export interface WorkbenchLayout {
+  shortcuts: string[]
+  apps: string[]
+}
+
+const LAYOUT_KEY = 'xfim.workbench.layout'
+
 const WORKBENCH_ICONS: IconName[] = ['grid', 'docs', 'file', 'calendar', 'message', 'clock', 'briefcase', 'users', 'star', 'checkCircle']
 const WORKBENCH_TONES: AppItem['tone'][] = ['brand', 'warning', 'purple', 'success', 'pink', 'brown']
 
@@ -1647,6 +1655,44 @@ export const workbenchApi = {
     }
     const id = await http.post<string | number>('/api/im/workbench/todos', payload)
     return String(id)
+  },
+
+  /** 工作台布局：后端存 JSON 字符串，mock 落 localStorage */
+  async layout(): Promise<WorkbenchLayout | null> {
+    if (USE_MOCK) {
+      await wait()
+      try {
+        const raw = localStorage.getItem(LAYOUT_KEY)
+        return raw ? (JSON.parse(raw) as WorkbenchLayout) : null
+      } catch {
+        return null
+      }
+    }
+    const raw = await http.get<string | null>('/api/im/workbench/layout')
+    if (!raw) return null
+    try {
+      return JSON.parse(raw) as WorkbenchLayout
+    } catch {
+      return null
+    }
+  },
+
+  async saveLayout(layout: WorkbenchLayout): Promise<void> {
+    if (USE_MOCK) {
+      await wait()
+      localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout))
+      return
+    }
+    await http.postText<void>('/api/im/workbench/layout', JSON.stringify(layout))
+  },
+
+  async resetLayout(): Promise<void> {
+    if (USE_MOCK) {
+      await wait()
+      localStorage.removeItem(LAYOUT_KEY)
+      return
+    }
+    await http.del<void>('/api/im/workbench/layout')
   },
 
   async apps(): Promise<unknown[]> {

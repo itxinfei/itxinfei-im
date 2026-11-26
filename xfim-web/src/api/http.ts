@@ -77,8 +77,9 @@ async function request<T>(
   url: string,
   body?: unknown,
   query?: Query,
+  rawText = false,
 ): Promise<T> {
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  const headers: Record<string, string> = { 'Content-Type': rawText ? 'text/plain;charset=UTF-8' : 'application/json' }
   const token = getToken()
   if (token) headers.Authorization = `Bearer ${token}`
 
@@ -90,7 +91,7 @@ async function request<T>(
     res = await fetch(buildUrl(url, query), {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : rawText ? String(body) : JSON.stringify(body),
       signal: controller.signal,
     })
   } catch (e) {
@@ -129,6 +130,8 @@ async function request<T>(
 export const http = {
   get: <T>(url: string, query?: Query) => request<T>('GET', url, undefined, query),
   post: <T>(url: string, body?: unknown, query?: Query) => request<T>('POST', url, body, query),
+  /** POST 原始文本（后端 @RequestBody String 的布局配置等，避免被再包一层 JSON 引号） */
+  postText: <T>(url: string, body: string) => request<T>('POST', url, body, undefined, true),
   put: <T>(url: string, body?: unknown, query?: Query) => request<T>('PUT', url, body, query),
   del: <T>(url: string, body?: unknown, query?: Query) => request<T>('DELETE', url, body, query),
 

@@ -10,6 +10,7 @@
 
 ### 新增
 
+- feat(web): 工作台支持自定义显示内容：顶部「自定义」与快捷操作/常用应用的「编辑」「管理」打开同一弹窗，勾选保留哪些快捷操作和应用，保存到 `/api/im/workbench/layout`（mock 落 localStorage），可一键恢复默认；应用中心入口复用应用档，不再提示「暂未接入」
 - feat(web): 工作台待办支持新建与勾选完成：新建弹窗校验标题（60 字内）、可选描述与优先级，调用 `POST /api/im/workbench/todos`；行首圆环点一下调用 `/todos/{id}/complete` 并从列表移除，失败回滚；待办行不再错误跳转审批，快捷入口角标改为实时数量
 
 - build(desktop): 接入 electron-builder，新增 `pack:dir` 与 `dist:win`，生成 NSIS 安装包和便携版；打包后 Web 产物放 `resources/web`，壳自动切换静态目录，可直接双击运行；补 512px 应用图标与国内镜像说明
