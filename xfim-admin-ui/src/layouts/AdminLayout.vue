@@ -166,6 +166,7 @@ const menu: Group[] = [
       { path: '/users', label: '用户管理', icon: 'user', kw: ['user', 'member', 'yonghu'] },
       { path: '/org', label: '组织架构', icon: 'building', kw: ['org', 'dept', 'zuzhi'] },
       { path: '/roles', label: '角色权限', icon: 'shield', kw: ['role', 'permission', 'juese'] },
+      { path: '/config', label: '系统配置', icon: 'sliders', kw: ['config', 'setting', 'peizhi'] },
     ],
   },
   {
@@ -967,3 +968,4 @@ onUnmounted(() => {
   }
 }
 </style>
+

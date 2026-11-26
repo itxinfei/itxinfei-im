@@ -16,7 +16,6 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '会话管理', group: 'IM 管理' },
       },
       { path: 'users', name: 'users', component: () => import('@/pages/Users.vue'), meta: { title: '用户管理', group: '系统管理' } },
-      // 其余菜单统一走占位页，页面内展示对接的接口前缀
       { path: 'messages', name: 'messages', component: () => import('@/pages/Messages.vue'), meta: { title: '消息审计', group: 'IM 管理' } },
       { path: 'ding', name: 'ding', component: () => import('@/pages/Ding.vue'), meta: { title: 'DING 管理', group: 'IM 管理' } },
       { path: 'groups', name: 'groups', component: () => import('@/pages/Groups.vue'), meta: { title: '群组与公告', group: 'IM 管理' } },
@@ -24,6 +23,12 @@ const routes: RouteRecordRaw[] = [
       { path: 'mail', name: 'mail', component: () => import('@/pages/Mail.vue'), meta: { title: '邮件服务', group: 'IM 管理' } },
       { path: 'org', name: 'org', component: () => import('@/pages/Org.vue'), meta: { title: '组织架构', group: '系统管理' } },
       { path: 'roles', name: 'roles', component: () => import('@/pages/Roles.vue'), meta: { title: '角色权限', group: '系统管理' } },
+      {
+        path: 'config',
+        name: 'config',
+        component: () => import('@/pages/SystemConfig.vue'),
+        meta: { title: '系统配置', group: '系统管理' },
+      },
       { path: 'online', name: 'online', component: () => import('@/pages/Online.vue'), meta: { title: '在线用户', group: '监控中心' } },
       { path: 'logs', name: 'logs', component: () => import('@/pages/Logs.vue'), meta: { title: '操作日志', group: '监控中心' } },
     ],
@@ -38,3 +43,4 @@ const router = createRouter({
 })
 
 export default router
+

@@ -14,7 +14,8 @@ import {
   users,
 } from '@/mock'
 import type { DeptNode } from '@/mock'
-import type { LoginResult, MessageRow } from './types'
+import type { ConfigSaveResult, LoginResult, MessageRow, SystemConfigData } from './types'
+import { DEFAULT_SYSTEM_CONFIG } from './types'
 
 const clone = <T>(rows: T[]): T[] => rows.map((r) => ({ ...(r as object) })) as T[]
 
@@ -26,6 +27,20 @@ export const USE_MOCK = (import.meta.env.VITE_USE_MOCK ?? 'true') !== 'false'
 
 const BASE_DELAY = 160
 const wait = (ms = BASE_DELAY) => new Promise<void>((r) => setTimeout(r, ms))
+
+/** 系统配置在 mock 里存一份内存态，保存后刷新页面仍在（仅当前标签页） */
+let systemConfig: SystemConfigData = JSON.parse(JSON.stringify(DEFAULT_SYSTEM_CONFIG))
+
+function stamp(): string {
+  const d = new Date()
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
+}
+
+function bumpVersion(v: string): string {
+  const m = v.match(/(\d+)\.(\d+)/)
+  return m ? `v${m[1]}.${Number(m[2]) + 1}` : 'v1.0'
+}
 
 /** 组织成员。mock 里按部门 id 稳定生成一份，缓存进 store，岗位与负责人的改动都落在这份缓存上 */
 export type DeptStaff = { id: string; name: string; post: string; phone: string; at: string; state: string }
@@ -748,6 +763,22 @@ const mockApiRaw = {
       mem.post = '部门负责人'
     }
     return { tree: JSON.parse(JSON.stringify(store.depts)), staff: clone(staff), prevHead }
+  },
+
+  async systemConfig(): Promise<SystemConfigData> {
+    await wait(220)
+    return JSON.parse(JSON.stringify(systemConfig)) as SystemConfigData
+  },
+
+  async saveSystemConfig(cfg: SystemConfigData): Promise<ConfigSaveResult> {
+    await wait(260)
+    const next = JSON.parse(JSON.stringify(cfg)) as SystemConfigData
+    next.meta = { updatedBy: '张启明', updatedAt: stamp(), version: bumpVersion(systemConfig.meta.version) }
+    systemConfig = next
+    return {
+      saved: ['安全策略', '文件与存储', '消息', '群组', '功能开关', 'AI 助手', '系统公告'],
+      skipped: [],
+    }
   },
 
   async dashboardOverview() {
