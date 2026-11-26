@@ -81,6 +81,11 @@
 2. 禁止 `:deep()` 穿透与 `!important`；组件库改主题只改其自身变量（Element Plus `--el-*`、TDesign `--td-*`）。
 3. 同一动作全站只有一个名字（"保存"就是"保存"，不混"确定/提交/确认"）。
 4. 五态齐全：空态、加载态、错误态、超长文本、超多数据。
+5. 允许的三处例外（其余一律不许出现字面色值）：
+   - `tokens.scss` 的令牌定义段本身，包括登录页深色皮肤的 `--hero-*`；
+   - `color-mix()` 的混合基底 `#fff`，仅作白底，不作色相；
+   - 需要在 canvas 里画图表时，用 `components/cssToken.ts` 运行时读令牌（`var()` 在 canvas 里是无效字符串）。
+6. 浅底上的深色小字（警示红、告警橙、成功绿、紫标）不再各自写 `color-mix`，统一用 `--text-danger` / `--text-warn` / `--text-success` / `--text-violet` / `--text-brand-strong`。
 
 ## 8. 四端接入位置
 
@@ -113,3 +118,6 @@ cd D:\MyCode\xfim\xfim-uniapp  ; & npm.cmd run build:h5
 - 四端原本是四套命名、两套同名不同值（`--dt-brand` 曾为 `#277EFB` vs `#1b7dff`，`--dt-bg-panel` 在 web 是浅灰、在原型是纯白），所以真源另起 `--xf-*` 族名，存量名做别名，避免全站替换。
 - 原型 `--dt-border-light` 与 `--xf-border` 同值，别名映射到 `--xf-border`，否则分隔线会变浅消失。
 - 生成的 rpx 变量在 uni-app H5 构建中会被转成 `rem`（`--xf-radius-bubble: .75rem`），小程序端保持 `rpx`，两端都可用。
+- SVG 的 `stroke="#fff"` 这类**表现属性**不认 CSS 变量，`stroke: var(--xf-*)` 必须写成 CSS 声明（`XIcon` 的 `color` 因此改成走 `:style`）。
+- 图形图标的渐变底统一收在 `--grad-brand` / `-violet` / `-success` / `-warn` / `-danger` / `-neutral` / `-brand-logo`，页面里不再拼渐变端点。
+- `!important` 压不住样式时，先看是不是层级没提到 `.table tbody tr.is-sel` 这种位置；靠 `!important` 顶上去的写法一律改掉。

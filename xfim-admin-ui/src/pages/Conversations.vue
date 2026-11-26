@@ -617,7 +617,7 @@ async function dissolve() {
   background: var(--c-brand-50);
   border: 1px solid var(--line-brand);
   font-size: var(--fs-2);
-  color: color-mix(in srgb, var(--xf-brand-hover) 55%, var(--xf-text-primary));
+  color: var(--text-brand-strong);
 }
 
 .batch b {

@@ -408,7 +408,7 @@ function refreshLogs() {
   box-shadow: inset 3px 0 0 var(--c-danger);
   font-size: var(--fs-2);
   line-height: 1.6;
-  color: color-mix(in srgb, var(--xf-danger) 55%, var(--xf-text-primary));
+  color: var(--text-danger);
 }
 
 .errbox :deep(svg) {
@@ -423,7 +423,7 @@ function refreshLogs() {
 }
 
 .errbox p {
-  color: color-mix(in srgb, var(--xf-danger) 55%, var(--xf-text-primary));
+  color: var(--text-danger);
 }
 
 .code {
@@ -443,6 +443,6 @@ function refreshLogs() {
 .code.is-bad {
   border-color: color-mix(in srgb, var(--xf-danger) 30%, #fff);
   background: color-mix(in srgb, var(--xf-danger) 1%, #fff);
-  color: color-mix(in srgb, var(--xf-danger) 55%, var(--xf-text-primary));
+  color: var(--text-danger);
 }
 </style>

@@ -410,7 +410,7 @@ async function doKickAll() {
   padding: 12px 14px;
   border-radius: var(--r-2);
   background: var(--c-danger-50);
-  color: color-mix(in srgb, var(--xf-danger) 55%, var(--xf-text-primary));
+  color: var(--text-danger);
   font-size: var(--fs-2);
   line-height: 1.6;
   box-shadow: inset 3px 0 0 var(--c-danger);

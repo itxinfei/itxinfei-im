@@ -890,7 +890,7 @@ async function addMany() {
 }
 
 .pol.is-mute {
-  color: color-mix(in srgb, var(--xf-warning) 55%, var(--xf-text-primary));
+  color: var(--text-warn);
   background: var(--c-warn-50);
   padding: 3px 7px;
   border-radius: 6px;
