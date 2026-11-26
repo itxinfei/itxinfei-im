@@ -267,7 +267,7 @@ onMounted(async () => {
             <span>姓名</span>
             <span>职位</span>
             <span>部门</span>
-            <span>手机</span>
+            <span class="phone">手机</span>
             <span class="op">操作</span>
           </div>
           <div
@@ -1049,7 +1049,20 @@ onMounted(async () => {
   color: var(--dt-text-regular);
 }
 
-/* 窄窗（Electron 最小 900）：详情面板让位给表格 */
+/* 窄窗（Electron 最小 900）：主区只剩 544px，手机列挤掉操作列，先隐藏手机 */
+@media (max-width: 1180px) {
+  .table-head,
+  .row {
+    grid-template-columns: minmax(140px, 1.4fr) minmax(90px, 1fr) minmax(90px, 1fr) 68px;
+  }
+
+  .phone,
+  .cell-phone {
+    display: none;
+  }
+}
+
+/* 详情面板在窄窗让位给表格 */
 @media (max-width: 1180px) {
   .detail {
     display: none;
