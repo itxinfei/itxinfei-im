@@ -45,6 +45,9 @@ withDefaults(
   height: var(--dt-control-h-sm);
   padding: 0 var(--dt-space-3);
   font-size: var(--dt-fs-xs);
+  /* 小号按钮里图标 14px + 13px 字，8px 间距太松，内聚到 4px；
+     原先六个页面各写了一条 :deep 覆盖来压这个间距，收到组件里统一管。 */
+  gap: var(--dt-space-1);
 }
 
 .d-button.block {

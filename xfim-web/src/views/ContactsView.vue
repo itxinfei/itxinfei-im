@@ -610,13 +610,6 @@ onMounted(async () => {
   display: flex;
   gap: var(--dt-space-2);
 }
-
-.head-actions :deep(.d-button) {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
 .table-wrap {
   flex: 1;
   overflow-y: auto;
@@ -818,11 +811,8 @@ onMounted(async () => {
   flex: 1;
 }
 
-.profile-actions :deep(.d-button) {
-  display: inline-flex;
-  align-items: center;
+.profile-actions .d-button {
   justify-content: center;
-  gap: 4px;
 }
 
 .info {

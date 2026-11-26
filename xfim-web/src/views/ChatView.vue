@@ -1654,7 +1654,7 @@ const infoOpen = ref(false)
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: var(--dt-space-1);
   font-size: 11px;
   color: var(--dt-text-regular);
 }
@@ -1691,7 +1691,7 @@ const infoOpen = ref(false)
 .target {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--dt-space-1);
   padding: 2px 4px 2px 8px;
   border-radius: var(--dt-radius-sm);
   background: var(--dt-brand-light);
