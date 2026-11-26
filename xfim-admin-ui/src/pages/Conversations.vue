@@ -6,7 +6,7 @@
       </div>
       <div class="pg-head__act">
         <button class="btn btn--ghost" @click="exportAll"><XIcon name="download" :size="15" /> 导出</button>
-        <button class="btn btn--primary" @click="newDrawer = true"><XIcon name="plus" :size="15" color="#fff" /> 新建群会话</button>
+        <button class="btn btn--primary" @click="newDrawer = true"><XIcon name="plus" :size="15" color="var(--xf-text-inverse)" /> 新建群会话</button>
       </div>
     </header>
 
@@ -75,7 +75,7 @@
             <td>
               <div class="conv">
                 <span class="conv__ic" :class="`is-${c.type}`">
-                  <XIcon :name="typeIcon(c.type)" :size="17" color="#fff" />
+                  <XIcon :name="typeIcon(c.type)" :size="17" color="var(--xf-text-inverse)" />
                 </span>
                 <div class="conv__meta">
                   <span class="conv__name">{{ c.name }}</span>
@@ -121,7 +121,7 @@
       <div v-if="cur" class="det">
         <div class="det__hero">
           <span class="conv__ic det__ic" :class="`is-${cur.type}`">
-            <XIcon :name="typeIcon(cur.type)" :size="22" color="#fff" />
+            <XIcon :name="typeIcon(cur.type)" :size="22" color="var(--xf-text-inverse)" />
           </span>
           <div class="det__meta">
             <b>{{ cur.name }}</b>
@@ -514,9 +514,9 @@ async function dissolve() {
 }
 
 .search:focus-within {
-  background: #fff;
-  border-color: rgba(27, 125, 255, 0.4);
-  box-shadow: 0 0 0 3px rgba(27, 125, 255, 0.1);
+  background: var(--xf-bg-card);
+  border-color: color-mix(in srgb, var(--xf-brand) 40%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--xf-brand) 10%, transparent);
 }
 
 .search input {
@@ -564,7 +564,7 @@ async function dissolve() {
 }
 
 .tabs button.is-on {
-  background: #fff;
+  background: var(--xf-bg-card);
   color: var(--t-1);
   font-weight: 600;
   box-shadow: var(--sd-1);
@@ -633,7 +633,7 @@ async function dissolve() {
 }
 
 .linkbtn:hover {
-  background: rgba(27, 125, 255, 0.08);
+  background: color-mix(in srgb, var(--xf-brand) 8%, transparent);
 }
 
 .linkbtn.is-muted {
@@ -648,7 +648,7 @@ async function dissolve() {
 .btn.is-danger {
   color: var(--c-danger);
   border-color: #fbd4d4;
-  background: #fff;
+  background: var(--xf-bg-card);
 }
 
 .btn.is-danger:hover {
@@ -727,9 +727,9 @@ async function dissolve() {
   border-radius: 50%;
 }
 
-.status.is-active i { background: var(--c-success); box-shadow: 0 0 0 3px rgba(0, 168, 112, 0.12); }
-.status.is-muted i { background: var(--c-warn); box-shadow: 0 0 0 3px rgba(255, 136, 0, 0.12); }
-.status.is-archived i { background: var(--t-4); box-shadow: 0 0 0 3px rgba(134, 144, 156, 0.12); }
+.status.is-active i { background: var(--c-success); box-shadow: 0 0 0 3px color-mix(in srgb, var(--xf-av-3) 12%, transparent); }
+.status.is-muted i { background: var(--c-warn); box-shadow: 0 0 0 3px color-mix(in srgb, var(--xf-av-4) 12%, transparent); }
+.status.is-archived i { background: var(--t-4); box-shadow: 0 0 0 3px color-mix(in srgb, var(--xf-text-secondary) 12%, transparent); }
 
 .acts {
   display: flex;
@@ -793,7 +793,7 @@ input[type='checkbox'] {
 
 .pg.is-on {
   background: var(--c-brand);
-  color: #fff;
+  color: var(--xf-text-inverse);
   font-weight: 600;
   box-shadow: var(--sd-brand);
 }
@@ -853,7 +853,7 @@ input[type='checkbox'] {
   justify-content: space-between;
   gap: 10px;
   padding: 11px 14px;
-  background: #fff;
+  background: var(--xf-bg-card);
   font-size: var(--fs-2);
 }
 

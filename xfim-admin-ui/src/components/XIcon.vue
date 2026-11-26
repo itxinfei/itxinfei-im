@@ -4,7 +4,7 @@
     :width="size"
     :height="size"
     viewBox="0 0 24 24"
-    :stroke="color"
+    :style="{ stroke: color }"
     :stroke-width="strokeWidth"
     fill="none"
     stroke-linecap="round"
@@ -21,7 +21,7 @@ import { ICONS } from './icons'
 
 const props = withDefaults(
   defineProps<{ name: string; size?: number; color?: string; strokeWidth?: number }>(),
-  { size: 18, color: '#4e5969', strokeWidth: 1.7 },
+  { size: 18, color: 'var(--xf-text-regular)', strokeWidth: 1.7 },
 )
 
 const paths = computed(() => ICONS[props.name] ?? [])

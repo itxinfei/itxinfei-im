@@ -6,7 +6,7 @@
       </div>
       <div class="pg-head__act">
         <button class="btn btn--ghost" @click="openImport"><XIcon name="upload" :size="15" /> 批量导入</button>
-        <button class="btn btn--primary" @click="openNew"><XIcon name="plus" :size="15" color="#fff" /> 新增用户</button>
+        <button class="btn btn--primary" @click="openNew"><XIcon name="plus" :size="15" color="var(--xf-text-inverse)" /> 新增用户</button>
       </div>
     </header>
 
@@ -372,7 +372,7 @@
       <div class="imp">
         <div class="imp__bar">
           <button class="btn btn--sm btn--ghost" @click="downloadTpl"><XIcon name="download" :size="14" /> 下载模板</button>
-          <button class="btn btn--sm btn--primary" @click="pickFile"><XIcon name="upload" :size="14" color="#fff" /> 选择文件</button>
+          <button class="btn btn--sm btn--primary" @click="pickFile"><XIcon name="upload" :size="14" color="var(--xf-text-inverse)" /> 选择文件</button>
           <input ref="fileInput" type="file" accept=".csv,text/csv" class="imp__file" @change="onFile" />
           <span v-if="impFile" class="imp__name mono">{{ impFile }}</span>
           <span class="grow" />
@@ -1111,9 +1111,9 @@ async function bulkSetStatus(to: 'active' | 'disabled') {
 }
 
 .search:focus-within {
-  background: #fff;
-  border-color: rgba(27, 125, 255, 0.4);
-  box-shadow: 0 0 0 3px rgba(27, 125, 255, 0.1);
+  background: var(--xf-bg-card);
+  border-color: color-mix(in srgb, var(--xf-brand) 40%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--xf-brand) 10%, transparent);
 }
 
 .search input {
@@ -1141,7 +1141,7 @@ async function bulkSetStatus(to: 'active' | 'disabled') {
 }
 
 .tabs button.is-on {
-  background: #fff;
+  background: var(--xf-bg-card);
   color: var(--t-1);
   font-weight: 600;
   box-shadow: var(--sd-1);
@@ -1216,9 +1216,9 @@ async function bulkSetStatus(to: 'active' | 'disabled') {
   border-radius: 50%;
 }
 
-.status.is-active i { background: var(--c-success); box-shadow: 0 0 0 3px rgba(0, 168, 112, 0.12); }
-.status.is-disabled i { background: var(--t-4); box-shadow: 0 0 0 3px rgba(134, 144, 156, 0.12); }
-.status.is-pending i { background: var(--c-warn); box-shadow: 0 0 0 3px rgba(255, 136, 0, 0.12); }
+.status.is-active i { background: var(--c-success); box-shadow: 0 0 0 3px color-mix(in srgb, var(--xf-av-3) 12%, transparent); }
+.status.is-disabled i { background: var(--t-4); box-shadow: 0 0 0 3px color-mix(in srgb, var(--xf-text-secondary) 12%, transparent); }
+.status.is-pending i { background: var(--c-warn); box-shadow: 0 0 0 3px color-mix(in srgb, var(--xf-av-4) 12%, transparent); }
 
 .acts {
   display: flex;
@@ -1235,7 +1235,7 @@ async function bulkSetStatus(to: 'active' | 'disabled') {
 }
 
 .linkbtn:hover {
-  background: rgba(27, 125, 255, 0.08);
+  background: color-mix(in srgb, var(--xf-brand) 8%, transparent);
 }
 
 .linkbtn.is-muted {
@@ -1271,7 +1271,7 @@ async function bulkSetStatus(to: 'active' | 'disabled') {
   height: 30px;
   border-radius: 8px;
   font-size: var(--fs-2);
-  color: #fff;
+  color: var(--xf-text-inverse);
   background: var(--c-brand);
   font-weight: 600;
 }
@@ -1358,7 +1358,7 @@ async function bulkSetStatus(to: 'active' | 'disabled') {
   justify-content: space-between;
   gap: 10px;
   padding: 11px 14px;
-  background: #fff;
+  background: var(--xf-bg-card);
   font-size: var(--fs-2);
 }
 
@@ -1442,7 +1442,7 @@ async function bulkSetStatus(to: 'active' | 'disabled') {
 .btn.is-danger {
   color: var(--c-danger);
   border-color: #fbd4d4;
-  background: #fff;
+  background: var(--xf-bg-card);
 }
 
 .btn.is-danger:hover {
@@ -1536,7 +1536,7 @@ async function bulkSetStatus(to: 'active' | 'disabled') {
 }
 
 .fm .field.is-err:focus {
-  box-shadow: 0 0 0 3px rgba(245, 63, 63, 0.12);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--xf-danger) 12%, transparent);
 }
 
 .fm__err {

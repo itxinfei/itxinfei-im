@@ -6,13 +6,13 @@
       </div>
       <div class="pg-head__act">
         <button class="btn btn--ghost" @click="exportGroups"><XIcon name="download" :size="15" /> 导出群清单</button>
-        <button class="btn btn--primary" @click="newGroupDrawer = true"><XIcon name="plus" :size="15" color="#fff" /> 新建群组</button>
+        <button class="btn btn--primary" @click="newGroupDrawer = true"><XIcon name="plus" :size="15" color="var(--xf-text-inverse)" /> 新建群组</button>
       </div>
     </header>
 
     <section class="stats">
       <div v-for="s in groupStats" :key="s.label" class="mini" :class="`is-${s.tone}`">
-        <span class="mini__ic"><XIcon :name="s.icon" :size="16" color="#fff" /></span>
+        <span class="mini__ic"><XIcon :name="s.icon" :size="16" color="var(--xf-text-inverse)" /></span>
         <div class="mini__body">
           <span class="mini__label">{{ s.label }}</span>
           <b class="mini__val">{{ s.value }}</b>
@@ -771,9 +771,9 @@ async function addMany() {
 }
 
 .search:focus-within {
-  background: #fff;
-  border-color: rgba(27, 125, 255, 0.4);
-  box-shadow: 0 0 0 3px rgba(27, 125, 255, 0.1);
+  background: var(--xf-bg-card);
+  border-color: color-mix(in srgb, var(--xf-brand) 40%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--xf-brand) 10%, transparent);
 }
 
 .search input {
@@ -809,7 +809,7 @@ async function addMany() {
 }
 
 .tabs button.is-on {
-  background: #fff;
+  background: var(--xf-bg-card);
   color: var(--t-1);
   font-weight: 600;
   box-shadow: var(--sd-1);
@@ -842,7 +842,7 @@ async function addMany() {
   border: 1px solid var(--bd-1);
   font-size: var(--fs-1);
   color: var(--t-3);
-  background: #fff;
+  background: var(--xf-bg-card);
   cursor: pointer;
   transition: color 0.16s, border-color 0.16s, background 0.16s;
 }
@@ -919,7 +919,7 @@ async function addMany() {
 }
 
 .linkbtn:hover {
-  background: rgba(27, 125, 255, 0.08);
+  background: color-mix(in srgb, var(--xf-brand) 8%, transparent);
 }
 
 .linkbtn.is-muted {
@@ -976,7 +976,7 @@ async function addMany() {
 
 .pg.is-on {
   background: var(--c-brand);
-  color: #fff;
+  color: var(--xf-text-inverse);
   font-weight: 600;
   box-shadow: var(--sd-brand);
 }
@@ -1059,7 +1059,7 @@ tr {
   justify-content: space-between;
   gap: 10px;
   padding: 11px 14px;
-  background: #fff;
+  background: var(--xf-bg-card);
   font-size: var(--fs-2);
 }
 
@@ -1190,7 +1190,7 @@ tr {
 .btn.is-danger {
   color: var(--c-danger);
   border-color: #fbd4d4;
-  background: #fff;
+  background: var(--xf-bg-card);
 }
 
 .btn.is-danger:hover {
