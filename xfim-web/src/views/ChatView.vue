@@ -11,7 +11,7 @@ import SearchPanel from '@/components/chat/SearchPanel.vue'
 import { messagesOf, sessions as seedSessions, TODAY, type ChatMessage, type Session } from '@/mock'
 import { USE_MOCK, authApi, chatApi, contactApi, dingApi, fileApi, fileKindOfName, mapMessage, mentionApi, realtime, type CreateConversationInput, type MentionItem, type RealtimeStatus } from '@/api'
 import { getToken } from '@/api/http'
-import type { DingItem } from '@/api/types'
+import type { DingItem, ConversationMember } from '@/api/types'
 import type { RootState } from '@/store'
 import { pendingSessionId, rememberSessionMeta, setCurrentUserId } from '@/realtime/desktopNotification'
 
@@ -1200,6 +1200,32 @@ async function submitCreate() {
 
 /* 右侧信息面板 */
 const infoOpen = ref(false)
+const infoMembers = ref<ConversationMember[]>([])
+const infoLoading = ref(false)
+const infoError = ref('')
+
+async function loadInfoMembers(): Promise<void> {
+  infoError.value = ''
+  if (!activeSession.value.group) {
+    infoMembers.value = []
+    return
+  }
+  infoLoading.value = true
+  try {
+    infoMembers.value = await chatApi.members(activeId.value)
+  } catch (e) {
+    infoError.value = e instanceof Error ? e.message : '成员加载失败'
+  } finally {
+    infoLoading.value = false
+  }
+}
+
+watch(infoOpen, (open) => {
+  if (open) void loadInfoMembers()
+})
+watch(activeId, () => {
+  if (infoOpen.value) void loadInfoMembers()
+})
 </script>
 
 <template>
@@ -1273,7 +1299,8 @@ const infoOpen = ref(false)
           <h1>{{ activeSession.name }}</h1>
           <span class="head-sub">
             {{ activeSession.group ? `${activeSession.members} 人` : '单聊' }}
-            <span class="dot" />在线
+            <span class="dot" :class="{ off: !activeSession.group && !activeSession.online }" />
+            {{ activeSession.group || activeSession.online ? '在线' : '离线' }}
           </span>
         </div>
         <div class="head-actions">
@@ -1294,7 +1321,7 @@ const infoOpen = ref(false)
             </svg>
           </button>
           <button class="icon-btn ding" type="button" aria-label="发起 DING" @click="openDing">钉</button>
-          <button class="icon-btn" type="button" aria-label="群信息" @click="infoOpen = !infoOpen">
+          <button class="icon-btn" type="button" :aria-label="activeSession.group ? '群信息' : '联系人信息'" @click="infoOpen = !infoOpen">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
               <circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2" />
             </svg>
@@ -1494,28 +1521,36 @@ const infoOpen = ref(false)
       @jump="jumpToMessage"
     />
 
-    <!-- 右侧群信息面板 -->
+    <!-- 右侧信息面板 -->
     <aside v-if="infoOpen && !searchOpen" class="info-panel">
       <header class="info-head">
-        <h2>群信息</h2>
+        <h2>{{ activeSession.group ? '群信息' : '联系人' }}</h2>
         <button class="icon-btn" type="button" aria-label="关闭" @click="infoOpen = false">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
             <path d="M18 6L6 18M6 6l12 12" />
           </svg>
         </button>
       </header>
-      <div class="info-section">
-        <div class="info-label">群成员（8）</div>
-        <div class="member-grid">
-          <div v-for="n in ['张三', '李四', '王五', '赵六', '孙七', '周八', '吴九', '我']" :key="n" class="member">
-            <DAvatar :name="n" size="lg" square />
-            <span>{{ n }}</span>
-          </div>
+
+      <div v-if="!activeSession.group" class="info-section">
+        <div class="peer-card">
+          <DAvatar :name="activeSession.name" size="xl" :online="activeSession.online" />
+          <h3>{{ activeSession.name }}</h3>
+          <p>单聊 · {{ activeSession.online ? '在线' : '离线' }}</p>
         </div>
       </div>
-      <div class="info-section">
-        <div class="info-label">群公告</div>
-        <p class="notice">本周五交付 UI 稿终版，评审通过后进入联调。</p>
+
+      <div v-else class="info-section">
+        <div class="info-label">群成员（{{ infoLoading ? activeSession.members : infoMembers.length }}）</div>
+        <div v-if="infoLoading" class="info-empty">成员加载中…</div>
+        <div v-else-if="infoError" class="info-empty danger">{{ infoError }}</div>
+        <div v-else-if="!infoMembers.length" class="info-empty">暂无成员信息</div>
+        <div v-else class="member-grid">
+          <div v-for="m in infoMembers" :key="m.userId" class="member">
+            <DAvatar :name="m.name" size="lg" square />
+            <span>{{ m.name }}</span>
+          </div>
+        </div>
       </div>
     </aside>
 
@@ -1883,6 +1918,10 @@ const infoOpen = ref(false)
   height: 6px;
   border-radius: 50%;
   background: var(--dt-success);
+}
+
+.dot.off {
+  background: var(--dt-text-tertiary);
 }
 
 .head-actions {
@@ -2424,10 +2463,38 @@ const infoOpen = ref(false)
   color: var(--dt-text-regular);
 }
 
-.notice {
-  font-size: var(--dt-fs-sm);
-  color: var(--dt-text-regular);
-  line-height: var(--dt-lh-loose);
+/* 单聊联系人卡片 */
+.peer-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--dt-space-2);
+  padding: var(--dt-space-4) 0;
+  text-align: center;
+}
+
+.peer-card h3 {
+  font-size: var(--dt-fs-md);
+  font-weight: var(--dt-fw-semibold);
+  color: var(--dt-text-primary);
+}
+
+.peer-card p {
+  font-size: var(--dt-fs-xs);
+  color: var(--dt-text-secondary);
+}
+
+.info-empty {
+  padding: var(--dt-space-3);
+  border-radius: var(--dt-radius-sm);
+  background: var(--dt-bg-panel);
+  text-align: center;
+  font-size: var(--dt-fs-xs);
+  color: var(--dt-text-secondary);
+}
+
+.info-empty.danger {
+  color: var(--dt-danger);
 }
 
 /* ---------- DING 表单 ---------- */

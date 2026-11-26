@@ -15,6 +15,7 @@ import type {
   LoginResult,
   UserProfile,
   RawConversation,
+  ConversationMember,
   RawMessage,
   RawUser,
   RawDeptNode,
@@ -513,6 +514,28 @@ export const chatApi = {
       return
     }
     await http.put('/api/im/message/mark-read', { conversationId })
+  },
+
+  /** 会话成员：群信息面板用，mock 按会话人数生成，真实模式读后端 */
+  async members(conversationId: string): Promise<ConversationMember[]> {
+    if (USE_MOCK) {
+      await wait()
+      const s = sessions.find((x) => String(x.id) === String(conversationId))
+      const count = Math.max(1, Number(s?.members ?? 2))
+      const others = ALL_PEOPLE.slice(0, Math.max(0, count - 1)).map<ConversationMember>((p) => ({
+        userId: String(p.id),
+        name: p.name,
+      }))
+      return [...others, { userId: 'me', name: '我' }]
+    }
+    const raw = await http.get<ListResult<Record<string, unknown>>>(
+      `/api/im/conversationMember/${conversationId}/members`,
+    )
+    return listOf<Record<string, unknown>>(raw).map((m) => ({
+      userId: String(m.userId ?? m.user_id ?? ''),
+      name: String(m.userNickname ?? m.user_nickname ?? m.nickname ?? '成员'),
+      avatar: typeof m.userAvatar === 'string' ? m.userAvatar : undefined,
+    }))
   },
 
   /** 草稿落库到 im_user_session，换设备/重进页面还能恢复 */

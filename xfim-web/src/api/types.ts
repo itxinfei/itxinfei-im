@@ -34,6 +34,12 @@ export interface RawLastMessage {
 }
 
 /** 会话（对应 /api/im/conversation/list） */
+export interface ConversationMember {
+  userId: string
+  name: string
+  avatar?: string
+}
+
 export interface RawConversation {
   id: string | number
   name?: string
