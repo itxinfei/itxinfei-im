@@ -45,6 +45,23 @@ public class ImConversationMemberServiceImpl implements ImConversationMemberServ
     }
 
     @Override
+    public List<ImConversationMemberVO> getConversationMembers(Long conversationId, Long userId) {
+        ImConversationMember self = conversationMemberMapper.selectActiveByConversationIdAndUserId(conversationId, userId);
+        if (self == null) {
+            BusinessExceptionHelper.throwNoPermission("不是该会话成员");
+        }
+        List<ImConversationMember> members = conversationMemberMapper.selectByConversationId(conversationId);
+        List<ImConversationMemberVO> voList = new ArrayList<>(members.size());
+        for (ImConversationMember member : members) {
+            ImConversationMemberVO vo = new ImConversationMemberVO();
+            BeanUtils.copyProperties(member, vo);
+            vo.setUserNickname(member.getNickname());
+            voList.add(vo);
+        }
+        return voList;
+    }
+
+    @Override
     public ImConversationMemberVO getConversationMember(Long conversationId, Long userId) {
         ImConversationMember member = conversationMemberMapper.selectByConversationIdAndUserId(conversationId, userId);
         if (member == null) {

@@ -25,6 +25,15 @@ public interface ImConversationMemberService {
     List<ImConversationMemberVO> getConversationMemberList(Long userId);
 
     /**
+     * 获取指定会话的全部有效成员
+     *
+     * @param conversationId 会话ID
+     * @param userId 当前用户ID，用于校验成员身份
+     * @return 会话成员列表
+     */
+    List<ImConversationMemberVO> getConversationMembers(Long conversationId, Long userId);
+
+    /**
      * 根据会话ID和用户ID获取会话成员信息
      *
      * @param conversationId 会话ID

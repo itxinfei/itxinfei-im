@@ -11,6 +11,7 @@
 ### 新增
 
 - build(desktop): 接入 electron-builder，新增 `pack:dir` 与 `dist:win`，生成 NSIS 安装包和便携版；打包后 Web 产物放 `resources/web`，壳自动切换静态目录，可直接双击运行；补 512px 应用图标与国内镜像说明
+- feat(web): 聊天右侧信息面板改用真实会话成员（新增 `GET /api/im/conversationMember/{id}/members`，校验当前用户成员身份）；单聊显示联系人卡片与真实在线状态，删掉写死的 8 人名单和假群公告，页头不再无条件显示“在线”
 - feat(web): 云文档支持标题与正文编辑保存（`PUT /api/im/document/update`，非自动保存按修改生成新版本），保存后列表标题/时间/版本同步；表格、幻灯片、脑图明确标注桌面端只读，不再只有「文档信息」弹窗
 - feat(web): 文档页顶部「新建」和左栏新建入口都能打开新建文档弹窗，创建成功直接进入编辑器
 - feat(web): 工作台考勤卡接通真实打卡：上班/下班调用 `/api/im/attendance/checkIn|checkOut`，显示今日打卡时间、迟到/早退状态与本月出勤/迟到/早退统计，不再用假按钮切换

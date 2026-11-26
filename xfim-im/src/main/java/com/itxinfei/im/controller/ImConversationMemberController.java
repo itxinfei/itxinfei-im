@@ -55,6 +55,15 @@ public class ImConversationMemberController {
     }
 
     /**
+     * 获取指定会话的全部成员（群信息面板用）
+     */
+    @GetMapping("/{conversationId}/members")
+    public Result<List<ImConversationMemberVO>> members(@PathVariable Long conversationId) {
+        Long userId = SecurityUtils.getLoginUserId();
+        return Result.success(conversationMemberService.getConversationMembers(conversationId, userId));
+    }
+
+    /**
      * 获取会话成员详细信息
      */
     @GetMapping(value = "/{conversationId}")
