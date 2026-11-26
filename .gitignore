@@ -103,3 +103,4 @@ xfim-admin-ui/scripts/shots/
 electron/node_modules/
 electron/.electron-cache/
 electron/dist/
+electron/release/
