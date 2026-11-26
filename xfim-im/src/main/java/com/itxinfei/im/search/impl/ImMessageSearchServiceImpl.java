@@ -12,6 +12,7 @@ import com.itxinfei.common.core.domain.entity.SysUser;
 import com.itxinfei.im.config.ImSearchProperties;
 import com.itxinfei.im.constant.SystemConstants;
 import com.itxinfei.im.domain.ImMessage;
+import com.itxinfei.im.exception.BusinessException;
 import com.itxinfei.im.mapper.ImMessageMapper;
 import com.itxinfei.im.mapper.ImSysUserMapper;
 import com.itxinfei.im.search.ImMessageIndexService;
@@ -89,6 +90,11 @@ public class ImMessageSearchServiceImpl implements ImMessageSearchService {
                 .orElse(SystemConstants.DEFAULT_PAGE_SIZE);
         boolean includeRev = Boolean.TRUE.equals(includeRevoked);
         boolean exact = Boolean.TRUE.equals(exactMatch);
+
+        // 指定会话检索必须校验成员身份：否则拿到 conversationId 的任何登录用户都能读到别人的聊天记录
+        if (conversationId != null && !accessHelper.isMember(userId, conversationId)) {
+            throw new BusinessException(403, "无权访问此会话");
+        }
 
         // 数据隔离：未指定会话时，只在当前用户参与的会话内检索
         List<Long> allowedConversationIds = null;
@@ -189,8 +195,9 @@ public class ImMessageSearchServiceImpl implements ImMessageSearchService {
         } else if (exactMatch) {
             must = "{\"term\":{\"content.exact\":" + JSON.writeValueAsString(keyword) + "}}";
         } else {
-            must = "{\"match\":{\"content\":{\"query\":" + JSON.writeValueAsString(keyword)
-                    + ",\"operator\":\"and\"}}}";
+            // 默认 OR 匹配：im_cjk 会把 upload-probe 切成 upload / probe，而字段里 upload-probe.png 切成
+            // upload / probe.png，一旦要求 "所有 token 全中" 就一条也搜不到，所以只做宽召回，靠高亮提示命中原因
+            must = "{\"match\":{\"content\":{\"query\":" + JSON.writeValueAsString(keyword) + "}}}";
         }
 
         List<String> filters = new ArrayList<>();
