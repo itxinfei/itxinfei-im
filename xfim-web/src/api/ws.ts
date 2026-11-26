@@ -54,12 +54,24 @@ export class ImRealtime {
   private backoff = 1000
   private disposed = false
   private token = ''
+  private status: RealtimeStatus = 'closed'
 
   /** 建立连接；重复调用会先断开旧连接 */
   connect(token: string): void {
     this.token = token
     this.disposed = false
     this.open()
+  }
+
+  /** 全局唯一连接：同一 token 已在连接中/已连上时直接复用，避免切页把连接打断 */
+  ensure(token: string): void {
+    if (!token) return
+    if (!this.disposed && this.token === token && (this.ws || this.retryTimer !== undefined)) return
+    this.connect(token)
+  }
+
+  get currentStatus(): RealtimeStatus {
+    return this.status
   }
 
   on(event: string, handler: Handler): () => void {
@@ -183,6 +195,7 @@ export class ImRealtime {
   }
 
   private emit(event: string, payload: Record<string, unknown>): void {
+    if (event === 'status') this.status = String(payload.status ?? 'closed') as RealtimeStatus
     const set = this.handlers.get(event)
     if (!set) return
     for (const handler of set) {

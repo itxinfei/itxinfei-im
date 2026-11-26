@@ -12,17 +12,9 @@ import { messagesOf, sessions as seedSessions, TODAY, type ChatMessage, type Ses
 import { USE_MOCK, authApi, chatApi, contactApi, dingApi, fileApi, fileKindOfName, mapMessage, mentionApi, realtime, type CreateConversationInput, type MentionItem, type RealtimeStatus } from '@/api'
 import { getToken } from '@/api/http'
 import type { RootState } from '@/store'
+import { pendingSessionId, rememberSessionMeta, setCurrentUserId } from '@/realtime/desktopNotification'
 
 const store = useStore<RootState>()
-
-interface DesktopBridge {
-  notify?: (title: string, body: string, data?: { conversationId?: string }) => Promise<unknown>
-  onNotificationClick?: (callback: (payload: Record<string, unknown>) => void) => () => void
-}
-
-function desktopBridge(): DesktopBridge | undefined {
-  return (window as Window & { electronAPI?: DesktopBridge }).electronAPI
-}
 
 const activeId = computed(() => store.state.ui.activeSessionId)
 /** 会话列表：mock 模式用 seed 常量，真实模式由 /api/im/conversation/list 覆盖 */
@@ -88,33 +80,6 @@ function previewOfMessage(msg: ChatMessage): string {
   return msg.text ?? ''
 }
 
-/** 桌面端在窗口失焦/最小化时弹系统通知；网页和前台使用时保持安静 */
-function notifyDesktop(msg: ChatMessage): void {
-  const api = desktopBridge()
-  if (!api?.notify || msg.self) return
-  if (document.visibilityState === 'visible' && document.hasFocus()) return
-  const session = sessionList.value.find((s) => s.id === msg.sessionId)
-  const title = session?.group ? session.name : msg.author || session?.name || '新消息'
-  const preview = previewOfMessage(msg)
-  const body = session?.group && msg.author ? `${msg.author}：${preview}` : preview
-  void api.notify(title, body || '[新消息]', { conversationId: msg.sessionId }).catch((e) => {
-    console.warn('[desktop] 系统通知发送失败', e)
-  })
-}
-
-/** 点系统通知回到对应会话；会话不在当前列表时先补列表 */
-function openFromNotification(payload: Record<string, unknown>): void {
-  const id = String(payload.conversationId ?? '')
-  if (!id) return
-  if (sessionList.value.some((s) => s.id === id)) {
-    select(id)
-    return
-  }
-  void refreshSessions().then(() => {
-    if (sessionList.value.some((s) => s.id === id)) select(id)
-  })
-}
-
 /** 本地新消息入缓存（仅 mock）：保证切换会话后能重新拼回来 */
 function rememberLocalMessage(msg: ChatMessage): void {
   if (!USE_MOCK) return
@@ -141,12 +106,25 @@ async function refreshSessions(): Promise<void> {
     const list = await chatApi.conversations()
     if (!list.length) return
     sessionList.value = list
+    rememberSessionMeta(list)
     if (!list.some((s) => s.id === activeId.value)) {
       store.commit('ui/SET_ACTIVE_SESSION', list[0].id)
     }
   } catch (e) {
     console.warn('[chat] 刷新会话列表失败', e)
   }
+}
+
+/** 点系统通知进来时 App 会先写入目标会话 id：列表里没有就先拉一次，再切过去 */
+async function openPendingSession(): Promise<boolean> {
+  const id = pendingSessionId.value
+  if (!id) return false
+  if (!sessionList.value.some((s) => s.id === id)) await refreshSessions()
+  const found = sessionList.value.some((s) => s.id === id)
+  if (found) select(id)
+  // 只消费一次，切页/刷新不会又跳回旧会话
+  if (pendingSessionId.value === id) pendingSessionId.value = ''
+  return found
 }
 
 /** 收到新消息：当前会话直接追加，其它会话只更新列表预览与未读 */
@@ -160,7 +138,6 @@ function onRemoteMessage(raw: Record<string, unknown>): void {
     nextTick(scrollToBottom)
     if (!msg.self) {
       markConversationRead(msg.sessionId)
-      notifyDesktop(msg)
     }
     return
   }
@@ -176,7 +153,6 @@ function onRemoteMessage(raw: Record<string, unknown>): void {
   session.time = msg.time
   if (!msg.self) {
     session.unread = (session.unread ?? 0) + 1
-    notifyDesktop(msg)
   }
 }
 
@@ -238,6 +214,11 @@ watch(activeId, async (id) => {
   // 草稿跟着会话走，切回来能接着写
   draftText.value = sessionList.value.find((s) => s.id === id)?.draftText ?? ''
   nextTick(scrollToBottom)
+})
+
+// 已在聊天页时点系统通知：App 写入 pendingSessionId，直接切到目标会话
+watch(pendingSessionId, (id) => {
+  if (id) void openPendingSession()
 })
 
 /**
@@ -488,15 +469,26 @@ async function doRemove(m: ChatMessage): Promise<void> {
 
 // 首次进入直接定位到最新一条，避免露出被输入区裁掉的半条消息
 onMounted(async () => {
+  rememberSessionMeta(sessionList.value)
+  if (USE_MOCK) {
+    // mock 也记下当前用户，桌面通知不能把自己发的消息弹出来
+    const profile = await authApi.profile().catch(() => null)
+    meId.value = profile?.userId ?? ''
+    setCurrentUserId(meId.value)
+  }
   if (!USE_MOCK) {
     await refreshSessions()
-    feed.value = await fetchMessages(activeId.value)
+    // 从系统通知点进来时先切到目标会话，消息由 activeId 的 watch 拉取
+    const fromPending = await openPendingSession()
+    if (!fromPending) feed.value = await fetchMessages(activeId.value)
     // 首屏就把未读@数量拉回来，左侧 tab 角标不必等用户点开
     loadMentions()
 
     // 当前用户 id 用来判断推送消息归属（WS 报文只带 senderId，没有 isSelf）
     const profile = await authApi.profile().catch(() => null)
     meId.value = profile?.userId ?? ''
+    setCurrentUserId(meId.value)
+    connState.value = realtime.currentStatus
 
     let hasConnected = false
     unsubscribers.push(
@@ -526,15 +518,10 @@ onMounted(async () => {
       }),
     )
 
+    // 连接由 App 全局持有；这里只保证首次进入时有连接，不会重复建连
     const token = getToken()
-    if (token) realtime.connect(token)
+    if (token) realtime.ensure(token)
     else connState.value = 'closed'
-  }
-
-  // 系统通知点击：主进程唤起窗口后把会话 id 发回来
-  const desktop = desktopBridge()
-  if (desktop?.onNotificationClick) {
-    unsubscribers.push(desktop.onNotificationClick(openFromNotification))
   }
 
   scrollToBottom()
@@ -544,7 +531,7 @@ onUnmounted(() => {
   for (const off of unsubscribers.splice(0)) off()
   if (flashTimer) clearTimeout(flashTimer)
   if (noticeTimer) clearTimeout(noticeTimer)
-  realtime.close()
+  // 不关实时连接：连接由 App 持有，离开聊天页仍要收新消息通知
 })
 
 const tab = ref<'all' | 'unread' | 'at' | 'draft'>('all')
