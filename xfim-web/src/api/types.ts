@@ -243,11 +243,38 @@ export interface RawEmail {
 
 export interface RawDing {
   id: string | number
+  conversationId?: string | number
+  senderId?: string | number
+  senderName?: string
+  sender?: { nickName?: string; userName?: string }
+  content?: string
+  dingType?: string
+  priority?: string
+  status?: string
+  isRead?: boolean | number
+  confirmed?: boolean | number
+  createTime?: string
+  readCount?: number
+  sendCount?: number
+  /** 旧接口字段，保留兼容 */
   title?: string
   fromName?: string
   createdAt?: string
-  status?: 'pending' | 'done' | string
   statusText?: string
+}
+
+/** DING 列表统一结构：收发共用，页面只关心 mine 区分 */
+export interface DingItem {
+  id: string
+  conversationId: string
+  content: string
+  senderName: string
+  dingType: string
+  priority: string
+  status: string
+  isRead: boolean
+  createTime: string
+  mine: boolean
 }
 
 export interface RawWorkbenchOverview {

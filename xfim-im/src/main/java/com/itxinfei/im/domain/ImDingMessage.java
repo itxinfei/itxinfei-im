@@ -130,6 +130,12 @@ public class ImDingMessage extends BaseEntity implements Serializable {
     private Boolean isRead;
 
     /**
+     * 当前接收者是否已确认（非数据库字段，来自回执）
+     */
+    @TableField(exist = false)
+    private Integer confirmed;
+
+    /**
      * 已读用户列表（非数据库字段）
      */
     @TableField(exist = false)

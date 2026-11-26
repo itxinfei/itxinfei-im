@@ -11,6 +11,7 @@ import SearchPanel from '@/components/chat/SearchPanel.vue'
 import { messagesOf, sessions as seedSessions, TODAY, type ChatMessage, type Session } from '@/mock'
 import { USE_MOCK, authApi, chatApi, contactApi, dingApi, fileApi, fileKindOfName, mapMessage, mentionApi, realtime, type CreateConversationInput, type MentionItem, type RealtimeStatus } from '@/api'
 import { getToken } from '@/api/http'
+import type { DingItem } from '@/api/types'
 import type { RootState } from '@/store'
 import { pendingSessionId, rememberSessionMeta, setCurrentUserId } from '@/realtime/desktopNotification'
 
@@ -470,6 +471,8 @@ async function doRemove(m: ChatMessage): Promise<void> {
 // 首次进入直接定位到最新一条，避免露出被输入区裁掉的半条消息
 onMounted(async () => {
   rememberSessionMeta(sessionList.value)
+  // 首屏就把 DING 收件箱拉回来，页签角标不用等用户点开
+  void loadDings()
   if (USE_MOCK) {
     // mock 也记下当前用户，桌面通知不能把自己发的消息弹出来
     const profile = await authApi.profile().catch(() => null)
@@ -506,6 +509,7 @@ onMounted(async () => {
         }
       }),
       realtime.on('message', onRemoteMessage),
+      realtime.on('ding', onRemoteDing),
       realtime.on('recall', onRemoteRecall),
       realtime.on('update', onRemoteUpdate),
       // 对方已读回执：把自己发的已送达气泡刷成「已读」
@@ -534,13 +538,107 @@ onUnmounted(() => {
   // 不关实时连接：连接由 App 持有，离开聊天页仍要收新消息通知
 })
 
-const tab = ref<'all' | 'unread' | 'at' | 'draft'>('all')
+const tab = ref<'all' | 'unread' | 'at' | 'draft' | 'ding'>('all')
 const tabs = computed(() => [
   { key: 'all' as const, label: '全部', count: sessionList.value.length },
   { key: 'unread' as const, label: '未读', count: sessionList.value.filter((s) => s.unread).length },
   { key: 'at' as const, label: '@我', count: USE_MOCK ? sessionList.value.filter((s) => s.at).length : mentionItems.value.length },
   { key: 'draft' as const, label: '草稿', count: sessionList.value.filter((s) => s.draft).length },
+  { key: 'ding' as const, label: 'DING', count: dingUnread.value },
 ])
+
+/* ---------- DING 中心 ---------- */
+const dingScope = ref<'received' | 'sent'>('received')
+const dingItems = ref<DingItem[]>([])
+const dingLoading = ref(false)
+const dingUnread = ref(0)
+const dingCenterError = ref('')
+
+async function loadDings(): Promise<void> {
+  dingLoading.value = true
+  dingCenterError.value = ''
+  try {
+    dingItems.value = dingScope.value === 'received' ? await dingApi.received() : await dingApi.sent()
+    if (dingScope.value === 'received') dingUnread.value = dingItems.value.filter((d) => !d.isRead).length
+  } catch (e) {
+    dingCenterError.value = e instanceof Error ? e.message : 'DING 列表加载失败'
+  } finally {
+    dingLoading.value = false
+  }
+}
+
+function switchDingScope(scope: 'received' | 'sent'): void {
+  if (dingScope.value === scope) return
+  dingScope.value = scope
+  void loadDings()
+}
+
+/** 收到 DING：立刻在收件箱里冒出来，DING 页签角标同步加一 */
+function onRemoteDing(frame: Record<string, unknown>): void {
+  const payload = (frame.payload ?? frame) as Record<string, unknown>
+  const id = String(payload.dingId ?? '')
+  if (!id) return
+  const item: DingItem = {
+    id,
+    conversationId: String(payload.conversationId ?? ''),
+    content: String(payload.content ?? ''),
+    senderName: String(payload.senderName ?? '同事'),
+    dingType: String(payload.dingType ?? 'APP'),
+    priority: String(payload.priority ?? 'NORMAL'),
+    status: 'SENT',
+    isRead: false,
+    createTime: String(payload.createTime ?? new Date().toISOString()),
+    mine: false,
+  }
+  if (dingItems.value.some((d) => d.id === id)) return
+  dingUnread.value += 1
+  if (dingScope.value === 'received' && tab.value === 'ding') dingItems.value.unshift(item)
+  tip(`收到 ${item.senderName} 的 DING`)
+}
+
+function dingTime(value: string): string {
+  if (!value) return ''
+  const d = new Date(value)
+  if (Number.isNaN(d.getTime())) return value
+  return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+
+function dingSessionName(id: string): string {
+  return sessionList.value.find((s) => s.id === id)?.name || '相关会话'
+}
+
+function dingStatusText(item: DingItem): string {
+  if (item.mine) return item.status === 'CONFIRMED' ? '已确认' : '已发出'
+  if (item.status === 'CONFIRMED') return '已确认'
+  return item.isRead ? '已读' : '待处理'
+}
+
+async function openDingConversation(item: DingItem): Promise<void> {
+  if (!item.conversationId) {
+    tip('这条 DING 没有关联会话')
+    return
+  }
+  if (!item.mine && !item.isRead) {
+    item.isRead = true
+    dingUnread.value = dingItems.value.filter((d) => !d.mine && !d.isRead).length
+    void dingApi.markRead(item.id).catch((e) => console.warn('[ding] 标记已读失败', e))
+  }
+  pendingSessionId.value = item.conversationId
+  await openPendingSession()
+}
+
+async function confirmDingItem(item: DingItem): Promise<void> {
+  if (item.mine || item.status === 'CONFIRMED') return
+  try {
+    await dingApi.confirm(item.id)
+    item.status = 'CONFIRMED'
+    item.isRead = true
+    dingUnread.value = dingItems.value.filter((d) => !d.mine && !d.isRead).length
+    tip('已确认 DING')
+  } catch (e) {
+    dingCenterError.value = e instanceof Error ? e.message : '确认失败，请稍后重试'
+  }
+}
 
 /* ---------- @我 聚合 ---------- */
 /** 未读@我的明细列表，后端已带会话名/发送人/解密摘要 */
@@ -566,6 +664,7 @@ async function loadMentions(): Promise<void> {
 function switchTab(key: typeof tab.value): void {
   tab.value = key
   if (key === 'at') loadMentions()
+  if (key === 'ding') void loadDings()
 }
 
 /** 点某条@我：跳到对应会话，并把这条提及标成已读、从列表里摘掉 */
@@ -940,6 +1039,7 @@ async function sendDing(): Promise<void> {
     await dingApi.send({ conversationId: activeSession.value.id, content: dingText.value, dingType: 'APP' })
     dingOpen.value = false
     tip('DING 已发送给本会话全部成员')
+    void loadDings()
   } catch (e) {
     dingError.value = e instanceof Error ? e.message : 'DING 发送失败，请稍后重试'
   } finally {
@@ -1191,6 +1291,66 @@ const infoOpen = ref(false)
         </div>
       </div>
 
+      <div v-else-if="tab === 'ding'" class="ding-panel">
+        <header class="ding-head">
+          <h2>DING 中心</h2>
+          <span class="ding-sub">
+            {{ dingScope === 'received' ? (dingUnread ? `${dingUnread} 条待处理` : '全部已处理') : '我发出的 DING' }}
+          </span>
+        </header>
+        <div class="ding-scope" role="tablist" aria-label="DING 收发范围">
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="dingScope === 'received'"
+            :class="{ on: dingScope === 'received' }"
+            @click="switchDingScope('received')"
+          >
+            我收到
+          </button>
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="dingScope === 'sent'"
+            :class="{ on: dingScope === 'sent' }"
+            @click="switchDingScope('sent')"
+          >
+            我发出
+          </button>
+        </div>
+        <div v-if="dingCenterError" class="ding-empty" role="alert">{{ dingCenterError }}</div>
+        <div v-else-if="dingLoading" class="ding-empty">加载中…</div>
+        <div v-else-if="!dingItems.length" class="ding-empty">
+          {{ dingScope === 'received' ? '暂时没有需要处理的 DING' : '还没有发出过 DING' }}
+        </div>
+        <div v-else class="ding-list">
+          <article v-for="item in dingItems" :key="item.id" class="ding-row" :class="{ unread: !item.isRead && !item.mine }">
+            <span v-if="!item.isRead && !item.mine" class="ding-dot" aria-label="未读" />
+            <DAvatar :name="item.mine ? '我' : item.senderName" size="md" />
+            <div class="ding-body">
+              <div class="ding-top">
+                <span class="ding-sender">{{ item.mine ? '我' : item.senderName }}</span>
+                <span class="ding-time">{{ dingTime(item.createTime) }}</span>
+              </div>
+              <p class="ding-text">{{ item.content }}</p>
+              <div class="ding-foot">
+                <span class="ding-meta">{{ dingSessionName(item.conversationId) }} · {{ dingStatusText(item) }}</span>
+                <span v-if="item.priority === 'URGENT'" class="ding-tag">紧急</span>
+                <button
+                  v-if="!item.mine && item.status !== 'CONFIRMED'"
+                  class="ding-confirm"
+                  type="button"
+                  @click="confirmDingItem(item)"
+                >
+                  确认
+                </button>
+                <button class="ding-open" type="button" @click="openDingConversation(item)">打开会话</button>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+
       <div v-else ref="scroller" class="feed" role="log" aria-live="polite" @scroll.passive="onFeedScroll">
         <div class="spacer" />
         <div v-if="loadingHistory" class="history-tip">正在加载更早的消息…</div>
@@ -1214,7 +1374,7 @@ const infoOpen = ref(false)
       <div v-if="actionTip" class="action-tip">{{ actionTip }}</div>
 
       <Composer
-        v-if="tab !== 'at'"
+        v-if="tab !== 'at' && tab !== 'ding'"
         :draft="draftText"
         :reply-to="quoteTarget"
         @update:draft="onDraftInput"
@@ -1525,7 +1685,7 @@ const infoOpen = ref(false)
 
 .tabs {
   display: flex;
-  gap: var(--dt-space-3);
+  gap: var(--dt-space-1);
   padding: 0 var(--dt-space-3) var(--dt-space-2);
   border-bottom: 1px solid var(--dt-border-light);
 }
@@ -1536,7 +1696,7 @@ const infoOpen = ref(false)
   align-items: baseline;
   gap: 2px;
   padding-bottom: 6px;
-  font-size: var(--dt-fs-xs);
+  font-size: 11px;
   color: var(--dt-text-secondary);
   white-space: nowrap;
   flex-shrink: 0;
@@ -1929,6 +2089,188 @@ const infoOpen = ref(false)
 
 .mention-user {
   color: var(--dt-text-primary);
+}
+
+/* ---------- DING 中心 ---------- */
+.ding-panel {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--dt-space-5) var(--dt-space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--dt-space-3);
+}
+
+.ding-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--dt-space-3);
+  padding-bottom: var(--dt-space-3);
+  border-bottom: 1px solid var(--dt-border);
+}
+
+.ding-head h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: var(--dt-fw-semibold);
+  color: var(--dt-text-primary);
+}
+
+.ding-sub {
+  font-size: 12px;
+  color: var(--dt-text-tertiary);
+}
+
+.ding-scope {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--dt-border);
+  border-radius: var(--dt-radius-md);
+}
+
+.ding-scope button {
+  height: var(--dt-control-h-sm);
+  padding: 0 var(--dt-space-3);
+  border: 0;
+  border-radius: var(--dt-radius-sm);
+  background: transparent;
+  color: var(--dt-text-secondary);
+  font-size: 12px;
+}
+
+.ding-scope button.on {
+  background: var(--dt-brand-light);
+  color: var(--dt-brand);
+  font-weight: var(--dt-fw-medium);
+}
+
+.ding-empty {
+  margin-top: var(--dt-space-7);
+  text-align: center;
+  font-size: 13px;
+  color: var(--dt-text-tertiary);
+}
+
+.ding-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dt-space-1);
+}
+
+.ding-row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--dt-space-3);
+  padding: var(--dt-space-3);
+  border-radius: var(--dt-radius-md);
+}
+
+.ding-row:hover {
+  background: var(--dt-bg-hover);
+}
+
+.ding-row.unread {
+  background: var(--dt-brand-light);
+}
+
+.ding-dot {
+  position: absolute;
+  top: 16px;
+  left: 6px;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--dt-radius-full);
+  background: var(--dt-brand);
+}
+
+.ding-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--dt-space-1);
+}
+
+.ding-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dt-space-3);
+}
+
+.ding-sender {
+  font-size: 13px;
+  font-weight: var(--dt-fw-medium);
+  color: var(--dt-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ding-time {
+  flex: none;
+  font-size: 11px;
+  color: var(--dt-text-tertiary);
+}
+
+.ding-text {
+  margin: 0;
+  font-size: 12px;
+  line-height: var(--dt-lh-normal);
+  color: var(--dt-text-secondary);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.ding-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--dt-space-2);
+  flex-wrap: wrap;
+}
+
+.ding-meta {
+  font-size: 11px;
+  color: var(--dt-text-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ding-tag {
+  flex: none;
+  padding: 1px var(--dt-space-1);
+  border-radius: var(--dt-radius-sm);
+  background: var(--dt-warning-light);
+  color: var(--dt-warning);
+  font-size: 10px;
+}
+
+.ding-confirm,
+.ding-open {
+  flex: none;
+  height: var(--dt-control-h-sm);
+  padding: 0 var(--dt-space-2);
+  border-radius: var(--dt-radius-sm);
+  font-size: 11px;
+}
+
+.ding-confirm {
+  border: 1px solid var(--dt-brand);
+  background: transparent;
+  color: var(--dt-brand);
+}
+
+.ding-open {
+  margin-left: auto;
+  border: 0;
+  background: var(--dt-brand-light);
+  color: var(--dt-brand);
 }
 
 /* ---------- 信息面板 ---------- */
