@@ -77,11 +77,11 @@
                 <span class="mic" :class="`is-${m.trigger}`">
                   <XIcon :name="triggerIcon(m.trigger)" :size="15" :color="triggerColor(m.trigger)" />
                 </span>
-                <span class="mname__t">{{ m.subject }}</span>
+                <span class="mname__t clip" :title="m.subject">{{ m.subject }}</span>
                 <XIcon v-if="m.attach" name="file" :size="13" color="var(--t-4)" />
               </div>
             </td>
-            <td class="muted"><span class="ell">{{ m.to }}</span></td>
+            <td class="muted"><span class="ell" :title="m.to">{{ m.to }}</span></td>
             <td><span class="tag" :class="`tag--${triggerTag(m.trigger)}`">{{ triggerText(m.trigger) }}</span></td>
             <td>
               <div class="rd">

@@ -84,6 +84,25 @@ input[type='radio'] {
   cursor: pointer;
 }
 
+/* ---------- 表格长文本 ----------
+   名字、部门、标题、操作详情这类不定长文本：单行省略，完整值放 title，
+   鼠标悬停能看全，读屏也能念到。只在标了 .clip 的单元格/元素上生效，
+   带徽章、状态点、多行备注的列不动，免得把视觉层级压扁。 */
+.clip {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.table td.clip,
+.table td.clip > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* ---------- 键盘焦点 ----------
    基础控件在 65 行把 outline 抹了，靠 :focus-visible 把可见焦点还回来：
    鼠标点不出框，只有键盘 Tab 才有，这也是 WCAG 2.4.7 的最低要求。

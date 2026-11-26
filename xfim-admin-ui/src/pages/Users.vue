@@ -103,12 +103,12 @@
                 <div class="usr">
                   <XAvatar :name="u.name" :seed="u.id" :size="34" />
                   <div class="usr__meta">
-                    <span class="usr__name">{{ u.name }}</span>
+                    <span class="usr__name clip" :title="u.name">{{ u.name }}</span>
                     <span class="usr__id mono">{{ u.id }}</span>
                   </div>
                 </div>
               </td>
-              <td class="muted">{{ u.dept }}</td>
+              <td class="muted clip" :title="u.dept">{{ u.dept }}</td>
               <td><span class="tag tag--neutral">{{ u.role }}</span></td>
               <td class="mono muted">{{ u.phone }}</td>
               <td class="mono muted">{{ u.joined }}</td>
@@ -1175,12 +1175,14 @@ async function bulkSetStatus(to: 'active' | 'disabled') {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 
 .usr__meta {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
 }
 
 .usr__name {

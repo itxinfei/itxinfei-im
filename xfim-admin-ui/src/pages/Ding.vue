@@ -92,9 +92,9 @@
               <XCheck :checked="sel.has(d.id)" @toggle="sel.toggle(d.id)" />
             </td>
             <td class="mono muted">{{ d.id }}</td>
-            <td class="strong ell">{{ d.title }}</td>
-            <td class="muted">{{ d.from }}</td>
-            <td class="muted">{{ d.to }}</td>
+            <td class="strong ell" :title="d.title">{{ d.title }}</td>
+            <td class="muted clip" :title="d.from">{{ d.from }}</td>
+            <td class="muted clip" :title="d.to">{{ d.to }}</td>
             <td><span class="tag" :class="`tag--${levelTone(d.level)}`">{{ d.level }}</span></td>
             <td><span class="ch">{{ d.channel }}</span></td>
             <td>
