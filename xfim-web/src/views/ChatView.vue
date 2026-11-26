@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 import DAvatar from '@/components/base/DAvatar.vue'
 import DButton from '@/components/base/DButton.vue'
@@ -16,6 +17,8 @@ import type { RootState } from '@/store'
 import { pendingSessionId, rememberSessionMeta, setCurrentUserId } from '@/realtime/desktopNotification'
 
 const store = useStore<RootState>()
+const route = useRoute()
+const router = useRouter()
 
 const activeId = computed(() => store.state.ui.activeSessionId)
 /** 会话列表：mock 模式用 seed 常量，真实模式由 /api/im/conversation/list 覆盖 */
@@ -467,6 +470,17 @@ async function doRemove(m: ChatMessage): Promise<void> {
     showTip('删除失败：服务端拒绝了这次操作')
   }
 }
+
+// 左栏「搜索」入口带 query 进来；从聊天页内点击时组件不会重新挂载，所以用 watch 而不是 onMounted
+watch(
+  () => route.query.focus,
+  (focus) => {
+    if (focus !== 'search') return
+    searchOpen.value = true
+    void router.replace({ path: '/chat' })
+  },
+  { immediate: true },
+)
 
 // 首次进入直接定位到最新一条，避免露出被输入区裁掉的半条消息
 onMounted(async () => {

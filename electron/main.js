@@ -314,6 +314,13 @@ ipcMain.handle('window-maximize', () => {
 // 标题栏关闭按钮与系统关闭一致：收进托盘，不退出
 ipcMain.handle('window-close', () => hideWindow());
 ipcMain.handle('window-is-maximized', () => mainWindow?.isMaximized() || false);
+// 设置页用的真实客户端信息，版本来自安装包而不是 Web 端硬编码
+ipcMain.handle('app-info', () => ({
+  version: app.getVersion(),
+  electron: process.versions.electron,
+  chrome: process.versions.chrome,
+  platform: process.platform
+}));
 ipcMain.handle('show-notification', (e, { title, body, ...data }) => {
   if (!Notification.isSupported()) return;
   const payload = { title, body, ...data };

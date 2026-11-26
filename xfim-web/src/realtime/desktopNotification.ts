@@ -55,9 +55,31 @@ type NotificationInput = {
   body: string
 }
 
+const NOTIFY_KEY = 'xfim.notify.desktop'
+
+function readNotifyEnabled(): boolean {
+  try {
+    return localStorage.getItem(NOTIFY_KEY) !== '0'
+  } catch {
+    return true
+  }
+}
+
+/** 桌面通知总开关：设置页修改后立即生效，无需重启客户端 */
+export const notifyEnabled = ref(readNotifyEnabled())
+
+export function setNotifyEnabled(enabled: boolean): void {
+  notifyEnabled.value = enabled
+  try {
+    localStorage.setItem(NOTIFY_KEY, enabled ? '1' : '0')
+  } catch {
+    /* 隐私模式下写入失败不影响当前会话 */
+  }
+}
+
 function push(input: NotificationInput): void {
   const api = bridge()
-  if (!api?.notify || !shouldNotify()) return
+  if (!api?.notify || !notifyEnabled.value || !shouldNotify()) return
   void api
     .notify(input.title, input.body, { conversationId: input.conversationId })
     .catch((e) => console.warn('[desktop] 系统通知发送失败', e))
