@@ -203,11 +203,6 @@ onMounted(async () => {
           <span v-if="f.key === 'inbox' && unreadCount" class="folder-count">{{ unreadCount }}</span>
           <span v-else-if="f.key === 'star' && starCount" class="folder-count muted">{{ starCount }}</span>
         </button>
-
-        <div class="group-title">标签</div>
-        <button class="tag-row" type="button"><span class="tag-dot work" />工作</button>
-        <button class="tag-row" type="button"><span class="tag-dot client" />客户</button>
-        <button class="tag-row" type="button"><span class="tag-dot sys" />系统通知</button>
       </div>
 
       <div class="l2-foot">
@@ -475,45 +470,6 @@ onMounted(async () => {
 .folder-count.muted {
   background: transparent;
   color: var(--dt-text-secondary);
-}
-
-.group-title {
-  padding: var(--dt-space-3) var(--dt-space-2) var(--dt-space-1);
-  font-size: 11px;
-  color: var(--dt-text-secondary);
-}
-
-.tag-row {
-  display: flex;
-  align-items: center;
-  gap: var(--dt-space-2);
-  height: 30px;
-  padding: 0 var(--dt-space-2);
-  border-radius: var(--dt-radius-md);
-  font-size: var(--dt-fs-xs);
-  color: var(--dt-text-regular);
-  width: 100%;
-  text-align: left;
-}
-
-.tag-row:hover {
-  background: var(--dt-bg-hover);
-}
-
-.tag-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: var(--dt-radius-full);
-}
-
-.tag-dot.work {
-  background: var(--dt-brand);
-}
-.tag-dot.client {
-  background: var(--dt-success);
-}
-.tag-dot.sys {
-  background: var(--dt-warning);
 }
 
 .l2-foot {
