@@ -12,7 +12,7 @@
 
     <section class="stats">
       <div v-for="s in stats" :key="s.label" class="mini" :class="`is-${s.tone}`">
-        <span class="mini__ic"><XIcon :name="s.icon" :size="16" color="#fff" /></span>
+        <span class="mini__ic"><XIcon :name="s.icon" :size="16" color="var(--xf-text-inverse)" /></span>
         <div class="mini__body">
           <span class="mini__label">{{ s.label }}</span>
           <b class="mini__val">{{ s.value }}</b>
@@ -272,7 +272,7 @@
         <div class="imp__bar">
           <button class="btn btn--sm btn--ghost" @click="downloadTpl"><XIcon name="download" :size="14" /> 下载模板</button>
           <button class="btn btn--sm btn--primary" @click="impFileInput?.click()">
-            <XIcon name="upload" :size="14" color="#fff" /> 选择文件
+            <XIcon name="upload" :size="14" color="var(--xf-text-inverse)" /> 选择文件
           </button>
           <input ref="impFileInput" type="file" accept=".csv,text/csv" class="imp__file" @change="onImpFile" />
           <span v-if="impFileName" class="imp__name mono">{{ impFileName }}</span>
@@ -1096,13 +1096,13 @@ tr {
   text-align: left;
   border-radius: var(--r-2);
   border: 1px solid var(--bd-1);
-  background: #fff;
+  background: var(--xf-bg-card);
   cursor: pointer;
   transition: border-color 0.18s, box-shadow 0.18s, transform 0.18s;
 }
 
 .subcard:hover {
-  border-color: #cfe1ff;
+  border-color: var(--line-brand);
   box-shadow: var(--sd-2);
   transform: translateY(-1px);
 }
@@ -1188,7 +1188,7 @@ tr {
   justify-content: space-between;
   gap: 10px;
   padding: 11px 14px;
-  background: #fff;
+  background: var(--xf-bg-card);
   font-size: var(--fs-2);
 }
 
@@ -1280,13 +1280,13 @@ tr {
 
 .rel span {
   padding: 11px 14px;
-  background: #fff;
+  background: var(--xf-bg-card);
   font-size: var(--fs-2);
 }
 
 .rel__k {
   color: var(--t-3);
-  background: #fbfcfd !important;
+  background: var(--bg-brand-ghost) !important;
 }
 
 .rel__v {

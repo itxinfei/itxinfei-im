@@ -7,14 +7,14 @@
       <div class="pg-head__act">
         <button class="btn btn--ghost" @click="refreshLogs"><XIcon name="refresh" :size="15" /> 刷新</button>
         <button class="btn btn--primary" @click="toast('日志已导出为 CSV', 'success')">
-          <XIcon name="download" :size="15" color="#fff" /> 导出日志
+          <XIcon name="download" :size="15" color="var(--xf-text-inverse)" /> 导出日志
         </button>
       </div>
     </header>
 
     <section class="stats">
       <div v-for="s in stats" :key="s.label" class="mini" :class="`is-${s.tone}`">
-        <span class="mini__ic"><XIcon :name="s.icon" :size="16" color="#fff" /></span>
+        <span class="mini__ic"><XIcon :name="s.icon" :size="16" color="var(--xf-text-inverse)" /></span>
         <div class="mini__body">
           <span class="mini__label">{{ s.label }}</span>
           <b class="mini__val">{{ s.value }}</b>
@@ -112,7 +112,7 @@
       <div v-if="cur" class="det">
         <div class="hero" :class="{ 'is-fail': cur.result === 'fail' }">
           <span class="hero__ic">
-            <XIcon :name="cur.result === 'success' ? 'checkCircle' : 'alert'" :size="20" color="#fff" />
+            <XIcon :name="cur.result === 'success' ? 'checkCircle' : 'alert'" :size="20" color="var(--xf-text-inverse)" />
           </span>
           <div class="hero__meta">
             <b>{{ cur.act }}</b>
@@ -368,13 +368,13 @@ function refreshLogs() {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #34c08a, #00a870);
-  box-shadow: 0 8px 20px -8px rgba(0, 168, 112, 0.8);
+  background: var(--grad-success);
+  box-shadow: 0 8px 20px -8px color-mix(in srgb, var(--xf-av-3) 80%, transparent);
 }
 
 .hero.is-fail .hero__ic {
-  background: linear-gradient(135deg, #ff6a6a, #f53f3f);
-  box-shadow: 0 8px 20px -8px rgba(245, 63, 63, 0.8);
+  background: var(--grad-danger);
+  box-shadow: 0 8px 20px -8px color-mix(in srgb, var(--xf-danger) 80%, transparent);
 }
 
 .hero__meta {
@@ -408,7 +408,7 @@ function refreshLogs() {
   box-shadow: inset 3px 0 0 var(--c-danger);
   font-size: var(--fs-2);
   line-height: 1.6;
-  color: #b02a2a;
+  color: color-mix(in srgb, var(--xf-danger) 55%, var(--xf-text-primary));
 }
 
 .errbox :deep(svg) {
@@ -423,7 +423,7 @@ function refreshLogs() {
 }
 
 .errbox p {
-  color: #94312f;
+  color: color-mix(in srgb, var(--xf-danger) 55%, var(--xf-text-primary));
 }
 
 .code {
@@ -431,7 +431,7 @@ function refreshLogs() {
   padding: 12px 14px;
   border-radius: var(--r-2);
   border: 1px solid var(--bd-2);
-  background: #f8fafc;
+  background: var(--xf-bg-soft);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 12px;
   line-height: 1.75;
@@ -441,8 +441,8 @@ function refreshLogs() {
 }
 
 .code.is-bad {
-  border-color: #f4d3d3;
-  background: #fff7f7;
-  color: #a33230;
+  border-color: color-mix(in srgb, var(--xf-danger) 30%, #fff);
+  background: color-mix(in srgb, var(--xf-danger) 1%, #fff);
+  color: color-mix(in srgb, var(--xf-danger) 55%, var(--xf-text-primary));
 }
 </style>

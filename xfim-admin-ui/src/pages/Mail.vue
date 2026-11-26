@@ -11,7 +11,7 @@
 
     <section class="stats">
       <div v-for="s in mailStats" :key="s.label" class="mini" :class="`is-${s.tone}`">
-        <span class="mini__ic"><XIcon :name="s.icon" :size="16" color="#fff" /></span>
+        <span class="mini__ic"><XIcon :name="s.icon" :size="16" color="var(--xf-text-inverse)" /></span>
         <div class="mini__body">
           <span class="mini__label">{{ s.label }}</span>
           <b class="mini__val">{{ s.value }}</b>
@@ -181,7 +181,7 @@
           </div>
           <ol class="flow">
             <li v-for="(f, i) in flow" :key="i" :class="`is-${f.tone}`">
-              <span class="flow__dot"><XIcon :name="f.icon" :size="12" color="#fff" /></span>
+              <span class="flow__dot"><XIcon :name="f.icon" :size="12" color="var(--xf-text-inverse)" /></span>
               <div class="flow__body">
                 <div class="flow__row">
                   <b>{{ f.title }}</b>
@@ -261,11 +261,11 @@ const triggerChips = [
 ]
 
 const TRIGGER: Record<string, { text: string; long: string; tag: string; color: string; icon: string }> = {
-  meeting: { text: '会议邀请', long: '日程事件触发的会议通知', tag: 'brand', color: '#1b7dff', icon: 'clock' },
-  approval: { text: '审批提醒', long: '审批流节点变更通知', tag: 'violet', color: '#7e5bff', icon: 'checkCircle' },
-  ding: { text: 'DING 抄送', long: 'DING 消息同步抄送至邮箱', tag: 'warn', color: '#ff8800', icon: 'bell' },
-  weekly: { text: '周报', long: '定时任务生成的周期汇总', tag: 'neutral', color: '#14c0d8', icon: 'chart' },
-  alert: { text: '告警', long: '监控告警实时外发', tag: 'danger', color: '#f53f3f', icon: 'alert' },
+  meeting: { text: '会议邀请', long: '日程事件触发的会议通知', tag: 'brand', color: 'var(--xf-brand)', icon: 'clock' },
+  approval: { text: '审批提醒', long: '审批流节点变更通知', tag: 'violet', color: 'var(--xf-purple)', icon: 'checkCircle' },
+  ding: { text: 'DING 抄送', long: 'DING 消息同步抄送至邮箱', tag: 'warn', color: 'var(--xf-av-4)', icon: 'bell' },
+  weekly: { text: '周报', long: '定时任务生成的周期汇总', tag: 'neutral', color: 'var(--xf-cyan)', icon: 'chart' },
+  alert: { text: '告警', long: '监控告警实时外发', tag: 'danger', color: 'var(--xf-danger)', icon: 'alert' },
 }
 
 const triggerText = (k: string) => TRIGGER[k]?.text ?? k
@@ -432,9 +432,9 @@ async function resend() {
 }
 
 .mic.is-meeting { background: var(--c-brand-50); }
-.mic.is-approval { background: #f1edff; }
+.mic.is-approval { background: var(--xf-purple-light); }
 .mic.is-ding { background: var(--c-warn-50); }
-.mic.is-weekly { background: #e6f8fb; }
+.mic.is-weekly { background: var(--xf-cyan-light); }
 .mic.is-alert { background: var(--c-danger-50); }
 
 .rd {
@@ -544,7 +544,7 @@ tr {
   justify-content: space-between;
   gap: 10px;
   padding: 11px 14px;
-  background: #fff;
+  background: var(--xf-bg-card);
   font-size: var(--fs-2);
 }
 
@@ -600,8 +600,8 @@ tr {
   padding: 16px 18px;
   border-radius: var(--r-2);
   border: 1px solid var(--bd-1);
-  background: #fff;
-  box-shadow: 0 1px 2px rgba(31, 35, 41, 0.04);
+  background: var(--xf-bg-card);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--xf-text-primary) 4%, transparent);
 }
 
 .view__subj {
@@ -646,7 +646,7 @@ tr {
   padding: 7px 12px;
   border-radius: 8px;
   background: var(--c-brand-50);
-  border: 1px solid #d8e8ff;
+  border: 1px solid color-mix(in srgb, var(--xf-brand) 30%, #fff);
   font-size: var(--fs-1);
   color: var(--c-brand-600);
 }
@@ -666,7 +666,7 @@ tr {
   align-items: center;
   gap: 10px;
   padding: 9px 14px;
-  background: #fff;
+  background: var(--xf-bg-card);
 }
 
 .rcpt__name {

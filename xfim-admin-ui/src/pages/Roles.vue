@@ -9,14 +9,14 @@
           <XIcon name="download" :size="15" /> 导出授权清单
         </button>
         <button class="btn btn--primary" @click="openCreate">
-          <XIcon name="plus" :size="15" color="#fff" /> 新建角色
+          <XIcon name="plus" :size="15" color="var(--xf-text-inverse)" /> 新建角色
         </button>
       </div>
     </header>
 
     <section class="stats">
       <div v-for="s in stats" :key="s.label" class="mini" :class="`is-${s.tone}`">
-        <span class="mini__ic"><XIcon :name="s.icon" :size="16" color="#fff" /></span>
+        <span class="mini__ic"><XIcon :name="s.icon" :size="16" color="var(--xf-text-inverse)" /></span>
         <div class="mini__body">
           <span class="mini__label">{{ s.label }}</span>
           <b class="mini__val">{{ s.value }}</b>
@@ -127,7 +127,7 @@
     <XDrawer v-model="drawer" title="角色详情" :subtitle="cur ? cur.code : ''" :width="520">
       <div v-if="cur" class="det">
         <div class="hero">
-          <span class="hero__ic" :class="{ 'is-off': cur.status === 'off' }"><XIcon name="shield" :size="20" color="#fff" /></span>
+          <span class="hero__ic" :class="{ 'is-off': cur.status === 'off' }"><XIcon name="shield" :size="20" color="var(--xf-text-inverse)" /></span>
           <div class="hero__meta">
             <b>{{ cur.name }}</b>
             <div class="hero__tags">
@@ -161,7 +161,7 @@
             </div>
             <ul class="plist">
               <li v-for="it in g.items" :key="it.label" :class="{ 'is-on': it.on }">
-                <span class="pchk"><XIcon v-if="it.on" name="check" :size="10" color="#fff" /></span>
+                <span class="pchk"><XIcon v-if="it.on" name="check" :size="10" color="var(--xf-text-inverse)" /></span>
                 {{ it.label }}
               </li>
             </ul>
@@ -562,12 +562,12 @@ async function submitCreate() {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #3d97ff, var(--c-brand));
+  background: var(--grad-brand);
   box-shadow: var(--sd-brand);
 }
 
 .hero__ic.is-off {
-  background: linear-gradient(135deg, #a9b1bd, #86909c);
+  background: var(--grad-neutral);
   box-shadow: none;
 }
 
@@ -588,7 +588,7 @@ async function submitCreate() {
 .pgrp {
   padding: 10px 12px;
   border-radius: var(--r-2);
-  background: #fbfcfe;
+  background: var(--bg-brand-ghost);
   border: 1px solid var(--bd-2);
   margin-bottom: 8px;
 }
@@ -633,13 +633,13 @@ async function submitCreate() {
   padding: 0 9px 0 7px;
   border-radius: 7px;
   border: 1px solid var(--bd-2);
-  background: #fff;
+  background: var(--xf-bg-card);
   font-size: var(--fs-1);
   color: var(--t-4);
 }
 
 .plist li.is-on {
-  border-color: #d9e7ff;
+  border-color: color-mix(in srgb, var(--xf-brand) 30%, #fff);
   background: var(--c-brand-50);
   color: var(--c-brand-600);
 }
@@ -653,7 +653,7 @@ async function submitCreate() {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #fff;
+  background: var(--xf-bg-card);
 }
 
 .plist li.is-on .pchk {
@@ -749,7 +749,7 @@ async function submitCreate() {
   padding: 0 10px;
   border-radius: var(--r-2);
   border: 1px solid var(--bd-1);
-  background: #fff;
+  background: var(--xf-bg-card);
   font-size: var(--fs-2);
   color: var(--t-2);
   cursor: pointer;
@@ -762,11 +762,11 @@ async function submitCreate() {
 }
 
 .pgrid button:hover {
-  border-color: #cfe1ff;
+  border-color: var(--line-brand);
 }
 
 .pgrid button.is-on {
-  border-color: #b9d6ff;
+  border-color: color-mix(in srgb, var(--xf-brand) 45%, #fff);
   background: var(--c-brand-50);
   color: var(--c-brand-600);
   font-weight: 550;
@@ -774,8 +774,8 @@ async function submitCreate() {
 
 .btn.is-danger {
   color: var(--c-danger);
-  border-color: #fbd4d4;
-  background: #fff;
+  border-color: var(--line-danger);
+  background: var(--xf-bg-card);
 }
 
 .btn.is-danger:hover {

@@ -410,9 +410,9 @@ async function markRisk() {
 }
 
 .search:focus-within {
-  background: #fff;
-  border-color: rgba(27, 125, 255, 0.4);
-  box-shadow: 0 0 0 3px rgba(27, 125, 255, 0.1);
+  background: var(--xf-bg-card);
+  border-color: color-mix(in srgb, var(--xf-brand) 40%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--xf-brand) 10%, transparent);
 }
 
 .search input {
@@ -448,7 +448,7 @@ async function markRisk() {
 }
 
 .tabs button.is-on {
-  background: #fff;
+  background: var(--xf-bg-card);
   color: var(--t-1);
   font-weight: 600;
   box-shadow: var(--sd-1);
@@ -481,7 +481,7 @@ async function markRisk() {
   border: 1px solid var(--bd-1);
   font-size: var(--fs-1);
   color: var(--t-3);
-  background: #fff;
+  background: var(--xf-bg-card);
   cursor: pointer;
   transition: color 0.16s, border-color 0.16s, background 0.16s;
 }
@@ -492,7 +492,7 @@ async function markRisk() {
 
 .chips button.is-on {
   color: var(--c-brand-600);
-  border-color: #cfe1ff;
+  border-color: var(--line-brand);
   background: var(--c-brand-50);
   font-weight: 600;
 }
@@ -544,7 +544,7 @@ async function markRisk() {
   border-radius: 6px;
   font-size: 11px;
   line-height: 20px;
-  color: #c62f2f;
+  color: color-mix(in srgb, var(--xf-danger) 55%, var(--xf-text-primary));
   background: var(--c-danger-50);
 }
 
@@ -570,9 +570,9 @@ async function markRisk() {
   border-radius: 50%;
 }
 
-.status.is-normal i { background: var(--c-success); box-shadow: 0 0 0 3px rgba(0, 168, 112, 0.12); }
-.status.is-risk i { background: var(--c-danger); box-shadow: 0 0 0 3px rgba(245, 63, 63, 0.12); }
-.status.is-recalled i { background: var(--t-4); box-shadow: 0 0 0 3px rgba(134, 144, 156, 0.12); }
+.status.is-normal i { background: var(--c-success); box-shadow: 0 0 0 3px color-mix(in srgb, var(--xf-av-3) 12%, transparent); }
+.status.is-risk i { background: var(--c-danger); box-shadow: 0 0 0 3px color-mix(in srgb, var(--xf-danger) 12%, transparent); }
+.status.is-recalled i { background: var(--t-4); box-shadow: 0 0 0 3px color-mix(in srgb, var(--xf-text-secondary) 12%, transparent); }
 
 .acts {
   display: flex;
@@ -589,7 +589,7 @@ async function markRisk() {
 }
 
 .linkbtn:hover {
-  background: rgba(27, 125, 255, 0.08);
+  background: color-mix(in srgb, var(--xf-brand) 8%, transparent);
 }
 
 .ibtn {
@@ -637,7 +637,7 @@ async function markRisk() {
 
 .pg.is-on {
   background: var(--c-brand);
-  color: #fff;
+  color: var(--xf-text-inverse);
   font-weight: 600;
   box-shadow: var(--sd-brand);
 }
@@ -728,7 +728,7 @@ tr {
 .quote.is-risk {
   background: var(--c-danger-50);
   border-left-color: var(--c-danger);
-  color: #a92f2f;
+  color: color-mix(in srgb, var(--xf-danger) 55%, var(--xf-text-primary));
 }
 
 /* 气泡 */
@@ -779,7 +779,7 @@ tr {
   height: 16px;
   padding: 0 6px;
   border-radius: 5px;
-  background: rgba(27, 125, 255, 0.12);
+  background: color-mix(in srgb, var(--xf-brand) 12%, transparent);
   color: var(--c-brand-600);
   font-size: 10px;
   line-height: 16px;
@@ -788,7 +788,7 @@ tr {
 .bub__txt {
   padding: 9px 12px;
   border-radius: 12px;
-  background: #fff;
+  background: var(--xf-bg-card);
   border: 1px solid var(--bd-1);
   font-size: var(--fs-2);
   line-height: 1.65;
@@ -797,19 +797,19 @@ tr {
 }
 
 .bub__row.is-self .bub__txt {
-  background: linear-gradient(135deg, #3b93ff, #1b7dff);
+  background: var(--grad-brand);
   border-color: transparent;
-  color: #fff;
-  box-shadow: 0 6px 16px -8px rgba(27, 125, 255, 0.7);
+  color: var(--xf-text-inverse);
+  box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--xf-brand) 70%, transparent);
 }
 
 .bub__row.is-cur .bub__txt {
-  outline: 2px solid rgba(27, 125, 255, 0.42);
+  outline: 2px solid color-mix(in srgb, var(--xf-brand) 42%, transparent);
   outline-offset: 2px;
 }
 
 .bub__row.is-self.is-cur .bub__txt {
-  outline-color: rgba(27, 125, 255, 0.28);
+  outline-color: color-mix(in srgb, var(--xf-brand) 28%, transparent);
 }
 
 /* 元信息 */
@@ -829,7 +829,7 @@ tr {
   justify-content: space-between;
   gap: 10px;
   padding: 11px 14px;
-  background: #fff;
+  background: var(--xf-bg-card);
   font-size: var(--fs-2);
 }
 
@@ -849,8 +849,8 @@ tr {
 
 .btn.is-danger {
   color: var(--c-danger);
-  border-color: #fbd4d4;
-  background: #fff;
+  border-color: var(--line-danger);
+  background: var(--xf-bg-card);
 }
 
 .btn.is-danger:hover:not(:disabled) {
