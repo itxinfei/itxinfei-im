@@ -253,6 +253,7 @@ public class ImMessageServiceImpl implements ImMessageService {
             vo.setSenderName(sender.getNickName());
             vo.setSenderAvatar(sender.getAvatar());
         }
+        fillQuotedMessageSummary(vo, existingMessage);
         return vo;
     }
 
@@ -548,6 +549,9 @@ public class ImMessageServiceImpl implements ImMessageService {
         fileUrlResolver.enrich(message, vo);
         voRef.set(vo);
 
+        // 引用回复：发送返回的 VO 回填被引用消息摘要，前端无需依赖本地预填
+        fillQuotedMessageSummary(vo, message);
+
         // 以下为可选增强逻辑，必须隔离异常
         try {
             if (MESSAGE_TYPE_TEXT.equalsIgnoreCase(request.getType()) && plainContent != null) {
@@ -828,6 +832,36 @@ public class ImMessageServiceImpl implements ImMessageService {
      * @param userMap           预加载的用户Map
      * @return 引用消息VO
      */
+    /**
+     * 为单条消息回填引用摘要（发送/幂等返回路径使用，列表路径走批量预加载）
+     * <p>被引用消息已撤回或已删除时只给占位，不透出原文；异常不阻塞发送。</p>
+     *
+     * @param vo      待回填的消息VO
+     * @param message 源消息实体
+     */
+    private void fillQuotedMessageSummary(ImMessageVO vo, ImMessage message) {
+        if (vo == null || message == null || message.getReplyToMessageId() == null) {
+            return;
+        }
+        try {
+            ImMessage quoted = imMessageMapper.selectImMessageById(message.getReplyToMessageId());
+            if (quoted == null) {
+                return;
+            }
+            java.util.Map<Long, ImMessage> quotedMap = new java.util.HashMap<>();
+            quotedMap.put(quoted.getId(), quoted);
+            java.util.Map<Long, SysUser> quotedUserMap = new java.util.HashMap<>();
+            SysUser quotedSender = imUserMapper.selectImUserById(quoted.getSenderId());
+            if (quotedSender != null) {
+                quotedUserMap.put(quoted.getSenderId(), quotedSender);
+            }
+            vo.setQuotedMessage(buildQuotedMessageFromMap(message.getReplyToMessageId(), quotedMap, quotedUserMap));
+        } catch (Exception e) {
+            log.warn("回填引用消息摘要失败（已忽略）: messageId={}, replyTo={}", message.getId(),
+                    message.getReplyToMessageId(), e);
+        }
+    }
+
     private ImMessageVO.QuotedMessageVO buildQuotedMessageFromMap(
             Long messageId,
             java.util.Map<Long, ImMessage> replyToMessageMap,

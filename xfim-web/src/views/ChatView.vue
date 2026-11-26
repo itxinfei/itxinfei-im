@@ -298,6 +298,114 @@ async function jumpToMessage(id: string): Promise<void> {
   }, 1600)
 }
 
+/* ---------- 引用回复 / 右键菜单 ---------- */
+/** 正在引用的原消息摘要，非空时输入区顶部显示引用条 */
+const quoteTarget = ref<{ id: string; author: string; summary: string } | null>(null)
+/** 右键菜单：坐标是客户端坐标，菜单本体 fixed 定位 */
+const msgMenu = ref<{ x: number; y: number; msg: ChatMessage } | null>(null)
+/** 轻量操作提示（撤回超时、删除被拒这类后端文案），3s 自动收起 */
+const actionTip = ref('')
+let tipTimer: ReturnType<typeof setTimeout> | undefined
+
+function showTip(text: string): void {
+  actionTip.value = text
+  if (tipTimer) clearTimeout(tipTimer)
+  tipTimer = setTimeout(() => {
+    actionTip.value = ''
+  }, 3000)
+}
+
+/** 撤回时限：后端默认 2 分钟（systemConfigService 可配），前端只用来决定菜单项是否出现 */
+const RECALL_WINDOW_MS = 2 * 60 * 1000
+
+function canRecall(m: ChatMessage): boolean {
+  if (!m.self || m.kind === 'system') return false
+  if (!/^\d+$/.test(m.id)) return false
+  return Boolean(m.sentAt) && Date.now() - (m.sentAt as number) <= RECALL_WINDOW_MS
+}
+
+function canRemove(m: ChatMessage): boolean {
+  return Boolean(m.self) && m.kind !== 'system' && /^\d+$/.test(m.id)
+}
+
+function openMenu(m: ChatMessage, e: MouseEvent): void {
+  // 贴到视口右/下边缘时把菜单往里收，避免被裁掉
+  const w = 148
+  const h = 168
+  msgMenu.value = {
+    x: Math.max(8, Math.min(e.clientX, window.innerWidth - w - 8)),
+    y: Math.max(8, Math.min(e.clientY, window.innerHeight - h - 8)),
+    msg: m,
+  }
+}
+
+function closeMenu(): void {
+  msgMenu.value = null
+}
+
+/** feed 里的历史消息是 mapMessage 产出的普通对象，改字段不会重渲染，必须整条替换 */
+function patchMessage(id: string, patch: Partial<ChatMessage>): void {
+  const idx = feed.value.findIndex((m) => m.id === id)
+  if (idx < 0) return
+  feed.value[idx] = reactive({ ...feed.value[idx], ...patch })
+}
+
+function copyMessage(m: ChatMessage): void {
+  const text = m.kind === 'text' ? m.text ?? '' : m.fileName ?? ''
+  if (text) void navigator.clipboard?.writeText(text).catch(() => undefined)
+  closeMenu()
+}
+
+function startReply(m: ChatMessage): void {
+  const raw = m.kind === 'text' ? m.text ?? '' : m.kind === 'image' ? '[图片]' : m.fileName ?? '[文件]'
+  quoteTarget.value = {
+    id: m.id,
+    author: m.self ? '我' : m.author || '',
+    summary: raw.length > 60 ? `${raw.slice(0, 60)}…` : raw,
+  }
+  closeMenu()
+}
+
+async function doRecall(m: ChatMessage): Promise<void> {
+  closeMenu()
+  try {
+    await chatApi.recall(m.id)
+    patchMessage(m.id, {
+      kind: 'system',
+      text: '[消息已撤回]',
+      fileName: undefined,
+      fileSize: undefined,
+      fileId: undefined,
+      fileUrl: undefined,
+      thumbUrl: undefined,
+    })
+    if (quoteTarget.value?.id === m.id) quoteTarget.value = null
+  } catch (e) {
+    console.warn('[chat] 撤回失败', e)
+    showTip('撤回失败：可能已超过可撤回时间')
+  }
+}
+
+async function doRemove(m: ChatMessage): Promise<void> {
+  closeMenu()
+  try {
+    await chatApi.removeMessage(m.id)
+    patchMessage(m.id, {
+      kind: 'system',
+      text: '[消息已删除]',
+      fileName: undefined,
+      fileSize: undefined,
+      fileId: undefined,
+      fileUrl: undefined,
+      thumbUrl: undefined,
+    })
+    if (quoteTarget.value?.id === m.id) quoteTarget.value = null
+  } catch (e) {
+    console.warn('[chat] 删除失败', e)
+    showTip('删除失败：服务端拒绝了这次操作')
+  }
+}
+
 // 首次进入直接定位到最新一条，避免露出被输入区裁掉的半条消息
 onMounted(async () => {
   if (!USE_MOCK) {
@@ -493,6 +601,8 @@ const pendingSends = new Map<string, ChatMessage>()
 
 async function send(text: string) {
   const clientMsgId = `c-${Date.now()}-${seq++}`
+  // 引用只认服务端已落库的消息 id：本地未回填的 tmp-id 发给后端会找不到原消息
+  const replyTo = quoteTarget.value && /^\d+$/.test(quoteTarget.value.id) ? quoteTarget.value : null
   // 必须先 reactive 再入列：直接改普通对象字段不会触发重渲染（气泡会永远停在"发送中"）
   const optimistic = reactive<ChatMessage>({
     id: `tmp-${clientMsgId}`,
@@ -502,23 +612,31 @@ async function send(text: string) {
     kind: 'text',
     text,
     time: '刚刚',
+    sentAt: Date.now(),
+    replyTo: replyTo ? { ...replyTo } : undefined,
     read: '发送中',
   })
   feed.value.push(optimistic)
   nextTick(scrollToBottom)
   if (USE_MOCK) {
     optimistic.read = '送达'
+    quoteTarget.value = null
     return
   }
 
   pendingSends.set(clientMsgId, optimistic)
   try {
     // 用服务端返回的 VO 校正本地气泡：临时 id → 真实 id，时间以服务端为准
-    const vo = await chatApi.send(activeId.value, text, clientMsgId)
+    const vo = await chatApi.send(activeId.value, text, clientMsgId, {
+      replyToMessageId: replyTo?.id,
+    })
     const real = mapMessage({ ...vo, conversationId: activeId.value })
     if (real.id) optimistic.id = real.id
     if (real.time) optimistic.time = real.time
+    if (real.sentAt) optimistic.sentAt = real.sentAt
+    if (real.replyTo) optimistic.replyTo = real.replyTo
     optimistic.read = '送达'
+    quoteTarget.value = null
   } catch (e) {
     console.warn('[chat] 发送失败', e)
     optimistic.read = '发送失败'
@@ -543,6 +661,8 @@ async function onPickFile(file: File, mode: 'image' | 'file'): Promise<void> {
   const isImage = mode === 'image' && file.type.startsWith('image/')
   const localUrl = isImage ? URL.createObjectURL(file) : undefined
   const clientMsgId = `c-${Date.now()}-${seq++}`
+  // 引用只认服务端已落库的消息 id：本地未回填的 tmp-id 发给后端会找不到原消息
+  const replyTo = quoteTarget.value && /^\d+$/.test(quoteTarget.value.id) ? quoteTarget.value : null
   const optimistic = reactive<ChatMessage>({
     id: `tmp-${clientMsgId}`,
     sessionId: convId,
@@ -556,6 +676,8 @@ async function onPickFile(file: File, mode: 'image' | 'file'): Promise<void> {
     thumbUrl: localUrl,
     uploading: true,
     time: '刚刚',
+    sentAt: Date.now(),
+    replyTo: replyTo ? { ...replyTo } : undefined,
     read: '上传中',
   })
   feed.value.push(optimistic)
@@ -574,6 +696,7 @@ async function onPickFile(file: File, mode: 'image' | 'file'): Promise<void> {
       fileId: up.fileId,
       fileName: up.fileName,
       fileSize: up.fileSize,
+      replyToMessageId: replyTo?.id,
     })
     const real = mapMessage({ ...vo, conversationId: convId })
     if (real.id) optimistic.id = real.id
@@ -588,6 +711,9 @@ async function onPickFile(file: File, mode: 'image' | 'file'): Promise<void> {
     }
     optimistic.uploading = false
     optimistic.read = '送达'
+    if (real.sentAt) optimistic.sentAt = real.sentAt
+    if (real.replyTo) optimistic.replyTo = real.replyTo
+    quoteTarget.value = null
   } catch (e) {
     console.warn('[chat] 文件发送失败', e)
     optimistic.uploading = false
@@ -873,17 +999,58 @@ const infoOpen = ref(false)
           @open-image="openImage"
           @download="downloadFile"
           @refresh-image="refreshImage"
+          @menu="openMenu"
+          @jump-quote="jumpToMessage"
         />
       </div>
+
+      <div v-if="actionTip" class="action-tip">{{ actionTip }}</div>
 
       <Composer
         v-if="tab !== 'at'"
         :draft="draftText"
+        :reply-to="quoteTarget"
         @update:draft="onDraftInput"
+        @clear-reply="quoteTarget = null"
         @send="send"
         @pick-file="onPickFile"
       />
     </section>
+
+    <!-- 消息右键菜单：全屏遮罩负责点空白关闭，菜单本体 fixed 在鼠标位置 -->
+    <div v-if="msgMenu" class="menu-mask" @click="closeMenu" @contextmenu.prevent="closeMenu">
+      <div
+        class="msg-menu"
+        :style="{ '--menu-x': `${msgMenu.x}px`, '--menu-y': `${msgMenu.y}px` }"
+        role="menu"
+        @click.stop
+      >
+        <button class="menu-item" type="button" role="menuitem" @click="copyMessage(msgMenu.msg)">
+          复制
+        </button>
+        <button class="menu-item" type="button" role="menuitem" @click="startReply(msgMenu.msg)">
+          引用回复
+        </button>
+        <button
+          v-if="canRecall(msgMenu.msg)"
+          class="menu-item danger"
+          type="button"
+          role="menuitem"
+          @click="doRecall(msgMenu.msg)"
+        >
+          撤回
+        </button>
+        <button
+          v-if="canRemove(msgMenu.msg)"
+          class="menu-item danger"
+          type="button"
+          role="menuitem"
+          @click="doRemove(msgMenu.msg)"
+        >
+          删除
+        </button>
+      </div>
+    </div>
 
     <!-- 会话内消息搜索：打开时收起群信息面板，避免右侧挤三栏 -->
     <SearchPanel
@@ -1220,6 +1387,59 @@ const infoOpen = ref(false)
   100% {
     background: transparent;
   }
+}
+
+/* 右键菜单遮罩：全屏透明，只负责捕获"点空白关闭" */
+.menu-mask {
+  position: fixed;
+  inset: 0;
+  z-index: var(--dt-z-modal);
+}
+
+.msg-menu {
+  position: fixed;
+  left: var(--menu-x);
+  top: var(--menu-y);
+  display: flex;
+  flex-direction: column;
+  min-width: 148px;
+  padding: var(--dt-space-1);
+  border-radius: var(--dt-radius-md);
+  background: var(--dt-bg-card);
+  box-shadow: var(--dt-shadow-3);
+}
+
+.menu-item {
+  padding: var(--dt-space-2) var(--dt-space-3);
+  border: none;
+  border-radius: var(--dt-radius-sm);
+  background: transparent;
+  text-align: left;
+  font-size: var(--dt-fs-sm);
+  color: var(--dt-text-primary);
+  cursor: pointer;
+}
+
+.menu-item:hover {
+  background: var(--dt-bg-hover);
+}
+
+.menu-item.danger {
+  color: var(--dt-danger);
+}
+
+.menu-item.danger:hover {
+  background: var(--dt-danger-light);
+}
+
+/* 操作失败提示：贴着输入区上方，短暂出现后自动消失 */
+.action-tip {
+  margin: 0 var(--dt-space-5) var(--dt-space-2);
+  padding: var(--dt-space-2) var(--dt-space-3);
+  border-radius: var(--dt-radius-md);
+  background: var(--dt-danger-light);
+  color: var(--dt-danger);
+  font-size: var(--dt-fs-sm);
 }
 
 .feed {

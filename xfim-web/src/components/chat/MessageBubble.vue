@@ -10,6 +10,10 @@ const emit = defineEmits<{
   'open-image': [ChatMessage]
   download: [ChatMessage]
   'refresh-image': [ChatMessage]
+  /** 右键菜单：坐标由父级用 clientX/clientY 定位浮层 */
+  menu: [ChatMessage, MouseEvent]
+  /** 点引用块跳回被引用的那条原消息 */
+  'jump-quote': [string]
 }>()
 
 const imageSrc = computed(() => props.message.thumbUrl ?? props.message.fileUrl)
@@ -38,7 +42,12 @@ function onOpenImage(): void {
   </div>
 
   <!-- 普通消息 -->
-  <div v-else class="msg" :class="{ self: message.self, compact }">
+  <div
+    v-else
+    class="msg"
+    :class="{ self: message.self, compact }"
+    @contextmenu.prevent="emit('menu', message, $event)"
+  >
     <DAvatar v-if="!compact" :name="message.author" size="md" class="msg-avatar" />
     <!-- 同一人连续发言时只占位不重复头像，保证气泡左缘对齐 -->
     <span v-else class="msg-avatar ghost" aria-hidden="true" />
@@ -48,6 +57,18 @@ function onOpenImage(): void {
         {{ message.author }}
         <span v-if="message.role" class="role">{{ message.role }}</span>
       </div>
+
+      <!-- 引用回复：只展示被引用消息的摘要，点击跳回原消息；原消息撤回时后端已替换为占位文案 -->
+      <button
+        v-if="message.replyTo"
+        class="quote"
+        type="button"
+        :disabled="!message.replyTo.id"
+        @click="message.replyTo.id && emit('jump-quote', message.replyTo.id)"
+      >
+        <span class="quote-author">{{ message.replyTo.author || '消息' }}</span>
+        <span class="quote-text">{{ message.replyTo.summary }}</span>
+      </button>
 
       <!-- 文本 -->
       <div v-if="message.kind === 'text'" class="bubble">{{ message.text }}</div>
@@ -152,6 +173,43 @@ function onOpenImage(): void {
 
 .role {
   margin-left: var(--dt-space-1);
+}
+
+/* 引用回复摘要：浅底卡片，不用左侧竖条做强调（项目风格禁止） */
+.quote {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dt-space-1);
+  max-width: 300px;
+  margin-bottom: var(--dt-space-1);
+  padding: var(--dt-space-2) var(--dt-space-3);
+  border: none;
+  border-radius: var(--dt-radius-md);
+  background: var(--dt-bg-panel);
+  text-align: left;
+  cursor: pointer;
+}
+
+.quote:disabled {
+  cursor: default;
+}
+
+.quote:not(:disabled):hover {
+  background: var(--dt-bg-hover);
+}
+
+.quote-author {
+  font-size: var(--dt-fs-xs);
+  color: var(--dt-text-secondary);
+}
+
+.quote-text {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--dt-fs-sm);
+  color: var(--dt-text-regular);
 }
 
 .bubble {

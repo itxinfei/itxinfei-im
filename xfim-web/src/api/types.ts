@@ -75,6 +75,8 @@ export interface RawMessage {
   isSelf?: boolean | number
   createdAt?: string
   sendTime?: string
+  /** 服务端给的毫秒时间戳（撤回时限、排序都用它） */
+  timestamp?: number | string
   isEdited?: boolean | number
   readCount?: number
   memberCount?: number
@@ -89,6 +91,17 @@ export interface RawMessage {
   fileUrl?: string | null
   /** 图片缩略图地址，同为预签名地址 */
   thumbUrl?: string | null
+  /** 引用回复的原消息 id */
+  replyToMessageId?: string | number | null
+  /** 被引用消息的摘要（后端 QuotedMessageVO，已做撤回遮蔽） */
+  quotedMessage?: {
+    id?: string | number
+    senderName?: string | null
+    content?: string | null
+    type?: string | null
+    sendTime?: string | null
+    isFile?: boolean | number | null
+  } | null
 }
 
 export interface RawUser {

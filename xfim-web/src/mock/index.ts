@@ -16,6 +16,8 @@ export interface ChatMessage {
   kind: MessageKind
   text?: string
   time: string
+  /** 发送时间（毫秒），撤回时限按它判断；老数据可能没有 */
+  sentAt?: number
   read?: string
   edited?: boolean
   fileName?: string
@@ -27,6 +29,8 @@ export interface ChatMessage {
   fileUrl?: string
   /** 图片缩略图地址 */
   thumbUrl?: string
+  /** 引用回复的原消息（摘要形式，点击可跳转到原消息） */
+  replyTo?: { id: string; author: string; summary: string }
   /** 上传中占位：上传完成前不显示下载/放大入口 */
   uploading?: boolean
   /** 图片占位比例，用于本地生成缩略图，不依赖外链 */

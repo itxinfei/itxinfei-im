@@ -3,12 +3,18 @@ import { computed, nextTick, ref, watch } from 'vue'
 import DButton from '@/components/base/DButton.vue'
 
 /** draft：父组件传入的草稿正文，用于切会话回填；update:draft 每次输入变化都抛出，供父组件落库 */
-const props = defineProps<{ draft?: string }>()
+/** replyTo：正在引用的原消息摘要，非空时在输入区顶部显示引用条 */
+const props = defineProps<{
+  draft?: string
+  replyTo?: { id: string; author: string; summary: string } | null
+}>()
 const emit = defineEmits<{
   send: [text: string]
   'update:draft': [text: string]
   /** 选了文件：mode 决定发图片消息还是普通文件消息 */
   'pick-file': [file: File, mode: 'image' | 'file']
+  /** 用户点掉引用条 */
+  'clear-reply': []
 }>()
 
 const draft = ref(props.draft ?? '')
@@ -137,6 +143,14 @@ function onKeydown(e: KeyboardEvent) {
     </div>
 
     <div class="editor-wrap">
+      <div v-if="replyTo" class="reply-bar">
+        <span class="reply-text">
+          回复 <span class="reply-name">{{ replyTo.author || '消息' }}</span>：{{ replyTo.summary }}
+        </span>
+        <button class="reply-close" type="button" aria-label="取消引用" @click="emit('clear-reply')">
+          取消
+        </button>
+      </div>
       <div v-if="draft && !focused" class="draft-tag">草稿</div>
       <textarea
         ref="area"
@@ -211,6 +225,45 @@ function onKeydown(e: KeyboardEvent) {
   padding: var(--dt-space-2) var(--dt-space-3) 0;
   transition: border-color var(--dt-duration-fast) var(--dt-ease),
     background var(--dt-duration-fast) var(--dt-ease);
+}
+
+/* 引用条：和气泡里的引用块同色系，进出输入框都读得懂是"在回哪条" */
+.reply-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--dt-space-2);
+  margin: 0 0 var(--dt-space-2);
+  padding: var(--dt-space-2) var(--dt-space-3);
+  border-radius: var(--dt-radius-md);
+  background: var(--dt-bg-panel);
+}
+
+.reply-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--dt-fs-sm);
+  color: var(--dt-text-regular);
+}
+
+.reply-name {
+  color: var(--dt-text-primary);
+  font-weight: var(--dt-fw-medium);
+}
+
+.reply-close {
+  flex-shrink: 0;
+  border: none;
+  background: transparent;
+  color: var(--dt-text-secondary);
+  font-size: var(--dt-fs-xs);
+  cursor: pointer;
+}
+
+.reply-close:hover {
+  color: var(--dt-brand);
 }
 
 .focused .editor-wrap {
