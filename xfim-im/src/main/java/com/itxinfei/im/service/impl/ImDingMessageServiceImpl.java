@@ -341,6 +341,7 @@ public class ImDingMessageServiceImpl implements ImDingMessageService {
 
             Map<String, Object> payload = new HashMap<>();
             payload.put("dingId", ding.getId());
+            payload.put("conversationId", ding.getConversationId());
             payload.put("content", ding.getContent());
             payload.put("dingType", ding.getDingType());
             payload.put("priority", ding.getPriority());
