@@ -15,6 +15,7 @@ import { getToken } from '@/api/http'
 import type { DingItem, ConversationMember } from '@/api/types'
 import type { RootState } from '@/store'
 import { pendingSessionId, rememberSessionMeta, setCurrentUserId } from '@/realtime/desktopNotification'
+import { setUnreadTotal } from '@/realtime/unread'
 
 const store = useStore<RootState>()
 const route = useRoute()
@@ -23,6 +24,10 @@ const router = useRouter()
 const activeId = computed(() => store.state.ui.activeSessionId)
 /** 会话列表：mock 模式用 seed 常量，真实模式由 /api/im/conversation/list 覆盖 */
 const sessionList = ref<Session[]>([...seedSessions])
+
+/** 会话未读总和同步给左栏角标：标记已读、收新消息都靠它即时更新 */
+const unreadSum = computed(() => sessionList.value.reduce((n, s) => n + (s.unread ?? 0), 0))
+watch(unreadSum, setUnreadTotal, { immediate: true })
 /** 列表为空时（真实模式接口返回空）的兜底，避免模板取属性报错 */
 const EMPTY_SESSION: Session = { id: '', name: '暂无会话', group: false, subtitle: '', preview: '', time: '' }
 const activeSession = computed(

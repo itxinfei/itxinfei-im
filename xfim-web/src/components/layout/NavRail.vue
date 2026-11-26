@@ -1,22 +1,25 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { USE_MOCK, chatApi } from '@/api'
+import { sessions as seedSessions } from '@/mock'
+import { setUnreadTotal, unreadTotal } from '@/realtime/unread'
 
 defineProps<{ active: string }>()
 
 const router = useRouter()
 
-/** 消息未读总数：mock 保持设计稿的 24，真实模式按会话列表求和 */
-const unreadTotal = ref(24)
-
+/** 会话未读总数由聊天页维护；导航栏首次渲染时先取一次作为初始值 */
 onMounted(async () => {
-  if (USE_MOCK) return
+  if (USE_MOCK) {
+    setUnreadTotal(seedSessions.reduce((n, s) => n + (s.unread ?? 0), 0))
+    return
+  }
   try {
     const list = await chatApi.conversations()
-    unreadTotal.value = list.reduce((n, s) => n + (s.unread ?? 0), 0)
+    setUnreadTotal(list.reduce((n, s) => n + (s.unread ?? 0), 0))
   } catch {
-    unreadTotal.value = 0
+    setUnreadTotal(0)
   }
 })
 
@@ -87,9 +90,9 @@ const items: NavItem[] = [
       </svg>
     </div>
 
-    <div class="rail-me" title="我">
+    <button class="rail-me" type="button" title="我的设置" aria-label="我的设置" @click="router.push('/settings')">
       <span>我</span>
-    </div>
+    </button>
 
     <ul class="rail-list">
       <li v-for="item in items" :key="item.key">
