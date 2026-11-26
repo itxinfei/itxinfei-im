@@ -95,26 +95,27 @@ onBeforeUnmount(() => {
   if (noticeTimer) clearTimeout(noticeTimer)
 })
 
-/** 发消息：优先找到该联系人的现有会话；没有会话时不假装能发，明确提示 */
-async function messagePerson(name: string): Promise<void> {
+/** 发消息：已有会话直接定位；没有则按联系人用户 ID 新建单聊，不再停在提示上 */
+async function messagePerson(person: Person): Promise<void> {
   if (messaging.value) return
   messaging.value = true
   try {
     let sessionId = ''
     if (USE_MOCK) {
-      sessionId = sessions.find((s) => s.name === name)?.id ?? ''
+      sessionId = sessions.find((s) => !s.group && s.name === person.name)?.id ?? ''
     } else {
       const list = await chatApi.conversations()
-      sessionId = list.find((s) => s.name === name)?.id ?? ''
+      sessionId = list.find((s) => !s.group && s.name === person.name)?.id ?? ''
     }
     if (!sessionId) {
-      tip(`「${name}」暂无会话，新建单聊待接入`)
-      return
+      const created = await chatApi.create({ type: 'PRIVATE', targetId: person.id })
+      sessionId = created.id
     }
     store.commit('ui/SET_ACTIVE_SESSION', sessionId)
     router.push('/chat')
-  } catch {
-    tip('会话列表加载失败，请稍后重试')
+  } catch (e) {
+    console.warn('[contacts] 发起会话失败', e)
+    tip(e instanceof Error ? e.message : '发起会话失败，请稍后重试')
   } finally {
     messaging.value = false
   }
@@ -291,7 +292,7 @@ onMounted(async () => {
             <span class="cell-dept">{{ p.dept }}</span>
             <span class="cell-phone">{{ p.phone }}</span>
             <span class="cell-op">
-              <button class="mini-btn" type="button" title="发消息" aria-label="发消息" @click.stop="messagePerson(p.name)">
+              <button class="mini-btn" type="button" title="发消息" aria-label="发消息" @click.stop="messagePerson(p)">
                 <DIcon name="message" :size="15" />
               </button>
               <button class="mini-btn" type="button" title="语音通话暂未开放" aria-label="语音通话" disabled>
@@ -319,7 +320,7 @@ onMounted(async () => {
           {{ selected.online ? '在线' : '离线' }}
         </div>
         <div class="profile-actions">
-          <DButton variant="primary" block :loading="messaging" @click="messagePerson(selected.name)">
+          <DButton variant="primary" block :loading="messaging" @click="messagePerson(selected)">
             <DIcon name="message" :size="15" />
             发消息
           </DButton>
