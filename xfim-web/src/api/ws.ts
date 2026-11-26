@@ -19,6 +19,18 @@ function resolveWsBase(): string {
   const apiBase = (import.meta.env.VITE_API_BASE as string | undefined) ?? ''
   const explicit = import.meta.env.VITE_WS_BASE as string | undefined
   if (explicit) return explicit.replace(/^http/, 'ws')
+  // Electron 里 HTTP 走 app:// 同源代理，WebSocket 不能走代理，必须直连 preload 暴露的后端地址
+  const desktopBase = (
+    window as Window & { electronAPI?: { apiBase?: string } }
+  ).electronAPI?.apiBase
+  if (desktopBase) {
+    try {
+      const u = new URL(desktopBase)
+      return `${u.protocol === 'https:' ? 'wss' : 'ws'}://${u.host}`
+    } catch {
+      /* 非法地址退回后续逻辑 */
+    }
+  }
   if (apiBase) {
     try {
       const u = new URL(apiBase)
