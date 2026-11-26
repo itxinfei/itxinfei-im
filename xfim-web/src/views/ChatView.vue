@@ -14,6 +14,16 @@ import { getToken } from '@/api/http'
 import type { RootState } from '@/store'
 
 const store = useStore<RootState>()
+
+interface DesktopBridge {
+  notify?: (title: string, body: string, data?: { conversationId?: string }) => Promise<unknown>
+  onNotificationClick?: (callback: (payload: Record<string, unknown>) => void) => () => void
+}
+
+function desktopBridge(): DesktopBridge | undefined {
+  return (window as Window & { electronAPI?: DesktopBridge }).electronAPI
+}
+
 const activeId = computed(() => store.state.ui.activeSessionId)
 /** 会话列表：mock 模式用 seed 常量，真实模式由 /api/im/conversation/list 覆盖 */
 const sessionList = ref<Session[]>([...seedSessions])
@@ -78,6 +88,33 @@ function previewOfMessage(msg: ChatMessage): string {
   return msg.text ?? ''
 }
 
+/** 桌面端在窗口失焦/最小化时弹系统通知；网页和前台使用时保持安静 */
+function notifyDesktop(msg: ChatMessage): void {
+  const api = desktopBridge()
+  if (!api?.notify || msg.self) return
+  if (document.visibilityState === 'visible' && document.hasFocus()) return
+  const session = sessionList.value.find((s) => s.id === msg.sessionId)
+  const title = session?.group ? session.name : msg.author || session?.name || '新消息'
+  const preview = previewOfMessage(msg)
+  const body = session?.group && msg.author ? `${msg.author}：${preview}` : preview
+  void api.notify(title, body || '[新消息]', { conversationId: msg.sessionId }).catch((e) => {
+    console.warn('[desktop] 系统通知发送失败', e)
+  })
+}
+
+/** 点系统通知回到对应会话；会话不在当前列表时先补列表 */
+function openFromNotification(payload: Record<string, unknown>): void {
+  const id = String(payload.conversationId ?? '')
+  if (!id) return
+  if (sessionList.value.some((s) => s.id === id)) {
+    select(id)
+    return
+  }
+  void refreshSessions().then(() => {
+    if (sessionList.value.some((s) => s.id === id)) select(id)
+  })
+}
+
 /** 本地新消息入缓存（仅 mock）：保证切换会话后能重新拼回来 */
 function rememberLocalMessage(msg: ChatMessage): void {
   if (!USE_MOCK) return
@@ -121,7 +158,10 @@ function onRemoteMessage(raw: Record<string, unknown>): void {
     if (feed.value.some((m) => m.id === msg.id)) return
     feed.value.push(msg)
     nextTick(scrollToBottom)
-    if (!msg.self) markConversationRead(msg.sessionId)
+    if (!msg.self) {
+      markConversationRead(msg.sessionId)
+      notifyDesktop(msg)
+    }
     return
   }
 
@@ -134,7 +174,10 @@ function onRemoteMessage(raw: Record<string, unknown>): void {
   session.preview = previewOfMessage(msg)
   session.subtitle = session.preview
   session.time = msg.time
-  if (!msg.self) session.unread = (session.unread ?? 0) + 1
+  if (!msg.self) {
+    session.unread = (session.unread ?? 0) + 1
+    notifyDesktop(msg)
+  }
 }
 
 /** 对方撤回：当前会话里把那条消息降级成系统提示，原文不再保留在页面上 */
@@ -487,6 +530,13 @@ onMounted(async () => {
     if (token) realtime.connect(token)
     else connState.value = 'closed'
   }
+
+  // 系统通知点击：主进程唤起窗口后把会话 id 发回来
+  const desktop = desktopBridge()
+  if (desktop?.onNotificationClick) {
+    unsubscribers.push(desktop.onNotificationClick(openFromNotification))
+  }
+
   scrollToBottom()
 })
 

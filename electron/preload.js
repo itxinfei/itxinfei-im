@@ -19,7 +19,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   saveFile: (opts) => ipcRenderer.invoke('show-save-dialog', opts),
 
   // 系统通知；点击通知会唤起主窗口并触发 onNotificationClick
-  notify: (title, body) => ipcRenderer.invoke('show-notification', { title, body }),
+  notify: (title, body, data) => ipcRenderer.invoke('show-notification', { title, body, ...data }),
   onNotificationClick: (callback) => on('notification-click', callback),
 
   // 菜单/托盘转发的消息

@@ -80,6 +80,9 @@ if (!gotLock) {
   });
 
   app.whenReady().then(() => {
+    // Windows 通知/任务栏归组依赖 AppUserModelID，不设会显示成 electron.app.Electron
+    if (process.platform === 'win32') app.setAppUserModelId('com.itxinfei.xfim');
+
     // app:// 协议：后端接口走代理，其余映射到 xfim-web/dist 静态文件
     protocol.handle('app', async (request) => {
       const url = new URL(request.url);
@@ -130,6 +133,8 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: false,
+      // 窗口收进托盘后 WebSocket 仍要收消息并弹系统通知，关掉后台节流
+      backgroundThrottling: false,
       // 让 preload 同步拿到后端地址，WebSocket 直连时用
       additionalArguments: [`--api-base=${API_TARGET}`]
     }
@@ -306,12 +311,13 @@ ipcMain.handle('window-maximize', () => {
 // 标题栏关闭按钮与系统关闭一致：收进托盘，不退出
 ipcMain.handle('window-close', () => hideWindow());
 ipcMain.handle('window-is-maximized', () => mainWindow?.isMaximized() || false);
-ipcMain.handle('show-notification', (e, { title, body }) => {
+ipcMain.handle('show-notification', (e, { title, body, ...data }) => {
   if (!Notification.isSupported()) return;
+  const payload = { title, body, ...data };
   const notification = new Notification({ title, body, icon: ICON_PATH });
   notification.on('click', () => {
     showWindow();
-    mainWindow?.webContents.send('notification-click', { title, body });
+    mainWindow?.webContents.send('notification-click', payload);
   });
   notification.show();
 });

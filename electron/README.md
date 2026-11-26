@@ -45,7 +45,7 @@ npm start -- --api=http://192.168.20.88:8080
 - 原生窗框，最小 900×600；关闭窗口收进托盘，不退出进程。
 - 托盘菜单：打开、隐藏、退出。
 - 全局快捷键 `Ctrl+Alt+X` 唤起/收起；`Ctrl+Q` 退出。
-- 系统通知点击后唤起主窗口。
+- 系统通知点击后唤起主窗口并跳回对应会话；窗口收进托盘后仍保持 WebSocket 收消息。
 - 菜单支持刷新（F5）、开发者工具（F12）、缩放、全屏。
 - `preload` 通过 `contextBridge` 暴露 `window.electronAPI` 和 `window.isElectron`，页面不直接拿 Node 能力。
 
