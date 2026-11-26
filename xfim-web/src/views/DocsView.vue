@@ -476,13 +476,6 @@ const usedPct = computed(() => Math.round((STORAGE.used / STORAGE.total) * 100))
   color: var(--dt-brand);
   box-shadow: var(--dt-shadow-1);
 }
-
-.head-actions :deep(.d-button) {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
 .doc-scroll {
   flex: 1;
   overflow-y: auto;

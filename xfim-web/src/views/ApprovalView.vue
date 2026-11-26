@@ -548,13 +548,6 @@ function statusText(s: ApprovalItem['status']) {
   font-size: var(--dt-fs-xs);
   color: var(--dt-text-secondary);
 }
-
-.head-actions :deep(.d-button) {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
 .list-scroll {
   flex: 1;
   overflow-y: auto;
@@ -664,9 +657,8 @@ function statusText(s: ApprovalItem['status']) {
   gap: var(--dt-space-2);
 }
 
-.ap-actions :deep(.d-button) {
-  display: inline-flex;
-  align-items: center;
+/* 只打到子组件根节点，Vue scoped 本来就命中，不需要 :deep 穿透 */
+.ap-actions .d-button {
   justify-content: center;
   min-width: 56px;
 }

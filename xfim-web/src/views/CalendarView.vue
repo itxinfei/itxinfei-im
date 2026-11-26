@@ -453,13 +453,6 @@ const detail = ref<CalEvent | null>(null)
   font-weight: var(--dt-fw-medium);
   box-shadow: var(--dt-shadow-1);
 }
-
-.head-actions :deep(.d-button) {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
 /* ---------- 主体 ---------- */
 .cal-body {
   flex: 1;
@@ -539,7 +532,7 @@ const detail = ref<CalEvent | null>(null)
   overflow-y: auto;
   overflow-x: hidden;
   /* 时间标签用 translateY(-6px) 骑在整点线上，容器留白避免首行刻度被裁 */
-  padding-top: 16px;
+  padding-top: var(--dt-space-4);
 }
 
 .grid {

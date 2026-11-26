@@ -300,13 +300,6 @@ onMounted(async () => {
   background: transparent;
   font-size: var(--dt-fs-xs);
 }
-
-.head-actions :deep(.d-button) {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
 .wb-body {
   flex: 1;
   overflow-y: auto;

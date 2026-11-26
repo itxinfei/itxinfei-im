@@ -349,13 +349,6 @@ onMounted(async () => {
   font-size: var(--dt-fs-md);
   font-weight: var(--dt-fw-semibold);
 }
-
-.l2-head :deep(.d-button) {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
 .search {
   display: flex;
   align-items: center;
