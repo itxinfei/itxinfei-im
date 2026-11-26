@@ -7,6 +7,7 @@ import DModal from '@/components/base/DModal.vue'
 import SessionItem from '@/components/chat/SessionItem.vue'
 import MessageBubble from '@/components/chat/MessageBubble.vue'
 import Composer from '@/components/chat/Composer.vue'
+import SearchPanel from '@/components/chat/SearchPanel.vue'
 import { messagesOf, sessions as seedSessions, TODAY, type ChatMessage, type Session } from '@/mock'
 import { USE_MOCK, authApi, chatApi, fileApi, fileKindOfName, mapMessage, mentionApi, realtime, type MentionItem, type RealtimeStatus } from '@/api'
 import { getToken } from '@/api/http'
@@ -251,6 +252,52 @@ function onFeedScroll(): void {
   if (el.scrollTop <= 48) void loadOlder()
 }
 
+/* ---------- 会话内消息搜索 ---------- */
+const searchOpen = ref(false)
+/** 跳转后短暂高亮的消息 id，用来给用户一个「就是这条」的视觉锚点 */
+const highlightId = ref('')
+let flashTimer: ReturnType<typeof setTimeout> | undefined
+
+/**
+ * 跳到搜索结果里的某条消息。
+ * 已加载的直接滚过去；没加载的以目标 id 为游标补一页（后端取 id < lastId 的若干条），
+ * 再按「比当前最早一条更早则插前面，否则接在后面」保持全局升序。
+ */
+async function jumpToMessage(id: string): Promise<void> {
+  searchOpen.value = false
+  const numeric = Number(id)
+  if (!Number.isFinite(numeric)) return
+
+  let idx = feed.value.findIndex((m) => m.id === id)
+  if (idx < 0 && !USE_MOCK) {
+    try {
+      const page = await chatApi.messages(activeId.value, String(numeric + 1), HISTORY_PAGE)
+      const known = new Set(feed.value.map((m) => m.id))
+      const fresh = page.filter((m) => !known.has(m.id))
+      if (fresh.length) {
+        const earliest = feed.value.find((m) => /^\d+$/.test(m.id))
+        if (!earliest || numeric < Number(earliest.id)) feed.value.unshift(...fresh)
+        else feed.value.push(...fresh)
+      }
+      idx = feed.value.findIndex((m) => m.id === id)
+    } catch (e) {
+      console.warn('[chat] 定位消息失败', e)
+      return
+    }
+  }
+  if (idx < 0) return
+
+  await nextTick()
+  const node = scroller.value?.querySelector<HTMLElement>(`[data-mid="${id}"]`)
+  // 手动算 scrollTop 在补页后不可靠（offsetTop 依赖 offsetParent 链），滚到视口中间交给浏览器
+  node?.scrollIntoView({ block: 'center', behavior: 'auto' })
+  highlightId.value = id
+  if (flashTimer) clearTimeout(flashTimer)
+  flashTimer = setTimeout(() => {
+    highlightId.value = ''
+  }, 1600)
+}
+
 // 首次进入直接定位到最新一条，避免露出被输入区裁掉的半条消息
 onMounted(async () => {
   if (!USE_MOCK) {
@@ -300,6 +347,7 @@ onMounted(async () => {
 
 onUnmounted(() => {
   for (const off of unsubscribers.splice(0)) off()
+  if (flashTimer) clearTimeout(flashTimer)
   realtime.close()
 })
 
@@ -748,7 +796,13 @@ const infoOpen = ref(false)
           </span>
         </div>
         <div class="head-actions">
-          <button class="icon-btn" type="button" aria-label="搜索聊天记录">
+          <button
+            class="icon-btn"
+            :class="{ active: searchOpen }"
+            type="button"
+            aria-label="搜索聊天记录"
+            @click="searchOpen = !searchOpen"
+          >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
               <circle cx="11" cy="11" r="8" /><path d="M21 21l-4.35-4.35" />
             </svg>
@@ -812,6 +866,8 @@ const infoOpen = ref(false)
         <MessageBubble
           v-for="(m, i) in feed"
           :key="m.id"
+          :class="{ 'jump-flash': highlightId === m.id }"
+          :data-mid="m.id"
           :message="m"
           :compact="condense(i)"
           @open-image="openImage"
@@ -829,8 +885,16 @@ const infoOpen = ref(false)
       />
     </section>
 
+    <!-- 会话内消息搜索：打开时收起群信息面板，避免右侧挤三栏 -->
+    <SearchPanel
+      v-if="searchOpen"
+      :conversation-id="activeId"
+      @close="searchOpen = false"
+      @jump="jumpToMessage"
+    />
+
     <!-- 右侧群信息面板 -->
-    <aside v-if="infoOpen" class="info-panel">
+    <aside v-if="infoOpen && !searchOpen" class="info-panel">
       <header class="info-head">
         <h2>群信息</h2>
         <button class="icon-btn" type="button" aria-label="关闭" @click="infoOpen = false">
@@ -1133,6 +1197,29 @@ const infoOpen = ref(false)
   font-size: var(--dt-fs-sm);
   font-weight: var(--dt-fw-semibold);
   color: var(--dt-warning);
+}
+
+/* 搜索面板开着时按钮保持高亮，告诉用户面板从哪儿开的 */
+.icon-btn.active {
+  background: var(--dt-brand-light);
+  color: var(--dt-brand);
+}
+
+/* 搜索结果跳转后的定位提示：整行淡入淡出一次，不做持续性强调 */
+.jump-flash {
+  border-radius: var(--dt-radius-md);
+  animation: jump-flash 1.6s var(--dt-ease);
+}
+
+@keyframes jump-flash {
+  0%,
+  40% {
+    background: var(--dt-brand-light);
+  }
+
+  100% {
+    background: transparent;
+  }
 }
 
 .feed {

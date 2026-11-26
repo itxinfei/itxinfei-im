@@ -207,6 +207,29 @@ export interface SyncResult {
   hasMore: boolean
 }
 
+/** ES 高亮用 <em>，DB 兜底不带标记；统一剥掉后由前端按关键词自行切分，杜绝 v-html 注入面 */
+function stripEm(text: string | null | undefined): string {
+  return (text ?? '').replace(/<\/?em>/g, '')
+}
+
+export interface SearchHit {
+  id: string
+  conversationId: string
+  senderName: string
+  snippet: string
+  sendTime: string
+  isSelf: boolean
+  type: string
+}
+
+export interface SearchPage {
+  total: number
+  pageNum: number
+  pageSize: number
+  totalPages: number
+  items: SearchHit[]
+}
+
 export const chatApi = {
   async conversations(): Promise<Session[]> {
     if (USE_MOCK) {
@@ -278,6 +301,82 @@ export const chatApi = {
       ...(meta?.fileName ? { fileName: meta.fileName } : {}),
       ...(meta?.fileSize ? { fileSize: meta.fileSize } : {}),
     })
+  },
+
+  /**
+   * 会话内消息搜索。后端优先走 ES（命中片段带 <em>），索引不可用时回落 DB 扫描。
+   * 只按 conversationId 检索，跨会话搜索留给后面的全局搜索。
+   */
+  async searchMessages(sessionId: string, keyword: string, pageNum = 1, pageSize = 20): Promise<SearchPage> {
+    if (USE_MOCK) {
+      await wait()
+      const pool = messagesOf(sessionId).length ? messagesOf(sessionId) : messages
+      const lower = keyword.toLowerCase()
+      const matched = pool.filter(
+        (m) => (m.text ?? '').toLowerCase().includes(lower) || (m.fileName ?? '').toLowerCase().includes(lower),
+      )
+      return {
+        total: matched.length,
+        pageNum,
+        pageSize,
+        totalPages: 1,
+        items: matched.map((m) => ({
+          id: String(m.id),
+          conversationId: String(m.sessionId ?? sessionId),
+          senderName: m.self ? '我' : (m.author ?? '未知用户'),
+          snippet: (m.text ?? m.fileName ?? '').slice(0, 160),
+          sendTime: m.time ?? '',
+          isSelf: Boolean(m.self),
+          type: m.kind === 'image' ? 'IMAGE' : m.kind === 'file' ? 'FILE' : 'TEXT',
+        })),
+      }
+    }
+    const conversationId = Number(sessionId)
+    const raw = await http.post<{
+      total?: number
+      pageNum?: number
+      pageSize?: number
+      totalPages?: number
+      items?: Array<{
+        id?: number | string
+        conversationId?: number | string
+        senderName?: string
+        type?: string
+        content?: string
+        highlightSnippet?: string
+        sendTime?: string
+        isSelf?: boolean
+      }>
+    }>('/api/im/message/search', {
+      conversationId: Number.isFinite(conversationId) ? conversationId : sessionId,
+      keyword,
+      pageNum,
+      pageSize,
+      includeRevoked: false,
+      exactMatch: false,
+    })
+    const items = (raw?.items ?? []).map((it) => {
+      const type = it.type ?? 'TEXT'
+      const snippet =
+        stripEm(it.highlightSnippet) ||
+        (type === 'IMAGE' ? '[图片]' : type === 'FILE' ? '[文件]' : stripEm(it.content))
+      return {
+        id: String(it.id ?? ''),
+        conversationId: String(it.conversationId ?? ''),
+        senderName: it.senderName ?? '未知用户',
+        snippet: snippet.slice(0, 160),
+        sendTime: it.sendTime ?? '',
+        isSelf: Boolean(it.isSelf),
+        type,
+      }
+    })
+    return {
+      total: Number(raw?.total ?? items.length),
+      pageNum: Number(raw?.pageNum ?? pageNum),
+      pageSize: Number(raw?.pageSize ?? pageSize),
+      totalPages: Number(raw?.totalPages ?? 1),
+      items,
+    }
   },
 
   async recall(messageId: string): Promise<void> {
