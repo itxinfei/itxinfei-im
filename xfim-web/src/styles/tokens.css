@@ -63,6 +63,7 @@
   --dt-avatar-sm: var(--xf-size-avatar-sm);
   --dt-avatar-md: var(--xf-size-avatar-md);
   --dt-avatar-lg: var(--xf-size-avatar-lg);
+  --dt-avatar-chat: var(--xf-size-avatar-chat);
   --dt-avatar-xl: var(--xf-size-avatar-xl);
 
   /* 动效 */
