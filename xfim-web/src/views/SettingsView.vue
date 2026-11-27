@@ -226,6 +226,47 @@ function doLogout(): void {
   width: 100%;
 }
 
+/* 宽屏下设置项单列会把右半屏整片留空：改成两列，账号/客户端在左，
+   通知/退出在右，行序仍按 DOM 从左到右、从上到下，Tab 顺序不变。 */
+@media (min-width: 1100px) {
+  .head-main {
+    width: 100%;
+    max-width: 1080px;
+    margin: 0 auto;
+    padding-inline: var(--dt-space-5);
+  }
+
+  .settings-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    align-content: start;
+    align-items: start;
+    max-width: 1080px;
+    margin-inline: auto;
+  }
+
+  .settings-body > .card:nth-child(1) {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .settings-body > .card:nth-child(2) {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .settings-body > .card:nth-child(3) {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .settings-body > .danger-card {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: end;
+  }
+}
+
 .card {
   padding: var(--dt-space-4);
   border: 1px solid var(--dt-border-light);

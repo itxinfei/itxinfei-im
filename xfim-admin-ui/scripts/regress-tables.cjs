@@ -48,6 +48,17 @@ const strip = (s) => s.replace(/[↕↑↓]/g, '').trim()
     await page.waitForSelector('table tbody tr', { timeout: 5000 })
     await page.waitForTimeout(180)
 
+    // .clip 是给普通元素做单行省略的，落到 td 上若仍是 block，会把同行单元格竖叠、行高翻倍。
+    const clip = page.locator('table tbody td.clip').first()
+    if (await clip.count()) {
+      const cell = await clip.evaluate((el) => ({
+        display: getComputedStyle(el).display,
+        rowHeight: Math.round(el.parentElement.getBoundingClientRect().height),
+      }))
+      ok(tag + ' .clip 单元格保持 table-cell', cell.display === 'table-cell', cell.display)
+      ok(tag + ' 表格行高未被 .clip 撑开', cell.rowHeight <= 80, 'row=' + cell.rowHeight)
+    }
+
     ok(tag + ' 有排序表头', (await page.locator('th.th--sort').count()) >= 1)
     if (!(await page.locator('th.th--sort').count())) continue
 

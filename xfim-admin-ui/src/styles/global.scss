@@ -103,6 +103,12 @@ input[type='radio'] {
   white-space: nowrap;
 }
 
+/* .clip 的 display:block 是给普通元素用的；落到 td 上会把单元格变成块级盒，
+   同一行的「发起方 / 接收方」被竖着叠起来，整行高度翻倍、列也对不上表头。 */
+.table td.clip {
+  display: table-cell;
+}
+
 /* ---------- 键盘焦点 ----------
    基础控件在 65 行把 outline 抹了，靠 :focus-visible 把可见焦点还回来：
    鼠标点不出框，只有键盘 Tab 才有，这也是 WCAG 2.4.7 的最低要求。
