@@ -1,7 +1,11 @@
 <template>
   <view class="x-av" :style="{ width: size + 'px', height: size + 'px' }">
-    <view class="x-av__box" :style="{ background: bg }">
-      <text class="x-av__txt" :style="{ fontSize: size * 0.42 + 'px' }">{{ initial }}</text>
+    <view class="x-av__box" :class="{ 'x-av__box--group': group }" :style="{ background: bg }">
+      <text
+        class="x-av__txt"
+        :class="{ 'x-av__txt--group': group }"
+        :style="{ fontSize: size * 0.42 + 'px' }"
+      >{{ initial }}</text>
     </view>
     <view v-if="online" class="x-av__dot" />
   </view>
@@ -37,6 +41,7 @@ const PALETTE = [
 
 // FNV-1a：同一个人永远同一个颜色，且 8 桶分布均匀（旧版乘 31 取模会扎堆到同一桶）
 const bg = computed(() => {
+  if (props.group) return 'var(--xf-brand-light)'
   let h = 2166136261
   const s = props.name || ''
   for (let i = 0; i < s.length; i++) {
@@ -63,17 +68,26 @@ const initial = computed(() => {
 .x-av__box {
   width: 100%;
   height: 100%;
-  border-radius: 8rpx;
+  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
 }
 
+/* 群 / 组织头像用品牌浅底方形，和个人头像的圆形明确分开 */
+.x-av__box--group {
+  border-radius: 8rpx;
+}
+
 .x-av__txt {
   color: #fff;
   font-weight: 600;
   line-height: 1;
+}
+
+.x-av__txt--group {
+  color: var(--xf-brand);
 }
 
 .x-av__dot {

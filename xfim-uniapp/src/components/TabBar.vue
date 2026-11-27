@@ -4,16 +4,13 @@
       v-for="it in tabs"
       :key="it.key"
       class="tab"
-      :class="{ 'tab--active': it.key === modelValue, 'tab--center': it.center }"
+      :class="{ 'tab--active': it.key === modelValue }"
       @tap="$emit('update:modelValue', it.key)"
     >
-      <view v-if="it.center" class="tab__fab">
-        <XIcon name="plus" :size="20" color="#ffffff" :stroke-width="2.2" />
-      </view>
-      <view v-else class="tab__ico">
+      <view class="tab__ico">
         <XIcon
           :name="it.icon"
-          :size="21"
+          :size="20"
           :color="it.key === modelValue ? 'var(--c-brand)' : 'var(--t-3)'"
           :stroke-width="1.8"
         />
@@ -21,7 +18,7 @@
           <text class="tab__badge-txt">{{ it.badge > 99 ? '99+' : it.badge }}</text>
         </view>
       </view>
-      <text class="tab__label" :class="{ 'tab__label--center': it.center }">{{ it.label }}</text>
+      <text class="tab__label">{{ it.label }}</text>
     </view>
   </view>
 </template>
@@ -40,7 +37,7 @@ const totalUnread = computed(() => sessions.reduce((n, s) => n + (s.unread || 0)
 const tabs = computed(() => [
   { key: 'msg', label: '消息', icon: 'message', badge: totalUnread.value },
   { key: 'wb', label: '工作台', icon: 'grid' },
-  { key: 'ding', label: 'DING', icon: 'plus', center: true },
+  { key: 'ding', label: 'DING', icon: 'bell' },
   { key: 'contact', label: '通讯录', icon: 'users' },
   { key: 'my', label: '我的', icon: 'user' },
 ])
@@ -85,8 +82,8 @@ const tabs = computed(() => [
 }
 
 .tab--active .tab__label {
-  color: var(--c-brand);
-  font-weight: 600;
+  color: var(--t-1);
+  font-weight: 500;
 }
 
 .tab__badge {
@@ -108,31 +105,5 @@ const tabs = computed(() => [
   font-size: 18rpx;
   font-weight: 600;
   line-height: 1;
-}
-
-.tab--center {
-  justify-content: flex-start;
-  padding-top: 0;
-  gap: 0;
-}
-
-.tab__fab {
-  width: 84rpx;
-  height: 84rpx;
-  margin-top: -18rpx;
-  border-radius: 50%;
-  background: var(--c-brand);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 6rpx 16rpx var(--c-brand-glow);
-}
-
-.tab__label--center {
-  margin-top: 2rpx;
-}
-
-.tab--active .tab__label--center {
-  color: var(--c-brand);
 }
 </style>

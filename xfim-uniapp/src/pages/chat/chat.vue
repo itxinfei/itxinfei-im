@@ -71,8 +71,14 @@
             </text>
 
             <view v-else-if="m.type === 'image'" class="imgmsg" @tap="openViewer(m)">
-              <view class="imgmsg__ph">
-                <XIcon name="image" :size="26" color="var(--c-brand)" />
+              <image
+                v-if="m.image"
+                class="imgmsg__img"
+                :src="m.image"
+                mode="aspectFill"
+              />
+              <view v-else class="imgmsg__ph">
+                <XIcon name="image" :size="26" color="var(--t-3)" />
               </view>
               <text class="imgmsg__cap">{{ m.text }}</text>
             </view>
@@ -140,7 +146,13 @@
     </view>
 
     <view v-if="viewer" class="viewer" @tap="viewer = null">
-      <view class="viewer__ph">
+      <image
+        v-if="viewer.image"
+        class="viewer__img"
+        :src="viewer.image"
+        mode="aspectFit"
+      />
+      <view v-else class="viewer__ph">
         <XIcon name="image" :size="40" color="#ffffff" />
       </view>
       <text class="viewer__cap">{{ viewer.text }}</text>
@@ -735,7 +747,8 @@ function plusTap(label: string) {
   font-size: var(--fs-14);
   color: var(--t-1);
   line-height: 1.5;
-  word-break: break-all;
+  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .bubble__txt--mine {
@@ -789,11 +802,17 @@ function plusTap(label: string) {
   width: 300rpx;
 }
 
+.imgmsg__img,
 .imgmsg__ph {
   width: 100%;
   height: 200rpx;
   border-radius: var(--r-2);
-  background: var(--c-brand-light);
+  display: block;
+  overflow: hidden;
+}
+
+.imgmsg__ph {
+  background: var(--bg-soft);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -963,10 +982,13 @@ function plusTap(label: string) {
 }
 
 /* 全屏预览就要撑住宽度，560rpx 的小方块看着像缩略图 */
+.viewer__img,
 .viewer__ph {
   width: calc(100% - var(--sp-6));
   height: 640rpx;
   border-radius: var(--r-2);
+}
+.viewer__ph {
   background: var(--viewer-plate);
   display: flex;
   align-items: center;

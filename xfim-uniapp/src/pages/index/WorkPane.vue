@@ -1,19 +1,17 @@
 <template>
   <view class="pane">
-    <view class="hero">
-      <view class="hero__top">
-        <view class="hero__user">
-          <view class="hero__av">
-            <XAvatar :name="me.avatar" :size="46" />
-          </view>
-          <view class="hero__info">
-            <text class="hero__name">{{ me.name }}</text>
-            <text class="hero__dept">{{ me.dept }} · {{ me.title }}</text>
+    <view class="overview">
+      <view class="overview__top">
+        <view class="overview__user">
+          <XAvatar :name="me.avatar" :size="40" />
+          <view class="overview__info">
+            <text class="overview__name">{{ me.name }}</text>
+            <text class="overview__dept">{{ me.dept }} · {{ me.title }}</text>
           </view>
         </view>
-        <view class="hero__bell" @tap="notice">
-          <XIcon name="bell" :size="20" color="#ffffff" />
-          <view v-if="unreadCount" class="hero__dot" />
+        <view class="overview__bell" @tap="notice">
+          <XIcon name="bell" :size="19" color="var(--t-2)" />
+          <view v-if="unreadCount" class="overview__dot" />
         </view>
       </view>
 
@@ -131,68 +129,60 @@ function notice() {
   background: var(--bg-body);
 }
 
-/* 顶部主色区：纯色，不用渐变（11 规范与设计红线：禁止渐变底） */
-.hero {
+/* 顶部总览：白卡承载身份与打卡，品牌色只落在打卡按钮上 */
+.overview {
   flex: none;
-  padding: calc(var(--h-status) + env(safe-area-inset-top, 0px) + 20rpx) var(--sp-4) var(--sp-4);
-  background: var(--c-hero);
-  border-radius: 0 0 var(--r-4) var(--r-4);
+  margin: calc(var(--h-status) + env(safe-area-inset-top, 0px) + 12rpx) var(--sp-3) 0;
+  padding: var(--sp-3);
+  background: var(--bg-card);
+  border-radius: var(--r-3);
 }
 
-.hero__top {
+.overview__top {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
-.hero__user {
+.overview__user {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
+  min-width: 0;
 }
 
-.hero__av {
-  width: 92rpx;
-  height: 92rpx;
-  border-radius: var(--r-2);
-  border: 2rpx solid rgba(255, 255, 255, 0.4);
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(255, 255, 255, 0.18);
-}
-
-.hero__info {
+.overview__info {
   display: flex;
   flex-direction: column;
-  gap: 6rpx;
+  gap: 4rpx;
+  min-width: 0;
 }
 
-.hero__name {
-  font-size: var(--fs-17);
+.overview__name {
+  font-size: var(--fs-16);
   font-weight: 600;
-  color: #fff;
-  line-height: 1.1;
+  color: var(--t-1);
+  line-height: 1.2;
 }
 
-.hero__dept {
-  font-size: var(--fs-12);
-  color: rgba(255, 255, 255, 0.78);
+.overview__dept {
+  font-size: var(--fs-11);
+  color: var(--t-3);
 }
 
-.hero__bell {
+.overview__bell {
   position: relative;
+  flex: none;
   width: 64rpx;
   height: 64rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.16);
+  border-radius: var(--r-full);
+  background: var(--bg-soft);
 }
 
-.hero__dot {
+.overview__dot {
   position: absolute;
   top: 12rpx;
   right: 12rpx;
@@ -202,12 +192,11 @@ function notice() {
   background: var(--c-warning);
 }
 
-/* 打卡卡：纯白实心 + 蓝底按钮，不用半透明玻璃 */
+/* 打卡区：总览卡内的一条分隔，不再套第二层白卡 */
 .punch {
   margin-top: var(--sp-3);
-  padding: var(--sp-3);
-  border-radius: var(--r-3);
-  background: var(--bg-card);
+  padding-top: var(--sp-3);
+  border-top: 1rpx solid var(--bd-2);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -217,12 +206,12 @@ function notice() {
 .punch__left {
   display: flex;
   flex-direction: column;
-  gap: 6rpx;
+  gap: 4rpx;
   min-width: 0;
 }
 
 .punch__time {
-  font-size: 38rpx;
+  font-size: 56rpx;
   font-weight: 600;
   color: var(--t-1);
   line-height: 1.1;
@@ -253,9 +242,9 @@ function notice() {
 
 .punch__btn {
   flex: none;
-  height: 68rpx;
+  height: 72rpx;
   padding: 0 var(--sp-3);
-  border-radius: var(--r-full);
+  border-radius: var(--r-2);
   background: var(--c-brand);
   display: flex;
   align-items: center;
@@ -264,7 +253,7 @@ function notice() {
 
 .punch__btn-txt {
   font-size: var(--fs-13);
-  font-weight: 600;
+  font-weight: 500;
   color: #fff;
   line-height: 1;
 }
@@ -273,7 +262,7 @@ function notice() {
 .body {
   flex: 1;
   min-height: 0;
-  padding: var(--sp-3) var(--sp-4) calc(var(--sp-3) + var(--safe-bottom));
+  padding: var(--sp-2) var(--sp-4) calc(var(--sp-3) + var(--safe-bottom));
 }
 
 .quick {
@@ -290,12 +279,12 @@ function notice() {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10rpx;
+  gap: 8rpx;
 }
 
 .quick__ico {
-  width: 88rpx;
-  height: 88rpx;
+  width: 80rpx;
+  height: 80rpx;
   border-radius: var(--r-2);
   display: flex;
   align-items: center;
@@ -315,7 +304,7 @@ function notice() {
   padding: var(--sp-4) 4rpx var(--sp-2);
 }
 
-/* 第一个区块头紧贴 hero 底部，不要再叠一层上间距 */
+/* 第一个区块头紧贴总览卡底部，不要再叠一层上间距 */
 .sec--flat {
   padding-top: var(--sp-1);
 }
@@ -347,17 +336,17 @@ function notice() {
 
 .apps__item {
   width: 25%;
-  padding: var(--sp-2) 0;
+  padding: 12rpx 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10rpx;
+  gap: 8rpx;
 }
 
 .apps__ico {
   position: relative;
-  width: 88rpx;
-  height: 88rpx;
+  width: 80rpx;
+  height: 80rpx;
   border-radius: var(--r-2);
   display: flex;
   align-items: center;

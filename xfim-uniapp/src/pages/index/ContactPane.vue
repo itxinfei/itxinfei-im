@@ -151,7 +151,7 @@ function myGroups() {
 }
 
 .head__title {
-  font-size: var(--fs-20);
+  font-size: var(--fs-18);
   font-weight: 600;
   color: var(--t-1);
 }
@@ -178,7 +178,7 @@ function myGroups() {
 .search {
   height: 68rpx;
   padding: 0 var(--sp-2);
-  border-radius: var(--r-full);
+  border-radius: var(--r-2);
   background: var(--bg-soft);
   display: flex;
   align-items: center;

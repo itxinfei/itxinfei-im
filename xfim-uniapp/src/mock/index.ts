@@ -105,6 +105,8 @@ export interface Msg {
   text?: string
   fileName?: string
   fileSize?: string
+  /** 图片消息的本地演示图；真实接口按 URL 下发 */
+  image?: string
   read?: boolean
   readCount?: string
   /** 密聊消息，60 秒后销毁 */
@@ -130,7 +132,15 @@ export const MESSAGES: Msg[] = [
     text: '@李四 用的是品牌蓝，和白字对比 4.6:1，没问题',
     readCount: '2/8',
   },
-  { id: 5, mine: false, name: '张三', time: '14:32', type: 'image', text: '交互稿 v3 - 消息页' },
+  {
+    id: 5,
+    mine: false,
+    name: '张三',
+    time: '14:32',
+    type: 'image',
+    text: '交互稿 v3 - 消息页',
+    image: '/static/mock/review-board.jpg',
+  },
   { id: 6, mine: false, name: '王五', time: '14:34', type: 'file', fileName: '评审纪要-1122.docx', fileSize: '46 KB' },
   {
     id: 7,

@@ -5,7 +5,6 @@ const BG_CARD_LIGHT = 'rgb(255, 255, 255)'
 const BG_BODY_DARK = 'rgb(18, 19, 23)' // #121317
 const BG_CARD_DARK = 'rgb(27, 29, 34)' // #1b1d22
 const T1_DARK = 'rgb(232, 233, 235)' // #e8e9eb
-const BG_SOFT_DARK = 'rgb(31, 33, 38)' // #1f2126
 const BADGE_DARK = 'rgb(207, 47, 47)' // #cf2f2f
 
 async function openPrefs(app: any) {
@@ -105,10 +104,10 @@ test.describe('深色模式 · 跟随系统', () => {
 
     expect(await rootClass(app)).toContain('xf-app--dark')
     expect(await css(app.page, '.sess__name', 'color')).toBe(T1_DARK)
-    // 第 2 个筛选胶囊是未选中态，底色取暗色 soft 面
+    // 筛选改成灰轨 + 白色激活段：暗色下激活段取暗色 card 面，未选中段透明
     expect(
-      await app.page.locator('.fchip').nth(1).evaluate((el) => getComputedStyle(el).backgroundColor),
-    ).toBe(BG_SOFT_DARK)
+      await app.page.locator('.fchip--on').evaluate((el) => getComputedStyle(el).backgroundColor),
+    ).toBe(BG_CARD_DARK)
     expect(await css(app.page, '.sess__unread', 'background-color')).toBe(BADGE_DARK)
   })
 
