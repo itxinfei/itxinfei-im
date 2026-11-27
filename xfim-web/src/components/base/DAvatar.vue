@@ -34,7 +34,14 @@ function hashColor(seed: string): string {
   return PALETTE[sum % PALETTE.length]
 }
 
-const bg = computed(() => props.color ?? hashColor(props.name))
+const bg = computed(() => {
+  if (props.color) return props.color
+  // 群/组织统一用品牌浅底，避免会话列表出现棕、橙、青等高饱和杂色
+  if (props.square) return 'var(--dt-brand-light)'
+  return hashColor(props.name)
+})
+
+const fg = computed(() => (props.square && !props.color ? 'var(--dt-brand)' : 'var(--dt-text-inverse)'))
 
 const initial = computed(() => {
   const trimmed = props.name.trim()
@@ -63,7 +70,7 @@ const fontSize = computed(() => {
   <span
     class="d-avatar"
     :class="{ square }"
-    :style="{ width: sizePx, height: sizePx, background: bg, fontSize }"
+    :style="{ width: sizePx, height: sizePx, background: bg, color: fg, fontSize }"
     :title="name"
   >
     {{ initial }}
@@ -77,7 +84,7 @@ const fontSize = computed(() => {
   display: inline-grid;
   place-items: center;
   flex-shrink: 0;
-  border-radius: var(--dt-radius-md);
+  border-radius: var(--dt-radius-full);
   color: #fff;
   font-weight: var(--dt-fw-medium);
   line-height: 1;

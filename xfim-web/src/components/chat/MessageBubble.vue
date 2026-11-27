@@ -22,7 +22,6 @@ const iconLabel = computed(() => {
   const ext = (props.message.fileName ?? '').split('.').pop() ?? ''
   return ext && ext.length <= 4 ? ext.toUpperCase() : 'FILE'
 })
-const hue = props.message.imageHue ?? 210
 
 /** 预签名地址过期会 403/404，让父组件重签一次；重签失败就把占位图顶上 */
 function onImgError(): void {
@@ -82,16 +81,10 @@ function onOpenImage(): void {
       >
         <img v-if="imageSrc" :src="imageSrc" class="thumb-img" alt="图片消息" loading="lazy" @error="onImgError" />
         <svg v-else viewBox="0 0 160 100" class="thumb" aria-label="图片消息">
-          <defs>
-            <linearGradient :id="`sky-${message.id}`" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" :stop-color="`hsl(${hue} 70% 62%)`" />
-              <stop offset="100%" :stop-color="`hsl(${hue} 60% 42%)`" />
-            </linearGradient>
-          </defs>
-          <rect width="160" height="100" :fill="`url(#sky-${message.id})`" />
-          <circle cx="122" cy="26" r="12" fill="#fff" opacity="0.85" />
-          <path d="M0 100 L44 54 L74 82 L104 58 L160 100 Z" fill="rgba(12,32,64,.42)" />
-          <path d="M0 100 L30 72 L58 92 L92 70 L160 100 Z" fill="rgba(12,32,64,.62)" />
+          <rect width="160" height="100" class="ph-bg" />
+          <rect x="48" y="34" width="64" height="38" rx="3" class="ph-frame" />
+          <circle cx="60" cy="45" r="4" class="ph-fill" />
+          <path d="M50 68l16-14 12 10 9-7 23 22" class="ph-frame" />
         </svg>
         <div v-if="message.uploading" class="upload-mask">上传中…</div>
       </div>
@@ -266,6 +259,20 @@ function onOpenImage(): void {
   height: 150px;
   display: block;
   cursor: zoom-in;
+}
+
+.ph-bg {
+  fill: var(--dt-bg-soft);
+}
+
+.ph-frame {
+  fill: none;
+  stroke: var(--dt-text-tertiary);
+  stroke-width: 1.5;
+}
+
+.ph-fill {
+  fill: var(--dt-text-tertiary);
 }
 
 .file-card {

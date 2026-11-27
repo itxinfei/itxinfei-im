@@ -59,6 +59,12 @@
 
 `--xf-size-header-h` 56、`row-h` 48、`control-h` 36、`toolbar-h` 44、`rail-w` 56、`panel-w` 260、`avatar` 24/32/40/56、`avatar-chat` 36。
 
+桌面端头像：个人圆形，群 / 组织方形（`radius-lg` 8px）。群头像底色统一 `--xf-brand-light`、字色 `--xf-brand`；个人头像底色走 `--xf-av-*`，与移动端 `XAvatar` 的低饱和色板同值。
+
+桌面端左栏选中态：白色 `--xf-bg-card` 浅底 + `--xf-brand-active` 图标与文字，不用整块品牌蓝填充；未选中标签用 `--xf-text-regular`，保证灰底上的可读性。
+
+桌面端工作台首屏：白卡 + 品牌主按钮，不用通栏品牌色大卡；打卡、统计、快捷入口都落在白/浅灰表面，品牌色只做动作与状态强调。
+
 ## 6. 消息气泡（四端一致，硬规范）
 
 ```

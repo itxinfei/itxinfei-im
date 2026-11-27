@@ -14,13 +14,9 @@ defineProps<{ navKey: string }>()
 </template>
 
 <style>
-/* Electron 窗口的系统按钮在右上角，统一给各页 header 让出安全区 */
-body.is-electron :is(.view-head, .chat-header, .list-head) {
-  padding-right: calc(var(--dt-space-5) + 140px);
-}
-
+/* Electron 用原生窗框，窗口按钮在系统标题栏里，页面 header 不再预留 140px 空区 */
 body.is-electron .window-safe {
-  padding-right: 140px;
+  padding-right: var(--dt-space-5);
 }
 </style>
 

@@ -1566,7 +1566,7 @@ watch(activeId, () => {
         <div v-else-if="!infoMembers.length" class="info-empty">暂无成员信息</div>
         <div v-else class="member-grid">
           <div v-for="m in infoMembers" :key="m.userId" class="member">
-            <DAvatar :name="m.name" size="lg" square />
+            <DAvatar :name="m.name" size="lg" />
             <span>{{ m.name }}</span>
           </div>
         </div>
