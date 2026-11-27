@@ -233,7 +233,7 @@ function statusText(s: ApprovalItem['status']) {
 
           <span class="ap-actions">
             <template v-if="i.status === 'pending'">
-              <DButton size="sm" variant="secondary" @click.stop="active = i">查看</DButton>
+              <DButton class="ap-view" size="sm" variant="secondary" @click.stop="active = i">查看</DButton>
               <DButton size="sm" variant="primary" @click.stop="active = i">审批</DButton>
             </template>
             <DButton v-else size="sm" variant="text" @click.stop="open(i)">详情</DButton>
@@ -310,6 +310,9 @@ function statusText(s: ApprovalItem['status']) {
         <p>选择一条审批查看详情</p>
       </div>
     </aside>
+
+    <!-- 窄窗抽屉的遮罩；桌面端详情占列，遮罩不显示 -->
+    <div v-if="active" class="detail-scrim" @click="active = null" />
 
     <!-- 发起审批 -->
     <DModal v-model="createOpen" title="发起审批" :width="480">
@@ -682,6 +685,10 @@ function statusText(s: ApprovalItem['status']) {
 }
 
 /* ---------- 详情 ---------- */
+.detail-scrim {
+  display: none;
+}
+
 .detail {
   width: 340px;
   flex-shrink: 0;
@@ -956,10 +963,62 @@ function statusText(s: ApprovalItem['status']) {
   color: var(--dt-purple);
 }
 
-/* 窄窗：详情面板不占位 */
+/* 1400 以下详情占第三列时，主区不够 680px；先收紧金额和操作列，
+   保留「查看 / 审批」，避免 1280/1366 打开详情后按钮被裁掉。 */
+@media (max-width: 1400px) {
+  .ap-row {
+    grid-template-columns: 36px minmax(0, 1fr) 150px 64px 128px;
+    gap: var(--dt-space-2);
+  }
+
+  .ap-actions .d-button {
+    min-width: 0;
+    padding-inline: 8px;
+  }
+}
+
+/* 窄窗：详情不再占第三列，改成右侧抽屉盖在列表上，否则点「审批」只会
+   设置 active 却看不到任何东西。遮罩可点击关闭，抽屉里仍保留同意/拒绝。 */
 @media (max-width: 1180px) {
+  .approval {
+    position: relative;
+  }
+
+  .detail-scrim {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background: var(--dt-bg-mask);
+  }
+
   .detail {
+    display: flex;
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 3;
+    width: 340px;
+    max-width: 92%;
+    box-shadow: var(--xf-shadow-3);
+  }
+}
+
+/* 900 宽窗口下五行网格需要 680px，主区只有 536px，会把状态和按钮整列挤出屏幕。
+   收窄金额和操作列，并隐藏重复的「查看」入口——整行本来就可点开详情。 */
+@media (max-width: 1020px) {
+  .ap-row {
+    grid-template-columns: 36px minmax(0, 1fr) 160px 64px 64px;
+    gap: var(--dt-space-2);
+  }
+
+  .ap-actions .ap-view {
     display: none;
+  }
+
+  .ap-actions .d-button {
+    width: 100%;
   }
 }
 </style>

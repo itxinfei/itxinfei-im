@@ -84,10 +84,10 @@
                 <span class="fname__t">{{ f.name }}</span>
               </div>
             </td>
-            <td class="muted"><span class="ell">{{ f.where }}</span></td>
+            <td class="muted w-where"><span class="ell">{{ f.where }}</span></td>
             <td class="muted">{{ f.by }}</td>
             <td class="mono muted num">{{ f.size }}</td>
-            <td class="muted">{{ typeText(f.type) }}</td>
+            <td class="muted w-type">{{ typeText(f.type) }}</td>
             <td class="mono muted">{{ f.at.slice(5, 16) }}</td>
             <td><span class="status" :class="`is-${f.status}`"><i />{{ statusText(f.status) }}</span></td>
             <td>
@@ -1176,5 +1176,19 @@ tr {
   top: 50%;
   transform: translateY(-50%);
   pointer-events: none;
+}
+
+/* 文件表列数多，1280 以下固定列宽已超容器、状态/操作被推出屏幕外。
+   先收类型（文件名左侧图标已表意），再收所属（详情抽屉里有完整路径）。 */
+@media (max-width: 1366px) {
+  .table .w-type {
+    display: none;
+  }
+}
+
+@media (max-width: 1150px) {
+  .table .w-where {
+    display: none;
+  }
 }
 </style>

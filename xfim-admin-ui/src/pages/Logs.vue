@@ -72,7 +72,7 @@
             <td class="act clip" :title="l.act">{{ l.act }}</td>
             <td><span class="status" :class="l.result === 'success' ? 'is-success' : 'is-danger'"><i />{{ l.result === 'success' ? '成功' : '失败' }}</span></td>
             <td class="mono muted">{{ l.ip }}</td>
-            <td class="mono num" :class="{ 'is-slow': l.ms > 500 }">{{ l.ms }} ms</td>
+            <td class="mono num w-ms" :class="{ 'is-slow': l.ms > 500 }">{{ l.ms }} ms</td>
             <td>
               <div class="acts">
                 <button class="linkbtn" @click.stop="open(l)">详情</button>
@@ -444,5 +444,12 @@ function refreshLogs() {
   border-color: color-mix(in srgb, var(--xf-danger) 30%, #fff);
   background: color-mix(in srgb, var(--xf-danger) 1%, #fff);
   color: var(--text-danger);
+}
+
+/* 1366 以下「耗时」把操作列挤出可视区；耗时是排查辅助指标，详情抽屉里仍有完整记录。 */
+@media (max-width: 1366px) {
+  .table .w-ms {
+    display: none;
+  }
 }
 </style>
