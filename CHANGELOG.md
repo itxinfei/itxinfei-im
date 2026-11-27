@@ -45,6 +45,8 @@
 
 ### 修复
 
+- fix(admin): 表格 `.clip` 单元格被 `display:block` 变成块级盒，DING/会话/文件等列表的同一行「发起方 / 接收方」竖着叠起来、列与表头错位、行高翻倍；补 `.table td.clip` 的 `table-cell` 还原
+- fix(web): 设置页在 1100px 以上从单列改为两列（账号/客户端在左，通知/退出在右），内容与页头统一 1080px 居中，宽屏不再把右半屏整片留空
 - fix(im-api): `selectUserDingList` 把回执 `read_time`/`confirmed` 映射为 `isRead`/`confirmed`，收到 DING 的「待处理/已读/已确认」不再全部显示待处理
 - fix(im-api): `sendDing` 在 `targetUsers` 为空时按会话有效成员展开接收人（排除发送者），与 DTO 约定一致，避免 DING 落库却无回执、无推送
 - fix(web): 桌面端发送消息后同步会话预览/时间/草稿/未读，mock 下切换会话不再丢刚发的消息；发送过程锁定会话 id，避免切会话发错人
