@@ -163,7 +163,8 @@ function onOpenImage(): void {
 }
 
 .sender-name {
-  color: var(--dt-text-secondary);
+  font-weight: var(--dt-fw-medium);
+  color: var(--dt-text-regular);
 }
 
 .sender-time,
@@ -209,7 +210,7 @@ function onOpenImage(): void {
 }
 
 .bubble {
-  max-width: 620px;
+  max-width: 560px;
   padding: 10px 14px;
   /* 统一气泡形状（与 H5 端、原型一致）：12px 圆角，靠头像那一角切到 4px */
   border-radius: var(--xf-radius-bubble-notch) var(--xf-radius-bubble) var(--xf-radius-bubble)
@@ -218,7 +219,9 @@ function onOpenImage(): void {
   font-size: var(--dt-fs-base);
   line-height: 1.5;
   color: var(--dt-text-primary);
+  white-space: pre-wrap;
   word-break: break-word;
+  overflow-wrap: anywhere;
   box-shadow: var(--dt-shadow-1);
 }
 
@@ -296,7 +299,7 @@ function onOpenImage(): void {
   gap: var(--dt-space-3);
   width: 300px;
   padding: var(--dt-space-3);
-  border-radius: var(--dt-radius-lg);
+  border-radius: var(--xf-radius-bubble);
   background: var(--dt-bg-card);
   box-shadow: var(--dt-shadow-1);
 }
@@ -381,7 +384,7 @@ function onOpenImage(): void {
   margin-top: 6px;
   padding: 0 var(--xf-space-1);
   font-size: var(--dt-fs-xs);
-  color: var(--dt-text-tertiary);
+  color: var(--dt-text-secondary);
 }
 
 .msg.self .meta {
@@ -389,7 +392,7 @@ function onOpenImage(): void {
 }
 
 .read {
-  color: var(--dt-text-tertiary);
+  color: var(--dt-text-secondary);
 }
 
 .system-line {
