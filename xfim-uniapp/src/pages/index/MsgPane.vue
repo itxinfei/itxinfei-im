@@ -13,15 +13,17 @@
     </view>
 
     <view class="filter">
-      <view
-        v-for="f in filters"
-        :key="f.key"
-        class="fchip"
-        :class="{ 'fchip--on': f.key === cur }"
-        @tap="cur = f.key"
-      >
-        <text class="fchip__txt">{{ f.label }}</text>
-        <text v-if="f.badge" class="fchip__badge">{{ f.badge }}</text>
+      <view class="filter__track">
+        <view
+          v-for="f in filters"
+          :key="f.key"
+          class="fchip"
+          :class="{ 'fchip--on': f.key === cur }"
+          @tap="cur = f.key"
+        >
+          <text class="fchip__txt">{{ f.label }}</text>
+          <text v-if="f.badge" class="fchip__badge">{{ f.badge }}</text>
+        </view>
       </view>
     </view>
 
@@ -129,7 +131,7 @@ function toSearch() {
 }
 
 .head__title {
-  font-size: var(--fs-20);
+  font-size: var(--fs-18);
   font-weight: 600;
   color: var(--t-1);
   letter-spacing: 0.3rpx;
@@ -154,28 +156,34 @@ function toSearch() {
   background: var(--bg-soft);
 }
 
-/* 筛选胶囊 */
+/* 筛选：四段装进一条浅灰轨道，选中段浮白，不再四颗各自发亮的胶囊 */
 .filter {
   flex: none;
+  padding: 0 var(--sp-4) var(--sp-3);
+}
+
+.filter__track {
   display: flex;
   align-items: center;
-  gap: var(--sp-2);
-  padding: 0 var(--sp-4) var(--sp-2);
+  padding: 4rpx;
+  border-radius: var(--r-2);
+  background: var(--seg-track);
 }
 
 .fchip {
-  height: 64rpx;
-  padding: 0 var(--sp-3);
-  border-radius: var(--r-full);
-  background: var(--bg-soft);
+  flex: 1;
+  height: 56rpx;
+  padding: 0 var(--sp-1);
+  border-radius: var(--r-1);
   display: flex;
   align-items: center;
-  gap: 8rpx;
+  justify-content: center;
+  gap: 6rpx;
   transition: background 0.15s;
 }
 
 .fchip--on {
-  background: var(--c-brand-light);
+  background: var(--bg-card);
 }
 
 .fchip__txt {
@@ -185,7 +193,7 @@ function toSearch() {
 }
 
 .fchip--on .fchip__txt {
-  color: var(--c-brand);
+  color: var(--t-1);
   font-weight: 600;
 }
 
@@ -196,7 +204,7 @@ function toSearch() {
 }
 
 .fchip--on .fchip__badge {
-  color: var(--c-brand);
+  color: var(--t-2);
 }
 
 /* 会话列表 */
@@ -208,13 +216,13 @@ function toSearch() {
 .sess {
   display: flex;
   align-items: center;
-  gap: var(--sp-3);
-  padding: var(--sp-3) var(--sp-4);
+  gap: var(--sp-2);
+  padding: 20rpx var(--sp-4);
   position: relative;
 }
 
 .sess:active {
-  background: var(--bd-2);
+  background: var(--bg-soft);
 }
 
 .sess__main {
@@ -222,7 +230,7 @@ function toSearch() {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 8rpx;
+  gap: 4rpx;
 }
 
 .sess__r1,
@@ -236,7 +244,7 @@ function toSearch() {
 .sess__name {
   flex: 1;
   min-width: 0;
-  font-size: var(--fs-16);
+  font-size: var(--fs-15);
   font-weight: 600;
   color: var(--t-1);
   line-height: 1.2;
@@ -247,7 +255,7 @@ function toSearch() {
 
 .sess__time {
   flex: none;
-  font-size: var(--fs-12);
+  font-size: var(--fs-11);
   color: var(--t-3);
 }
 
@@ -262,7 +270,7 @@ function toSearch() {
 
 .sess__at {
   flex: none;
-  font-size: var(--fs-12);
+  font-size: var(--fs-11);
   font-weight: 600;
   color: var(--c-danger);
 }
@@ -270,7 +278,7 @@ function toSearch() {
 .sess__sum {
   flex: 1;
   min-width: 0;
-  font-size: var(--fs-13);
+  font-size: var(--fs-12);
   color: var(--t-3);
   overflow: hidden;
   white-space: nowrap;
@@ -283,8 +291,8 @@ function toSearch() {
 
 .sess__unread {
   flex: none;
-  min-width: 36rpx;
-  height: 36rpx;
+  min-width: 32rpx;
+  height: 32rpx;
   padding: 0 6rpx;
   border-radius: var(--r-full);
   background: var(--c-badge);
@@ -320,7 +328,7 @@ function toSearch() {
 .sess::after {
   content: '';
   position: absolute;
-  left: 148rpx;
+  left: 132rpx;
   right: 0;
   bottom: 0;
   height: 1rpx;

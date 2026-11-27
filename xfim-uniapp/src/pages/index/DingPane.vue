@@ -111,7 +111,7 @@ function remindLater() {
 }
 
 .head__title {
-  font-size: var(--fs-20);
+  font-size: var(--fs-18);
   font-weight: 600;
   color: var(--t-1);
 }
@@ -133,7 +133,7 @@ function remindLater() {
   flex: none;
   margin: var(--sp-2) var(--sp-4) var(--sp-1);
   padding: 4rpx;
-  border-radius: var(--r-full);
+  border-radius: var(--r-2);
   background: var(--seg-track);
   display: flex;
   align-items: center;
@@ -141,8 +141,8 @@ function remindLater() {
 
 .seg__item {
   flex: 1;
-  height: 68rpx;
-  border-radius: var(--r-full);
+  height: 56rpx;
+  border-radius: var(--r-1);
   display: flex;
   align-items: center;
   justify-content: center;

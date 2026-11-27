@@ -374,8 +374,8 @@ test.describe('工作台通知中心', () => {
     await app.open('')
     await app.tab('工作台')
 
-    await expect(app.page.locator('.hero__dot'), '有未读才有红点').toHaveCount(1)
-    await app.page.locator('.hero__bell').click()
+    await expect(app.page.locator('.overview__dot'), '有未读才有红点').toHaveCount(1)
+    await app.page.locator('.overview__bell').click()
     await app.page.waitForTimeout(500)
 
     await expect(app.page.locator('.bar__txt')).toContainText('3 条未读')
@@ -397,7 +397,7 @@ test.describe('工作台通知中心', () => {
   test('点开一条通知即变已读、计数减一，详情里的「去审批」真跳到应用中心', async ({ app }) => {
     await app.open('')
     await app.tab('工作台')
-    await app.page.locator('.hero__bell').click()
+    await app.page.locator('.overview__bell').click()
     await app.page.waitForTimeout(500)
 
     await app.page.locator('.nt').first().click()
@@ -420,7 +420,7 @@ test.describe('工作台通知中心', () => {
   test('全部已读后回首页，铃铛红点消失', async ({ app }) => {
     await app.open('')
     await app.tab('工作台')
-    await app.page.locator('.hero__bell').click()
+    await app.page.locator('.overview__bell').click()
     await app.page.waitForTimeout(500)
 
     await app.page.locator('.allbtn').click()
@@ -435,13 +435,13 @@ test.describe('工作台通知中心', () => {
 
     await app.page.locator('.nav__side').first().click()
     await app.page.waitForTimeout(500)
-    await expect(app.page.locator('.hero__dot'), '红点必须真的消失').toHaveCount(0)
+    await expect(app.page.locator('.overview__dot'), '红点必须真的消失').toHaveCount(0)
   })
 
   test('点已读的安全提醒不再增加未读，详情能直达账号与安全页', async ({ app }) => {
     await app.open('')
     await app.tab('工作台')
-    await app.page.locator('.hero__bell').click()
+    await app.page.locator('.overview__bell').click()
     await app.page.waitForTimeout(500)
 
     await app.page.locator('.nt').filter({ hasText: '安全提醒' }).click()

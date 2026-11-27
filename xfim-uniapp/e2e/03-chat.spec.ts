@@ -185,7 +185,9 @@ test.describe('聊天页 · 发送与交互', () => {
     await expect(app.page.locator('.viewer')).toBeVisible()
     const v = await app.page.locator('.viewer').evaluate((el) => getComputedStyle(el).backgroundColor)
     expect(v, '预览遮罩必须不透明，否则下面的消息会透出来').toBe('rgb(11, 12, 14)')
-    const w = await app.page.locator('.viewer__ph').evaluate((el) => el.getBoundingClientRect().width)
+    const w = await app.page
+      .locator('.viewer__img, .viewer__ph')
+      .evaluate((el) => el.getBoundingClientRect().width)
     expect(Math.round(w), '图片区要撑宽，不能是小方块').toBeGreaterThanOrEqual(360)
   })
 

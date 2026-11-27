@@ -9,7 +9,7 @@
 
     <scroll-view scroll-y class="list" :show-scrollbar="false">
       <view class="profile" @tap="toProfile">
-        <XAvatar :name="me.avatar" :size="56" />
+        <XAvatar :name="me.avatar" :size="48" />
         <view class="profile__info">
           <view class="profile__name-row">
             <text class="profile__name">{{ me.name }}</text>
@@ -64,9 +64,9 @@ import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
 import { me } from '@/store/me'
 
-/* 图标统一为品牌单色底，避免一页出现五种色块（11 规范：纯色、统一圆角） */
-const ICON_COLOR = 'var(--c-brand)'
-const ICON_BG = 'var(--c-brand-light)'
+/* 图标统一为中性单色，避免「我的」页出现一列重复蓝方块；页面颜色留给头像与会员标 */
+const ICON_COLOR = 'var(--t-2)'
+const ICON_BG = 'var(--bg-soft)'
 
 /* 原来「消息通知」「主题与外观」「通用设置」三行都跳同一个设置页，点进去看到的是全部设置，
    跟行标题对不上；收成一个「设置」，避免三个入口指向同一页还各带一个假的静态状态值 */
@@ -140,7 +140,7 @@ function toProfile() {
 }
 
 .head__title {
-  font-size: var(--fs-20);
+  font-size: var(--fs-18);
   font-weight: 600;
   color: var(--t-1);
 }

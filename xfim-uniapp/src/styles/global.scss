@@ -16,8 +16,6 @@ page,
   /* 颜色令牌（品牌/文本/背景/描边/状态色）由 xfim-tokens.scss 提供：
      新代码统一写 var(--xf-brand)、var(--xf-text-primary)，存量 --c-* / --t-* 是指向
      --xf-* 的别名，暗色模式只覆盖 --xf-* 即可全站生效。 */
-  --c-hero: var(--c-brand);
-
   /* 未读徽标文字色：底由 --c-badge（= danger）承担，白字常驻 */
   --c-badge-txt: #ffffff;
 
@@ -39,6 +37,7 @@ page,
   --fs-15: calc(30rpx * var(--fs-scale));
   --fs-16: calc(32rpx * var(--fs-scale));
   --fs-17: calc(34rpx * var(--fs-scale));
+  --fs-18: calc(36rpx * var(--fs-scale));
   --fs-20: calc(40rpx * var(--fs-scale));
 
   /* 间距 */
@@ -113,8 +112,6 @@ page,
   --xf-pink-light: #2a1a21;
   --xf-gold: #e0b64f;
   --xf-gold-light: #2a2416;
-
-  --c-hero: #16345c;
 
   /* 暗底上 danger 会偏亮，徽标单独压深一档 */
   --c-badge: #cf2f2f;
