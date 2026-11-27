@@ -10,6 +10,8 @@ const emit = defineEmits<{
   'open-image': [ChatMessage]
   download: [ChatMessage]
   'refresh-image': [ChatMessage]
+  /** 图片真正解码完成：高度变化后再把消息流钉到底部，避免首屏停在半截 */
+  'image-loaded': []
   /** 右键菜单：坐标由父级用 clientX/clientY 定位浮层 */
   menu: [ChatMessage, MouseEvent]
   /** 点引用块跳回被引用的那条原消息 */
@@ -80,7 +82,15 @@ function onOpenImage(): void {
         :class="{ clickable: Boolean(imageSrc) && !message.uploading }"
         @click="onOpenImage"
       >
-        <img v-if="imageSrc" :src="imageSrc" class="thumb-img" alt="图片消息" loading="lazy" @error="onImgError" />
+        <img
+          v-if="imageSrc"
+          :src="imageSrc"
+          class="thumb-img"
+          alt="图片消息"
+          loading="lazy"
+          @load="emit('image-loaded')"
+          @error="onImgError"
+        />
         <svg v-else viewBox="0 0 160 100" class="thumb" aria-label="图片消息">
           <rect width="160" height="100" class="ph-bg" />
           <rect x="48" y="34" width="64" height="38" rx="3" class="ph-frame" />

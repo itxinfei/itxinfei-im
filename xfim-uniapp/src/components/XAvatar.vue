@@ -25,30 +25,12 @@ const props = withDefaults(
 )
 
 /**
- * 8 桶身份色。整体降一档饱和度（S 约 -20%），避免头像在页面上抢视觉；
- * 每个值都对白字做过对比度核算，最低的橙/金也在 3.1:1 以上（600 粗体正文可读）。
+ * 个人头像统一中性灰底 + 深灰首字；群 / 组织保留品牌浅底。
+ * 不再按名字算 8 色哈希，避免会话列表和聊天页出现一排彩色筹码。
  */
-const PALETTE = [
-  '#4a72cc',
-  '#7a68c4',
-  '#2f9b6e',
-  '#c8803c',
-  '#2f95a3',
-  '#c96a88',
-  '#8f6cbd',
-  '#a8905a',
-]
-
-// FNV-1a：同一个人永远同一个颜色，且 8 桶分布均匀（旧版乘 31 取模会扎堆到同一桶）
 const bg = computed(() => {
   if (props.group) return 'var(--xf-brand-light)'
-  let h = 2166136261
-  const s = props.name || ''
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i)
-    h = (h * 16777619) >>> 0
-  }
-  return PALETTE[h % PALETTE.length]
+  return 'var(--xf-bg-hover)'
 })
 
 const initial = computed(() => {
@@ -76,28 +58,12 @@ const initial = computed(() => {
   overflow: hidden;
 }
 
-/* 与桌面 DAvatar 同一套：个人头像降饱和，字用正文色；群头像保持品牌浅底 */
-.x-av__box::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: var(--xf-bg-card);
-  opacity: 0.84;
-}
-
-.x-av__box--group::before {
-  content: none;
-}
-
-/* 群 / 组织头像用品牌浅底方形，和个人头像的圆形明确分开 */
+/* 与桌面 DAvatar 同一套：个人头像中性灰，群头像品牌浅底；不再叠白蒙层 */
 .x-av__box--group {
   border-radius: 8rpx;
 }
 
 .x-av__txt {
-  position: relative;
-  z-index: 1;
   color: var(--xf-text-regular);
   font-weight: 600;
   line-height: 1;
