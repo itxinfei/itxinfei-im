@@ -978,8 +978,10 @@ function statusText(s: ApprovalItem['status']) {
 }
 
 /* 窄窗：详情不再占第三列，改成右侧抽屉盖在列表上，否则点「审批」只会
-   设置 active 却看不到任何东西。遮罩可点击关闭，抽屉里仍保留同意/拒绝。 */
-@media (max-width: 1180px) {
+   设置 active 却看不到任何东西。遮罩可点击关闭，抽屉里仍保留同意/拒绝。
+   1181–1279 若改回静态第三列，列表主区只剩 477–575px，标题和金额会被压扁；
+   1280 起才切回静态详情。 */
+@media (max-width: 1279px) {
   .approval {
     position: relative;
   }
