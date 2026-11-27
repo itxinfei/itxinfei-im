@@ -2,6 +2,7 @@
  * 原型期 Mock 数据
  * 约定：所有页面共用同一份数据源，日期/未读/计数只从这里取，页面内不再写死。
  */
+import reviewBoard from '@/assets/mock/review-board.jpg'
 
 export type MessageKind = 'text' | 'image' | 'file' | 'system'
 
@@ -200,6 +201,7 @@ export const messages: ChatMessage[] = [
     self: true,
     kind: 'image',
     imageRatio: '16 / 10',
+    thumbUrl: reviewBoard,
     imageHue: 210,
     time: '14:12',
     read: '已读 2/8',

@@ -110,7 +110,8 @@ const emit = defineEmits<{
 }
 
 .session-item.active {
-  background: var(--dt-bg-active);
+  background: var(--dt-bg-hover);
+  box-shadow: inset 0 0 0 1px var(--dt-border-light);
 }
 
 .info {
