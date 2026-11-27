@@ -1339,7 +1339,11 @@ watch(activeId, () => {
               <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3-8.7A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L8 10a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.9.6 2.9.7A2 2 0 0 1 22 16.9z" />
             </svg>
           </button>
-          <button class="icon-btn ding" type="button" aria-label="发起 DING" @click="openDing">钉</button>
+          <button class="icon-btn ding" type="button" aria-label="发起 DING" @click="openDing">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" />
+            </svg>
+          </button>
           <button class="icon-btn" type="button" :aria-label="activeSession.group ? '群信息' : '联系人信息'" @click="infoOpen = !infoOpen">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
               <circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2" />
@@ -1465,23 +1469,34 @@ watch(activeId, () => {
       </div>
 
       <div v-else ref="scroller" class="feed" role="log" aria-live="polite" @scroll.passive="onFeedScroll">
-        <div class="spacer" />
+        <div v-if="feed.length" class="spacer" />
         <div v-if="loadingHistory" class="history-tip">正在加载更早的消息…</div>
-        <div v-else-if="!hasMoreHistory && feed.length" class="history-tip">没有更早的消息了</div>
-        <div class="date-divider">{{ TODAY.label }} {{ TODAY.weekday }}</div>
-        <MessageBubble
-          v-for="(m, i) in feed"
-          :key="m.id"
-          :class="{ 'jump-flash': highlightId === m.id }"
-          :data-mid="m.id"
-          :message="m"
-          :compact="condense(i)"
-          @open-image="openImage"
-          @download="downloadFile"
-          @refresh-image="refreshImage"
-          @menu="openMenu"
-          @jump-quote="jumpToMessage"
-        />
+        <div v-else-if="!feed.length" class="feed-empty">
+          <span class="feed-empty__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.9 8.9 0 0 1-3.9-.9L3 20.5l1.5-4.2A8.4 8.4 0 0 1 12 3.5a8.4 8.4 0 0 1 9 8z" />
+            </svg>
+          </span>
+          <p>还没有消息</p>
+          <span>发条消息，开始和 {{ activeSession.name }} 对话</span>
+        </div>
+        <template v-else>
+          <div v-if="!hasMoreHistory" class="history-tip">没有更早的消息了</div>
+          <div class="date-divider">{{ TODAY.label }} {{ TODAY.weekday }}</div>
+          <MessageBubble
+            v-for="(m, i) in feed"
+            :key="m.id"
+            :class="{ 'jump-flash': highlightId === m.id }"
+            :data-mid="m.id"
+            :message="m"
+            :compact="condense(i)"
+            @open-image="openImage"
+            @download="downloadFile"
+            @refresh-image="refreshImage"
+            @menu="openMenu"
+            @jump-quote="jumpToMessage"
+          />
+        </template>
       </div>
 
       <div v-if="actionTip" class="action-tip">{{ actionTip }}</div>
@@ -2002,8 +2017,6 @@ watch(activeId, () => {
 }
 
 .icon-btn.ding {
-  font-size: var(--dt-fs-sm);
-  font-weight: var(--dt-fw-semibold);
   color: var(--dt-warning);
 }
 
@@ -2088,21 +2101,57 @@ watch(activeId, () => {
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: var(--dt-space-4);
+  gap: var(--dt-space-3);
   padding: var(--dt-space-5) var(--dt-space-6);
 }
 
 .date-divider {
   align-self: center;
   color: var(--dt-text-tertiary);
-  font-size: 11px;
+  font-size: var(--dt-fs-xs);
 }
 
 .history-tip {
   align-self: center;
   padding: 4px 0;
   color: var(--dt-text-tertiary);
-  font-size: 11px;
+  font-size: var(--dt-fs-xs);
+}
+
+/* 空会话不再只剩一条日期：给一句下一步动作，避免整块空白 */
+.feed-empty {
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--dt-space-2);
+  text-align: center;
+  color: var(--dt-text-tertiary);
+}
+
+.feed-empty__icon {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--dt-radius-full);
+  background: var(--dt-bg-panel);
+  color: var(--dt-text-tertiary);
+}
+
+.feed-empty__icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.feed-empty p {
+  margin: 0;
+  font-size: var(--dt-fs-sm);
+  color: var(--dt-text-regular);
+}
+
+.feed-empty span:last-child {
+  font-size: var(--dt-fs-xs);
 }
 
 /* 图片查看器：全屏遮罩 + contain，大图不溢出也不裁切 */

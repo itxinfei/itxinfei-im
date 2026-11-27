@@ -1,16 +1,26 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { USE_MOCK, chatApi } from '@/api'
+import DAvatar from '@/components/base/DAvatar.vue'
+import { USE_MOCK, authApi, chatApi } from '@/api'
 import { sessions as seedSessions } from '@/mock'
 import { setUnreadTotal, unreadTotal } from '@/realtime/unread'
 
 defineProps<{ active: string }>()
 
 const router = useRouter()
+/** 左上角只保留一个身份入口：当前用户头像，不再放品牌 logo 和重复的“我” */
+const meName = ref('我')
 
 /** 会话未读总数由聊天页维护；导航栏首次渲染时先取一次作为初始值 */
 onMounted(async () => {
+  void authApi
+    .profile()
+    .then((profile) => {
+      if (profile.name) meName.value = profile.name
+    })
+    .catch(() => undefined)
+
   if (USE_MOCK) {
     setUnreadTotal(seedSessions.reduce((n, s) => n + (s.unread ?? 0), 0))
     return
@@ -84,15 +94,17 @@ const items: NavItem[] = [
 
 <template>
   <nav class="nav-rail" aria-label="主导航">
-    <div class="rail-logo" title="心飞 IM">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-      </svg>
-    </div>
-
-    <button class="rail-me" type="button" title="我的设置" aria-label="我的设置" @click="router.push('/settings')">
-      <span>我</span>
+    <button
+      class="rail-profile"
+      type="button"
+      :title="`${meName} · 我的设置`"
+      :aria-label="`${meName}，打开我的设置`"
+      @click="router.push('/settings')"
+    >
+      <DAvatar :name="meName" :size="32" />
     </button>
+
+    <div class="rail-divider" aria-hidden="true" />
 
     <ul class="rail-list">
       <li v-for="item in items" :key="item.key">
@@ -150,40 +162,24 @@ const items: NavItem[] = [
   color: var(--dt-text-secondary);
 }
 
-.rail-logo {
-  width: 30px;
-  height: 30px;
+.rail-profile {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
   border-radius: var(--dt-radius-lg);
-  display: grid;
-  place-items: center;
-  background: var(--dt-brand);
-  color: var(--dt-text-inverse);
-  margin-bottom: var(--dt-space-4);
+  transition: background var(--dt-duration-fast) var(--dt-ease);
 }
 
-.rail-logo svg {
-  width: 17px;
-  height: 17px;
-}
-
-.rail-me {
-  width: 30px;
-  height: 30px;
-  border-radius: var(--dt-radius-full);
-  display: grid;
-  place-items: center;
-  background: var(--dt-brand-light);
-  border: 1px solid var(--dt-border-light);
-  color: var(--dt-brand-active);
-  font-size: var(--dt-fs-sm);
-  font-weight: var(--dt-fw-medium);
-  margin-bottom: var(--dt-space-4);
-  cursor: pointer;
-}
-
-.rail-me:hover {
+.rail-profile:hover {
   background: var(--dt-bg-card);
-  border-color: var(--dt-border);
+}
+
+.rail-divider {
+  width: 32px;
+  height: 1px;
+  margin-bottom: var(--dt-space-3);
+  background: var(--dt-border-light);
 }
 
 .rail-list {
