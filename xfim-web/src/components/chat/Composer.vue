@@ -19,6 +19,8 @@ const emit = defineEmits<{
 
 const draft = ref(props.draft ?? '')
 const focused = ref(false)
+/** 扩展工具默认收起，输入区只留 H5 同款的「+ / 输入框 / 表情 / 发送」 */
+const trayOpen = ref(false)
 const area = ref<HTMLTextAreaElement | null>(null)
 /** 隐藏的文件选择器：图片入口限 image/*，附件入口不限；消息类型最终按文件 MIME 判定 */
 const fileInput = ref<HTMLInputElement | null>(null)
@@ -97,6 +99,7 @@ function insert(placeholder: string) {
 }
 
 function onTool(key: string) {
+  trayOpen.value = false
   if (key === 'mention') insert('@')
   else if (key === 'emoji') insert('🙂')
   else if (key === 'code') insert('```\n\n```')
@@ -123,7 +126,57 @@ function onKeydown(e: KeyboardEvent) {
 
 <template>
   <div class="composer" :class="{ focused }">
-    <div class="tools">
+    <div v-if="replyTo" class="reply-bar">
+      <span class="reply-text">
+        回复 <span class="reply-name">{{ replyTo.author || '消息' }}</span>：{{ replyTo.summary }}
+      </span>
+      <button class="reply-close" type="button" aria-label="取消引用" @click="emit('clear-reply')">
+        取消
+      </button>
+    </div>
+
+    <div class="compose-row">
+      <button
+        class="round-tool"
+        :class="{ open: trayOpen }"
+        type="button"
+        title="更多功能"
+        aria-label="更多功能"
+        :aria-expanded="trayOpen"
+        @click="trayOpen = !trayOpen"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      </button>
+
+      <div class="editor-wrap">
+        <div v-if="draft && !focused" class="draft-tag">草稿</div>
+        <textarea
+          ref="area"
+          v-model="draft"
+          class="editor"
+          rows="1"
+          placeholder="输入消息…"
+          aria-label="消息输入框"
+          @focus="focused = true"
+          @blur="focused = false"
+          @input="onInput"
+          @keydown="onKeydown"
+        />
+        <button class="inline-tool" type="button" title="表情" aria-label="表情" @click="onTool('emoji')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01" />
+          </svg>
+        </button>
+      </div>
+
+      <DButton variant="primary" size="md" :disabled="!canSend" @click="submit">发送</DButton>
+    </div>
+
+    <!-- 扩展工具：收起时不占首屏，点「+」才展开；每个入口都带文字，不靠猜图标 -->
+    <div v-if="trayOpen" class="tool-tray">
       <button
         v-for="t in tools"
         :key="t.key"
@@ -136,39 +189,12 @@ function onKeydown(e: KeyboardEvent) {
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
           <path :d="t.icon" />
         </svg>
+        <span>{{ t.label }}</span>
       </button>
-      <span class="tool-sep" />
-      <button class="tool ding" type="button" title="发起 DING" aria-label="发起 DING">钉</button>
-      <input ref="fileInput" class="file-input" type="file" aria-hidden="true" tabindex="-1" @change="onFileChange" />
     </div>
 
-    <div class="editor-wrap">
-      <div v-if="replyTo" class="reply-bar">
-        <span class="reply-text">
-          回复 <span class="reply-name">{{ replyTo.author || '消息' }}</span>：{{ replyTo.summary }}
-        </span>
-        <button class="reply-close" type="button" aria-label="取消引用" @click="emit('clear-reply')">
-          取消
-        </button>
-      </div>
-      <div v-if="draft && !focused" class="draft-tag">草稿</div>
-      <textarea
-        ref="area"
-        v-model="draft"
-        class="editor"
-        rows="1"
-        placeholder="输入消息…（Enter 发送，Shift+Enter 换行）"
-        aria-label="消息输入框"
-        @focus="focused = true"
-        @blur="focused = false"
-        @input="onInput"
-        @keydown="onKeydown"
-      />
-      <div class="foot">
-        <span class="tip">{{ count }} / 5000</span>
-        <DButton variant="primary" size="sm" :disabled="!canSend" @click="submit">发送</DButton>
-      </div>
-    </div>
+    <div v-if="count > 4500" class="compose-limit">{{ count }} / 5000</div>
+    <input ref="fileInput" class="file-input" type="file" aria-hidden="true" tabindex="-1" @change="onFileChange" />
   </div>
 </template>
 
@@ -176,55 +202,128 @@ function onKeydown(e: KeyboardEvent) {
 .composer {
   border-top: 1px solid var(--dt-border-light);
   background: var(--dt-bg-card);
-  padding: var(--dt-space-2) var(--dt-space-5) var(--dt-space-3);
+  padding: var(--dt-space-3) var(--dt-space-5);
 }
 
-.tools {
+/* 单行输入：+ / 输入框 / 表情 / 发送，和 H5 聊天页同一套动作 */
+.compose-row {
   display: flex;
-  align-items: center;
-  gap: 2px;
-  padding-bottom: var(--dt-space-1);
+  align-items: flex-end;
+  gap: var(--dt-space-2);
 }
 
-.tool {
-  width: 30px;
-  height: 30px;
+.round-tool {
+  width: var(--dt-control-h);
+  height: var(--dt-control-h);
   display: grid;
   place-items: center;
-  border-radius: var(--dt-radius-sm);
+  flex-shrink: 0;
+  border-radius: var(--dt-radius-md);
   color: var(--dt-text-secondary);
+  transition: background var(--dt-duration-fast) var(--dt-ease),
+    color var(--dt-duration-fast) var(--dt-ease);
 }
 
-.tool:hover {
+.round-tool:hover {
   background: var(--dt-bg-hover);
   color: var(--dt-text-primary);
 }
 
-.tool svg {
-  width: 17px;
-  height: 17px;
+.round-tool.open {
+  background: var(--dt-brand-light);
+  color: var(--dt-brand);
 }
 
-.tool.ding {
-  font-size: var(--dt-fs-sm);
-  font-weight: var(--dt-fw-semibold);
-  color: var(--dt-warning);
+.round-tool svg {
+  width: 18px;
+  height: 18px;
+  transition: transform var(--dt-duration-fast) var(--dt-ease);
 }
 
-.tool-sep {
-  width: 1px;
-  height: 16px;
-  background: var(--dt-border);
-  margin: 0 var(--dt-space-1);
+.round-tool.open svg {
+  transform: rotate(45deg);
 }
 
 .editor-wrap {
+  flex: 1;
+  min-width: 0;
   position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--dt-space-1);
+  padding: 8px var(--dt-space-2) 8px var(--dt-space-3);
   border: 1px solid transparent;
   border-radius: var(--dt-radius-lg);
-  padding: var(--dt-space-2) var(--dt-space-3) 0;
+  background: var(--dt-bg-panel);
   transition: border-color var(--dt-duration-fast) var(--dt-ease),
     background var(--dt-duration-fast) var(--dt-ease);
+}
+
+.inline-tool {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: var(--dt-radius-sm);
+  color: var(--dt-text-secondary);
+}
+
+.inline-tool:hover {
+  background: var(--dt-bg-hover);
+  color: var(--dt-text-primary);
+}
+
+.inline-tool svg {
+  width: 18px;
+  height: 18px;
+}
+
+.tool-tray {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dt-space-1);
+  margin-top: var(--dt-space-2);
+  padding: var(--dt-space-2);
+  border-radius: var(--dt-radius-lg);
+  background: var(--dt-bg-panel);
+}
+
+.tool {
+  width: 64px;
+  height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: var(--dt-radius-md);
+  color: var(--dt-text-secondary);
+  transition: background var(--dt-duration-fast) var(--dt-ease),
+    color var(--dt-duration-fast) var(--dt-ease);
+}
+
+.tool:hover {
+  background: var(--dt-bg-card);
+  color: var(--dt-text-primary);
+}
+
+.tool svg {
+  width: 18px;
+  height: 18px;
+}
+
+.tool span {
+  font-size: 11px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.compose-limit {
+  margin-top: var(--dt-space-1);
+  text-align: right;
+  font-size: 11px;
+  color: var(--dt-text-tertiary);
 }
 
 /* 引用条：和气泡里的引用块同色系，进出输入框都读得懂是"在回哪条" */
@@ -283,36 +382,27 @@ function onKeydown(e: KeyboardEvent) {
 }
 
 .editor {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  min-height: 22px;
+  max-height: 160px;
+  padding: 0;
+  margin: 0;
   border: none;
   outline: none;
   resize: none;
   background: transparent;
   font-size: var(--dt-fs-base);
-  line-height: var(--dt-lh-loose);
+  line-height: 1.5;
   color: var(--dt-text-primary);
-  min-height: 40px;
-  max-height: 160px;
 }
 
 .editor::placeholder {
   color: var(--dt-text-tertiary);
 }
 
-.foot {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--dt-space-3);
-  padding: 0 0 var(--dt-space-1);
-}
-
-.tip {
-  font-size: 11px;
-  color: var(--dt-text-tertiary);
-}
-
-/* 文件选择器不走布局，只由工具栏按钮 click() 唤起 */
+/* 文件选择器不走布局，只由工具菜单唤起 */
 .file-input {
   display: none;
 }

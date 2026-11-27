@@ -53,8 +53,9 @@ function onOpenImage(): void {
 
     <div class="msg-body">
       <div v-if="!message.self && !compact" class="sender">
-        {{ message.author }}
-        <span v-if="message.role" class="role">{{ message.role }}</span>
+        <span class="sender-name">{{ message.author }}</span>
+        <span class="sender-time">{{ message.time }}</span>
+        <span v-if="message.edited" class="edited">已编辑</span>
       </div>
 
       <!-- 引用回复：只展示被引用消息的摘要，点击跳回原消息；原消息撤回时后端已替换为占位文案 -->
@@ -111,10 +112,10 @@ function onOpenImage(): void {
         </span>
       </div>
 
-      <div class="meta">
+      <div v-if="message.self" class="meta">
         <span>{{ message.time }}</span>
         <span v-if="message.edited" class="edited">已编辑</span>
-        <span v-if="message.read" class="read">✓ {{ message.read }}</span>
+        <span v-if="message.read" class="read">{{ message.read }}</span>
       </div>
     </div>
   </div>
@@ -153,13 +154,21 @@ function onOpenImage(): void {
 }
 
 .sender {
-  font-size: var(--dt-fs-xs);
-  color: var(--dt-text-secondary);
+  display: flex;
+  align-items: baseline;
+  gap: var(--xf-space-2);
   margin-bottom: var(--xf-space-1);
+  font-size: var(--dt-fs-xs);
+  line-height: 1.2;
 }
 
-.role {
-  margin-left: var(--dt-space-1);
+.sender-name {
+  color: var(--dt-text-secondary);
+}
+
+.sender-time,
+.edited {
+  color: var(--dt-text-tertiary);
 }
 
 /* 引用回复摘要：浅底卡片，不用左侧竖条做强调（项目风格禁止） */
@@ -207,7 +216,7 @@ function onOpenImage(): void {
     var(--xf-radius-bubble);
   background: var(--dt-bg-card);
   font-size: var(--dt-fs-base);
-  line-height: var(--dt-lh-loose);
+  line-height: 1.5;
   color: var(--dt-text-primary);
   word-break: break-word;
   box-shadow: var(--dt-shadow-1);
@@ -215,17 +224,21 @@ function onOpenImage(): void {
 
 .msg.self .bubble {
   background: var(--dt-brand);
-  color: #fff;
+  color: var(--dt-text-inverse);
   /* 己方：头像在右侧，切角换到右上 */
   border-radius: var(--xf-radius-bubble) var(--xf-radius-bubble-notch) var(--xf-radius-bubble)
     var(--xf-radius-bubble);
 }
 
-.bubble.image {
-  padding: 0;
+/* 图片消息和 H5 一样收进白色相框：外层 12px，内图 8px，己方也不用整块品牌蓝 */
+.bubble.image,
+.msg.self .bubble.image {
+  padding: 3px;
   overflow: hidden;
   max-width: 260px;
   position: relative;
+  border-radius: var(--xf-radius-bubble);
+  background: var(--dt-bg-card);
 }
 
 .bubble.image.clickable {
@@ -240,6 +253,7 @@ function onOpenImage(): void {
   width: auto;
   height: auto;
   object-fit: cover;
+  border-radius: var(--dt-radius-lg);
   background: var(--dt-bg-panel);
 }
 
@@ -258,6 +272,7 @@ function onOpenImage(): void {
   width: 240px;
   height: 150px;
   display: block;
+  border-radius: var(--dt-radius-lg);
   cursor: zoom-in;
 }
 
@@ -362,9 +377,10 @@ function onOpenImage(): void {
 .meta {
   display: flex;
   align-items: center;
-  gap: var(--dt-space-2);
-  margin-top: var(--xf-space-1);
-  font-size: 11px;
+  gap: var(--xf-space-2);
+  margin-top: 6px;
+  padding: 0 var(--xf-space-1);
+  font-size: var(--dt-fs-xs);
   color: var(--dt-text-tertiary);
 }
 
@@ -373,7 +389,7 @@ function onOpenImage(): void {
 }
 
 .read {
-  color: var(--dt-text-secondary);
+  color: var(--dt-text-tertiary);
 }
 
 .system-line {
@@ -381,10 +397,10 @@ function onOpenImage(): void {
   justify-content: center;
 }
 
+/* 系统提示与 H5 一致：只留一行弱化文字，不再套灰色胶囊 */
 .system-line span {
-  padding: 2px 10px;
-  border-radius: var(--dt-radius-full);
-  background: rgba(31, 35, 41, 0.04);
+  padding: 0;
+  background: transparent;
   color: var(--dt-text-tertiary);
   font-size: var(--dt-fs-xs);
 }
