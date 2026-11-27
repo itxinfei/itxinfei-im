@@ -1272,6 +1272,7 @@ watch(activeId, () => {
           class="tab"
           :class="{ active: tab === t.key }"
           type="button"
+          :aria-pressed="tab === t.key"
           @click="switchTab(t.key)"
         >
           <span>{{ t.label }}</span>
@@ -1819,48 +1820,57 @@ watch(activeId, () => {
   height: 16px;
 }
 
+/* 会话筛选与 H5 同一套灰轨分段控件：轨道负责分组，白色滑块只表示当前项，
+   不再用蓝色文字和蓝色下划线，让左栏只保留“选中会话”一处重点 */
 .tabs {
   display: flex;
-  gap: var(--dt-space-1);
-  padding: 0 var(--dt-space-3) var(--dt-space-2);
-  border-bottom: 1px solid var(--dt-border-light);
+  gap: 2px;
+  margin: 0 var(--dt-space-3) var(--dt-space-2);
+  padding: 2px;
+  border-bottom: none;
+  border-radius: var(--dt-radius-md);
+  background: var(--dt-bg-hover);
 }
 
 .tab {
   position: relative;
   display: inline-flex;
-  align-items: baseline;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
   gap: 2px;
-  padding-bottom: 6px;
-  font-size: 11px;
+  height: 28px;
+  padding: 0 var(--dt-space-1);
+  border-radius: var(--dt-radius-sm);
+  font-size: var(--dt-fs-xs);
   color: var(--dt-text-secondary);
   white-space: nowrap;
-  flex-shrink: 0;
+}
+
+.tab:hover {
+  color: var(--dt-text-primary);
 }
 
 .cnt {
   font-size: 11px;
+  font-weight: var(--dt-fw-regular);
   color: var(--dt-text-tertiary);
 }
 
-.tab.active .cnt {
-  color: var(--dt-brand);
+.tab.active {
+  background: var(--dt-bg-card);
+  color: var(--dt-text-primary);
+  font-weight: var(--dt-fw-medium);
+  box-shadow: var(--dt-shadow-1);
 }
 
-.tab.active {
-  color: var(--dt-brand);
-  font-weight: var(--dt-fw-medium);
+.tab.active .cnt {
+  color: var(--dt-text-secondary);
 }
 
 .tab.active::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--dt-brand);
+  display: none;
 }
 
 .session-scroll {

@@ -124,27 +124,6 @@ const items: NavItem[] = [
         </RouterLink>
       </li>
     </ul>
-
-    <div class="rail-bottom">
-      <button class="rail-item" type="button" @click="router.push({ path: '/chat', query: { focus: 'search' } })">
-        <span class="rail-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-            <circle cx="11" cy="11" r="8" />
-            <path d="M21 21l-4.35-4.35" />
-          </svg>
-        </span>
-        <span class="rail-label">搜索</span>
-      </button>
-      <button class="rail-item" :class="{ active: active === 'settings' }" type="button" @click="router.push('/settings')">
-        <span class="rail-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-            <circle cx="12" cy="12" r="3" />
-            <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
-          </svg>
-        </span>
-        <span class="rail-label">设置</span>
-      </button>
-    </div>
   </nav>
 </template>
 
@@ -209,10 +188,9 @@ const items: NavItem[] = [
 }
 
 .rail-item.active {
-  background: var(--dt-bg-card);
+  background: var(--dt-brand-light);
   color: var(--dt-brand-active);
   font-weight: var(--dt-fw-medium);
-  box-shadow: var(--dt-shadow-1);
 }
 
 .rail-icon {
@@ -230,16 +208,16 @@ const items: NavItem[] = [
 
 .rail-badge {
   position: absolute;
-  top: -5px;
-  right: -8px;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 var(--xf-space-1);
+  top: -4px;
+  right: -7px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
   border-radius: var(--dt-radius-full);
   background: var(--dt-unread);
   color: #fff;
-  font-size: 11px;
-  line-height: 16px;
+  font-size: 10px;
+  line-height: 14px;
   text-align: center;
   font-weight: var(--dt-fw-medium);
   box-shadow: 0 0 0 1.5px var(--dt-bg-sidebar);
@@ -258,12 +236,5 @@ const items: NavItem[] = [
 
 .rail-item.active .rail-label {
   color: var(--dt-brand-active);
-}
-
-.rail-bottom {
-  margin-top: auto;
-  display: flex;
-  flex-direction: column;
-  gap: var(--dt-space-1);
 }
 </style>

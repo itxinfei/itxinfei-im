@@ -41,7 +41,11 @@ const bg = computed(() => {
   return hashColor(props.name)
 })
 
-const fg = computed(() => (props.square && !props.color ? 'var(--dt-brand)' : 'var(--dt-text-inverse)'))
+const fg = computed(() => {
+  if (props.square && !props.color) return 'var(--dt-brand)'
+  // 个人头像底色保留身份色，但盖一层浅白，字改用正文色：既有区分，又不让整列头像抢焦点
+  return 'var(--dt-text-regular)'
+})
 
 const initial = computed(() => {
   const trimmed = props.name.trim()
@@ -73,7 +77,7 @@ const fontSize = computed(() => {
     :style="{ width: sizePx, height: sizePx, background: bg, color: fg, fontSize }"
     :title="name"
   >
-    {{ initial }}
+    <span class="d-avatar__txt">{{ initial }}</span>
     <span v-if="online" class="online-dot" aria-label="在线" />
   </span>
 </template>
@@ -85,10 +89,30 @@ const fontSize = computed(() => {
   place-items: center;
   flex-shrink: 0;
   border-radius: var(--dt-radius-full);
-  color: #fff;
+  color: var(--dt-text-inverse);
   font-weight: var(--dt-fw-medium);
   line-height: 1;
   user-select: none;
+}
+
+/* 个人头像的饱和度压到 1/5：底色仍能对应身份，但不再像彩色筹码一样抢视线。
+   群头像保持品牌浅底 + 品牌字，形状和颜色一起做“群/人”区分。 */
+.d-avatar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--dt-bg-card);
+  opacity: 0.84;
+}
+
+.d-avatar.square::before {
+  content: none;
+}
+
+.d-avatar__txt {
+  position: relative;
+  z-index: 1;
 }
 
 .d-avatar.square {
@@ -97,6 +121,7 @@ const fontSize = computed(() => {
 
 .online-dot {
   position: absolute;
+  z-index: 2;
   right: -1px;
   bottom: -1px;
   width: 8px;

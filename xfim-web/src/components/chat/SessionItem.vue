@@ -110,8 +110,7 @@ const emit = defineEmits<{
 }
 
 .session-item.active {
-  background: var(--dt-bg-hover);
-  box-shadow: inset 0 0 0 1px var(--dt-border-light);
+  background: var(--dt-brand-light);
 }
 
 .info {
@@ -139,6 +138,10 @@ const emit = defineEmits<{
   color: var(--dt-text-primary);
 }
 
+.session-item.active .name {
+  font-weight: var(--dt-fw-semibold);
+}
+
 .members {
   color: var(--dt-text-secondary);
   font-weight: var(--dt-fw-regular);
@@ -149,10 +152,6 @@ const emit = defineEmits<{
 .pinned-mark {
   display: flex;
   color: var(--dt-text-tertiary);
-}
-
-.pinned-mark {
-  color: var(--dt-brand);
 }
 
 .mute svg,
@@ -186,14 +185,14 @@ const emit = defineEmits<{
 }
 
 .unread {
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
   border-radius: var(--dt-radius-full);
   background: var(--dt-unread);
   color: #fff;
-  font-size: 11px;
-  line-height: 18px;
+  font-size: 10px;
+  line-height: 16px;
   text-align: center;
   flex-shrink: 0;
 }
