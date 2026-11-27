@@ -66,6 +66,7 @@ const initial = computed(() => {
 }
 
 .x-av__box {
+  position: relative;
   width: 100%;
   height: 100%;
   border-radius: 50%;
@@ -75,13 +76,29 @@ const initial = computed(() => {
   overflow: hidden;
 }
 
+/* 与桌面 DAvatar 同一套：个人头像降饱和，字用正文色；群头像保持品牌浅底 */
+.x-av__box::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--xf-bg-card);
+  opacity: 0.84;
+}
+
+.x-av__box--group::before {
+  content: none;
+}
+
 /* 群 / 组织头像用品牌浅底方形，和个人头像的圆形明确分开 */
 .x-av__box--group {
   border-radius: 8rpx;
 }
 
 .x-av__txt {
-  color: #fff;
+  position: relative;
+  z-index: 1;
+  color: var(--xf-text-regular);
   font-weight: 600;
   line-height: 1;
 }
@@ -92,6 +109,7 @@ const initial = computed(() => {
 
 .x-av__dot {
   position: absolute;
+  z-index: 2;
   right: -2rpx;
   bottom: -2rpx;
   width: 14rpx;

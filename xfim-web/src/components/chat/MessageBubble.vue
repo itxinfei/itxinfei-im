@@ -47,17 +47,17 @@ function onOpenImage(): void {
     :class="{ self: message.self, compact }"
     @contextmenu.prevent="emit('menu', message, $event)"
   >
-    <!-- 每条消息都带自己的头像：头像贴在气泡外侧（别人在左、自己在右），
-         连续发言只收间距、不省头像，和钉钉一致 -->
+    <!-- 名字单独占一行，头像和气泡从下一行同一条基线开始：这是钉钉/微信群聊的做法，
+         头像不再对着名字，避免别人的气泡比头像矮半截 -->
+    <div v-if="!message.self && !compact" class="sender">
+      <span class="sender-name">{{ message.author }}</span>
+      <span class="sender-time">{{ message.time }}</span>
+      <span v-if="message.edited" class="edited">已编辑</span>
+    </div>
+
     <DAvatar :name="message.author" size="md" class="msg-avatar" />
 
     <div class="msg-body">
-      <div v-if="!message.self && !compact" class="sender">
-        <span class="sender-name">{{ message.author }}</span>
-        <span class="sender-time">{{ message.time }}</span>
-        <span v-if="message.edited" class="edited">已编辑</span>
-      </div>
-
       <!-- 引用回复：只展示被引用消息的摘要，点击跳回原消息；原消息撤回时后端已替换为占位文案 -->
       <button
         v-if="message.replyTo"
@@ -123,19 +123,23 @@ function onOpenImage(): void {
 
 <style scoped>
 .msg {
-  display: flex;
-  gap: var(--dt-space-2);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  column-gap: var(--dt-space-2);
+  width: fit-content;
   max-width: 860px;
 }
 
 .msg.self {
+  grid-template-columns: minmax(0, 1fr) auto;
   margin-left: auto;
-  flex-direction: row-reverse;
 }
 
-/* 头像与气泡顶端对齐，不跟气泡内的首行文字错位 */
+/* 头像固定在气泡那一行的顶端：和气泡同一条线，不跟上面的昵称对齐 */
 .msg-avatar {
-  margin-top: 2px;
+  grid-column: 1;
+  grid-row: 2;
 }
 
 /* 同一发送者的连续消息收紧间距；头像仍各自独立，只压行距不压头像 */
@@ -143,17 +147,34 @@ function onOpenImage(): void {
   margin-top: -4px;
 }
 
+.msg.compact .msg-avatar,
+.msg.compact .msg-body {
+  grid-row: 1;
+}
+
 .msg-body {
   display: flex;
   flex-direction: column;
+  grid-column: 2;
+  grid-row: 2;
+  align-items: flex-start;
   min-width: 0;
 }
 
+.msg.self .msg-avatar {
+  grid-column: 2;
+  grid-row: 1;
+}
+
 .msg.self .msg-body {
+  grid-column: 1;
+  grid-row: 1;
   align-items: flex-end;
 }
 
 .sender {
+  grid-column: 2;
+  grid-row: 1;
   display: flex;
   align-items: baseline;
   gap: var(--xf-space-2);
@@ -320,26 +341,12 @@ function onOpenImage(): void {
   place-items: center;
   font-size: 10px;
   font-weight: var(--dt-fw-semibold);
-  color: #fff;
-  background: var(--dt-brand);
+  color: var(--dt-brand);
+  background: var(--dt-brand-light);
   flex-shrink: 0;
 }
 
-.file-icon.pdf {
-  background: var(--xf-danger);
-}
-.file-icon.doc {
-  background: var(--xf-av-1);
-}
-.file-icon.xls {
-  background: var(--xf-av-3);
-}
-.file-icon.zip {
-  background: var(--xf-purple);
-}
-.file-icon.other {
-  background: var(--dt-text-tertiary);
-}
+/* 文件类型不再各用一套红绿紫：扩展名本身够区分，卡片只保留一个品牌蓝焦点 */
 
 .file-meta {
   flex: 1;
