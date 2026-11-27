@@ -2107,8 +2107,9 @@ watch(activeId, () => {
 
 .date-divider {
   align-self: center;
-  color: var(--dt-text-tertiary);
+  color: var(--dt-text-secondary);
   font-size: var(--dt-fs-xs);
+  font-weight: var(--dt-fw-medium);
 }
 
 .history-tip {
