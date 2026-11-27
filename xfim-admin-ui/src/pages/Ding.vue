@@ -96,8 +96,8 @@
             <td class="muted clip" :title="d.from">{{ d.from }}</td>
             <td class="muted clip" :title="d.to">{{ d.to }}</td>
             <td><span class="tag" :class="`tag--${levelTone(d.level)}`">{{ d.level }}</span></td>
-            <td><span class="ch">{{ d.channel }}</span></td>
-            <td>
+            <td class="w-ch"><span class="ch">{{ d.channel }}</span></td>
+            <td class="w-cf">
               <div class="cf">
                 <span class="mono">{{ d.confirmed }}/{{ d.receivers }}</span>
                 <span class="bar"><i :style="{ width: `${(d.confirmed / d.receivers) * 100}%`, background: barColor(d) }" /></span>
@@ -1246,5 +1246,14 @@ tr {
 
 .btn.is-danger:hover {
   background: var(--c-danger-50);
+}
+
+/* 1366 以下表格固定列宽已超过可用宽度，「事项」会被压成 0；收起次要的触达/确认，
+   保留编号、事项、收发方、级别、状态、时间、操作，详情抽屉里仍能看全。 */
+@media (max-width: 1366px) {
+  .table .w-ch,
+  .table .w-cf {
+    display: none;
+  }
 }
 </style>

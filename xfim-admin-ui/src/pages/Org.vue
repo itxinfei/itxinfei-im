@@ -120,8 +120,8 @@
                 </div>
               </td>
               <td class="muted">{{ m.post }}</td>
-              <td class="mono muted">{{ m.phone }}</td>
-              <td class="mono muted">{{ m.at }}</td>
+              <td class="mono muted w-phone">{{ m.phone }}</td>
+              <td class="mono muted w-at">{{ m.at }}</td>
               <td><span class="status" :class="`is-${m.state === '在职' ? 'success' : 'warn'}`"><i />{{ m.state }}</span></td>
               <td>
                 <div class="acts">
@@ -1366,5 +1366,15 @@ tr {
 
 .del {
   color: var(--c-danger);
+}
+
+/* 1024 下左侧部门树固定 312px，右侧成员表只剩 580px 左右；
+   六个列全塞进去会把姓名、岗位、状态都压成单字换行。收起手机号和入职时间，
+   保留成员、岗位、状态、操作，联系方式去成员详情里看。 */
+@media (max-width: 1200px) {
+  .table .w-phone,
+  .table .w-at {
+    display: none;
+  }
 }
 </style>

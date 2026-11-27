@@ -694,6 +694,8 @@ onMounted(async () => {
 }
 
 .sender-name {
+  flex-shrink: 0;
+  white-space: nowrap;
   font-size: var(--dt-fs-sm);
   font-weight: var(--dt-fw-medium);
   color: var(--dt-text-primary);
