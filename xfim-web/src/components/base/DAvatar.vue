@@ -16,34 +16,15 @@ const props = withDefaults(
   { size: 'md', square: false, online: false },
 )
 
-/** 8 色板：同名固定色，避免同列表五颜六色 */
-const PALETTE = [
-  'var(--dt-av-1)',
-  'var(--dt-av-2)',
-  'var(--dt-av-3)',
-  'var(--dt-av-4)',
-  'var(--dt-av-5)',
-  'var(--dt-av-6)',
-  'var(--dt-av-7)',
-  'var(--dt-av-8)',
-]
-
-function hashColor(seed: string): string {
-  let sum = 0
-  for (let i = 0; i < seed.length; i++) sum += seed.charCodeAt(i) * (i + 1)
-  return PALETTE[sum % PALETTE.length]
-}
-
 const bg = computed(() => {
   if (props.color) return props.color
-  // 群/组织统一用品牌浅底，避免会话列表出现棕、橙、青等高饱和杂色
+  // 群/组织保留品牌浅底，个人头像统一中性灰：身份靠首字区分，不再用 8 色筹码抢焦点
   if (props.square) return 'var(--dt-brand-light)'
-  return hashColor(props.name)
+  return 'var(--dt-bg-hover)'
 })
 
 const fg = computed(() => {
   if (props.square && !props.color) return 'var(--dt-brand)'
-  // 个人头像底色保留身份色，但盖一层浅白，字改用正文色：既有区分，又不让整列头像抢焦点
   return 'var(--dt-text-regular)'
 })
 
@@ -99,26 +80,8 @@ const fontSize = computed(() => {
   user-select: none;
 }
 
-/* 个人头像的饱和度压到 1/5：底色仍能对应身份，但不再像彩色筹码一样抢视线。
-   群头像保持品牌浅底 + 品牌字，形状和颜色一起做“群/人”区分。 */
-.d-avatar::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: var(--dt-bg-card);
-  opacity: 0.84;
-}
-
-.d-avatar.square::before {
-  content: none;
-}
-
-.d-avatar__txt {
-  position: relative;
-  z-index: 1;
-}
-
+/* 个人头像用中性灰底 + 深灰首字，群头像才是品牌浅底；
+   会话列表里只留“选中蓝 / 未读红”，头像不再自成一套彩色体系。 */
 .d-avatar.square {
   border-radius: var(--dt-radius-lg);
 }

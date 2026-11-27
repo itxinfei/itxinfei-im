@@ -220,9 +220,20 @@ const emit = defineEmits<{
   pointer-events: auto;
 }
 
+/* 悬浮/选中时用可点的置顶、免打扰按钮替代静态图标，避免同一个状态出现两遍 */
+.session-item:hover .pinned-mark,
+.session-item:hover .mute,
+.session-item.active .pinned-mark,
+.session-item.active .mute,
 .session-item:hover .time,
 .session-item.active .time {
-  visibility: hidden;
+  display: none;
+}
+
+/* 给右上两个操作按钮留位，长群名不再被它们压成省略号 */
+.session-item:hover .row1,
+.session-item.active .row1 {
+  padding-right: var(--dt-space-8);
 }
 
 .act {

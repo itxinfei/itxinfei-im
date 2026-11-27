@@ -192,7 +192,11 @@ function onRemoteUpdate(raw: Record<string, unknown>): void {
 /** 打开会话即视为已读：本地清零红点，同时通知后端与同会话的其他端 */
 function markConversationRead(conversationId: string): void {
   const session = sessionList.value.find((s) => s.id === conversationId)
-  if (session) session.unread = undefined
+  if (session) {
+    session.unread = undefined
+    // 已打开并读过，预览里的「有人@你」也一起收掉，避免当前会话还挂红色提醒
+    session.at = false
+  }
   if (USE_MOCK) return
   chatApi.markRead(conversationId).catch(() => undefined)
   const numeric = Number(conversationId)
@@ -260,8 +264,20 @@ async function fillGap(conversationId: string): Promise<void> {
 }
 
 const scroller = ref<HTMLElement | null>(null)
+/** 用户是否停在底部：只有停在底部时才让图片解码后的高度变化继续钉住最新消息 */
+const stickToBottom = ref(true)
 
 function scrollToBottom() {
+  const el = scroller.value
+  if (el) {
+    el.scrollTop = el.scrollHeight
+    stickToBottom.value = true
+  }
+}
+
+/** 图片加载后内容变高：仍停在底部才补滚，用户已经上翻读旧消息就不打扰 */
+function keepFeedAtBottom(): void {
+  if (!stickToBottom.value) return
   const el = scroller.value
   if (el) el.scrollTop = el.scrollHeight
 }
@@ -309,6 +325,8 @@ async function loadOlder(): Promise<void> {
 function onFeedScroll(): void {
   const el = scroller.value
   if (!el) return
+  // 距底超过 80px 视为用户主动上翻，后续图片加载不再强制拉回底部
+  stickToBottom.value = el.scrollHeight - el.scrollTop - el.clientHeight < 80
   if (el.scrollTop <= 48) void loadOlder()
 }
 
@@ -548,6 +566,8 @@ onMounted(async () => {
     else connState.value = 'closed'
   }
 
+  // 首屏会话列表可能晚于 activeId 的 watch 回来，补一次已读，避免当前会话还挂着未读红点
+  markConversationRead(activeId.value)
   scrollToBottom()
 })
 
@@ -1482,7 +1502,6 @@ watch(activeId, () => {
           <span>发条消息，开始和 {{ activeSession.name }} 对话</span>
         </div>
         <template v-else>
-          <div v-if="!hasMoreHistory" class="history-tip">没有更早的消息了</div>
           <div class="date-divider">{{ TODAY.label }} {{ TODAY.weekday }}</div>
           <MessageBubble
             v-for="(m, i) in feed"
@@ -1494,6 +1513,7 @@ watch(activeId, () => {
             @open-image="openImage"
             @download="downloadFile"
             @refresh-image="refreshImage"
+            @image-loaded="keepFeedAtBottom"
             @menu="openMenu"
             @jump-quote="jumpToMessage"
           />
@@ -2026,8 +2046,9 @@ watch(activeId, () => {
   height: 18px;
 }
 
+/* DING 只是普通会话动作，不再单独用橙色抢占顶栏视觉焦点 */
 .icon-btn.ding {
-  color: var(--dt-warning);
+  color: var(--dt-text-secondary);
 }
 
 /* 搜索面板开着时按钮保持高亮，告诉用户面板从哪儿开的 */
