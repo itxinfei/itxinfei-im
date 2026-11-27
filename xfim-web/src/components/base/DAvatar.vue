@@ -5,7 +5,7 @@ const props = withDefaults(
   defineProps<{
     name: string
     /** 尺寸：预设名或像素值 */
-    size?: 'sm' | 'md' | 'lg' | 'xl' | number
+    size?: 'sm' | 'md' | 'lg' | 'chat' | 'xl' | number
     /** 群/组织用方形 */
     square?: boolean
     /** 覆盖自动配色 */
@@ -60,12 +60,16 @@ const sizePx = computed(() => {
     sm: 'var(--dt-avatar-sm)',
     md: 'var(--dt-avatar-md)',
     lg: 'var(--dt-avatar-lg)',
+    chat: 'var(--dt-avatar-chat)',
     xl: 'var(--dt-avatar-xl)',
   }[props.size]
 })
 
 const fontSize = computed(() => {
-  const n = typeof props.size === 'number' ? props.size : { sm: 24, md: 32, lg: 40, xl: 56 }[props.size]
+  const n =
+    typeof props.size === 'number'
+      ? props.size
+      : { sm: 24, md: 32, lg: 40, chat: 36, xl: 56 }[props.size]
   return `${Math.round(n * 0.42)}px`
 })
 </script>

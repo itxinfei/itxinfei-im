@@ -55,7 +55,7 @@ function onOpenImage(): void {
       <span v-if="message.edited" class="edited">已编辑</span>
     </div>
 
-    <DAvatar :name="message.author" size="md" class="msg-avatar" />
+    <DAvatar :name="message.author" size="chat" class="msg-avatar" />
 
     <div class="msg-body">
       <!-- 引用回复：只展示被引用消息的摘要，点击跳回原消息；原消息撤回时后端已替换为占位文案 -->
