@@ -262,13 +262,13 @@ const emit = defineEmits<{
   height: 20px;
   border: 0;
   border-radius: var(--dt-radius-sm);
-  background: var(--dt-bg-card);
+  background: transparent;
   color: var(--dt-text-secondary);
   cursor: pointer;
 }
 
 .act:hover {
-  background: var(--dt-bg-active);
+  background: var(--dt-bg-card);
   color: var(--dt-brand);
 }
 
