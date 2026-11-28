@@ -22,11 +22,47 @@ const route = useRoute()
 const router = useRouter()
 
 const activeId = computed(() => store.state.ui.activeSessionId)
+/** 稍后处理只在本机持久化：清缓存/换设备会丢，但不影响后端会话本身 */
+const SNOOZE_KEY = 'xfim.snooze'
+const SNOOZE_MS = 60 * 60 * 1000
+function readSnooze(): Record<string, number> {
+  try {
+    const raw = localStorage.getItem(SNOOZE_KEY)
+    const map = raw ? JSON.parse(raw) : {}
+    return map && typeof map === 'object' ? (map as Record<string, number>) : {}
+  } catch {
+    return {}
+  }
+}
+function applySnooze(list: Session[]): void {
+  const map = readSnooze()
+  const now = Date.now()
+  for (const s of list) {
+    const until = map[s.id]
+    if (until && until > now) {
+      s.snoozeUntil = until
+      // 刷新后接口可能把补出来的未读冲掉；收起的会话至少保留 1 条
+      if (!s.unread) s.unread = 1
+    }
+  }
+}
 /** 会话列表：mock 模式用 seed 常量，真实模式由 /api/im/conversation/list 覆盖 */
 const sessionList = ref<Session[]>([...seedSessions])
+applySnooze(sessionList.value)
+/* 30 秒刷一次本地时间，稍后处理到点自动回列表；不轮询接口 */
+const nowTick = ref(Date.now())
+let snoozeTimer: number | undefined
+const isSnoozed = (s: Session): boolean => Boolean(s.snoozeUntil && s.snoozeUntil > nowTick.value)
+/** 主列表：稍后处理中的会话先收起，到点/手动恢复后再回来 */
+const activeSessions = computed(() => sessionList.value.filter((s) => !isSnoozed(s)))
+const snoozedSessions = computed(() =>
+  sessionList.value
+    .filter((s) => isSnoozed(s))
+    .sort((a, b) => (a.snoozeUntil ?? 0) - (b.snoozeUntil ?? 0)),
+)
 
 /** 会话未读总和同步给左栏角标：标记已读、收新消息都靠它即时更新 */
-const unreadSum = computed(() => sessionList.value.reduce((n, s) => n + (s.unread ?? 0), 0))
+const unreadSum = computed(() => activeSessions.value.reduce((n, s) => n + (s.unread ?? 0), 0))
 watch(unreadSum, setUnreadTotal, { immediate: true })
 /** 列表为空时（真实模式接口返回空）的兜底，避免模板取属性报错 */
 const EMPTY_SESSION: Session = { id: '', name: '暂无会话', group: false, subtitle: '', preview: '', time: '' }
@@ -123,6 +159,7 @@ async function refreshSessions(): Promise<void> {
   try {
     const list = await chatApi.conversations()
     if (!list.length) return
+    applySnooze(list)
     sessionList.value = list
     rememberSessionMeta(list)
     if (!list.some((s) => s.id === activeId.value)) {
@@ -715,6 +752,9 @@ watch(
 onMounted(async () => {
   rememberSessionMeta(sessionList.value)
   document.addEventListener('click', onDocClick)
+  snoozeTimer = window.setInterval(() => {
+    nowTick.value = Date.now()
+  }, 30_000)
   // 首屏就把 DING 收件箱拉回来，页签角标不用等用户点开
   void loadDings()
   if (USE_MOCK) {
@@ -784,6 +824,7 @@ onMounted(async () => {
 onUnmounted(() => {
   document.removeEventListener('click', onDocClick)
   for (const off of unsubscribers.splice(0)) off()
+  if (snoozeTimer) clearInterval(snoozeTimer)
   if (flashTimer) clearTimeout(flashTimer)
   if (noticeTimer) clearTimeout(noticeTimer)
   failedFiles.clear()
@@ -794,9 +835,9 @@ onUnmounted(() => {
 
 const tab = ref<'all' | 'unread' | 'at'>('all')
 const tabs = computed(() => [
-  { key: 'all' as const, label: '全部', count: sessionList.value.length },
-  { key: 'unread' as const, label: '未读', count: sessionList.value.filter((s) => s.unread).length },
-  { key: 'at' as const, label: '@我', count: USE_MOCK ? sessionList.value.filter((s) => s.at).length : mentionItems.value.length },
+  { key: 'all' as const, label: '全部', count: activeSessions.value.length },
+  { key: 'unread' as const, label: '未读', count: activeSessions.value.filter((s) => s.unread).length },
+  { key: 'at' as const, label: '@我', count: USE_MOCK ? activeSessions.value.filter((s) => s.at).length : mentionItems.value.length },
 ])
 
 /* ---------- DING 中心 ---------- */
@@ -963,7 +1004,7 @@ function mentionTime(iso?: string | null): string {
 }
 
 const visibleSessions = computed(() => {
-  const all = sessionList.value
+  const all = activeSessions.value
   if (tab.value === 'unread') return all.filter((s) => s.unread)
   if (tab.value === 'at') return all.filter((s) => s.at)
   return all
@@ -1003,6 +1044,12 @@ function select(id: string) {
   // 从 @/DING 面板点回某个会话，必须回到消息流，不能停在面板
   tab.value = 'all'
   dingCenterOpen.value = false
+  // 点进来就等于开始处理，稍后处理状态自动解除，避免会话从列表消失但聊天还开着
+  const s = sessionList.value.find((x) => x.id === id)
+  if (s?.snoozeUntil) {
+    delete s.snoozeUntil
+    persistSnooze()
+  }
   store.commit('ui/SET_ACTIVE_SESSION', id)
 }
 
@@ -1042,6 +1089,43 @@ async function markUnread(session: Session): Promise<void> {
     console.warn('[chat] 标未读失败', e)
     tip('标未读失败，请稍后重试')
   }
+}
+
+function persistSnooze(): void {
+  const now = Date.now()
+  const map: Record<string, number> = {}
+  for (const s of sessionList.value) {
+    if (s.snoozeUntil && s.snoozeUntil > now) map[s.id] = s.snoozeUntil
+  }
+  try {
+    localStorage.setItem(SNOOZE_KEY, JSON.stringify(map))
+  } catch {
+    /* 隐私模式禁写时只保留当前内存状态 */
+  }
+}
+
+/** 稍后处理：会话先收起来，1 小时后带着未读回来；本地持久化，刷新不丢 */
+function snooze(session: Session): void {
+  nowTick.value = Date.now()
+  session.snoozeUntil = nowTick.value + SNOOZE_MS
+  if (!session.unread) session.unread = 1
+  persistSnooze()
+  if (tab.value !== 'all') {
+    tab.value = 'all'
+    dingCenterOpen.value = false
+  }
+  tip(`「${session.name}」1 小时后提醒`)
+}
+
+function wakeSnoozed(session: Session): void {
+  delete session.snoozeUntil
+  persistSnooze()
+  tip(`「${session.name}」已恢复`)
+}
+
+function snoozeLeft(session: Session): string {
+  const mins = Math.max(1, Math.ceil(((session.snoozeUntil ?? 0) - nowTick.value) / 60_000))
+  return `${mins} 分钟后`
 }
 
 /* ---------- 会话「更多」菜单：全部走真实接口 ---------- */
@@ -1706,6 +1790,7 @@ watch(activeId, () => {
             @toggle-pin="togglePin"
             @toggle-mute="toggleMute"
             @mark-unread="markUnread"
+            @snooze="snooze"
           />
         </div>
         <div v-for="g in normalGroups" :key="g.key" class="group">
@@ -1719,7 +1804,20 @@ watch(activeId, () => {
             @toggle-pin="togglePin"
             @toggle-mute="toggleMute"
             @mark-unread="markUnread"
+            @snooze="snooze"
           />
+        </div>
+        <div v-if="tab === 'all' && snoozedSessions.length" class="group snooze-group">
+          <div class="group-title">稍后处理 ({{ snoozedSessions.length }})</div>
+          <div v-for="s in snoozedSessions" :key="s.id" class="snooze-row">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v5l3.5 2" />
+            </svg>
+            <span class="snooze-name ellipsis">{{ s.name }}</span>
+            <span class="snooze-left">{{ snoozeLeft(s) }}</span>
+            <button class="snooze-wake" type="button" @click="wakeSnoozed(s)">恢复</button>
+          </div>
         </div>
       </div>
     </aside>
@@ -2423,6 +2521,51 @@ watch(activeId, () => {
   padding: var(--dt-space-2) var(--dt-space-2) var(--dt-space-1);
   font-size: 11px;
   color: var(--dt-text-tertiary);
+}
+
+/* 稍后处理：灰底小行，只给倒计时和恢复，不抢主列表的注意力 */
+.snooze-row {
+  display: flex;
+  align-items: center;
+  gap: var(--dt-space-2);
+  margin: 0 var(--dt-space-1) var(--dt-space-1);
+  padding: var(--dt-space-2);
+  border-radius: var(--dt-radius-sm);
+  background: var(--dt-bg-panel);
+  color: var(--dt-text-tertiary);
+}
+
+.snooze-row svg {
+  flex: none;
+  width: var(--dt-space-4);
+  height: var(--dt-space-4);
+}
+
+.snooze-name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--dt-fs-xs);
+  color: var(--dt-text-secondary);
+}
+
+.snooze-left {
+  flex: none;
+  font-size: var(--dt-fs-xs);
+  color: var(--dt-text-tertiary);
+}
+
+.snooze-wake {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--dt-brand);
+  font-size: var(--dt-fs-xs);
+  cursor: pointer;
+}
+
+.snooze-wake:hover {
+  text-decoration: underline;
 }
 
 /* ---------- L3 ---------- */

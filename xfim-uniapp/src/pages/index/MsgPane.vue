@@ -61,7 +61,27 @@
         </view>
       </view>
 
-      <view v-if="!filtered.length" class="empty">
+      <view v-if="cur === 'all' && snoozedSessions.length" class="snoozed">
+        <view class="snoozed__head">
+          <text class="snoozed__title">稍后处理 {{ snoozedSessions.length }}</text>
+          <text class="snoozed__hint">到点自动回来</text>
+        </view>
+        <view
+          v-for="s in snoozedSessions"
+          :key="s.id"
+          class="snoozed__row"
+          @tap="wakeSnoozed(s)"
+        >
+          <XIcon name="clock" :size="16" color="var(--t-3)" />
+          <view class="snoozed__main">
+            <text class="snoozed__name">{{ s.name }}</text>
+            <text class="snoozed__left">{{ snoozeLeft(s) }}</text>
+          </view>
+          <text class="snoozed__wake">恢复</text>
+        </view>
+      </view>
+
+      <view v-if="!filtered.length && !(cur === 'all' && snoozedSessions.length)" class="empty">
         <XIcon name="search" :size="40" color="var(--t-4)" />
         <text class="empty__txt">{{ emptyText }}</text>
       </view>
@@ -83,6 +103,10 @@
           <text class="sact__txt">标为已读</text>
           <text class="sact__sub">清掉红点和 @ 提醒</text>
         </view>
+        <view class="sact__item" @tap="applySnooze">
+          <text class="sact__txt">稍后处理</text>
+          <text class="sact__sub">1 小时后回到列表，并挂 1 条未读</text>
+        </view>
         <view class="sact__cancel" @tap="closeSessionActs">
           <text class="sact__cancel-txt">取消</text>
         </view>
@@ -93,15 +117,26 @@
 
 <script setup lang="ts">
 import { showToast } from '@/ui/feedback'
-import { computed, ref } from 'vue'
+import { computed, onUnmounted, ref } from 'vue'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
 import XSheet from '@/components/XSheet.vue'
 import type { Session } from '@/api/types'
-import { clearUnread, markUnread, sessions } from '@/store/im'
+import { clearUnread, markUnread, sessions, snoozeSession, wakeSession } from '@/store/im'
 
 const cur = ref('all')
 const actSession = ref<Session | null>(null)
+/* 稍后处理到期不靠轮询接口：30 秒刷一次本地时间，到点自动回到列表 */
+const nowTick = ref(Date.now())
+const snoozeTimer = setInterval(() => {
+  nowTick.value = Date.now()
+}, 30_000)
+onUnmounted(() => clearInterval(snoozeTimer))
+const isSnoozed = (s: Session) => Boolean(s.snoozeUntil && s.snoozeUntil > nowTick.value)
+const activeSessions = computed(() => sessions.filter((s) => !isSnoozed(s)))
+const snoozedSessions = computed(() =>
+  sessions.filter((s) => isSnoozed(s)).sort((a, b) => (a.snoozeUntil ?? 0) - (b.snoozeUntil ?? 0)),
+)
 /* 长按在手指未抬起时就打开面板，松手产生的 tap 会落到遮罩上；250ms 内忽略关闭 */
 let suppressTapUntil = 0
 let ignoreCloseUntil = 0
@@ -117,16 +152,16 @@ const emptyText = computed(() => EMPTY[cur.value] || '暂无会话')
 
 /* 会话筛选只留「全部 / @我 / 未读」三项，文件检索走全局搜索，不再单独占一格 */
 const filters = computed(() => [
-  { key: 'all', label: '全部', badge: sessions.length },
-  { key: 'unread', label: '未读', badge: sessions.filter((s) => (s.unread || 0) > 0).length },
-  { key: 'at', label: '@我', badge: sessions.filter((s) => s.atMe).length },
+  { key: 'all', label: '全部', badge: activeSessions.value.length },
+  { key: 'unread', label: '未读', badge: activeSessions.value.filter((s) => (s.unread || 0) > 0).length },
+  { key: 'at', label: '@我', badge: activeSessions.value.filter((s) => s.atMe).length },
 ])
 
 const filtered = computed<Session[]>(() => {
-  if (cur.value === 'all') return sessions
-  if (cur.value === 'at') return sessions.filter((s) => s.atMe)
-  if (cur.value === 'unread') return sessions.filter((s) => (s.unread || 0) > 0)
-  return sessions
+  if (cur.value === 'all') return activeSessions.value
+  if (cur.value === 'at') return activeSessions.value.filter((s) => s.atMe)
+  if (cur.value === 'unread') return activeSessions.value.filter((s) => (s.unread || 0) > 0)
+  return activeSessions.value
 })
 
 function clear(s: Session) {
@@ -171,9 +206,32 @@ function applyMarkRead() {
   showToast({ title: `「${s.name}」已标为已读`, icon: 'none' })
 }
 
+function applySnooze() {
+  const s = actSession.value
+  if (!s) return
+  // 面板动作离上一次 tick 可能隔了几十秒，先对齐本地时间，倒计时才不会一上来就 61 分钟
+  nowTick.value = Date.now()
+  snoozeSession(s.id)
+  actSession.value = null
+  cur.value = 'all'
+  showToast({ title: `「${s.name}」1 小时后提醒`, icon: 'none' })
+}
+
+function snoozeLeft(s: Session) {
+  const mins = Math.max(1, Math.ceil(((s.snoozeUntil ?? 0) - nowTick.value) / 60_000))
+  return `${mins} 分钟后`
+}
+
+function wakeSnoozed(s: Session) {
+  wakeSession(s.id)
+  showToast({ title: `「${s.name}」已恢复`, icon: 'none' })
+}
+
 function openChat(s: Session) {
   // 长按松手后浏览器还会补一个 tap，不能顺势进会话，否则面板刚开就被带走
   if (Date.now() < suppressTapUntil) return
+  // 从搜索/通知进来时，稍后处理状态要自动解除，不能列表里消失但聊天还开着
+  if (isSnoozed(s)) wakeSession(s.id)
   uni.navigateTo({ url: `/pages/chat/chat?id=${s.id}` })
 }
 
@@ -414,6 +472,67 @@ function toSearch() {
 
 .sess:last-child::after {
   display: none;
+}
+
+/* 稍后处理收在列表底部：只露倒计时和恢复，不和时间线抢注意力 */
+.snoozed {
+  margin: var(--sp-2) var(--sp-3) 0;
+  padding: var(--sp-2) var(--sp-2) var(--sp-1);
+  background: var(--bg-soft);
+  border-radius: var(--r-2);
+}
+
+.snoozed__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--sp-1) var(--sp-1);
+}
+
+.snoozed__title {
+  font-size: var(--fs-12);
+  color: var(--t-2);
+}
+
+.snoozed__hint {
+  font-size: var(--fs-11);
+  color: var(--t-3);
+}
+
+.snoozed__row {
+  min-height: 88rpx;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  border-top: 1rpx solid var(--bd-2);
+}
+
+.snoozed__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2rpx;
+}
+
+.snoozed__name {
+  font-size: var(--fs-12);
+  color: var(--t-1);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.snoozed__left {
+  font-size: var(--fs-11);
+  color: var(--t-3);
+}
+
+.snoozed__wake {
+  flex: none;
+  padding: var(--sp-1) var(--sp-2);
+  font-size: var(--fs-11);
+  color: var(--c-brand);
 }
 
 .empty {

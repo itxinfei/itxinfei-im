@@ -68,6 +68,8 @@ export interface Session {
   draft?: boolean
   /** 草稿正文，切回会话时回填输入框 */
   draftText?: string
+  /** 稍后处理到期时间（毫秒），到期自动回列表并保留未读 */
+  snoozeUntil?: number
   /** 单聊头像 */
   avatar?: string
   /** 群头像拼图：取 2–4 个成员头像 */
