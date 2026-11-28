@@ -43,6 +43,8 @@ export interface ChatMessage {
   replyTo?: { id: string; author: string; summary: string }
   /** 上传中占位：上传完成前不显示下载/放大入口 */
   uploading?: boolean
+  /** 上传百分比 0–100；没有进度事件时保持 undefined，文案退回「上传中…」 */
+  uploadProgress?: number
   /** 图片占位比例，用于本地生成缩略图，不依赖外链 */
   imageRatio?: string
   imageHue?: number

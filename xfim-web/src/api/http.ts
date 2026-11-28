@@ -27,6 +27,14 @@ export class TimeoutError extends Error {
   }
 }
 
+/** 用户主动取消上传：父级据此移除占位气泡，不当成发送失败 */
+export class UploadCanceledError extends Error {
+  constructor() {
+    super('上传已取消')
+    this.name = 'UploadCanceledError'
+  }
+}
+
 export function getToken(): string {
   try {
     return localStorage.getItem(TOKEN_KEY) ?? ''
@@ -138,41 +146,80 @@ export const http = {
   /**
    * 表单上传（multipart/form-data）。
    * 不能手写 Content-Type，boundary 必须由浏览器自己加，否则后端解析失败直接 400。
-   * 超时比普通请求长：图片/文件上传受上行带宽影响，15s 对 20MB 文件不够用。
+   * 用 XHR 而不是 fetch：fetch 拿不到上行进度，也做不到用户点「取消」就真中断。
    */
-  async upload<T>(url: string, form: FormData, timeout = 120000): Promise<T> {
-    const headers: Record<string, string> = {}
-    const token = getToken()
-    if (token) headers.Authorization = `Bearer ${token}`
+  upload<T>(
+    url: string,
+    form: FormData,
+    opts: { timeout?: number; onProgress?: (percent: number) => void; signal?: AbortSignal } = {},
+  ): Promise<T> {
+    const timeout = opts.timeout ?? 120000
+    return new Promise<T>((resolve, reject) => {
+      if (opts.signal?.aborted) {
+        reject(new UploadCanceledError())
+        return
+      }
 
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), timeout)
+      const xhr = new XMLHttpRequest()
+      let settled = false
+      const cleanup = () => {
+        opts.signal?.removeEventListener('abort', onAbort)
+      }
+      const fail = (err: Error) => {
+        if (settled) return
+        settled = true
+        cleanup()
+        reject(err)
+      }
+      const onAbort = () => xhr.abort()
 
-    let res: Response
-    try {
-      res = await fetch(BASE + url, { method: 'POST', headers, body: form, signal: controller.signal })
-    } catch (e) {
-      if (e instanceof DOMException && e.name === 'AbortError') throw new TimeoutError()
-      throw new ApiError('上传失败，服务端可能未启动')
-    } finally {
-      clearTimeout(timer)
-    }
+      xhr.open('POST', BASE + url)
+      const token = getToken()
+      if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`)
+      xhr.timeout = timeout
+      opts.signal?.addEventListener('abort', onAbort, { once: true })
 
-    if (res.status === 401) {
-      clearToken()
-      throw new ApiError('登录状态已失效，请重新登录', 401)
-    }
+      xhr.upload.onprogress = (e) => {
+        if (!e.lengthComputable || !e.total) return
+        opts.onProgress?.(Math.min(100, Math.round((e.loaded / e.total) * 100)))
+      }
+      xhr.onabort = () => fail(new UploadCanceledError())
+      xhr.ontimeout = () => fail(new TimeoutError())
+      xhr.onerror = () => fail(new ApiError('上传失败，服务端可能未启动'))
 
-    let json: Envelope<T> | null = null
-    try {
-      json = (await res.json()) as Envelope<T>
-    } catch {
-      throw new ApiError(`响应解析失败（HTTP ${res.status}）`, res.status)
-    }
-    if (!res.ok) {
-      throw new ApiError(json?.msg ?? json?.message ?? `上传失败（HTTP ${res.status}）`, res.status)
-    }
-    if (typeof json?.code === 'number' && json.code !== 200) throw new ApiError(json.msg ?? '上传失败', json.code)
-    return (json?.data ?? json) as T
+      xhr.onload = () => {
+        if (settled) return
+        if (xhr.status === 401) {
+          clearToken()
+          fail(new ApiError('登录状态已失效，请重新登录', 401))
+          return
+        }
+        let json: Envelope<T> | null = null
+        try {
+          json = JSON.parse(xhr.responseText) as Envelope<T>
+        } catch {
+          fail(new ApiError(`响应解析失败（HTTP ${xhr.status}）`, xhr.status))
+          return
+        }
+        if (xhr.status < 200 || xhr.status >= 300) {
+          fail(new ApiError(json?.msg ?? json?.message ?? `上传失败（HTTP ${xhr.status}）`, xhr.status))
+          return
+        }
+        if (typeof json?.code === 'number' && json.code !== 200) {
+          fail(new ApiError(json.msg ?? '上传失败', json.code))
+          return
+        }
+        if (settled) return
+        settled = true
+        cleanup()
+        resolve((json?.data ?? json) as T)
+      }
+
+      try {
+        xhr.send(form)
+      } catch {
+        fail(new ApiError('上传失败，浏览器未能发起请求'))
+      }
+    })
   },
 }

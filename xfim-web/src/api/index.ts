@@ -6,7 +6,7 @@
  *
  * 路径约定：IM 接口自带 /api 前缀（/api/im/*），若依原生接口无前缀（/login、/getInfo）。
  */
-import { http, getToken, setToken, clearToken, ApiError } from './http'
+import { http, getToken, setToken, clearToken, ApiError, UploadCanceledError } from './http'
 export { realtime, type ImRealtime, type RealtimeStatus } from './ws'
 import type {
   ChatMessage,
@@ -627,9 +627,15 @@ export interface UploadedFile {
 
 export const fileApi = {
   /** 表单上传（multipart），后端落对象存储并返回 fileId + 预签名地址 */
-  async upload(file: File): Promise<UploadedFile> {
+  async upload(file: File, opts: { signal?: AbortSignal; onProgress?: (percent: number) => void } = {}): Promise<UploadedFile> {
     if (USE_MOCK) {
-      await wait(300)
+      // mock 也走分段进度，验收能看到「上传中 45%」和取消；真实上传由 XHR 上报
+      for (const p of [8, 26, 48, 72, 90, 100]) {
+        if (opts.signal?.aborted) throw new UploadCanceledError()
+        opts.onProgress?.(p)
+        await wait(90)
+      }
+      if (opts.signal?.aborted) throw new UploadCanceledError()
       return {
         fileId: `mock-${Date.now()}`,
         fileName: file.name,
@@ -649,7 +655,7 @@ export const fileApi = {
       fileExtension?: string
       fileUrl?: string | null
       thumbUrl?: string | null
-    }>('/api/im/file/upload', form)
+    }>('/api/im/file/upload', form, { signal: opts.signal, onProgress: opts.onProgress })
     if (!raw?.fileId) throw new Error('上传未返回 fileId')
     return {
       fileId: String(raw.fileId),

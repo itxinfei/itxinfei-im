@@ -11,7 +11,7 @@ import Composer from '@/components/chat/Composer.vue'
 import SearchPanel from '@/components/chat/SearchPanel.vue'
 import { messagesOf, sessions as seedSessions, TODAY, type ChatMessage, type Session } from '@/mock'
 import { USE_MOCK, authApi, chatApi, contactApi, dingApi, fileApi, fileKindOfName, mapMessage, mentionApi, realtime, type CreateConversationInput, type MentionItem, type MentionableUser, type RealtimeStatus } from '@/api'
-import { getToken } from '@/api/http'
+import { getToken, UploadCanceledError } from '@/api/http'
 import type { DingItem, ConversationMember } from '@/api/types'
 import type { RootState } from '@/store'
 import { pendingSessionId, rememberSessionMeta, setCurrentUserId } from '@/realtime/desktopNotification'
@@ -95,6 +95,15 @@ function rememberLocalMessage(msg: ChatMessage): void {
   const list = localSent.get(msg.sessionId) ?? []
   list.push(msg)
   localSent.set(msg.sessionId, list)
+}
+
+/** 上传取消/气泡撤掉后，本地 mock 副本也要摘掉，否则切回会话又冒出来 */
+function forgetLocalMessage(msg: ChatMessage): void {
+  if (!USE_MOCK) return
+  const list = localSent.get(msg.sessionId)
+  if (!list) return
+  const idx = list.findIndex((m) => m.id === msg.id)
+  if (idx >= 0) list.splice(idx, 1)
 }
 
 /** 发送后同步会话列表：预览、时间、草稿、未读都要跟着变，否则左栏一直显示旧消息 */
@@ -778,6 +787,8 @@ onUnmounted(() => {
   if (flashTimer) clearTimeout(flashTimer)
   if (noticeTimer) clearTimeout(noticeTimer)
   failedFiles.clear()
+  uploadTasks.forEach((c) => c.abort())
+  uploadTasks.clear()
   // 不关实时连接：连接由 App 持有，离开聊天页仍要收新消息通知
 })
 
@@ -1163,6 +1174,8 @@ interface FailedFilePayload {
   replyTo?: ChatMessage['replyTo']
 }
 const failedFiles = new Map<string, FailedFilePayload>()
+/** 上传中的 AbortController：按本地气泡 id 存，点取消能真断 XHR，不只是改 UI */
+const uploadTasks = new Map<string, AbortController>()
 
 async function send(text: string, mentions: MentionableUser[] = []) {
   const clientMsgId = `c-${Date.now()}-${seq++}`
@@ -1260,6 +1273,11 @@ async function onPickFile(file: File, mode: 'image' | 'file'): Promise<void> {
   const isImage = mode === 'image' && file.type.startsWith('image/')
   const localUrl = isImage ? URL.createObjectURL(file) : undefined
   const clientMsgId = `c-${Date.now()}-${seq++}`
+  // 取消上传要把左栏预览恢复成上一条，不能留下一个不存在的文件摘要
+  const sessionBefore = sessionList.value.find((s) => s.id === convId)
+  const prevSummary = sessionBefore
+    ? { preview: sessionBefore.preview, subtitle: sessionBefore.subtitle, time: sessionBefore.time }
+    : null
   // 引用只认服务端已落库的消息 id：本地未回填的 tmp-id 发给后端会找不到原消息
   // 引用只认服务端已落库消息 id；mock 下保留 m-* id，方便验收整条引用链路
   const replyTo =
@@ -1276,24 +1294,31 @@ async function onPickFile(file: File, mode: 'image' | 'file'): Promise<void> {
     fileUrl: localUrl,
     thumbUrl: localUrl,
     uploading: true,
+    uploadProgress: 0,
     time: '刚刚',
     sentAt: Date.now(),
     replyTo: replyTo ? { ...replyTo } : undefined,
-    read: '上传中',
+    read: '',
   })
   feed.value.push(optimistic)
   rememberLocalMessage(optimistic)
   touchSessionAfterSend(optimistic)
   nextTick(scrollToBottom)
   const localId = optimistic.id
-  if (USE_MOCK) {
-    optimistic.uploading = false
-    optimistic.read = '送达'
-    return
-  }
+  const controller = new AbortController()
+  uploadTasks.set(localId, controller)
 
   try {
-    const up = await fileApi.upload(file)
+    const up = await fileApi.upload(file, {
+      signal: controller.signal,
+      onProgress: (p) => {
+        optimistic.uploadProgress = p
+      },
+    })
+    uploadTasks.delete(localId)
+    optimistic.uploading = false
+    optimistic.uploadProgress = 100
+    optimistic.read = '发送中'
     // 文件消息的 content 传文件名：后端 ImMessageSendRequest.content 是 @NotBlank
     const vo = await chatApi.send(convId, up.fileName, clientMsgId, {
       type: isImage ? 'IMAGE' : 'FILE',
@@ -1321,6 +1346,21 @@ async function onPickFile(file: File, mode: 'image' | 'file'): Promise<void> {
     failedFiles.delete(localId)
     quoteTarget.value = null
   } catch (e) {
+    uploadTasks.delete(localId)
+    if (e instanceof UploadCanceledError) {
+      const idx = feed.value.findIndex((m) => m.id === localId)
+      if (idx >= 0) feed.value.splice(idx, 1)
+      forgetLocalMessage(optimistic)
+      failedFiles.delete(localId)
+      // 左栏摘要只回滚到取消前那一条，期间又发了别的消息就不动，避免把新消息摘要冲掉
+      if (sessionBefore && prevSummary && sessionBefore.preview === previewOfMessage(optimistic)) {
+        sessionBefore.preview = prevSummary.preview
+        sessionBefore.subtitle = prevSummary.subtitle
+        sessionBefore.time = prevSummary.time
+      }
+      if (localUrl) URL.revokeObjectURL(localUrl)
+      return
+    }
     console.warn('[chat] 文件发送失败', e)
     optimistic.uploading = false
     optimistic.read = '发送失败'
@@ -1333,6 +1373,12 @@ async function onPickFile(file: File, mode: 'image' | 'file'): Promise<void> {
       window.setTimeout(() => URL.revokeObjectURL(stale), 5000)
     }
   }
+}
+
+function cancelUpload(m: ChatMessage): void {
+  if (!m.uploading) return
+  const controller = uploadTasks.get(m.id)
+  if (controller) controller.abort()
 }
 
 function openImage(m: ChatMessage): void {
@@ -1884,6 +1930,7 @@ watch(activeId, () => {
                   @forward="openForward"
                   @jump-quote="jumpToMessage"
                   @retry="retryMessage"
+                  @cancel-upload="cancelUpload"
                 />
               </template>
             </template>
