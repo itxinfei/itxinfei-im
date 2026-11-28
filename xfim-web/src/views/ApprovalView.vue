@@ -142,6 +142,13 @@ async function submitCreate() {
 function statusText(s: ApprovalItem['status']) {
   return s === 'pending' ? '待处理' : s === 'approved' ? '已通过' : '已拒绝'
 }
+
+/* 金额/预算只是明细字段之一，列表里只展示一行「标签 + 值」，
+   宽窗靠右对齐，窄窗掉到标题下方（见 .ap-amount 的响应式规则）。 */
+function amountText(i: ApprovalItem) {
+  const f = i.fields.find((x) => x.label === '金额' || x.label === '预算')
+  return f ? `${f.label} ${f.value}` : ''
+}
 </script>
 
 <template>
@@ -221,13 +228,13 @@ function statusText(s: ApprovalItem['status']) {
 
           <span class="ap-main">
             <span class="ap-title">
-              {{ i.title }}
+              <span class="ap-title-text">{{ i.title }}</span>
               <span v-if="i.urgent" class="urgent">加急</span>
             </span>
             <span class="ap-meta">{{ i.applicant }}<span v-if="i.dept"> · {{ i.dept }}</span> · {{ i.submittedAt }}</span>
           </span>
 
-          <span class="ap-amount">{{ i.fields.find((f) => f.label === '金额' || f.label === '预算')?.value ?? '' }}</span>
+          <span v-if="amountText(i)" class="ap-amount">{{ amountText(i) }}</span>
 
           <span class="status-chip" :class="`st-${i.status}`">{{ statusText(i.status) }}</span>
 
@@ -459,7 +466,7 @@ function statusText(s: ApprovalItem['status']) {
   padding: 0 5px;
   border-radius: var(--dt-radius-full);
   background: var(--dt-danger);
-  color: #fff;
+  color: var(--dt-text-inverse);
   font-size: 11px;
   line-height: 18px;
   text-align: center;
@@ -559,7 +566,9 @@ function statusText(s: ApprovalItem['status']) {
 
 .ap-row {
   display: grid;
-  grid-template-columns: 40px minmax(200px, 1fr) 180px 72px 132px;
+  /* 下限合计 370px + 间距 48px，1400 以下由媒体查询再收紧，
+     最窄档改成两列两行（见文件末尾 @media）。 */
+  grid-template-columns: 36px minmax(0, 1fr) 160px 60px 112px;
   align-items: center;
   gap: var(--dt-space-3);
   width: 100%;
@@ -599,10 +608,16 @@ function statusText(s: ApprovalItem['status']) {
 .ap-title {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--dt-space-1);
+  min-width: 0;
   font-size: var(--dt-fs-sm);
   font-weight: var(--dt-fw-medium);
   color: var(--dt-text-primary);
+}
+
+/* 标题文本单独成项，否则 flex 子项 min-width:auto 会顶住「加急」徽标不收缩 */
+.ap-title-text {
+  min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -619,6 +634,10 @@ function statusText(s: ApprovalItem['status']) {
 }
 
 .ap-meta {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-size: 11px;
   color: var(--dt-text-secondary);
 }
@@ -629,9 +648,9 @@ function statusText(s: ApprovalItem['status']) {
   font-variant-numeric: tabular-nums;
   text-align: right;
   padding-right: var(--dt-space-2);
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  line-height: var(--dt-lh-tight);
+  /* 「¥3,200（交通 + 住宿）」这类带备注的金额换行展示，不做一刀切省略 */
+  overflow-wrap: anywhere;
 }
 
 .status-chip {
@@ -963,17 +982,17 @@ function statusText(s: ApprovalItem['status']) {
   color: var(--dt-purple);
 }
 
-/* 1400 以下详情占第三列时，主区不够 680px；先收紧金额和操作列，
+/* 1400 以下详情占第三列时，主区变窄；先收紧金额和操作列，
    保留「查看 / 审批」，避免 1280/1366 打开详情后按钮被裁掉。 */
 @media (max-width: 1400px) {
   .ap-row {
-    grid-template-columns: 36px minmax(0, 1fr) 150px 64px 128px;
+    grid-template-columns: 36px minmax(0, 1fr) 148px 56px 92px;
     gap: var(--dt-space-2);
   }
 
   .ap-actions .d-button {
     min-width: 0;
-    padding-inline: 8px;
+    padding-inline: var(--dt-space-2);
   }
 }
 
@@ -1007,12 +1026,48 @@ function statusText(s: ApprovalItem['status']) {
   }
 }
 
-/* 900 宽窗口下五行网格需要 680px，主区只有 536px，会把状态和按钮整列挤出屏幕。
-   收窄金额和操作列，并隐藏重复的「查看」入口——整行本来就可点开详情。 */
+/* 窄窗（Electron 最小 720）：左栏 260 + 列表内边距后主区只剩约 340px，
+   五行网格会把标题压成 3px 竖排。改成两列两行：图标跨两行，中列放标题/申请人，
+   金额落到中列第二行，右列上状态、下操作；隐藏的「查看」与整行点击重复。 */
 @media (max-width: 1020px) {
   .ap-row {
-    grid-template-columns: 36px minmax(0, 1fr) 160px 64px 64px;
-    gap: var(--dt-space-2);
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    gap: var(--dt-space-1) var(--dt-space-2);
+  }
+
+  .ap-row .type-icon {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    width: 32px;
+    height: 32px;
+  }
+
+  .ap-main {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .ap-amount {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: start;
+    padding-right: 0;
+    text-align: left;
+    font-size: var(--dt-fs-xs);
+  }
+
+  .status-chip {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .ap-actions {
+    grid-column: 3;
+    grid-row: 2;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--dt-space-1);
   }
 
   .ap-actions .ap-view {

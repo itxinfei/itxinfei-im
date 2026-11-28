@@ -600,7 +600,7 @@ onMounted(async () => {
   padding: 0 5px;
   border-radius: var(--dt-radius-full);
   background: var(--dt-unread);
-  color: #fff;
+  color: var(--dt-text-inverse);
   font-size: 11px;
   line-height: 18px;
   text-align: center;
@@ -1050,7 +1050,7 @@ onMounted(async () => {
   color: var(--dt-text-regular);
 }
 
-/* 窄窗（Electron 最小 900）：主区只剩 544px，手机列挤掉操作列，先隐藏手机 */
+/* 窄窗：隐藏手机列（下沉到详情），主区不再被五列撑爆 */
 @media (max-width: 1180px) {
   .table-head,
   .row {
@@ -1060,6 +1060,16 @@ onMounted(async () => {
   .phone,
   .cell-phone {
     display: none;
+  }
+}
+
+/* 720–900：左栏 260 + 列表内边距后主区只剩约 350px，四列下限合计 426px 仍溢出。
+   同步收窄姓名/职位/部门的下限，保证操作列不被挤出容器。 */
+@media (max-width: 900px) {
+  .table-head,
+  .row {
+    grid-template-columns: minmax(104px, 1.4fr) minmax(60px, 1fr) minmax(64px, 1fr) 52px;
+    gap: var(--dt-space-2);
   }
 }
 

@@ -461,7 +461,7 @@ onMounted(async () => {
   padding: 0 5px;
   border-radius: var(--dt-radius-full);
   background: var(--dt-danger);
-  color: #fff;
+  color: var(--dt-text-inverse);
   font-size: 11px;
   line-height: 18px;
   text-align: center;
@@ -759,7 +759,9 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   gap: var(--dt-space-2);
-  width: 320px;
+  /* 固定 320px 在窄阅读区会横向溢出，改为跟随容器、上限 320 */
+  width: 100%;
+  max-width: 320px;
   padding: var(--dt-space-2);
   margin-bottom: var(--dt-space-1);
   border-radius: var(--dt-radius-md);
@@ -944,6 +946,19 @@ onMounted(async () => {
   }
   .list-panel {
     width: 300px;
+  }
+}
+
+/* 720–1023：邮箱是三栏，左栏 208 + 列表 300 后阅读区只剩 150px左右，
+   附件卡片和正文必然溢出。隐藏文件夹栏（列表头仍可切换文件夹），
+   把宽度全部留给列表 + 阅读区；1024 起恢复三栏。 */
+@media (max-width: 1023px) {
+  .l2-panel {
+    display: none;
+  }
+
+  .reader-head {
+    padding: var(--dt-space-4) var(--dt-space-4) var(--dt-space-3);
   }
 }
 </style>
