@@ -3,6 +3,13 @@
  * 约定：所有页面共用同一份数据源，日期/未读/计数只从这里取，页面内不再写死。
  */
 import reviewBoard from '@/assets/mock/review-board.jpg'
+import avatarZhang from '@/assets/avatars/zhang-san.jpg'
+import avatarLi from '@/assets/avatars/li-si.jpg'
+import avatarWang from '@/assets/avatars/wang-wu.jpg'
+import avatarZhao from '@/assets/avatars/zhao-liu.jpg'
+import avatarChen from '@/assets/avatars/chen-qi.jpg'
+import avatarZhou from '@/assets/avatars/zhou-ba.jpg'
+import avatarSelf from '@/assets/avatars/self.jpg'
 
 export type MessageKind = 'text' | 'image' | 'file' | 'system'
 
@@ -19,6 +26,8 @@ export interface ChatMessage {
   time: string
   /** 发送时间（毫秒），撤回时限按它判断；老数据可能没有 */
   sentAt?: number
+  /** 发送者头像；没有时回退首字 */
+  avatar?: string
   read?: string
   edited?: boolean
   fileName?: string
@@ -55,6 +64,12 @@ export interface Session {
   draft?: boolean
   /** 草稿正文，切回会话时回填输入框 */
   draftText?: string
+  /** 单聊头像 */
+  avatar?: string
+  /** 群头像拼图：取 2–4 个成员头像 */
+  faces?: string[]
+  /** 系统账号固定图标 */
+  icon?: 'bell' | 'heart'
 }
 
 /** 统一的「今天」，页面只引用这里，避免多页日期打架；按运行时的系统日期算，不写死 */
@@ -85,6 +100,7 @@ export const sessions: Session[] = [
     at: true,
     pinned: true,
     draft: true,
+    faces: [avatarZhang, avatarLi, avatarWang, avatarZhao],
   },
   {
     id: 's-2',
@@ -97,6 +113,7 @@ export const sessions: Session[] = [
     unread: 12,
     muted: true,
     pinned: true,
+    faces: [avatarWang, avatarChen, avatarZhang, avatarZhou],
   },
   {
     id: 's-3',
@@ -107,6 +124,7 @@ export const sessions: Session[] = [
     time: '14:20',
     unread: 1,
     pinned: true,
+    avatar: avatarLi,
   },
   {
     id: 's-4',
@@ -115,6 +133,7 @@ export const sessions: Session[] = [
     subtitle: '单聊',
     preview: '好的，没问题',
     time: '12:05',
+    avatar: avatarWang,
   },
   {
     id: 's-5',
@@ -124,6 +143,7 @@ export const sessions: Session[] = [
     preview: '你有 3 条未确认的 DING',
     time: '昨天',
     unread: 3,
+    icon: 'bell',
   },
   {
     id: 's-6',
@@ -134,6 +154,7 @@ export const sessions: Session[] = [
     preview: '[待办] 修复 iOS 兼容性',
     time: '昨天',
     unread: 5,
+    faces: [avatarChen, avatarZhao, avatarZhou, avatarZhang],
   },
   {
     id: 's-7',
@@ -142,6 +163,7 @@ export const sessions: Session[] = [
     subtitle: '单聊',
     preview: '[视频] 3分28秒视频',
     time: '昨天',
+    avatar: avatarZhao,
   },
   {
     id: 's-8',
@@ -150,6 +172,7 @@ export const sessions: Session[] = [
     subtitle: '系统账号',
     preview: '你的请假申请已通过',
     time: '周一',
+    icon: 'heart',
   },
 ]
 
@@ -167,6 +190,7 @@ export const messages: ChatMessage[] = [
     sessionId: 's-1',
     author: '张三',
     role: '产品经理',
+    avatar: avatarZhang,
     kind: 'text',
     text: '需求文档更新了，增加了三个核心场景的交互细节。大家看一下有没有问题，下午 4 点前给出反馈～',
     time: '14:01',
@@ -177,6 +201,7 @@ export const messages: ChatMessage[] = [
     sessionId: 's-1',
     author: '我',
     self: true,
+    avatar: avatarSelf,
     kind: 'text',
     text: '收到，准备好交互稿午餐前发群里',
     time: '14:05',
@@ -188,6 +213,7 @@ export const messages: ChatMessage[] = [
     sessionId: 's-1',
     author: '张三',
     role: '产品经理',
+    avatar: avatarZhang,
     kind: 'file',
     fileName: '需求文档 v3.2.pdf',
     fileSize: '2.3 MB',
@@ -199,6 +225,7 @@ export const messages: ChatMessage[] = [
     sessionId: 's-1',
     author: '我',
     self: true,
+    avatar: avatarSelf,
     kind: 'image',
     imageRatio: '16 / 10',
     thumbUrl: reviewBoard,
@@ -211,6 +238,7 @@ export const messages: ChatMessage[] = [
     sessionId: 's-1',
     author: '王五',
     role: '后端工程师',
+    avatar: avatarWang,
     kind: 'text',
     text: '@我 接口文档第 7 页的分页参数改成了 page/size，前端记得同步。',
     time: '14:20',
@@ -220,6 +248,7 @@ export const messages: ChatMessage[] = [
     sessionId: 's-1',
     author: '李四',
     role: 'UI 设计师',
+    avatar: avatarLi,
     kind: 'text',
     text: '@我 你看下第 7 页那个按钮的样式，我按 new token 调整过了，蓝色用的是 brand 主色。',
     time: '14:33',
@@ -229,6 +258,7 @@ export const messages: ChatMessage[] = [
     sessionId: 's-2',
     author: '王五',
     role: '后端工程师',
+    avatar: avatarWang,
     kind: 'text',
     text: '网关升到 4.1.2 之后，WebSocket 心跳要改成 30s，不然会被 LB 掐断。',
     time: '13:02',
@@ -238,6 +268,7 @@ export const messages: ChatMessage[] = [
     sessionId: 's-2',
     author: '我',
     self: true,
+    avatar: avatarSelf,
     kind: 'text',
     text: '收到，我这边把前端重连退避改成 1s/2s/4s。',
     time: '13:08',
@@ -254,4 +285,5 @@ export const me = {
   name: '架构师',
   role: '前端工程师',
   account: 'me',
+  avatar: avatarSelf,
 }
