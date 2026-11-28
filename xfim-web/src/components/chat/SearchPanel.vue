@@ -4,11 +4,13 @@ import DAvatar from '../base/DAvatar.vue'
 import { chatApi } from '../../api'
 import type { SearchHit } from '../../api'
 
-const props = defineProps<{ conversationId: string }>()
-const emit = defineEmits<{ close: []; jump: [id: string] }>()
+const props = defineProps<{ conversationId: string; titles?: Record<string, string> }>()
+const emit = defineEmits<{ close: []; jump: [id: string, conversationId: string] }>()
 
 const PAGE_SIZE = 20
 const keyword = ref('')
+/** 本会话 / 全部会话：默认当前会话，找旧消息时才扩大到全部 */
+const scope = ref<'current' | 'all'>('current')
 /** 真正发起本次搜索的词：输入框可能已经改了，高亮必须跟着结果走 */
 const activeKeyword = ref('')
 const items = ref<SearchHit[]>([])
@@ -40,7 +42,10 @@ async function run(reset: boolean): Promise<void> {
   error.value = ''
   activeKeyword.value = kw
   try {
-    const res = await chatApi.searchMessages(props.conversationId, kw, target, PAGE_SIZE)
+    const res =
+      scope.value === 'all'
+        ? await chatApi.searchGlobal(kw, target, PAGE_SIZE)
+        : await chatApi.searchMessages(props.conversationId, kw, target, PAGE_SIZE)
     if (mine !== seq) return
     page.value = target
     total.value = res.total
@@ -64,6 +69,17 @@ watch(keyword, (value) => {
   }
   timer = setTimeout(() => void run(true), 300)
 })
+
+function setScope(next: 'current' | 'all'): void {
+  if (scope.value === next) return
+  scope.value = next
+  if (keyword.value.trim()) void run(true)
+}
+
+/** 跨会话结果需要告诉用户"这条在哪个会话"，跳转也要带上会话 id */
+function conversationName(hit: SearchHit): string {
+  return hit.conversationName || props.titles?.[hit.conversationId] || '其他会话'
+}
 
 onMounted(() => {
   void nextTick(() => inputRef.value?.focus())
@@ -138,7 +154,7 @@ function typeLabel(hit: SearchHit): string {
         v-model="keyword"
         class="input"
         type="text"
-        placeholder="输入关键词，回车搜索"
+        :placeholder="scope === 'all' ? '在所有会话中搜索' : '输入关键词，回车搜索'"
         @keyup.enter="run(true)"
       />
       <button v-if="keyword" class="clear" type="button" aria-label="清空" @click="keyword = ''">
@@ -146,15 +162,38 @@ function typeLabel(hit: SearchHit): string {
       </button>
     </div>
 
+    <div class="scope" role="tablist" aria-label="搜索范围">
+      <button
+        type="button"
+        role="tab"
+        :aria-selected="scope === 'current'"
+        :class="{ active: scope === 'current' }"
+        @click="setScope('current')"
+      >
+        本会话
+      </button>
+      <button
+        type="button"
+        role="tab"
+        :aria-selected="scope === 'all'"
+        :class="{ active: scope === 'all' }"
+        @click="setScope('all')"
+      >
+        全部会话
+      </button>
+    </div>
+
     <div class="body">
-      <p v-if="!keyword.trim()" class="hint">输入关键词搜索本会话消息，点结果可跳转到原消息。</p>
+      <p v-if="!keyword.trim()" class="hint">
+        {{ scope === 'all' ? '输入关键词，在所有会话里找消息和文件，点结果直接跳过去。' : '输入关键词搜索本会话消息，点结果可跳转到原消息。' }}
+      </p>
       <p v-else-if="error" class="hint error">{{ error }}</p>
       <p v-else-if="loading && !items.length" class="hint">搜索中…</p>
       <p v-else-if="searched && !items.length" class="hint">没有找到「{{ activeKeyword }}」相关消息。</p>
 
       <ul v-else class="list">
         <li v-for="hit in items" :key="hit.id">
-          <button class="hit" type="button" @click="emit('jump', hit.id)">
+          <button class="hit" type="button" @click="emit('jump', hit.id, hit.conversationId)">
             <DAvatar :name="hit.senderName || '?'" size="md" />
             <div class="hit-main">
               <div class="hit-top">
@@ -162,6 +201,7 @@ function typeLabel(hit: SearchHit): string {
                 <span v-if="typeLabel(hit)" class="tag">{{ typeLabel(hit) }}</span>
                 <span class="time">{{ shortTime(hit.sendTime) }}</span>
               </div>
+              <div v-if="scope === 'all'" class="where">{{ conversationName(hit) }}</div>
               <div class="snippet">
                 <template v-for="(seg, i) in segments(hit.snippet)" :key="i">
                   <span v-if="seg.hit" class="hl">{{ seg.text }}</span>
@@ -273,6 +313,34 @@ function typeLabel(hit: SearchHit): string {
   padding: 0;
 }
 
+/* 搜索范围分段：本会话是默认，全部会话用来找"记得内容但忘了在哪"的消息 */
+.scope {
+  display: flex;
+  gap: 2px;
+  margin: 0 var(--dt-space-4) var(--dt-space-2);
+  padding: 2px;
+  border-radius: var(--dt-radius-md);
+  background: var(--dt-bg-panel);
+}
+
+.scope button {
+  flex: 1;
+  height: 26px;
+  border: none;
+  border-radius: var(--dt-radius-sm);
+  background: transparent;
+  color: var(--dt-text-secondary);
+  font-size: var(--dt-fs-sm);
+  cursor: pointer;
+}
+
+.scope button.active {
+  background: var(--dt-bg-card);
+  color: var(--dt-brand);
+  font-weight: var(--dt-fw-medium);
+  box-shadow: var(--dt-shadow-1);
+}
+
 .body {
   flex: 1;
   min-height: 0;
@@ -350,6 +418,15 @@ function typeLabel(hit: SearchHit): string {
   font-size: var(--dt-fs-xs);
   color: var(--dt-text-tertiary);
   white-space: nowrap;
+}
+
+.where {
+  margin-bottom: var(--dt-space-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--dt-fs-xs);
+  color: var(--dt-text-tertiary);
 }
 
 .snippet {

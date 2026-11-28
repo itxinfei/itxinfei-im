@@ -500,6 +500,18 @@ public class ImConversationServiceImpl implements ImConversationService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    public void markAsUnread(Long userId, Long conversationId) {
+        assertConversationAccess(conversationId, userId);
+        ensureUserSession(conversationId, userId);
+        // 只把标记写回 1 条：不伪造具体消息，也不回退 lastReadMessageId，
+        // 用户打开会话后仍由正常已读链路清掉
+        imUserSessionMapper.updateUnreadCount(userId, conversationId, 1);
+        imConversationMemberMapper.updateUnreadCount(conversationId, userId, 1);
+        clearConversationListCache(userId);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
     public void updateDraft(Long userId, Long conversationId, String draftContent) {
         // 草稿存在 im_user_session，行不存在时那条 UPDATE 会静默丢稿：先校验会话归属，再确保行存在
         assertConversationAccess(conversationId, userId);

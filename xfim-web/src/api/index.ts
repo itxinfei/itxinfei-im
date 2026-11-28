@@ -66,6 +66,13 @@ function toClock(value?: string): string {
   return v.slice(11, 16) || v.slice(0, 5)
 }
 
+/** 会话最后消息的完整时间：左栏按今天/昨天/更早分组，不能只靠 HH:mm 猜 */
+function toEpoch(value?: string | null): number | undefined {
+  if (!value) return undefined
+  const t = new Date(value.replace(' ', 'T')).getTime()
+  return Number.isFinite(t) ? t : undefined
+}
+
 /** 会话列表里 lastMessage 可能是纯文本，也可能是完整消息对象，统一压成一行预览 */
 function previewOf(raw: RawConversation): string {
   const lm = raw.lastMessage
@@ -93,6 +100,7 @@ export function mapConversation(raw: RawConversation): Session {
     subtitle: preview,
     preview,
     time: toClock(raw.lastMessageTime),
+    lastAt: toEpoch(raw.lastMessageTime),
     unread: raw.unreadCount || undefined,
     at: Boolean(raw.hasMention),
     pinned: Boolean(raw.pinned ?? raw.isPinned),
@@ -251,6 +259,8 @@ function stripEm(text: string | null | undefined): string {
 export interface SearchHit {
   id: string
   conversationId: string
+  /** 跨会话搜索时告诉用户这条在哪个会话；会话内搜索可不传 */
+  conversationName?: string
   senderName: string
   snippet: string
   sendTime: string
@@ -395,6 +405,9 @@ export const chatApi = {
         conversationId: sessionId,
         content,
         type: meta?.type ?? 'TEXT',
+        senderName: '我',
+        isSelf: true,
+        createdAt: new Date().toISOString(),
         fileId: meta?.fileId,
         fileName: meta?.fileName,
         fileSize: meta?.fileSize,
@@ -420,28 +433,40 @@ export const chatApi = {
   async searchMessages(sessionId: string, keyword: string, pageNum = 1, pageSize = 20): Promise<SearchPage> {
     if (USE_MOCK) {
       await wait()
-      const pool = messagesOf(sessionId).length ? messagesOf(sessionId) : messages
+      const pool = sessionId
+        ? messagesOf(sessionId).length
+          ? messagesOf(sessionId)
+          : messages.filter((m) => String(m.sessionId ?? '') === sessionId)
+        : sessions.flatMap((s) =>
+            messagesOf(s.id).length
+              ? messagesOf(s.id).map((m) => ({ ...m, sessionId: String(m.sessionId ?? s.id) }))
+              : messages.filter((m) => String(m.sessionId ?? '') === s.id),
+          )
       const lower = keyword.toLowerCase()
       const matched = pool.filter(
         (m) => (m.text ?? '').toLowerCase().includes(lower) || (m.fileName ?? '').toLowerCase().includes(lower),
       )
+      const start = (pageNum - 1) * pageSize
       return {
         total: matched.length,
         pageNum,
         pageSize,
-        totalPages: 1,
-        items: matched.map((m) => ({
-          id: String(m.id),
-          conversationId: String(m.sessionId ?? sessionId),
-          senderName: m.self ? '我' : (m.author ?? '未知用户'),
-          snippet: (m.text ?? m.fileName ?? '').slice(0, 160),
-          sendTime: m.time ?? '',
-          isSelf: Boolean(m.self),
-          type: m.kind === 'image' ? 'IMAGE' : m.kind === 'file' ? 'FILE' : 'TEXT',
-        })),
+        totalPages: Math.max(1, Math.ceil(matched.length / pageSize)),
+        items: matched.slice(start, start + pageSize).map((m) => {
+          const cid = String(m.sessionId ?? sessionId)
+          return {
+            id: String(m.id),
+            conversationId: cid,
+            conversationName: sessions.find((s) => s.id === cid)?.name,
+            senderName: m.self ? '我' : (m.author ?? '未知用户'),
+            snippet: (m.text ?? m.fileName ?? '').slice(0, 160),
+            sendTime: m.time ?? '',
+            isSelf: Boolean(m.self),
+            type: m.kind === 'image' ? 'IMAGE' : m.kind === 'file' ? 'FILE' : 'TEXT',
+          }
+        }),
       }
     }
-    const conversationId = Number(sessionId)
     const raw = await http.post<{
       total?: number
       pageNum?: number
@@ -450,6 +475,7 @@ export const chatApi = {
       items?: Array<{
         id?: number | string
         conversationId?: number | string
+        conversationName?: string
         senderName?: string
         type?: string
         content?: string
@@ -458,7 +484,8 @@ export const chatApi = {
         isSelf?: boolean
       }>
     }>('/api/im/message/search', {
-      conversationId: Number.isFinite(conversationId) ? conversationId : sessionId,
+      // 会话 id 传空就是跨会话检索；后端 conversationId 可空，并按 userId 限定可见会话
+      ...(sessionId ? { conversationId: Number.isFinite(Number(sessionId)) ? Number(sessionId) : sessionId } : {}),
       keyword,
       pageNum,
       pageSize,
@@ -473,6 +500,7 @@ export const chatApi = {
       return {
         id: String(it.id ?? ''),
         conversationId: String(it.conversationId ?? ''),
+        conversationName: it.conversationName,
         senderName: it.senderName ?? '未知用户',
         snippet: snippet.slice(0, 160),
         sendTime: it.sendTime ?? '',
@@ -487,6 +515,11 @@ export const chatApi = {
       totalPages: Number(raw?.totalPages ?? 1),
       items,
     }
+  },
+
+  /** 跨会话搜消息：同一个检索服务，只是不带 conversationId */
+  searchGlobal(keyword: string, pageNum = 1, pageSize = 20): Promise<SearchPage> {
+    return this.searchMessages('', keyword, pageNum, pageSize)
   },
 
   /** 撤回：服务端标记 is_revoked 并广播，被引用过的消息会同时做遮蔽 */
@@ -516,6 +549,15 @@ export const chatApi = {
       return
     }
     await http.put('/api/im/message/mark-read', { conversationId })
+  },
+
+  /** 手动标为未读：让处理完的会话重新挂 1 条待办 */
+  async markUnread(conversationId: string): Promise<void> {
+    if (USE_MOCK) {
+      await wait()
+      return
+    }
+    await http.put(`/api/im/conversation/${conversationId}/markAsUnread`)
   },
 
   /** 会话成员：群信息面板用，mock 按会话人数生成，真实模式读后端 */

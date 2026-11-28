@@ -9,6 +9,7 @@ const emit = defineEmits<{
   (e: 'open', session: Session): void
   (e: 'toggle-pin', session: Session): void
   (e: 'toggle-mute', session: Session): void
+  (e: 'mark-unread', session: Session): void
 }>()
 </script>
 
@@ -82,6 +83,20 @@ const emit = defineEmits<{
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
           <path d="M9 4h6l-1 6 4 4v2H6v-2l4-4-1-6z" />
           <path d="M12 16v5" />
+        </svg>
+      </button>
+      <button
+        class="act"
+        v-if="!active && !session.unread"
+        type="button"
+        aria-label="标为未读"
+        title="标为未读"
+        @click.stop="emit('mark-unread', session)"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <rect x="3" y="5" width="18" height="14" rx="2" />
+          <path d="M3.5 6.5L12 13l8.5-6.5" />
+          <circle cx="18" cy="6" r="3" fill="currentColor" stroke="none" />
         </svg>
       </button>
       <button
@@ -229,7 +244,7 @@ const emit = defineEmits<{
   top: var(--dt-space-2);
   right: var(--dt-space-2);
   display: flex;
-  gap: 2px;
+  gap: 1px;
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--dt-duration-fast) var(--dt-ease);
@@ -252,17 +267,21 @@ const emit = defineEmits<{
   display: none;
 }
 
-/* 给右上两个操作按钮留位，长群名不再被它们压成省略号 */
-.session-item:hover .row1,
-.session-item.active .row1 {
+/* 给右上操作按钮留位；已读会话 3 个按钮，当前/未读会话只露 2 个 */
+.session-item:hover .row1 {
+  padding-right: calc(var(--dt-space-8) + var(--dt-space-6));
+}
+
+.session-item.active .row1,
+.session-item.has-unread:hover .row1 {
   padding-right: var(--dt-space-8);
 }
 
 .act {
   display: grid;
   place-items: center;
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   border: 0;
   border-radius: var(--dt-radius-sm);
   background: transparent;

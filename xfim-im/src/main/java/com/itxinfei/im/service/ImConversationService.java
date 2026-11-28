@@ -122,6 +122,15 @@ public interface ImConversationService {
     void markAsRead(Long userId, Long conversationId);
 
     /**
+     * 手动标为未读（至少 1 条），用于把处理完的会话重新放回待办；
+     * 不改变 lastReadMessageId，打开会话后仍走正常已读链路。
+     *
+     * @param userId 用户ID
+     * @param conversationId 会话ID
+     */
+    void markAsUnread(Long userId, Long conversationId);
+
+    /**
      * 清除未读消息数
      *
      * @param userId 用户ID

@@ -57,6 +57,8 @@ export interface Session {
   subtitle: string
   preview: string
   time: string
+  /** 最后一条消息的完整时间戳（毫秒），用于左栏按自然日分组；老数据可能没有 */
+  lastAt?: number
   unread?: number
   at?: boolean
   pinned?: boolean
