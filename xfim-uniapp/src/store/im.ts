@@ -90,7 +90,9 @@ export function loadSessions(force = false): Promise<void> {
           ...list.map((s) => ({
             ...s,
             ...(draftById.get(s.id) ?? {}),
-            ...(snooze[String(s.id)] > now ? { snoozeUntil: snooze[String(s.id)] } : {}),
+            ...(snooze[String(s.id)] > now
+              ? { snoozeUntil: snooze[String(s.id)], unread: s.unread || 1 }
+              : {}),
           })),
         )
       }
