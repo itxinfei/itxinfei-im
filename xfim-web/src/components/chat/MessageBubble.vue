@@ -14,6 +14,9 @@ const emit = defineEmits<{
   'image-loaded': []
   /** 右键菜单：坐标由父级用 clientX/clientY 定位浮层 */
   menu: [ChatMessage, MouseEvent]
+  /** 悬浮快捷栏：回复只填入引用，不直接发送；更多仍走原右键菜单 */
+  reply: [ChatMessage]
+  forward: [ChatMessage]
   /** 点引用块跳回被引用的那条原消息 */
   'jump-quote': [string]
   /** 发送失败后点「重试」：父组件按原内容重发 */
@@ -142,17 +145,76 @@ function onOpenImage(): void {
         </button>
       </div>
     </div>
+
+    <!-- 悬浮快捷栏：把最高频的「回复 / 转发 / 更多」从右键里拎出来；不改变消息本身宽度 -->
+    <div class="msg-actions" role="toolbar" aria-label="消息操作">
+      <button type="button" @click="emit('reply', message)">回复</button>
+      <button
+        v-if="message.kind === 'text' || Boolean(message.fileId)"
+        type="button"
+        @click="emit('forward', message)"
+      >
+        转发
+      </button>
+      <button type="button" @click="emit('menu', message, $event)">更多</button>
+    </div>
   </div>
 </template>
 
 <style scoped>
 .msg {
+  position: relative;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
   column-gap: var(--dt-space-2);
   width: fit-content;
   max-width: 860px;
+}
+
+/* 悬浮操作条：默认藏起来，鼠标停在消息上才出现，不占消息流高度 */
+.msg-actions {
+  position: absolute;
+  right: 0;
+  bottom: calc(-1 * var(--dt-space-6));
+  z-index: 3;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--dt-border-light);
+  border-radius: var(--dt-radius-md);
+  background: var(--dt-bg-card);
+  box-shadow: var(--dt-shadow-1);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(2px);
+  transition:
+    opacity 0.12s ease,
+    transform 0.12s ease;
+}
+
+.msg-actions button {
+  padding: 3px 7px;
+  border: none;
+  border-radius: var(--dt-radius-sm);
+  background: transparent;
+  color: var(--dt-text-secondary);
+  font-size: var(--dt-fs-xs);
+  line-height: 1.3;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.msg-actions button:hover {
+  background: var(--dt-bg-hover);
+  color: var(--dt-text-primary);
+}
+
+.msg:hover .msg-actions,
+.msg:focus-within .msg-actions {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
 }
 
 .msg.self {

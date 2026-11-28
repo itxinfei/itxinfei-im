@@ -195,6 +195,19 @@ public class ImConversationController {
     }
 
     /**
+     * 手动标为未读：把会话重新放回待办，至少保留 1 条未读
+     *
+     * @param id 会话ID
+     * @return 操作结果
+     */
+    @PutMapping("/{id}/markAsUnread")
+    public Result<Void> markAsUnread(@PathVariable Long id) {
+        Long userId = SecurityUtils.getLoginUserId();
+        imConversationService.markAsUnread(userId, id);
+        return Result.success("已标为未读");
+    }
+
+    /**
      * 获取未读消息总数
      * 统计当前用户所有会话的未读消息总数
      *

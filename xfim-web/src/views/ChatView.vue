@@ -230,12 +230,22 @@ watch(activeId, async (id) => {
   // 换会话要重置翻页状态，否则上一个会话"到头了"会挡住新会话的历史加载
   hasMoreHistory.value = !USE_MOCK
   loadingHistory.value = false
+  // 未读数必须在 fetch 之后、markRead 之前算锚点；fetch 期间会话不会清红点
+  const unreadCount = unreadCountOf(id)
   feed.value = await fetchMessages(id)
+  setupUnreadAnchor(unreadCount)
   // 切会话即视为已读：首屏进来也算，红点不用等用户再点一次
   markConversationRead(id)
   // 草稿跟着会话走，切回来能接着写
   draftText.value = sessionList.value.find((s) => s.id === id)?.draftText ?? ''
-  nextTick(scrollToBottom)
+  if (pendingJumpId.value) {
+    const target = pendingJumpId.value
+    pendingJumpId.value = ''
+    await jumpToMessage(target)
+    return
+  }
+  if (unreadAnchorId.value) void jumpToUnread()
+  else nextTick(scrollToBottom)
 })
 
 // 已在聊天页时点系统通知：App 写入 pendingSessionId，直接切到目标会话
@@ -277,6 +287,12 @@ const scroller = ref<HTMLElement | null>(null)
 const stickToBottom = ref(true)
 /** 用户上翻时新到的消息条数；点浮标或回到底部时清零 */
 const unseenBelow = ref(0)
+/** 打开会话时按未读数算出的第一条未读消息 id；空串表示本次没有未读 */
+const unreadAnchorId = ref('')
+/** 顶部「回到未读」按钮：打开未读会话时出现，点击或回到底部后收起 */
+const unreadJumpVisible = ref(false)
+/** 全局搜索命中别的会话：先切会话，等消息列表加载完再定位，避免拿旧 feed 找 id */
+const pendingJumpId = ref('')
 
 function scrollToBottom() {
   const el = scroller.value
@@ -285,6 +301,41 @@ function scrollToBottom() {
     stickToBottom.value = true
   }
   unseenBelow.value = 0
+  unreadJumpVisible.value = false
+}
+
+/** 会话未读数必须在 markRead 之前取，清完红点就再也算不出第一条未读 */
+function unreadCountOf(id: string): number {
+  const n = Number(sessionList.value.find((s) => s.id === id)?.unread ?? 0)
+  return Number.isFinite(n) && n > 0 ? n : 0
+}
+
+/** 以未读条数反推锚点：通常刚好落在当前页；99+ 超过一页时兜底到已加载的最早一条 */
+function setupUnreadAnchor(count: number): void {
+  unreadAnchorId.value = ''
+  unreadJumpVisible.value = false
+  if (!count || !feed.value.length) return
+  const index = Math.max(0, feed.value.length - count)
+  unreadAnchorId.value = feed.value[index]?.id ?? ''
+  unreadJumpVisible.value = Boolean(unreadAnchorId.value)
+}
+
+async function jumpToUnread(): Promise<void> {
+  if (!unreadAnchorId.value) return
+  await nextTick()
+  const el = scroller.value
+  const node = el?.querySelector<HTMLElement>(`[data-mid="${CSS.escape(unreadAnchorId.value)}"]`)
+  // 定位未读不是"回到底部"：先解除吸底，图片解码后不会把刚定位的位置又拽到最下面
+  stickToBottom.value = false
+  node?.scrollIntoView({ block: 'center', behavior: 'auto' })
+  if (el) {
+    unreadJumpVisible.value = el.scrollHeight - el.scrollTop - el.clientHeight >= 80
+  }
+  highlightId.value = unreadAnchorId.value
+  if (flashTimer) clearTimeout(flashTimer)
+  flashTimer = setTimeout(() => {
+    highlightId.value = ''
+  }, 1600)
 }
 
 /** 图片加载后内容变高：仍停在底部才补滚，用户已经上翻读旧消息就不打扰 */
@@ -342,8 +393,12 @@ function onFeedScroll(): void {
   stickToBottom.value = el.scrollHeight - el.scrollTop - el.clientHeight < 80
   if (stickToBottom.value) {
     unseenBelow.value = 0
+    unreadJumpVisible.value = false
     // 自己滑回底部也算看过新消息，和点浮标同一套已读口径
     if (!wasAtBottom) markConversationRead(activeId.value)
+  } else if (unreadAnchorId.value) {
+    // 只要这个会话还有未读锚点，离开底部就重新给出「回到未读」，不是只给一次
+    unreadJumpVisible.value = true
   }
   if (el.scrollTop <= 48) void loadOlder()
 }
@@ -360,6 +415,10 @@ function tip(text: string): void {
 
 /* ---------- 会话内消息搜索 ---------- */
 const searchOpen = ref(false)
+/** 全局搜索结果里显示"在哪个会话"，直接复用左栏会话名 */
+const searchTitles = computed<Record<string, string>>(() =>
+  Object.fromEntries(sessionList.value.map((s) => [s.id, s.name])),
+)
 /** 跳转后短暂高亮的消息 id，用来给用户一个「就是这条」的视觉锚点 */
 const highlightId = ref('')
 let flashTimer: ReturnType<typeof setTimeout> | undefined
@@ -371,11 +430,12 @@ let flashTimer: ReturnType<typeof setTimeout> | undefined
  */
 async function jumpToMessage(id: string): Promise<void> {
   searchOpen.value = false
-  const numeric = Number(id)
-  if (!Number.isFinite(numeric)) return
 
   let idx = feed.value.findIndex((m) => m.id === id)
   if (idx < 0 && !USE_MOCK) {
+    const numeric = Number(id)
+    // 真实消息 id 是数字；mock 用 m-8 这类字符串，命中当前页就无需再按 id 补页
+    if (!Number.isFinite(numeric)) return
     try {
       const page = await chatApi.messages(activeId.value, String(numeric + 1), HISTORY_PAGE)
       const known = new Set(feed.value.map((m) => m.id))
@@ -404,6 +464,16 @@ async function jumpToMessage(id: string): Promise<void> {
   }, 1600)
 }
 
+/** 搜索结果跳转：同会话直接定位；跨会话交给 activeId watch，等列表加载完再定位 */
+function onSearchJump(id: string, conversationId: string): void {
+  if (conversationId && conversationId !== activeId.value) {
+    pendingJumpId.value = id
+    select(conversationId)
+    return
+  }
+  void jumpToMessage(id)
+}
+
 /* ---------- 引用回复 / 右键菜单 ---------- */
 /** 正在引用的原消息摘要，非空时输入区顶部显示引用条 */
 const quoteTarget = ref<{ id: string; author: string; summary: string } | null>(null)
@@ -412,6 +482,47 @@ const msgMenu = ref<{ x: number; y: number; msg: ChatMessage } | null>(null)
 /** 轻量操作提示（撤回超时、删除被拒这类后端文案），3s 自动收起 */
 const actionTip = ref('')
 let tipTimer: ReturnType<typeof setTimeout> | undefined
+
+/** 转发：一次可勾多个会话；文本直接转，图片/文件必须带 fileId 重发 */
+const forwardOpen = ref(false)
+const forwardSource = ref<ChatMessage | null>(null)
+const forwardSelected = ref<string[]>([])
+const forwardKeyword = ref('')
+const forwardSaving = ref(false)
+const forwardError = ref('')
+const forwardText = computed(() => {
+  const m = forwardSource.value
+  if (!m) return ''
+  if (m.kind === 'text') return (m.text ?? '').trim()
+  if (m.kind === 'image') return '[图片]'
+  if (m.kind === 'file') return m.fileName ?? '[文件]'
+  return ''
+})
+/** 文本按原文转发；图片/文件必须带 fileId 重发，没落库的本地占位消息不允许假装转发成功 */
+const forwardPayload = computed<{
+  content: string
+  type: 'TEXT' | 'IMAGE' | 'FILE'
+  fileId?: string
+  fileName?: string
+} | null>(() => {
+  const m = forwardSource.value
+  if (!m || !forwardText.value) return null
+  if (m.kind === 'text') return { content: forwardText.value, type: 'TEXT' }
+  if (!m.fileId) return null
+  if (m.kind === 'file') {
+    return { content: m.fileName ?? '[文件]', type: 'FILE', fileId: m.fileId, fileName: m.fileName }
+  }
+  return { content: '[图片]', type: 'IMAGE', fileId: m.fileId }
+})
+function canForward(m: ChatMessage): boolean {
+  return m.kind === 'text' || Boolean(m.fileId)
+}
+const forwardCandidates = computed(() => {
+  const kw = forwardKeyword.value.trim().toLowerCase()
+  return visibleSessions.value
+    .filter((s) => !s.icon)
+    .filter((s) => (kw ? `${s.name} ${s.preview}`.toLowerCase().includes(kw) : true))
+})
 
 function showTip(text: string): void {
   actionTip.value = text
@@ -437,7 +548,7 @@ function canRemove(m: ChatMessage): boolean {
 function openMenu(m: ChatMessage, e: MouseEvent): void {
   // 贴到视口右/下边缘时把菜单往里收，避免被裁掉
   const w = 148
-  const h = 168
+  const h = 196
   msgMenu.value = {
     x: Math.max(8, Math.min(e.clientX, window.innerWidth - w - 8)),
     y: Math.max(8, Math.min(e.clientY, window.innerHeight - h - 8)),
@@ -470,6 +581,73 @@ function startReply(m: ChatMessage): void {
     summary: raw.length > 60 ? `${raw.slice(0, 60)}…` : raw,
   }
   closeMenu()
+}
+
+function openForward(m: ChatMessage): void {
+  closeMenu()
+  if (!canForward(m)) {
+    tip('这条消息没有可转发的文件，等对方重发后再试')
+    return
+  }
+  forwardSource.value = m
+  forwardSelected.value = []
+  forwardKeyword.value = ''
+  forwardError.value = ''
+  forwardOpen.value = true
+}
+
+function toggleForwardTarget(id: string): void {
+  const idx = forwardSelected.value.indexOf(id)
+  if (idx >= 0) forwardSelected.value.splice(idx, 1)
+  else forwardSelected.value.push(id)
+}
+
+async function confirmForward(): Promise<void> {
+  const payload = forwardPayload.value
+  if (!payload || !forwardSelected.value.length || forwardSaving.value) return
+  forwardSaving.value = true
+  forwardError.value = ''
+  const targetIds = [...forwardSelected.value]
+  try {
+    const results = await Promise.allSettled(
+      targetIds.map(async (target) => ({
+        target,
+        vo: await chatApi.send(target, payload.content, undefined, {
+          type: payload.type,
+          fileId: payload.fileId,
+          fileName: payload.fileName,
+        }),
+      })),
+    )
+    const forwardedList: ChatMessage[] = []
+    const failedIds: string[] = []
+    results.forEach((r, i) => {
+      if (r.status === 'rejected') {
+        failedIds.push(targetIds[i])
+        return
+      }
+      if (r.value.target === activeId.value) {
+        forwardedList.push(reactive(mapMessage({ ...r.value.vo, conversationId: r.value.target })))
+      }
+    })
+    if (forwardedList.length) {
+      feed.value.push(...forwardedList)
+      await nextTick(scrollToBottom)
+    }
+    await refreshSessions()
+    if (failedIds.length) {
+      // 只保留失败的会话供重试，成功的不能二次转发
+      forwardSelected.value = failedIds
+      forwardError.value = `${failedIds.length} 个会话转发失败，其余已送达；可直接重试失败的会话`
+      return
+    }
+    forwardOpen.value = false
+    tip(`已转发到 ${targetIds.length} 个会话`)
+  } catch {
+    forwardError.value = '转发送失败，原消息还在，可以重试'
+  } finally {
+    forwardSaving.value = false
+  }
 }
 
 async function doRecall(m: ChatMessage): Promise<void> {
@@ -585,8 +763,11 @@ onMounted(async () => {
   }
 
   // 首屏会话列表可能晚于 activeId 的 watch 回来，补一次已读，避免当前会话还挂着未读红点
+  const initialUnread = unreadCountOf(activeId.value)
+  setupUnreadAnchor(initialUnread)
   markConversationRead(activeId.value)
-  scrollToBottom()
+  if (unreadAnchorId.value) void jumpToUnread()
+  else scrollToBottom()
 })
 
 onUnmounted(() => {
@@ -769,6 +950,33 @@ const visibleSessions = computed(() => {
 const pinned = computed(() => visibleSessions.value.filter((s) => s.pinned))
 const normal = computed(() => visibleSessions.value.filter((s) => !s.pinned))
 
+/** 左栏日期桶：有 lastAt 用真实时间；老数据只有展示文案时按「HH:mm=今天 / 昨天=昨天」兜底 */
+function sessionDayBucket(session: Session): 'today' | 'yesterday' | 'earlier' {
+  if (session.lastAt) {
+    const now = new Date()
+    const dayStart = (d: Date): number => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+    const diff = Math.round((dayStart(now) - dayStart(new Date(session.lastAt))) / 86_400_000)
+    if (diff <= 0) return 'today'
+    if (diff === 1) return 'yesterday'
+    return 'earlier'
+  }
+  if (session.time === '昨天') return 'yesterday'
+  if (/^\d{1,2}:\d{2}$/.test(session.time)) return 'today'
+  return 'earlier'
+}
+
+const normalGroups = computed(() => {
+  const buckets: Record<'today' | 'yesterday' | 'earlier', { label: string; items: Session[] }> = {
+    today: { label: '今天', items: [] },
+    yesterday: { label: '昨天', items: [] },
+    earlier: { label: '更早', items: [] },
+  }
+  for (const s of normal.value) buckets[sessionDayBucket(s)].items.push(s)
+  return (['today', 'yesterday', 'earlier'] as const)
+    .map((key) => ({ key, ...buckets[key] }))
+    .filter((g) => g.items.length > 0)
+})
+
 function select(id: string) {
   store.commit('ui/SET_ACTIVE_SESSION', id)
 }
@@ -794,6 +1002,20 @@ async function toggleMute(session: Session): Promise<void> {
   } catch (e) {
     session.muted = !next
     console.warn('[chat] 免打扰切换失败', e)
+  }
+}
+
+/** 标为未读：把处理完的会话重新挂回待办，至少 1 条；打开后会正常清掉 */
+async function markUnread(session: Session): Promise<void> {
+  if (session.unread) return
+  session.unread = 1
+  try {
+    await chatApi.markUnread(session.id)
+    tip(`「${session.name}」已标为未读`)
+  } catch (e) {
+    session.unread = 0
+    console.warn('[chat] 标未读失败', e)
+    tip('标未读失败，请稍后重试')
   }
 }
 
@@ -1374,18 +1596,20 @@ watch(activeId, () => {
             @open="select(s.id)"
             @toggle-pin="togglePin"
             @toggle-mute="toggleMute"
+            @mark-unread="markUnread"
           />
         </div>
-        <div class="group">
-          <div class="group-title">今天</div>
+        <div v-for="g in normalGroups" :key="g.key" class="group">
+          <div class="group-title">{{ g.label }} ({{ g.items.length }})</div>
           <SessionItem
-            v-for="s in normal"
+            v-for="s in g.items"
             :key="s.id"
             :session="s"
             :active="s.id === activeId"
             @open="select(s.id)"
             @toggle-pin="togglePin"
             @toggle-mute="toggleMute"
+            @mark-unread="markUnread"
           />
         </div>
       </div>
@@ -1418,7 +1642,17 @@ watch(activeId, () => {
             </div>
           </div>
           <div class="head-actions">
-          <button
+            <button
+              v-if="unreadJumpVisible"
+              class="unread-jump"
+              type="button"
+              aria-label="回到第一条未读"
+              @click="jumpToUnread"
+            >
+              <span class="unread-jump__dot" aria-hidden="true" />
+              回到未读
+            </button>
+            <button
             class="icon-btn"
             :class="{ active: searchOpen }"
             type="button"
@@ -1581,6 +1815,9 @@ watch(activeId, () => {
             <template v-else>
               <template v-for="(m, i) in feed" :key="m.id">
                 <div v-if="showDateDivider(i)" class="date-divider">{{ dateLabelOf(m) }}</div>
+                <div v-if="unreadAnchorId && m.id === unreadAnchorId" class="unread-divider">
+                  <span>以下为新消息</span>
+                </div>
                 <MessageBubble
                   :class="{ 'jump-flash': highlightId === m.id }"
                   :data-mid="m.id"
@@ -1591,6 +1828,8 @@ watch(activeId, () => {
                   @refresh-image="refreshImage"
                   @image-loaded="keepFeedAtBottom"
                   @menu="openMenu"
+                  @reply="startReply"
+                  @forward="openForward"
                   @jump-quote="jumpToMessage"
                   @retry="retryMessage"
                 />
@@ -1640,6 +1879,15 @@ watch(activeId, () => {
           引用回复
         </button>
         <button
+          v-if="canForward(msgMenu.msg)"
+          class="menu-item"
+          type="button"
+          role="menuitem"
+          @click="openForward(msgMenu.msg)"
+        >
+          转发
+        </button>
+        <button
           v-if="canRecall(msgMenu.msg)"
           class="menu-item"
           type="button"
@@ -1664,8 +1912,9 @@ watch(activeId, () => {
     <SearchPanel
       v-if="searchOpen"
       :conversation-id="activeId"
+      :titles="searchTitles"
       @close="searchOpen = false"
-      @jump="jumpToMessage"
+      @jump="onSearchJump"
     />
 
     <!-- 右侧信息面板 -->
@@ -1834,6 +2083,54 @@ watch(activeId, () => {
           @click="sendDing"
         >
           发送 DING
+        </DButton>
+      </template>
+    </DModal>
+
+    <!-- 转发：选会话、可多选，一次发到多个会话 -->
+    <DModal v-model="forwardOpen" title="转发消息" :width="520">
+      <div class="forward-source">
+        <span class="forward-source__label">
+          {{ forwardSource?.self ? '我' : forwardSource?.author || '对方' }}
+        </span>
+        <span class="forward-source__text">{{ forwardText }}</span>
+      </div>
+      <input
+        v-model="forwardKeyword"
+        type="search"
+        class="forward-search"
+        placeholder="搜索会话"
+        aria-label="搜索要转发的会话"
+      />
+      <div v-if="!forwardCandidates.length" class="forward-empty">没有匹配的会话</div>
+      <div v-else class="forward-list">
+        <label
+          v-for="s in forwardCandidates"
+          :key="s.id"
+          class="forward-item"
+          :class="{ checked: forwardSelected.includes(s.id) }"
+        >
+          <input
+            type="checkbox"
+            :checked="forwardSelected.includes(s.id)"
+            @change="toggleForwardTarget(s.id)"
+          />
+          <DAvatar :name="s.name" :src="s.avatar" :square="s.group" size="md" />
+          <span class="forward-item__name">{{ s.name }}</span>
+          <span class="forward-item__meta">{{ s.group ? `${s.members} 人` : s.subtitle }}</span>
+        </label>
+      </div>
+      <p v-if="forwardError" class="forward-error" role="alert">{{ forwardError }}</p>
+
+      <template #footer>
+        <DButton @click="forwardOpen = false">取消</DButton>
+        <DButton
+          variant="primary"
+          :disabled="!forwardSelected.length || !forwardPayload"
+          :loading="forwardSaving"
+          @click="confirmForward"
+        >
+          转发{{ forwardSelected.length ? `（${forwardSelected.length}）` : '' }}
         </DButton>
       </template>
     </DModal>
@@ -2308,6 +2605,51 @@ watch(activeId, () => {
   font-weight: var(--dt-fw-medium);
 }
 
+/* 未读分割：一条细线 + 品牌色文字，既标位置又不抢消息内容 */
+.unread-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--dt-space-2);
+  align-self: stretch;
+  color: var(--dt-brand);
+  font-size: var(--dt-fs-xs);
+  font-weight: var(--dt-fw-medium);
+}
+
+.unread-divider::before,
+.unread-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--dt-border-light);
+}
+
+.unread-jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 var(--dt-space-2);
+  border-radius: var(--dt-radius-md);
+  background: var(--dt-brand-light);
+  color: var(--dt-brand);
+  font-size: var(--dt-fs-xs);
+  font-weight: var(--dt-fw-medium);
+  white-space: nowrap;
+}
+
+.unread-jump:hover {
+  background: var(--dt-brand);
+  color: var(--dt-text-inverse);
+}
+
+.unread-jump__dot {
+  width: 5px;
+  height: 5px;
+  border-radius: var(--dt-radius-full);
+  background: currentColor;
+}
+
 .history-tip {
   align-self: center;
   padding: 4px 0;
@@ -2349,6 +2691,108 @@ watch(activeId, () => {
 
 .feed-empty span:last-child {
   font-size: var(--dt-fs-xs);
+}
+
+/* ---------- 转发 ---------- */
+.forward-source {
+  display: flex;
+  align-items: baseline;
+  gap: var(--dt-space-2);
+  margin-bottom: var(--dt-space-3);
+  padding: var(--dt-space-2) var(--dt-space-3);
+  border-radius: var(--dt-radius-md);
+  background: var(--dt-bg-panel);
+}
+
+.forward-source__label {
+  flex-shrink: 0;
+  font-size: var(--dt-fs-xs);
+  color: var(--dt-text-secondary);
+}
+
+.forward-source__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--dt-fs-sm);
+  color: var(--dt-text-regular);
+}
+
+.forward-search {
+  width: 100%;
+  height: 34px;
+  margin-bottom: var(--dt-space-2);
+  padding: 0 var(--dt-space-3);
+  border: 1px solid var(--dt-border-light);
+  border-radius: var(--dt-radius-md);
+  background: var(--dt-bg-card);
+  font-size: var(--dt-fs-sm);
+  color: var(--dt-text-primary);
+}
+
+.forward-search:focus {
+  border-color: var(--dt-brand);
+  outline: none;
+}
+
+.forward-list {
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 2px;
+  border: 1px solid var(--dt-border-light);
+  border-radius: var(--dt-radius-md);
+}
+
+.forward-item {
+  display: flex;
+  align-items: center;
+  gap: var(--dt-space-2);
+  padding: var(--dt-space-2);
+  border-radius: var(--dt-radius-sm);
+  cursor: pointer;
+}
+
+.forward-item:hover {
+  background: var(--dt-bg-hover);
+}
+
+.forward-item.checked {
+  background: var(--dt-brand-light);
+}
+
+.forward-item input {
+  flex-shrink: 0;
+  accent-color: var(--dt-brand);
+}
+
+.forward-item__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--dt-fs-sm);
+  color: var(--dt-text-primary);
+}
+
+.forward-item__meta {
+  flex-shrink: 0;
+  font-size: var(--dt-fs-xs);
+  color: var(--dt-text-secondary);
+}
+
+.forward-empty {
+  padding: var(--dt-space-6);
+  text-align: center;
+  color: var(--dt-text-secondary);
+  font-size: var(--dt-fs-sm);
+}
+
+.forward-error {
+  margin: var(--dt-space-2) 0 0;
+  color: var(--dt-danger);
+  font-size: var(--dt-fs-sm);
 }
 
 /* 图片查看器：全屏遮罩 + contain，大图不溢出也不裁切 */
