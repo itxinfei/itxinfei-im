@@ -66,6 +66,8 @@ const activeDayInfo = computed(() => WEEK[activeDay.value])
 const weekStats = computed(() =>
   WEEK.map((d, i) => ({ ...d, index: i, count: eventsOn(events.value, i).length })),
 )
+/** 进度条按当周峰值归一，避免分母写死导致每天都是短条 */
+const weekPeak = computed(() => Math.max(1, ...weekStats.value.map((d) => d.count)))
 
 /* ---------- 事件块定位 ---------- */
 function topOf(e: CalEvent) {
@@ -298,7 +300,7 @@ const dayPanelTitle = computed(() => {
               @click="selectDay(d.index)"
             >
               <span class="wr-date">{{ d.weekday }} {{ d.label }}</span>
-              <span class="wr-bar"><span class="wr-fill" :style="{ width: (d.count / 4) * 100 + '%' }" /></span>
+              <span class="wr-bar"><span class="wr-fill" :style="{ width: (d.count / weekPeak) * 100 + '%' }" /></span>
               <span class="wr-count">{{ d.count }}</span>
             </button>
           </div>
