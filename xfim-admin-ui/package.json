@@ -5,6 +5,8 @@
   "description": "心飞IM 管理后台前端（Vue3 + TS + Vite，UI 自研）",
   "type": "module",
   "scripts": {
+    "ui:check": "node scripts/ui-style.mjs",
+    "ui:baseline": "node scripts/ui-style.mjs --update-baseline",
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",
     "typecheck": "vue-tsc --noEmit",
@@ -21,11 +23,13 @@
     "@types/node": "^26.6.6",
     "@vitejs/plugin-vue": "^5.2.1",
     "postcss-html": "^2.0.1",
+    "postcss-less": "^8.1.0",
     "postcss-scss": "^4.0.9",
     "sass": "^1.83.0",
     "stylelint": "^18.1.0",
     "stylelint-config-recommended-vue": "^2.0.0",
     "stylelint-config-standard": "^41.1.0",
+    "stylelint-declaration-strict-value": "^1.13.0",
     "typescript": "^5.7.2",
     "vite": "^6.0.7",
     "vue-tsc": "^2.2.12"
