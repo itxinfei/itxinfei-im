@@ -145,11 +145,14 @@ public class ImWebSocketEndpoint {
      * WebSocket 握手允许的 Origin 白名单。
      *
      * 浏览器发起的 WebSocket 不能自定义请求头，Origin 由浏览器填写，这里是挡「别的网页拿用户 cookie 连我们 ws」的最后一道。
-     * 默认覆盖本地开发常用端口（Vite 5173 / 旧版 3000 / 后端 8080、8090），线上用 im.websocket.allowed-origins 覆盖，
+     * 默认覆盖本地开发常用端口（Vite 5173 / H5 预览 5175 / 桌面备用 5211、5212 / 旧版 3000 / 后端 8080、8090），线上用 im.websocket.allowed-origins 覆盖，
      * 形如 `https://im.example.com`，多个用逗号分隔，写 `*` 表示不校验（仅限隔离的内网环境）。
      */
     private static Set<String> staticAllowedOrigins = new HashSet<>(Arrays.asList(
             "http://localhost:5173", "http://127.0.0.1:5173",
+            "http://localhost:5175", "http://127.0.0.1:5175",
+            "http://localhost:5211", "http://127.0.0.1:5211",
+            "http://localhost:5212", "http://127.0.0.1:5212",
             "http://localhost:3000", "http://127.0.0.1:3000",
             "http://localhost:8080", "http://127.0.0.1:8080",
             "http://localhost:8090", "http://127.0.0.1:8090"));

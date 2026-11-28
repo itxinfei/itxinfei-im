@@ -213,9 +213,9 @@ im:
     allowExt: pdf,docx,xlsx,png,jpg,txt
     downloadExpireMinutes: 60
   # WebSocket 握手 Origin 白名单（浏览器 WS 带不了自定义请求头，Origin 是唯一的来源校验）
-  # 逗号分隔；内网隔离环境可写 * 跳过校验；默认已内置 localhost 5173/3000/8080/8090
+  # 逗号分隔；内网隔离环境可写 * 跳过校验；默认已内置 localhost 5173/5175/5211/5212/3000/8080/8090
   websocket:
-    allowed-origins: ${IM_WS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173,http://192.168.10.141:5173}
+    allowed-origins: ${IM_WS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173,http://localhost:5175,http://127.0.0.1:5175,http://localhost:5211,http://127.0.0.1:5211,http://localhost:5212,http://127.0.0.1:5212,http://192.168.10.141:5173}
   # 中间件连通性探测（运维看板：GET /api/admin/middleware/health）
   middleware:
     host: ${MIDDLEWARE_HOST:192.168.20.88}
