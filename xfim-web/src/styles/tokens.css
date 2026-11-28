@@ -65,6 +65,8 @@
   --dt-avatar-lg: var(--xf-size-avatar-lg);
   --dt-avatar-chat: var(--xf-size-avatar-chat);
   --dt-avatar-xl: var(--xf-size-avatar-xl);
+  /* 聊天正文列宽：宽屏下左右留白对称，不把两条消息甩到屏幕两端 */
+  --dt-chat-w: 960px;
 
   /* 动效 */
   --dt-ease: var(--xf-ease);

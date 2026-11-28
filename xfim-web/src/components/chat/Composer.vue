@@ -202,7 +202,7 @@ function onKeydown(e: KeyboardEvent) {
 .composer {
   border-top: 1px solid var(--dt-border-light);
   background: var(--dt-bg-card);
-  padding: var(--dt-space-3) var(--dt-space-5);
+  padding: var(--dt-space-3) max(var(--dt-space-5), calc((100% - var(--dt-chat-w)) / 2));
 }
 
 /* 单行输入：+ / 输入框 / 表情 / 发送，和 H5 聊天页同一套动作 */
