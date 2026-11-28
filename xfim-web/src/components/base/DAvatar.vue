@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { demoAvatar } from '@/mock/demoAvatars'
 
 const props = withDefaults(
   defineProps<{
@@ -26,12 +27,19 @@ const props = withDefaults(
   { size: 'md', square: false, online: false, ring: false, selected: false },
 )
 
-const mosaic = computed(() => props.square && Boolean(props.faces?.length))
-const hasPhoto = computed(() => Boolean(props.src) || mosaic.value)
-const selectedSolid = computed(() => props.selected && !hasPhoto.value && !props.icon)
+const demoOn = (import.meta.env.VITE_USE_MOCK ?? 'false') === 'true'
+
+const demo = computed(() => (demoOn ? demoAvatar(props.name) : null))
+const actualSrc = computed(() => props.src || demo.value?.src || '')
+const actualFaces = computed(() => (props.faces?.length ? props.faces : demo.value?.faces) ?? [])
+const actualIcon = computed(() => props.icon || demo.value?.icon)
+
+const mosaic = computed(() => props.square && actualFaces.value.length > 0)
+const hasPhoto = computed(() => Boolean(actualSrc.value) || mosaic.value)
+const selectedSolid = computed(() => props.selected && !hasPhoto.value && !actualIcon.value)
 
 const bg = computed(() => {
-  if (props.icon) return 'var(--dt-brand-light)'
+  if (actualIcon.value) return 'var(--dt-brand-light)'
   if (selectedSolid.value) return 'var(--dt-brand)'
   if (props.color) return props.color
   // 群/组织保留品牌浅底，个人头像统一中性灰：身份靠照片/首字区分，不再用 8 色筹码抢焦点
@@ -40,7 +48,7 @@ const bg = computed(() => {
 })
 
 const fg = computed(() => {
-  if (props.icon) return 'var(--dt-brand)'
+  if (actualIcon.value) return 'var(--dt-brand)'
   if (selectedSolid.value) return 'var(--dt-text-inverse)'
   if (props.square && !props.color) return 'var(--dt-brand)'
   return 'var(--dt-text-regular)'
@@ -81,10 +89,10 @@ const fontSize = computed(() => {
     :title="name"
   >
     <span v-if="mosaic" class="d-avatar__faces" aria-hidden="true">
-      <img v-for="(face, i) in (faces ?? []).slice(0, 4)" :key="i" :src="face" alt="" />
+      <img v-for="(face, i) in actualFaces.slice(0, 4)" :key="i" :src="face" alt="" />
     </span>
-    <span v-else-if="icon" class="d-avatar__icon" aria-hidden="true">
-      <svg v-if="icon === 'bell'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+    <span v-else-if="actualIcon" class="d-avatar__icon" aria-hidden="true">
+      <svg v-if="actualIcon === 'bell'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
         <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
         <path d="M10 21a2 2 0 0 0 4 0" />
       </svg>
@@ -92,8 +100,14 @@ const fontSize = computed(() => {
         <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z" />
       </svg>
     </span>
-    <img v-else-if="src" class="d-avatar__photo" :src="src" :alt="name" />
-    <span v-else class="d-avatar__txt">{{ initial }}</span>
+    <img v-else-if="actualSrc" class="d-avatar__photo" :src="actualSrc" :alt="name" />
+    <span v-else-if="square" class="d-avatar__txt">{{ initial }}</span>
+    <span v-else class="d-avatar__person" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+        <circle cx="12" cy="8" r="3.4" />
+        <path d="M5 20c0-3.4 3.1-6 7-6s7 2.6 7 6" />
+      </svg>
+    </span>
     <span v-if="online" class="online-dot" aria-label="在线" />
   </span>
 </template>
@@ -148,7 +162,7 @@ const fontSize = computed(() => {
   object-fit: cover;
 }
 
-/* 系统账号：品牌蓝方块 + 白色线性图标，和真人头像、群拼图明确区分 */
+/* 系统账号：品牌浅底 + 品牌线性图标，和真人头像、群拼图明确区分，又不抢主色的焦点 */
 .d-avatar__icon {
   display: grid;
   place-items: center;
@@ -177,6 +191,19 @@ const fontSize = computed(() => {
   height: 100%;
   min-width: 0;
   object-fit: cover;
+}
+
+/* 没有照片的个人：中性底 + 人像剪影，和钉钉默认头像一致；群无拼图才用首字 */
+.d-avatar__person {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+
+.d-avatar__person svg {
+  width: 52%;
+  height: 52%;
 }
 
 .online-dot {
