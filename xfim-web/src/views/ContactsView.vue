@@ -26,19 +26,17 @@ const companyTotal = computed(() =>
 )
 
 /** 当前查看的部门：决定中间列表与标题口径 */
+const ALL_DEPT = '全部成员'
 const activeDept = ref(DEPARTMENTS[0].name)
 
 const department = computed(() => depts.value.find((d) => d.name === activeDept.value))
 
-/** 展开的部门：默认展开第一个，避免右侧空置 */
-const openDepts = ref<string[]>([DEPARTMENTS[0].name])
-
-/** 点部门行 = 切到该部门并展开；列表与标题同步跟随 */
+/** 点部门行 = 切到该部门；左栏只做目录，人员统一在右侧列表里看 */
 function setDept(name: string) {
   activeDept.value = name
-  if (!openDepts.value.includes(name)) openDepts.value = [...openDepts.value, name]
-  const d = depts.value.find((x) => x.name === name)
-  if (d && !d.people.some((p) => p.id === selected.value.id)) selected.value = d.people[0] ?? selected.value
+  const pool = name === ALL_DEPT ? allPeople.value : depts.value.find((x) => x.name === name)?.people
+  const first = pool?.[0]
+  if (first && !pool?.some((p) => p.id === selected.value.id)) selected.value = first
 }
 
 const selected = ref<Person>(DEPARTMENTS[0].people[0])
@@ -59,8 +57,12 @@ const results = computed<Person[]>(() => {
   )
 })
 
-/** 中间列表口径：搜索 > 当前部门 */
-const listPeople = computed<Person[]>(() => (keyword.value ? results.value : department.value?.people ?? []))
+/** 中间列表口径：搜索 > 当前部门 > 全部成员 */
+const listPeople = computed<Person[]>(() => {
+  if (keyword.value) return results.value
+  if (activeDept.value === ALL_DEPT) return allPeople.value
+  return department.value?.people ?? []
+})
 
 const viewTitle = computed(() =>
   tab.value === 'groups' ? '我的群组' : keyword.value ? '搜索结果' : activeDept.value,
@@ -69,6 +71,13 @@ const viewTitle = computed(() =>
 const viewCount = computed(() =>
   tab.value === 'groups' ? `${groups.value.length} 个群` : `${listPeople.value.length} 人`,
 )
+
+/* 群组 tab：左栏只做群列表，右侧只展示当前选中的群，不再两处都铺一遍群卡片 */
+const activeGroup = ref<GroupCard | undefined>(MY_GROUPS[0])
+
+function selectGroup(g: GroupCard) {
+  activeGroup.value = g
+}
 
 /* 群组卡片 → 直接进入会话 */
 const router = useRouter()
@@ -129,12 +138,6 @@ const visibleDepts = computed(() => {
   return depts.value.filter((d) => hit.has(d.name) || d.name.toLowerCase().includes(k))
 })
 
-function isOpen(name: string) {
-  const k = keyword.value.trim().toLowerCase()
-  if (!k) return openDepts.value.includes(name)
-  return true
-}
-
 /** 真实后端模式：拉部门树 + 各部门成员 + 我的群组 */
 onMounted(async () => {
   if (USE_MOCK) return
@@ -144,11 +147,11 @@ onMounted(async () => {
     groups.value = page.groups
 
     const first = page.departments[0]
-    activeDept.value = first?.name ?? '全部成员'
-    openDepts.value = first ? [first.name] : []
+    activeDept.value = first?.name ?? ALL_DEPT
 
     const firstPerson = page.departments.flatMap((d) => d.people)[0]
     if (firstPerson) selected.value = firstPerson
+    activeGroup.value = page.groups[0]
   } catch {
     depts.value = []
     groups.value = []
@@ -194,32 +197,41 @@ onMounted(async () => {
             <span class="company-count">{{ companyTotal }} 人</span>
           </div>
 
+          <button
+            v-if="!keyword"
+            class="dept-row all-row"
+            :class="{ active: activeDept === ALL_DEPT }"
+            type="button"
+            @click="setDept(ALL_DEPT)"
+          >
+            <DIcon name="users" :size="14" />
+            <span class="dept-name">全部成员</span>
+            <span class="dept-count">{{ allPeople.length }}人</span>
+          </button>
+
           <div v-for="d in visibleDepts" :key="d.name" class="dept">
-            <button class="dept-row" type="button" :aria-expanded="isOpen(d.name)" @click="setDept(d.name)">
-              <DIcon class="arrow" :class="{ open: isOpen(d.name) }" name="chevronRight" :size="12" />
+            <button
+              class="dept-row"
+              :class="{ active: activeDept === d.name }"
+              type="button"
+              @click="setDept(d.name)"
+            >
               <DIcon name="folder" :size="14" />
               <span class="dept-name ellipsis">{{ d.name }}</span>
               <span class="dept-count">{{ d.people.length }}人</span>
             </button>
-            <div v-show="isOpen(d.name)" class="dept-people">
-              <button
-                v-for="p in d.people"
-                :key="p.id"
-                type="button"
-                class="mini-person"
-                :class="{ active: selected.id === p.id }"
-                @click="selectPerson(p)"
-              >
-                <DAvatar :name="p.name" size="sm" :online="p.online" />
-                <span class="mini-name ellipsis">{{ p.name }}</span>
-                <span class="mini-title ellipsis">{{ p.title }}</span>
-              </button>
-            </div>
           </div>
         </template>
 
         <div v-else class="group-list">
-          <button v-for="g in groups" :key="g.name" class="group-row" type="button" @click="keyword = g.name">
+          <button
+            v-for="g in groups"
+            :key="g.name"
+            class="group-row"
+            :class="{ active: activeGroup?.name === g.name }"
+            type="button"
+            @click="selectGroup(g)"
+          >
             <DAvatar :name="g.name" size="md" square />
             <span class="group-main">
               <span class="group-name ellipsis">{{ g.name }}</span>
@@ -250,16 +262,39 @@ onMounted(async () => {
         </div>
       </header>
 
-      <!-- 群组卡片视图 -->
-      <div v-if="tab === 'groups' && !keyword" class="group-cards">
-        <button v-for="g in groups" :key="g.name" class="group-card" type="button" @click="enterGroup(g.name)">
-          <DAvatar :name="g.name" size="lg" square />
-          <span class="gc-main">
-            <span class="gc-name">{{ g.name }}</span>
-            <span class="gc-desc">{{ g.members }} 人 · {{ g.desc }}</span>
-          </span>
-          <span v-if="g.unread" class="badge">{{ g.unread > 99 ? '99+' : g.unread }}</span>
-        </button>
+      <!-- 群组详情：左栏选群，右侧只看当前群，不再把同一组群卡片铺两遍 -->
+      <div v-if="tab === 'groups'" class="group-detail">
+        <section v-if="activeGroup" class="gd-hero">
+          <DAvatar :name="activeGroup.name" size="xl" square />
+          <div class="gd-main">
+            <h2 class="gd-name">{{ activeGroup.name }}</h2>
+            <p class="gd-meta">{{ activeGroup.members }} 人 · {{ activeGroup.desc }}</p>
+            <span v-if="activeGroup.unread" class="gd-unread">{{ activeGroup.unread }} 条未读</span>
+          </div>
+          <DButton size="sm" variant="primary" @click="enterGroup(activeGroup.name)">
+            <DIcon name="message" :size="14" />
+            进入群聊
+          </DButton>
+        </section>
+
+        <section v-if="activeGroup" class="gd-members">
+          <div class="gd-section-head">
+            <span class="gd-section-title">群成员</span>
+            <span class="gd-section-meta">{{ activeGroup.members }} 人</span>
+          </div>
+          <div class="gd-people">
+            <div v-for="name in activeGroup.people ?? []" :key="name" class="gd-person">
+              <DAvatar :name="name" size="md" />
+              <span class="gd-person-name ellipsis">{{ name }}</span>
+            </div>
+            <div v-if="activeGroup.members > (activeGroup.people?.length ?? 0)" class="gd-person gd-person--more">
+              <span class="gd-more-count">+{{ activeGroup.members - (activeGroup.people?.length ?? 0) }}</span>
+              <span class="gd-person-name">更多成员</span>
+            </div>
+          </div>
+        </section>
+
+        <p class="gd-hint">从左侧选择其他群；完整成员名单在群聊内查看。</p>
       </div>
 
       <div v-else class="table-wrap">
@@ -309,8 +344,8 @@ onMounted(async () => {
       </div>
     </main>
 
-    <!-- 详情 -->
-    <aside class="detail">
+    <!-- 详情（只在组织架构 tab 出现；群组 tab 右侧是群详情） -->
+    <aside v-if="tab === 'org'" class="detail">
       <div class="profile">
         <DAvatar :name="selected.name" size="xl" :online="selected.online" />
         <div class="profile-name">{{ selected.name }}</div>
@@ -375,7 +410,8 @@ onMounted(async () => {
 
 /* ----- L2 ----- */
 .l2-panel {
-  width: var(--dt-panel-w);
+  /* 左栏只做目录，240 足够放下五级部门名，把宽度让给中间列表和右侧资料 */
+  width: 240px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -502,6 +538,21 @@ onMounted(async () => {
   background: var(--dt-bg-hover);
 }
 
+/* 左栏只标当前目录：浅品牌底 + 品牌文字，不复制一套人员列表 */
+.dept-row.active {
+  background: var(--dt-brand-light);
+  color: var(--dt-brand);
+  font-weight: var(--dt-fw-medium);
+}
+
+.dept-row.active .dept-count {
+  color: var(--dt-brand);
+}
+
+.all-row {
+  margin-bottom: var(--dt-space-1);
+}
+
 .arrow {
   color: var(--dt-text-secondary);
   transition: transform var(--dt-duration-fast) var(--dt-ease);
@@ -522,43 +573,6 @@ onMounted(async () => {
   flex-shrink: 0;
 }
 
-.dept-people {
-  padding: 2px 0 var(--dt-space-1) var(--dt-space-4);
-}
-
-.mini-person {
-  display: flex;
-  align-items: center;
-  gap: var(--dt-space-2);
-  width: 100%;
-  height: 34px;
-  padding: 0 var(--dt-space-2);
-  border-radius: var(--dt-radius-md);
-  text-align: left;
-  font-size: var(--dt-fs-xs);
-}
-
-.mini-person:hover {
-  background: var(--dt-bg-hover);
-}
-
-.mini-person.active {
-  background: var(--dt-bg-active);
-  color: var(--dt-brand);
-}
-
-.mini-name {
-  flex-shrink: 0;
-  max-width: 68px;
-}
-
-.mini-title {
-  flex: 1;
-  min-width: 0;
-  color: var(--dt-text-secondary);
-  text-align: right;
-}
-
 .group-list {
   padding-top: var(--dt-space-1);
 }
@@ -575,6 +589,14 @@ onMounted(async () => {
 
 .group-row:hover {
   background: var(--dt-bg-hover);
+}
+
+.group-row.active {
+  background: var(--dt-brand-light);
+}
+
+.group-row.active .group-name {
+  color: var(--dt-brand);
 }
 
 .group-main {
@@ -914,57 +936,120 @@ onMounted(async () => {
 }
 
 /* ----- 群组卡片 ----- */
-.group-cards {
+/* 群组 tab：左栏选群，右侧只保留当前群详情 */
+.group-detail {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
-  padding: var(--dt-space-4) var(--dt-space-5);
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--dt-space-3);
-  align-content: start;
+  display: flex;
+  flex-direction: column;
+  gap: var(--dt-space-4);
+  padding: var(--dt-space-5);
+  background: var(--dt-bg-body);
 }
 
-.group-card {
+.gd-hero {
   display: flex;
   align-items: center;
-  gap: var(--dt-space-3);
-  padding: var(--dt-space-4);
-  border-radius: var(--dt-radius-lg);
-  border: 1px solid var(--dt-border-light);
+  gap: var(--dt-space-4);
+  padding: var(--dt-space-5);
   background: var(--dt-bg-card);
-  text-align: left;
-  transition: border-color var(--dt-duration-fast) var(--dt-ease),
-    background var(--dt-duration-fast) var(--dt-ease);
+  border: 1px solid var(--dt-border-light);
+  border-radius: var(--dt-radius-lg);
 }
 
-.group-card:hover {
-  border-color: var(--dt-brand);
-  background: var(--dt-brand-light);
-}
-
-.gc-main {
+.gd-main {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--dt-space-1);
 }
 
-.gc-name {
-  font-size: var(--dt-fs-base);
+.gd-name {
+  margin: 0;
+  font-size: var(--dt-fs-lg);
+  font-weight: var(--dt-fw-semibold);
+}
+
+.gd-meta {
+  margin: 0;
+  color: var(--dt-text-secondary);
+  font-size: var(--dt-fs-xs);
+}
+
+.gd-unread {
+  align-self: flex-start;
+  padding: 1px var(--dt-space-2);
+  border-radius: var(--dt-radius-full);
+  background: var(--dt-brand-light);
+  color: var(--dt-brand);
+  font-size: var(--dt-fs-xs);
+}
+
+.gd-members {
+  padding: var(--dt-space-4) var(--dt-space-5);
+  background: var(--dt-bg-card);
+  border: 1px solid var(--dt-border-light);
+  border-radius: var(--dt-radius-lg);
+}
+
+.gd-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: var(--dt-space-3);
+}
+
+.gd-section-title {
+  font-size: var(--dt-fs-sm);
   font-weight: var(--dt-fw-medium);
   color: var(--dt-text-primary);
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
-.gc-desc {
+.gd-section-meta {
   font-size: var(--dt-fs-xs);
   color: var(--dt-text-secondary);
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+}
+
+.gd-people {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--dt-space-2);
+}
+
+.gd-person {
+  display: flex;
+  align-items: center;
+  gap: var(--dt-space-2);
+  min-width: 0;
+  padding: var(--dt-space-2);
+  border-radius: var(--dt-radius-md);
+  background: var(--dt-bg-hover);
+}
+
+.gd-person-name {
+  min-width: 0;
+  font-size: var(--dt-fs-xs);
+  color: var(--dt-text-regular);
+}
+
+.gd-person--more {
+  background: transparent;
+  border: 1px dashed var(--dt-border);
+}
+
+.gd-more-count {
+  flex-shrink: 0;
+  color: var(--dt-brand);
+  font-size: var(--dt-fs-xs);
+  font-weight: var(--dt-fw-medium);
+}
+
+.gd-hint {
+  margin: 0;
+  color: var(--dt-text-tertiary);
+  font-size: var(--dt-fs-xs);
 }
 
 /* ----- 详情补充区 ----- */
@@ -1075,8 +1160,8 @@ onMounted(async () => {
   }
 }
 
-/* 详情面板在窄窗让位给表格（阈值同上，避免操作列被挤到面板后面） */
-@media (max-width: 1270px) {
+/* 详情面板在窄窗让位给表格；1267 这类常见桌面视口保留三栏 */
+@media (max-width: 1080px) {
   .detail {
     display: none;
   }
