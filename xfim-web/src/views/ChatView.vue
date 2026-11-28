@@ -1781,8 +1781,8 @@ watch(activeId, () => {
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  background: var(--dt-bg-panel);
-  border-right: 1px solid var(--dt-border-light);
+  background: var(--dt-bg-card);
+  border-right: 1px solid var(--dt-border);
 }
 
 .l2-top {
@@ -1799,8 +1799,8 @@ watch(activeId, () => {
   height: var(--dt-control-h-sm);
   padding: 0 var(--dt-space-3);
   border-radius: var(--dt-radius-md);
-  background: var(--dt-bg-card);
-  border: 1px solid var(--dt-border);
+  background: var(--dt-bg-hover);
+  border: 1px solid transparent;
 }
 
 .search svg {
@@ -1826,8 +1826,8 @@ watch(activeId, () => {
   place-items: center;
   border-radius: var(--dt-radius-md);
   color: var(--dt-text-secondary);
-  background: var(--dt-bg-card);
-  border: 1px solid var(--dt-border);
+  background: var(--dt-bg-hover);
+  border: 1px solid transparent;
 }
 
 .add:hover {

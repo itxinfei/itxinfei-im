@@ -53,11 +53,13 @@ function onOpenImage(): void {
          头像不再对着名字，避免别人的气泡比头像矮半截 -->
     <div v-if="!message.self && !compact" class="sender">
       <span class="sender-name">{{ message.author }}</span>
-      <span class="sender-time">{{ message.time }}</span>
-      <span v-if="message.edited" class="edited">已编辑</span>
+      <span class="sender-meta">
+        <span class="sender-time">{{ message.time }}</span>
+        <span v-if="message.edited" class="edited">已编辑</span>
+      </span>
     </div>
 
-    <DAvatar :name="message.author" size="chat" class="msg-avatar" />
+    <DAvatar :name="message.author" size="chat" class="msg-avatar" ring />
 
     <div class="msg-body">
       <!-- 引用回复：只展示被引用消息的摘要，点击跳回原消息；原消息撤回时后端已替换为占位文案 -->
@@ -186,7 +188,9 @@ function onOpenImage(): void {
   grid-column: 2;
   grid-row: 1;
   display: flex;
+  width: 100%;
   align-items: baseline;
+  justify-content: space-between;
   gap: var(--xf-space-2);
   margin-bottom: var(--xf-space-1);
   font-size: var(--dt-fs-xs);
@@ -194,8 +198,19 @@ function onOpenImage(): void {
 }
 
 .sender-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-weight: var(--dt-fw-medium);
   color: var(--dt-text-regular);
+}
+
+.sender-meta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--xf-space-2);
+  flex-shrink: 0;
 }
 
 .sender-time,

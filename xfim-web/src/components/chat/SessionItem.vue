@@ -15,7 +15,7 @@ const emit = defineEmits<{
 <template>
   <div
     class="session-item"
-    :class="{ active }"
+    :class="{ active, 'has-unread': Boolean(session.unread), muted: session.muted }"
     role="button"
     tabindex="0"
     :aria-current="active ? 'true' : undefined"
@@ -23,7 +23,14 @@ const emit = defineEmits<{
     @keydown.enter.prevent="emit('open', session)"
     @keydown.space.prevent="emit('open', session)"
   >
-    <DAvatar :name="session.name" size="lg" :square="session.group" :online="session.online" />
+    <DAvatar
+      :name="session.name"
+      size="lg"
+      :square="session.group"
+      :online="session.online"
+      :selected="active"
+      ring
+    />
     <span class="info">
       <span class="row1">
         <span class="name ellipsis">
@@ -135,10 +142,13 @@ const emit = defineEmits<{
   min-width: 0;
   font-size: var(--dt-fs-base);
   font-weight: var(--dt-fw-medium);
-  color: var(--dt-text-primary);
+  color: var(--dt-text-regular);
 }
 
-.session-item.active .name {
+/* 当前会话和真正未读的会话才升到 primary + 600，已读会话统一退一档 */
+.session-item.active .name,
+.session-item.has-unread:not(.muted):not(.active) .name {
+  color: var(--dt-text-primary);
   font-weight: var(--dt-fw-semibold);
 }
 
@@ -167,11 +177,20 @@ const emit = defineEmits<{
   flex-shrink: 0;
 }
 
+.session-item.has-unread:not(.muted):not(.active) .time {
+  color: var(--dt-text-regular);
+}
+
 .preview {
   flex: 1;
   min-width: 0;
   font-size: var(--dt-fs-xs);
   color: var(--dt-text-secondary);
+}
+
+.session-item.active .preview,
+.session-item.has-unread:not(.muted):not(.active) .preview {
+  color: var(--dt-text-regular);
 }
 
 .at {
