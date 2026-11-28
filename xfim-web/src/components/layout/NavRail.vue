@@ -3,7 +3,7 @@ import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import DAvatar from '@/components/base/DAvatar.vue'
 import { USE_MOCK, authApi, chatApi } from '@/api'
-import { sessions as seedSessions } from '@/mock'
+import { sessions as seedSessions, me as mockMe } from '@/mock'
 import { setUnreadTotal, unreadTotal } from '@/realtime/unread'
 
 defineProps<{ active: string }>()
@@ -12,6 +12,7 @@ const route = useRoute()
 const router = useRouter()
 /** 左上角只保留一个身份入口：当前用户头像，不再放品牌 logo 和重复的“我” */
 const meName = ref('我')
+const meAvatar = ref(USE_MOCK ? mockMe.avatar : '')
 
 /** 会话未读总数由聊天页维护；导航栏首次渲染时先取一次作为初始值 */
 onMounted(async () => {
@@ -19,6 +20,7 @@ onMounted(async () => {
     .profile()
     .then((profile) => {
       if (profile.name) meName.value = profile.name
+      if (profile.avatar) meAvatar.value = profile.avatar
     })
     .catch(() => undefined)
 
@@ -102,7 +104,7 @@ const items: NavItem[] = [
       :aria-label="`${meName}，打开我的设置`"
       @click="router.push('/settings')"
     >
-      <DAvatar :name="meName" :size="32" />
+      <DAvatar :name="meName" :src="meAvatar" :size="32" ring />
     </button>
 
     <div class="rail-divider" aria-hidden="true" />

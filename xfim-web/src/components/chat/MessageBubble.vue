@@ -59,7 +59,7 @@ function onOpenImage(): void {
       </span>
     </div>
 
-    <DAvatar :name="message.author" size="chat" class="msg-avatar" ring />
+    <DAvatar :name="message.author" :src="message.avatar" size="chat" class="msg-avatar" ring />
 
     <div class="msg-body">
       <!-- 引用回复：只展示被引用消息的摘要，点击跳回原消息；原消息撤回时后端已替换为占位文案 -->

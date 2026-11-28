@@ -26,9 +26,12 @@ const emit = defineEmits<{
     <DAvatar
       :name="session.name"
       size="lg"
-      :square="session.group"
+      :square="session.group || Boolean(session.icon)"
       :online="session.online"
       :selected="active"
+      :src="session.avatar"
+      :faces="session.faces"
+      :icon="session.icon"
       ring
     />
     <span class="info">

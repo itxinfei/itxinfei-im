@@ -99,6 +99,7 @@ export function mapConversation(raw: RawConversation): Session {
     muted: Boolean(raw.muted ?? raw.isMuted),
     draft: Boolean((raw.draft ?? '').trim()),
     draftText: typeof raw.draft === 'string' ? raw.draft : '',
+    avatar: raw.peerAvatar || undefined,
   }
 }
 
@@ -147,6 +148,7 @@ export function mapMessage(raw: RawMessage): ChatMessage {
     sessionId: String(raw.conversationId ?? ''),
     seq: raw.seq === undefined || raw.seq === null || raw.seq === '' ? undefined : Number(raw.seq),
     author: raw.senderName ?? (self ? '我' : ''),
+    avatar: url(raw.senderAvatar),
     self,
     kind,
     text: kind === 'text' ? raw.content ?? '' : undefined,
@@ -214,7 +216,7 @@ export const authApi = {
   async profile(): Promise<UserProfile> {
     if (USE_MOCK) {
       await wait()
-      return { userId: me.account, name: me.name, dept: me.role }
+      return { userId: me.account, name: me.name, dept: me.role, avatar: me.avatar }
     }
     const raw = await http.get<{ user?: RawUser } & RawUser>('/getInfo')
     const u = raw.user ?? raw
