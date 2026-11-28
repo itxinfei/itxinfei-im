@@ -7,7 +7,7 @@
  *
  * 关 mock：.env.local 里写 VITE_USE_MOCK=false，再把 VITE_API_BASE 指向后端地址。
  */
-import { clearToken, getToken, http, setToken } from './http'
+import { API_BASE_URL, ApiError, clearToken, getToken, http, setToken } from './http'
 import { mockApi } from './mock'
 import type {
   AppItem,
@@ -96,18 +96,128 @@ function mapQuoted(raw: RawMessage['quotedMessage']): Msg['replyTo'] {
 }
 
 function mapMessage(m: RawMessage): Msg {
+  const type = toMsgType(m.messageType ?? m.msgType)
   return {
     id: m.id as number,
     mine: isMine(m.senderId),
     name: m.senderName,
     avatar: m.senderAvatar,
     time: toClock(m.createTime),
-    type: toMsgType(m.messageType ?? m.msgType),
+    type,
     text: m.content || '',
     fileName: m.fileName,
     fileSize: m.fileSize ? `${Math.max(1, Math.round(Number(m.fileSize) / 1024))} KB` : undefined,
+    fileUrl: m.fileUrl,
+    // 图片气泡只认服务端地址；content 是文件名/正文，不能当 URL
+    image: type === 'image' ? m.fileUrl : undefined,
     replyTo: mapQuoted(m.quotedMessage),
   }
+}
+
+/** 文件上传结果，字段与桌面 UploadedFile 对齐 */
+export interface UploadedFile {
+  fileId: string
+  fileName: string
+  fileSize: number
+  fileUrl?: string
+}
+
+export class UploadCanceledError extends Error {
+  constructor() {
+    super('上传已取消')
+    this.name = 'UploadCanceledError'
+  }
+}
+
+export interface UploadHandle {
+  promise: Promise<UploadedFile>
+  abort: () => void
+}
+
+/** 文件消息的 content 必须非空；图片没有正文时用文件名兜底 */
+export const fileApi = {
+  upload(
+    filePath: string,
+    fileName: string,
+    fileSize: number,
+    opts: { onProgress?: (percent: number) => void; file?: File } = {},
+  ): UploadHandle {
+    let aborted = false
+    const abort = () => {
+      aborted = true
+    }
+
+    if (USE_MOCK) {
+      // mock 也分段上报，验收能看到进度和取消；真实上传由 uni.uploadFile 回调
+      const promise = (async () => {
+        for (const p of [8, 26, 48, 72, 90, 100]) {
+          if (aborted) throw new UploadCanceledError()
+          opts.onProgress?.(p)
+          await new Promise((r) => setTimeout(r, 80))
+        }
+        if (aborted) throw new UploadCanceledError()
+        return { fileId: `mock-${Date.now()}`, fileName, fileSize, fileUrl: filePath }
+      })()
+      return { promise, abort }
+    }
+
+    let task: ReturnType<typeof uni.uploadFile> | null = null
+    const promise = new Promise<UploadedFile>((resolve, reject) => {
+      task = uni.uploadFile({
+        url: `${API_BASE_URL}/api/im/file/upload`,
+        filePath,
+        name: 'file',
+        ...(opts.file ? { file: opts.file } : {}),
+        header: getToken() ? { Authorization: `Bearer ${getToken()}` } : {},
+        success: (res) => {
+          if (aborted) {
+            reject(new UploadCanceledError())
+            return
+          }
+          if (res.statusCode === 401) {
+            clearToken()
+            reject(new ApiError('登录已失效，请重新登录', 401))
+            return
+          }
+          let body: { code?: number; msg?: string; data?: any } = {}
+          try {
+            body = typeof res.data === 'string' ? JSON.parse(res.data) : (res.data as any)
+          } catch {
+            reject(new ApiError('上传响应解析失败', res.statusCode || -1))
+            return
+          }
+          const data = body.data || {}
+          if ((body.code !== undefined && body.code !== 200) || !data.fileId) {
+            reject(new ApiError(body.msg || '上传失败', body.code ?? res.statusCode))
+            return
+          }
+          resolve({
+            fileId: String(data.fileId),
+            fileName: data.fileName || fileName,
+            fileSize: Number(data.fileSize ?? fileSize),
+            fileUrl: data.fileUrl || undefined,
+          })
+        },
+        fail: (err) => {
+          if (aborted) reject(new UploadCanceledError())
+          else reject(new ApiError((err && (err as any).errMsg) || '上传失败'))
+        },
+      })
+      if (task) {
+        task.onProgressUpdate((e) => {
+          if (!aborted) opts.onProgress?.(Math.max(0, Math.min(100, e.progress)))
+        })
+      }
+    })
+
+    return {
+      promise,
+      abort: () => {
+        aborted = true
+        task?.abort()
+      },
+    }
+  },
 }
 
 /* ------------------------------------------------------------------ 认证 */
@@ -240,6 +350,38 @@ export const messageApi = {
         content: text,
         ...(clientMsgId ? { clientMsgId } : {}),
         ...(ids.length ? { mentionInfo: { userIds: ids } } : {}),
+        ...(replyToMessageId ? { replyToMessageId: Number(replyToMessageId) || replyToMessageId } : {}),
+      })
+      .then(mapMessage)
+  },
+
+  /** 图片/文件：先上传拿 fileId，再按同一套 /message/send 发出去 */
+  sendFile(
+    convId: string | number,
+    up: UploadedFile,
+    type: 'image' | 'file',
+    replyToMessageId?: string | number,
+    clientMsgId?: string,
+  ): Promise<Msg> {
+    if (USE_MOCK) {
+      return mockApi.sendMessage(convId, type === 'image' ? '' : up.fileName, {
+        type,
+        fileName: up.fileName,
+        fileSize: `${Math.max(1, Math.round(up.fileSize / 1024))} KB`,
+        image: type === 'image' ? up.fileUrl : undefined,
+        fileUrl: up.fileUrl,
+      })
+    }
+    const cid = Number(convId)
+    return http
+      .post<RawMessage>('/api/im/message/send', {
+        conversationId: Number.isFinite(cid) ? cid : convId,
+        type: type === 'image' ? 'IMAGE' : 'FILE',
+        content: up.fileName,
+        fileId: up.fileId,
+        fileName: up.fileName,
+        fileSize: up.fileSize,
+        ...(clientMsgId ? { clientMsgId } : {}),
         ...(replyToMessageId ? { replyToMessageId: Number(replyToMessageId) || replyToMessageId } : {}),
       })
       .then(mapMessage)

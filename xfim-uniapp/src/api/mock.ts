@@ -97,14 +97,24 @@ export const mockApi = {
     return clone(ensureConv(convId))
   },
 
-  async sendMessage(convId: string | number, text: string): Promise<Msg> {
+  async sendMessage(convId: string | number, text: string, extra: Partial<Msg> = {}): Promise<Msg> {
     await wait(120)
     const list = ensureConv(convId)
-    const msg: Msg = { id: ++seq, mine: true, type: 'text', text, time: nowTime(), readCount: '0/8' }
+    const type = extra.type ?? 'text'
+    const msg: Msg = {
+      id: ++seq,
+      mine: true,
+      type,
+      text,
+      time: nowTime(),
+      readCount: '0/8',
+      ...extra,
+    }
     list.push(msg)
     const s = sessions.find((x) => String(x.id) === String(convId))
     if (s) {
-      s.summary = text
+      s.summary =
+        type === 'image' ? '[图片]' : type === 'file' ? `[文件] ${extra.fileName ?? text}` : text
       s.time = msg.time as string
     }
     return clone(msg)
