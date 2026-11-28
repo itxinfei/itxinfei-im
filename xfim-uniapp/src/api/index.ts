@@ -95,18 +95,28 @@ function mapQuoted(raw: RawMessage['quotedMessage']): Msg['replyTo'] {
   }
 }
 
+/** 本地和真实字段统一成人话尺寸：53 字节就写 53 B，不要四舍五入成 1 KB */
+function toFileSize(size?: number | string) {
+  if (size === undefined || size === null || size === '') return undefined
+  const n = Number(size)
+  if (!Number.isFinite(n)) return String(size)
+  return n < 1024 ? `${n} B` : `${Math.round(n / 1024)} KB`
+}
+
 function mapMessage(m: RawMessage): Msg {
-  const type = toMsgType(m.messageType ?? m.msgType)
+  // 列表接口回 messageType，发送接口只回 type；两条链路都要能识别图片和文件
+  const type = toMsgType(m.messageType ?? m.msgType ?? m.type)
   return {
     id: m.id as number,
-    mine: isMine(m.senderId),
+    // 发送接口的 isSelf 是权威值；没有它时再按当前登录 id 判断
+    mine: m.isSelf === undefined || m.isSelf === null ? isMine(m.senderId) : Boolean(m.isSelf),
     name: m.senderName,
     avatar: m.senderAvatar,
-    time: toClock(m.createTime),
+    time: toClock(m.createTime ?? m.sendTime),
     type,
     text: m.content || '',
     fileName: m.fileName,
-    fileSize: m.fileSize ? `${Math.max(1, Math.round(Number(m.fileSize) / 1024))} KB` : undefined,
+    fileSize: toFileSize(m.fileSize),
     fileUrl: m.fileUrl,
     // 图片气泡只认服务端地址；content 是文件名/正文，不能当 URL
     image: type === 'image' ? m.fileUrl : undefined,
@@ -191,6 +201,12 @@ export const fileApi = {
             body = typeof res.data === 'string' ? JSON.parse(res.data) : (res.data as any)
           } catch {
             reject(new ApiError('上传响应解析失败', res.statusCode || -1))
+            return
+          }
+          // 后端鉴权失败也走 HTTP 200，只把 code 放 body；不主动清 token 会一直重试失败
+          if (res.statusCode === 401 || body.code === 401) {
+            clearToken()
+            reject(new ApiError('登录已失效，请重新登录', 401))
             return
           }
           const data = body.data || {}

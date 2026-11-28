@@ -589,6 +589,9 @@ function chooseLocalFile() {
   })
 }
 
+/** 后端 spring.servlet.multipart.max-file-size 是 10MB，超过就别先上屏再等 500 */
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+
 /**
  * 和桌面同一套顺序：本地气泡先上屏（图片直接显示本地路径）→ 上传报进度 → 发消息 → 用返回值校正。
  * 取消时中止上传并移除气泡，不在会话里留一条不存在的文件。
@@ -596,6 +599,10 @@ function chooseLocalFile() {
 function sendLocalFile(type: 'image' | 'file', path: string, name: string, size: number, file?: File) {
   const convId = currentId.value
   if (!Number.isFinite(convId)) return
+  if (size > MAX_UPLOAD_BYTES) {
+    showToast({ title: `${type === 'image' ? '图片' : '文件'}不能超过 10 MB`, icon: 'none' })
+    return
+  }
   const tempId = -Date.now()
   const reply = replyTo.value && replyTo.value.id > 0 ? replyTo.value : null
   const quote = reply
@@ -683,6 +690,17 @@ function runUpload(tempId: number) {
     .catch((err) => {
       uploadTasks.delete(tempId)
       if (err instanceof UploadCanceledError) return
+      if (err && (err as { code?: number }).code === 401) {
+        const row = msgs.value.find((x) => x.id === tempId)
+        if (row) {
+          row.uploading = false
+          row.failed = false
+          row.text = '登录已失效'
+        }
+        showToast({ title: '登录已失效，请重新登录', icon: 'none' })
+        setTimeout(() => uni.reLaunch({ url: '/pages/login/login' }), 600)
+        return
+      }
       const row = msgs.value.find((x) => x.id === tempId)
       if (row) {
         row.uploading = false
