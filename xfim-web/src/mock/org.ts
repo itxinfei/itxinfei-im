@@ -144,9 +144,9 @@ export function findPerson(name: string): Person | undefined {
 
 /** 我的群组：通讯录第二个 tab */
 export const MY_GROUPS = [
-  { name: '产品需求评审群', members: 8, desc: '张三: 交互稿已更新', unread: 3 },
-  { name: '技术架构组', members: 12, desc: '部署架构图', unread: 12 },
-  { name: '产品设计部', members: 5, desc: '上周消息', unread: 0 },
-  { name: '前端开发小组', members: 9, desc: '[待办] 修复 iOS 兼容性', unread: 5 },
-  { name: '全员大群', members: 32, desc: '行政: 本周五团建', unread: 0 },
+  { name: '产品需求评审群', members: 8, desc: '张三: 交互稿已更新', unread: 3, people: ['张三', '李四', '王五', '赵六'] },
+  { name: '技术架构组', members: 12, desc: '部署架构图', unread: 12, people: ['王五', '陈七', '张三', '周八'] },
+  { name: '产品设计部', members: 5, desc: '上周消息', unread: 0, people: ['李四', '赵六', '张三', '周八'] },
+  { name: '前端开发小组', members: 9, desc: '[待办] 修复 iOS 兼容性', unread: 5, people: ['陈七', '赵六', '周八', '张三'] },
+  { name: '全员大群', members: 32, desc: '行政: 本周五团建', unread: 0, people: ['张三', '李四', '王五', '赵六'] },
 ]
