@@ -263,7 +263,7 @@ const items: NavItem[] = [
   padding: 0 3px;
   border-radius: var(--dt-radius-full);
   background: var(--dt-unread);
-  color: #fff;
+  color: var(--dt-text-inverse);
   font-size: 10px;
   line-height: 14px;
   text-align: center;

@@ -518,7 +518,7 @@ const detail = ref<CalEvent | null>(null)
   height: 28px;
   border-radius: var(--dt-radius-full);
   background: var(--dt-brand);
-  color: #fff;
+  color: var(--dt-text-inverse);
   font-weight: var(--dt-fw-medium);
 }
 

@@ -1931,7 +1931,7 @@ watch(activeId, () => {
   padding: 6px var(--dt-space-5);
   font-size: var(--dt-fs-sm);
   color: var(--xf-warning);
-  background: color-mix(in srgb, var(--xf-warning) 8%, #fff);
+  background: color-mix(in srgb, var(--xf-warning) 8%, var(--dt-text-inverse));
   border-bottom: 1px solid var(--dt-border-light);
 }
 
