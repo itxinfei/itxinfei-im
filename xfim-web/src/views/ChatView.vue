@@ -775,6 +775,7 @@ onUnmounted(() => {
   for (const off of unsubscribers.splice(0)) off()
   if (flashTimer) clearTimeout(flashTimer)
   if (noticeTimer) clearTimeout(noticeTimer)
+  failedFiles.clear()
   // 不关实时连接：连接由 App 持有，离开聊天页仍要收新消息通知
 })
 
@@ -1131,6 +1132,14 @@ function onDraftInput(text: string): void {
 /** clientMsgId → 乐观气泡，服务端 SEND_ACK 到达时可纠正弱网下的"发送失败" */
 const pendingSends = new Map<string, ChatMessage>()
 
+/** 上传/发送失败的文件消息：保留原始 File 供「重试」直接重发，不用用户再选一遍 */
+interface FailedFilePayload {
+  file: File
+  mode: 'image' | 'file'
+  replyTo?: ChatMessage['replyTo']
+}
+const failedFiles = new Map<string, FailedFilePayload>()
+
 async function send(text: string) {
   const clientMsgId = `c-${Date.now()}-${seq++}`
   // 发送期间用户可能切会话：会话 id 必须在这里锁定，await 之后再读 activeId 会发错人
@@ -1187,6 +1196,15 @@ async function send(text: string) {
 /** 失败的文本消息原地重试：先摘掉失败气泡，再按原内容重走一次发送 */
 function retryMessage(message: ChatMessage): void {
   if (!message.self || message.read !== '发送失败') return
+  const failed = failedFiles.get(message.id)
+  if (failed) {
+    const index = feed.value.findIndex((m) => m.id === message.id)
+    if (index >= 0) feed.value.splice(index, 1)
+    failedFiles.delete(message.id)
+    quoteTarget.value = failed.replyTo ? { id: failed.replyTo.id, author: failed.replyTo.author, summary: failed.replyTo.summary } : null
+    void onPickFile(failed.file, failed.mode)
+    return
+  }
   const text = message.text?.trim() ?? ''
   if (message.kind !== 'text' || !text) {
     showTip('文件消息请重新选择文件发送')
@@ -1236,6 +1254,7 @@ async function onPickFile(file: File, mode: 'image' | 'file'): Promise<void> {
   rememberLocalMessage(optimistic)
   touchSessionAfterSend(optimistic)
   nextTick(scrollToBottom)
+  const localId = optimistic.id
   if (USE_MOCK) {
     optimistic.uploading = false
     optimistic.read = '送达'
@@ -1268,11 +1287,13 @@ async function onPickFile(file: File, mode: 'image' | 'file'): Promise<void> {
     if (real.sentAt) optimistic.sentAt = real.sentAt
     if (real.replyTo) optimistic.replyTo = real.replyTo
     touchSessionAfterSend(optimistic)
+    failedFiles.delete(localId)
     quoteTarget.value = null
   } catch (e) {
     console.warn('[chat] 文件发送失败', e)
     optimistic.uploading = false
     optimistic.read = '发送失败'
+    failedFiles.set(localId, { file, mode, replyTo: replyTo ?? undefined })
   } finally {
     // 只有当气泡已经换用服务端地址后才回收本地 objectURL；
     // 否则气泡仍在引用 blob，回收会让图片立刻裂成 ERR_FILE_NOT_FOUND
