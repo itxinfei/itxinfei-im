@@ -144,8 +144,17 @@ function onRemoteMessage(raw: Record<string, unknown>): void {
   if (msg.sessionId === activeId.value) {
     if (feed.value.some((m) => m.id === msg.id)) return
     feed.value.push(msg)
-    nextTick(scrollToBottom)
-    if (!msg.self) {
+    if (stickToBottom.value) {
+      nextTick(scrollToBottom)
+    } else {
+      // 用户正在往上翻历史：不要强行拽到底部，先累计条数等他自己点
+      unseenBelow.value += 1
+      if (!msg.self) {
+        const session = sessionList.value.find((s) => s.id === msg.sessionId)
+        if (session) session.unread = (session.unread ?? 0) + 1
+      }
+    }
+    if (!msg.self && stickToBottom.value) {
       markConversationRead(msg.sessionId)
     }
     return
@@ -266,6 +275,8 @@ async function fillGap(conversationId: string): Promise<void> {
 const scroller = ref<HTMLElement | null>(null)
 /** 用户是否停在底部：只有停在底部时才让图片解码后的高度变化继续钉住最新消息 */
 const stickToBottom = ref(true)
+/** 用户上翻时新到的消息条数；点浮标或回到底部时清零 */
+const unseenBelow = ref(0)
 
 function scrollToBottom() {
   const el = scroller.value
@@ -273,6 +284,7 @@ function scrollToBottom() {
     el.scrollTop = el.scrollHeight
     stickToBottom.value = true
   }
+  unseenBelow.value = 0
 }
 
 /** 图片加载后内容变高：仍停在底部才补滚，用户已经上翻读旧消息就不打扰 */
@@ -325,8 +337,14 @@ async function loadOlder(): Promise<void> {
 function onFeedScroll(): void {
   const el = scroller.value
   if (!el) return
+  const wasAtBottom = stickToBottom.value
   // 距底超过 80px 视为用户主动上翻，后续图片加载不再强制拉回底部
   stickToBottom.value = el.scrollHeight - el.scrollTop - el.clientHeight < 80
+  if (stickToBottom.value) {
+    unseenBelow.value = 0
+    // 自己滑回底部也算看过新消息，和点浮标同一套已读口径
+    if (!wasAtBottom) markConversationRead(activeId.value)
+  }
   if (el.scrollTop <= 48) void loadOlder()
 }
 
@@ -831,7 +849,38 @@ function condense(index: number): boolean {
   const prev = feed.value[index - 1]
   if (!cur || !prev) return false
   if (cur.kind === 'system' || prev.kind === 'system') return false
+  // 跨天后的第一条要重新露头像和昵称，不能接着上一天折叠
+  if (showDateDivider(index)) return false
   return Boolean(cur.author) && cur.author === prev.author && Boolean(cur.self) === Boolean(prev.self)
+}
+
+/** 消息所属自然日；没有时间戳的 mock 数据统一按今天算 */
+function messageDayOf(message: ChatMessage): string {
+  const ts = Number(message.sentAt)
+  const d = new Date(Number.isFinite(ts) && ts > 0 ? ts : Date.now())
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`
+}
+
+/** 跨天时插一条日期分隔，翻历史不会把上周的消息误读成今天 */
+function showDateDivider(index: number): boolean {
+  if (index <= 0) return true
+  const cur = feed.value[index]
+  const prev = feed.value[index - 1]
+  if (!cur || !prev) return false
+  return messageDayOf(cur) !== messageDayOf(prev)
+}
+
+function dateLabelOf(message: ChatMessage): string {
+  const ts = Number(message.sentAt)
+  if (!Number.isFinite(ts) || ts <= 0) return `今天 ${TODAY.weekday}`
+  const d = new Date(ts)
+  const now = new Date()
+  const dayStart = (x: Date): number => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime()
+  const diff = Math.round((dayStart(now) - dayStart(d)) / 86_400_000)
+  if (diff === 0) return '今天'
+  if (diff === 1) return '昨天'
+  if (d.getFullYear() === now.getFullYear()) return `${d.getMonth() + 1}月${d.getDate()}日`
+  return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`
 }
 
 let seq = 100
@@ -911,6 +960,20 @@ async function send(text: string) {
     // ACK 兜底窗口留 30s，防止 Map 无限增长
     window.setTimeout(() => pendingSends.delete(clientMsgId), 30000)
   }
+}
+
+/** 失败的文本消息原地重试：先摘掉失败气泡，再按原内容重走一次发送 */
+function retryMessage(message: ChatMessage): void {
+  if (!message.self || message.read !== '发送失败') return
+  const text = message.text?.trim() ?? ''
+  if (message.kind !== 'text' || !text) {
+    showTip('文件消息请重新选择文件发送')
+    return
+  }
+  const index = feed.value.findIndex((m) => m.id === message.id)
+  if (index >= 0) feed.value.splice(index, 1)
+  quoteTarget.value = message.replyTo ? { ...message.replyTo } : null
+  void send(text)
 }
 
 /* ---------- 图片 / 文件消息 ---------- */
@@ -1335,15 +1398,26 @@ watch(activeId, () => {
         {{ connState === 'connecting' ? '正在连接实时通道…' : '实时连接已断开，正在自动重连…' }}
       </div>
       <header class="chat-header">
-        <div class="head-main">
-          <h1>{{ activeSession.name }}</h1>
-          <span class="head-sub">
-            {{ activeSession.group ? `${activeSession.members} 人` : '单聊' }}
-            <span class="dot" :class="{ off: !activeSession.group && !activeSession.online }" />
-            {{ activeSession.group || activeSession.online ? '在线' : '离线' }}
-          </span>
-        </div>
-        <div class="head-actions">
+        <div class="head-inner">
+          <div class="head-left">
+            <DAvatar
+              :name="activeSession.name"
+              :src="activeSession.avatar"
+              :square="activeSession.group"
+              :size="40"
+              class="head-avatar"
+              ring
+            />
+            <div class="head-main">
+              <h1>{{ activeSession.name }}</h1>
+              <span class="head-sub">
+                {{ activeSession.group ? `${activeSession.members} 人` : '单聊' }}
+                <span class="dot" :class="{ off: !activeSession.group && !activeSession.online }" />
+                {{ activeSession.group || activeSession.online ? '在线' : '离线' }}
+              </span>
+            </div>
+          </div>
+          <div class="head-actions">
           <button
             class="icon-btn"
             :class="{ active: searchOpen }"
@@ -1394,6 +1468,7 @@ watch(activeId, () => {
               <button type="button" role="menuitem" @click="copyActiveId">复制会话编号</button>
             </div>
           </span>
+          </div>
         </div>
       </header>
 
@@ -1489,35 +1564,52 @@ watch(activeId, () => {
         </div>
       </div>
 
-      <div v-else ref="scroller" class="feed" role="log" aria-live="polite" @scroll.passive="onFeedScroll">
-        <div v-if="feed.length" class="spacer" />
-        <div v-if="loadingHistory" class="history-tip">正在加载更早的消息…</div>
-        <div v-else-if="!feed.length" class="feed-empty">
-          <span class="feed-empty__icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-              <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.9 8.9 0 0 1-3.9-.9L3 20.5l1.5-4.2A8.4 8.4 0 0 1 12 3.5a8.4 8.4 0 0 1 9 8z" />
-            </svg>
-          </span>
-          <p>还没有消息</p>
-          <span>发条消息，开始和 {{ activeSession.name }} 对话</span>
+      <div v-else class="feed-area">
+        <div ref="scroller" class="feed" role="log" aria-live="polite" @scroll.passive="onFeedScroll">
+          <div class="feed-inner">
+            <div v-if="feed.length" class="spacer" />
+            <div v-if="loadingHistory" class="history-tip">正在加载更早的消息…</div>
+            <div v-else-if="!feed.length" class="feed-empty">
+              <span class="feed-empty__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.9 8.9 0 0 1-3.9-.9L3 20.5l1.5-4.2A8.4 8.4 0 0 1 12 3.5a8.4 8.4 0 0 1 9 8z" />
+                </svg>
+              </span>
+              <p>还没有消息</p>
+              <span>发条消息，开始和 {{ activeSession.name }} 对话</span>
+            </div>
+            <template v-else>
+              <template v-for="(m, i) in feed" :key="m.id">
+                <div v-if="showDateDivider(i)" class="date-divider">{{ dateLabelOf(m) }}</div>
+                <MessageBubble
+                  :class="{ 'jump-flash': highlightId === m.id }"
+                  :data-mid="m.id"
+                  :message="m"
+                  :compact="condense(i)"
+                  @open-image="openImage"
+                  @download="downloadFile"
+                  @refresh-image="refreshImage"
+                  @image-loaded="keepFeedAtBottom"
+                  @menu="openMenu"
+                  @jump-quote="jumpToMessage"
+                  @retry="retryMessage"
+                />
+              </template>
+            </template>
+          </div>
         </div>
-        <template v-else>
-          <div class="date-divider">{{ TODAY.label }} {{ TODAY.weekday }}</div>
-          <MessageBubble
-            v-for="(m, i) in feed"
-            :key="m.id"
-            :class="{ 'jump-flash': highlightId === m.id }"
-            :data-mid="m.id"
-            :message="m"
-            :compact="condense(i)"
-            @open-image="openImage"
-            @download="downloadFile"
-            @refresh-image="refreshImage"
-            @image-loaded="keepFeedAtBottom"
-            @menu="openMenu"
-            @jump-quote="jumpToMessage"
-          />
-        </template>
+        <button
+          v-if="unseenBelow"
+          class="new-msg-pill"
+          type="button"
+          aria-label="跳到最新消息"
+          @click="scrollToBottom"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="M12 5v14M6 11l6 6 6-6" />
+          </svg>
+          {{ unseenBelow > 99 ? '99+' : unseenBelow }} 条新消息
+        </button>
       </div>
 
       <div v-if="actionTip" class="action-tip">{{ actionTip }}</div>
@@ -1589,20 +1681,25 @@ watch(activeId, () => {
 
       <div v-if="!activeSession.group" class="info-section">
         <div class="peer-card">
-          <DAvatar :name="activeSession.name" size="xl" :online="activeSession.online" />
+          <DAvatar :name="activeSession.name" :src="activeSession.avatar" :square="activeSession.group" size="xl" :online="activeSession.online" />
           <h3>{{ activeSession.name }}</h3>
           <p>单聊 · {{ activeSession.online ? '在线' : '离线' }}</p>
         </div>
       </div>
 
       <div v-else class="info-section">
+        <div class="peer-card">
+          <DAvatar :name="activeSession.name" :src="activeSession.avatar" square size="xl" />
+          <h3>{{ activeSession.name }}</h3>
+          <p>群聊 · {{ activeSession.members }} 人</p>
+        </div>
         <div class="info-label">群成员（{{ infoLoading ? activeSession.members : infoMembers.length }}）</div>
         <div v-if="infoLoading" class="info-empty">成员加载中…</div>
         <div v-else-if="infoError" class="info-empty danger">{{ infoError }}</div>
         <div v-else-if="!infoMembers.length" class="info-empty">暂无成员信息</div>
         <div v-else class="member-grid">
           <div v-for="m in infoMembers" :key="m.userId" class="member">
-            <DAvatar :name="m.name" size="lg" />
+            <DAvatar :name="m.name" :src="m.avatar" size="lg" />
             <span>{{ m.name }}</span>
           </div>
         </div>
@@ -1951,12 +2048,31 @@ watch(activeId, () => {
 .chat-header {
   height: var(--dt-header-h);
   flex-shrink: 0;
+  background: var(--dt-bg-card);
+  border-bottom: 1px solid var(--dt-border-light);
+}
+
+.head-inner {
+  width: 100%;
+  max-width: var(--dt-chat-w);
+  height: 100%;
+  margin: 0 auto;
+  padding: 0 var(--dt-space-5);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 var(--dt-space-5);
-  background: var(--dt-bg-card);
-  border-bottom: 1px solid var(--dt-border-light);
+  gap: var(--dt-space-4);
+}
+
+.head-left {
+  display: flex;
+  align-items: center;
+  gap: var(--dt-space-3);
+  min-width: 0;
+}
+
+.head-avatar {
+  flex-shrink: 0;
 }
 
 .head-main {
@@ -2132,13 +2248,57 @@ watch(activeId, () => {
   font-size: var(--dt-fs-sm);
 }
 
+.feed-area {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: flex;
+}
+
 .feed {
   flex: 1;
+  min-width: 0;
   overflow-y: auto;
+  padding: var(--dt-space-5) 0;
+}
+
+.feed-inner {
+  width: 100%;
+  max-width: var(--dt-chat-w);
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 0 var(--dt-space-6);
   display: flex;
   flex-direction: column;
   gap: var(--dt-space-3);
-  padding: var(--dt-space-5) var(--dt-space-6);
+}
+
+/* 上翻历史时新消息不抢滚动位置，用一个贴着输入区的浮标提示 */
+.new-msg-pill {
+  position: absolute;
+  left: 50%;
+  bottom: var(--dt-space-4);
+  transform: translateX(-50%);
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 var(--dt-space-3);
+  border-radius: var(--dt-radius-full);
+  background: var(--dt-brand);
+  color: var(--dt-text-inverse);
+  font-size: var(--dt-fs-xs);
+  box-shadow: var(--dt-shadow-2);
+}
+
+.new-msg-pill svg {
+  width: 14px;
+  height: 14px;
+}
+
+.new-msg-pill:hover {
+  background: var(--dt-brand-hover);
 }
 
 .date-divider {

@@ -16,6 +16,8 @@ const emit = defineEmits<{
   menu: [ChatMessage, MouseEvent]
   /** 点引用块跳回被引用的那条原消息 */
   'jump-quote': [string]
+  /** 发送失败后点「重试」：父组件按原内容重发 */
+  retry: [ChatMessage]
 }>()
 
 const imageSrc = computed(() => props.message.thumbUrl ?? props.message.fileUrl)
@@ -127,7 +129,17 @@ function onOpenImage(): void {
       <div v-if="message.self" class="meta">
         <span>{{ message.time }}</span>
         <span v-if="message.edited" class="edited">已编辑</span>
-        <span v-if="message.read" class="read">{{ message.read }}</span>
+        <span v-if="message.read" class="read" :class="{ fail: message.read === '发送失败' }">
+          {{ message.read }}
+        </span>
+        <button
+          v-if="message.read === '发送失败' && message.kind === 'text'"
+          class="retry"
+          type="button"
+          @click="emit('retry', message)"
+        >
+          重试
+        </button>
       </div>
     </div>
   </div>
@@ -428,6 +440,25 @@ function onOpenImage(): void {
 
 .read {
   color: var(--dt-text-secondary);
+}
+
+.read.fail {
+  color: var(--dt-danger);
+}
+
+/* 失败消息必须有下一步，而不是只让用户看到一行红字 */
+.retry {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--dt-brand);
+  font-size: var(--dt-fs-xs);
+  font-weight: var(--dt-fw-medium);
+  cursor: pointer;
+}
+
+.retry:hover {
+  text-decoration: underline;
 }
 
 .system-line {
