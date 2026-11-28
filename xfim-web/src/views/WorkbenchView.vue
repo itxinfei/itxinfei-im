@@ -816,7 +816,9 @@ onMounted(async () => {
 .att-time {
   display: flex;
   align-items: baseline;
-  gap: var(--dt-space-2);
+  flex-wrap: wrap;
+  gap: var(--dt-space-1) var(--dt-space-2);
+  min-width: 0;
   margin-top: 2px;
   font-size: 28px;
   font-weight: var(--dt-fw-semibold);
@@ -827,6 +829,8 @@ onMounted(async () => {
 }
 
 .att-unit {
+  flex-shrink: 0;
+  white-space: nowrap;
   font-size: var(--dt-fs-xs);
   font-weight: var(--dt-fw-regular);
   color: var(--dt-text-secondary);
@@ -835,10 +839,17 @@ onMounted(async () => {
 .att-meta {
   display: flex;
   align-items: center;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: var(--dt-space-1);
+  min-width: 0;
   margin-top: var(--dt-space-2);
   font-size: var(--dt-fs-xs);
   color: var(--dt-text-secondary);
+}
+
+/* 地址可能很长，允许在自身处折行而不是把整条 meta 顶出卡片 */
+.att-meta svg {
+  flex-shrink: 0;
 }
 
 .att-sep {
@@ -907,6 +918,22 @@ onMounted(async () => {
 .stat dt {
   font-size: 11px;
   color: var(--dt-text-secondary);
+}
+
+/* 窄窗：统计从右侧竖排改到底部整行居中，把横向空间还给时间/地址 */
+@media (max-width: 900px) {
+  .att-card {
+    flex-wrap: wrap;
+  }
+
+  .att-stats {
+    flex-basis: 100%;
+    justify-content: center;
+    padding: var(--dt-space-3) 0 0;
+    margin-top: var(--dt-space-4);
+    border-left: none;
+    border-top: 1px solid var(--dt-border-light);
+  }
 }
 
 /* ---------- 通用卡片 ---------- */
@@ -990,7 +1017,7 @@ onMounted(async () => {
   padding: 0 4px;
   border-radius: var(--dt-radius-full);
   background: var(--dt-danger);
-  color: #fff;
+  color: var(--dt-text-inverse);
   font-size: 10px;
   line-height: 16px;
   text-align: center;
