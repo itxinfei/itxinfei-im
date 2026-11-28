@@ -173,6 +173,13 @@ const hitGroups = computed(() => {
   return sessions.filter((s) => s.group && s.name.includes(k))
 })
 
+/* 后端 sendTime 是 yyyy-MM-dd HH:mm:ss，和桌面端统一收成 MM-DD HH:mm，避免时间占满行内空间 */
+function shortTime(raw: string): string {
+  const m = /(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(raw ?? '')
+  if (!m) return raw ?? ''
+  return `${m[2]}-${m[3]} ${m[4]}:${m[5]}`
+}
+
 /* 跨会话命中项以会话身份出现；同一会话已由接口按相关度返回，列表直接展示，不再只取第一条 */
 const hitMsgs = computed(() => {
   const k = kw.value.trim()
@@ -186,7 +193,7 @@ const hitMsgs = computed(() => {
       convAvatar: conv?.avatar || h.conversationName,
       name: h.senderName,
       desc: h.snippet,
-      time: h.sendTime,
+      time: shortTime(h.sendTime),
     }
   })
 })
