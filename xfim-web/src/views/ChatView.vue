@@ -10,7 +10,7 @@ import MessageBubble from '@/components/chat/MessageBubble.vue'
 import Composer from '@/components/chat/Composer.vue'
 import SearchPanel from '@/components/chat/SearchPanel.vue'
 import { messagesOf, sessions as seedSessions, TODAY, type ChatMessage, type Session } from '@/mock'
-import { USE_MOCK, authApi, chatApi, contactApi, dingApi, fileApi, fileKindOfName, mapMessage, mentionApi, realtime, type CreateConversationInput, type MentionItem, type RealtimeStatus } from '@/api'
+import { USE_MOCK, authApi, chatApi, contactApi, dingApi, fileApi, fileKindOfName, mapMessage, mentionApi, realtime, type CreateConversationInput, type MentionItem, type MentionableUser, type RealtimeStatus } from '@/api'
 import { getToken } from '@/api/http'
 import type { DingItem, ConversationMember } from '@/api/types'
 import type { RootState } from '@/store'
@@ -238,6 +238,7 @@ watch(activeId, async (id) => {
   markConversationRead(id)
   // 草稿跟着会话走，切回来能接着写
   draftText.value = sessionList.value.find((s) => s.id === id)?.draftText ?? ''
+  void loadMentionables(id)
   if (pendingJumpId.value) {
     const target = pendingJumpId.value
     pendingJumpId.value = ''
@@ -766,6 +767,7 @@ onMounted(async () => {
   const initialUnread = unreadCountOf(activeId.value)
   setupUnreadAnchor(initialUnread)
   markConversationRead(activeId.value)
+  void loadMentionables(activeId.value)
   if (unreadAnchorId.value) void jumpToUnread()
   else scrollToBottom()
 })
@@ -1107,6 +1109,28 @@ function dateLabelOf(message: ChatMessage): string {
 }
 
 let seq = 100
+/** 当前会话可 @ 的成员：切会话时异步换池，输入区不阻塞；单聊不显示 @ 选择 */
+const mentionableUsers = ref<MentionableUser[]>([])
+let mentionableSeq = 0
+
+async function loadMentionables(id: string): Promise<void> {
+  const seq = ++mentionableSeq
+  const group = Boolean(sessionList.value.find((s) => s.id === id)?.group)
+  if (!group) {
+    mentionableUsers.value = []
+    return
+  }
+  try {
+    const list = await mentionApi.users(id)
+    if (seq !== mentionableSeq || activeId.value !== id) return
+    mentionableUsers.value = list
+  } catch (e) {
+    if (seq !== mentionableSeq) return
+    mentionableUsers.value = []
+    console.warn('[chat] 加载可提及成员失败', e)
+  }
+}
+
 /** 当前会话的草稿正文，与 Composer 双向绑定，延迟 600ms 落库 */
 const draftText = ref('')
 let draftTimer: number | undefined
@@ -1140,13 +1164,14 @@ interface FailedFilePayload {
 }
 const failedFiles = new Map<string, FailedFilePayload>()
 
-async function send(text: string) {
+async function send(text: string, mentions: MentionableUser[] = []) {
   const clientMsgId = `c-${Date.now()}-${seq++}`
   // 发送期间用户可能切会话：会话 id 必须在这里锁定，await 之后再读 activeId 会发错人
   const conversationId = activeId.value
   if (!conversationId) return
-  // 引用只认服务端已落库的消息 id：本地未回填的 tmp-id 发给后端会找不到原消息
-  const replyTo = quoteTarget.value && /^\d+$/.test(quoteTarget.value.id) ? quoteTarget.value : null
+  // 引用只认服务端已落库的消息 id：本地未回填的 tmp-id 发给后端会找不到原消息；mock 下放开以便验收
+  const replyTo =
+    quoteTarget.value && (USE_MOCK || /^\d+$/.test(quoteTarget.value.id)) ? quoteTarget.value : null
   // 必须先 reactive 再入列：直接改普通对象字段不会触发重渲染（气泡会永远停在"发送中"）
   const optimistic = reactive<ChatMessage>({
     id: `tmp-${clientMsgId}`,
@@ -1171,10 +1196,14 @@ async function send(text: string) {
   }
 
   pendingSends.set(clientMsgId, optimistic)
+  const mentionUserIds = mentions
+    .map((m) => Number(m.userId))
+    .filter((id) => Number.isFinite(id) && id > 0)
   try {
     // 用服务端返回的 VO 校正本地气泡：临时 id → 真实 id，时间以服务端为准
     const vo = await chatApi.send(conversationId, text, clientMsgId, {
       replyToMessageId: replyTo?.id,
+      ...(mentionUserIds.length ? { mentionInfo: { userIds: mentionUserIds } } : {}),
     })
     const real = mapMessage({ ...vo, conversationId })
     if (real.id) optimistic.id = real.id
@@ -1232,7 +1261,9 @@ async function onPickFile(file: File, mode: 'image' | 'file'): Promise<void> {
   const localUrl = isImage ? URL.createObjectURL(file) : undefined
   const clientMsgId = `c-${Date.now()}-${seq++}`
   // 引用只认服务端已落库的消息 id：本地未回填的 tmp-id 发给后端会找不到原消息
-  const replyTo = quoteTarget.value && /^\d+$/.test(quoteTarget.value.id) ? quoteTarget.value : null
+  // 引用只认服务端已落库消息 id；mock 下保留 m-* id，方便验收整条引用链路
+  const replyTo =
+    quoteTarget.value && (USE_MOCK || /^\d+$/.test(quoteTarget.value.id)) ? quoteTarget.value : null
   const optimistic = reactive<ChatMessage>({
     id: `tmp-${clientMsgId}`,
     sessionId: convId,
@@ -1878,6 +1909,7 @@ watch(activeId, () => {
         v-if="tab !== 'at' && tab !== 'ding'"
         :draft="draftText"
         :reply-to="quoteTarget"
+        :mentionables="mentionableUsers"
         @update:draft="onDraftInput"
         @clear-reply="quoteTarget = null"
         @send="send"

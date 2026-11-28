@@ -57,5 +57,14 @@ export interface RawMessage {
   fileName?: string
   fileSize?: number | string
   fileUrl?: string
+  /** 引用回复的原消息摘要，后端已遮蔽撤回内容 */
+  quotedMessage?: {
+    id?: number | string
+    senderName?: string
+    content?: string
+    messageType?: string
+    isFile?: boolean
+    fileName?: string
+  }
   createTime?: string
 }

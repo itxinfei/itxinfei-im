@@ -84,6 +84,17 @@ function toMsgType(raw?: string | number): Msg['type'] {
   return 'text'
 }
 
+function mapQuoted(raw: RawMessage['quotedMessage']): Msg['replyTo'] {
+  if (!raw) return undefined
+  const summary = (raw.content ?? '').trim() || (raw.isFile ? `[文件] ${raw.fileName ?? ''}` : '')
+  if (!summary) return undefined
+  return {
+    id: raw.id === undefined || raw.id === null ? '' : String(raw.id),
+    author: raw.senderName ?? '',
+    summary,
+  }
+}
+
 function mapMessage(m: RawMessage): Msg {
   return {
     id: m.id as number,
@@ -95,6 +106,7 @@ function mapMessage(m: RawMessage): Msg {
     text: m.content || '',
     fileName: m.fileName,
     fileSize: m.fileSize ? `${Math.max(1, Math.round(Number(m.fileSize) / 1024))} KB` : undefined,
+    replyTo: mapQuoted(m.quotedMessage),
   }
 }
 
@@ -160,6 +172,12 @@ export const sessionApi = {
     return USE_MOCK ? mockApi.markRead(convId) : http.put<void>('/api/im/message/mark-read', { conversationId: convId })
   },
 
+  /** 和桌面端同一个接口：把处理完的会话重新挂 1 条待办 */
+  markUnread(convId: string | number): Promise<void> {
+    if (USE_MOCK) return Promise.resolve()
+    return http.put<void>(`/api/im/conversation/${convId}/markAsUnread`)
+  },
+
   pin(convId: string | number, pinned: boolean): Promise<Session> {
     return USE_MOCK
       ? mockApi.sessionPatch(convId, { tag: pinned ? '置顶' : undefined })
@@ -173,6 +191,22 @@ export const sessionApi = {
   },
 }
 
+export interface MentionUser {
+  userId: string
+  name: string
+  avatar?: string
+}
+
+/** 跨会话搜索结果：会话身份优先于发送者，点一条就能跳回那段对话 */
+export interface SearchHit {
+  id: string
+  conversationId: number
+  conversationName: string
+  senderName: string
+  snippet: string
+  sendTime: string
+}
+
 export const messageApi = {
   list(convId: string | number): Promise<Msg[]> {
     return USE_MOCK
@@ -180,14 +214,127 @@ export const messageApi = {
       : http.get<RawMessage[]>(`/api/im/message/list/${convId}`).then((d) => (d || []).map(mapMessage))
   },
 
-  send(convId: string | number, text: string): Promise<Msg> {
-    return USE_MOCK
-      ? mockApi.sendMessage(convId, text)
-      : http.post<RawMessage>('/api/im/message/send', { conversationId: convId, content: text, msgType: 1 }).then(mapMessage)
+  send(
+    convId: string | number,
+    text: string,
+    mentions: MentionUser[] = [],
+    replyToMessageId?: string | number,
+    clientMsgId?: string,
+  ): Promise<Msg> {
+    if (USE_MOCK) return mockApi.sendMessage(convId, text)
+    const ids = mentions
+      .map((m) => Number(m.userId))
+      .filter((id) => Number.isFinite(id) && id > 0)
+    const cid = Number(convId)
+    // 与桌面端同一套 body：后端 DTO 只认 type（TEXT/IMAGE/FILE），msgType 会被判成“消息类型为空”
+    return http
+      .post<RawMessage>('/api/im/message/send', {
+        conversationId: Number.isFinite(cid) ? cid : convId,
+        type: 'TEXT',
+        content: text,
+        ...(clientMsgId ? { clientMsgId } : {}),
+        ...(ids.length ? { mentionInfo: { userIds: ids } } : {}),
+        ...(replyToMessageId ? { replyToMessageId: Number(replyToMessageId) || replyToMessageId } : {}),
+      })
+      .then(mapMessage)
+  },
+
+  /** 跨会话搜索：后端同一套 /message/search，conversationId 留空即全局；mock 扫描全部会话 */
+  async searchGlobal(keyword: string): Promise<SearchHit[]> {
+    const k = keyword.trim()
+    if (!k) return []
+    if (USE_MOCK) {
+      const hits: SearchHit[] = []
+      const list = await mockApi.sessionList()
+      // 演示数据只有首个会话挂了完整聊天记录，其余会话按摘要命中，避免 9 个会话返回同一条消息
+      for (const [i, s] of list.entries()) {
+        if (i === 0) {
+          const messages = await mockApi.messageList(s.id)
+          const latest = messages.filter((m) => `${m.text ?? ''}${m.fileName ?? ''}`.includes(k)).pop()
+          if (latest) {
+            hits.push({
+              id: String(latest.id),
+              conversationId: Number(s.id),
+              conversationName: s.name,
+              senderName: latest.mine ? '我' : latest.name || '未知用户',
+              snippet: latest.text || (latest.fileName ? `[文件] ${latest.fileName}` : '[消息]'),
+              sendTime: latest.time ?? '',
+            })
+            continue
+          }
+        }
+        if (s.summary.includes(k)) {
+          hits.push({
+            id: `summary-${s.id}`,
+            conversationId: Number(s.id),
+            conversationName: s.name,
+            senderName: '',
+            snippet: s.summary,
+            sendTime: s.time,
+          })
+        }
+      }
+      return hits.slice(0, 20)
+    }
+    const raw = await http.post<{
+      items?: Array<{
+        id?: number | string
+        conversationId?: number | string
+        conversationName?: string
+        senderName?: string
+        type?: string
+        content?: string
+        highlightSnippet?: string
+        sendTime?: string
+      }>
+    }>('/api/im/message/search', {
+      keyword: k,
+      pageNum: 1,
+      pageSize: 20,
+      includeRevoked: false,
+      exactMatch: false,
+    })
+    return (raw?.items ?? []).map((it) => {
+      const cid = Number(it.conversationId)
+      const content = (it.content ?? '').replace(/<[^>]+>/g, '')
+      const snippet = (it.highlightSnippet ?? content).replace(/<[^>]+>/g, '')
+      const type = String(it.type ?? 'TEXT').toUpperCase()
+      return {
+        id: String(it.id ?? ''),
+        conversationId: Number.isFinite(cid) ? cid : 0,
+        conversationName: it.conversationName || '会话',
+        senderName: it.senderName ?? '',
+        snippet: snippet || (type === 'IMAGE' ? '[图片]' : type === 'FILE' ? '[文件]' : '[消息]'),
+        sendTime: it.sendTime ?? '',
+      }
+    })
   },
 
   recall(convId: string | number, msgId: string | number): Promise<void> {
     return USE_MOCK ? mockApi.recallMessage(convId, msgId) : http.del<void>(`/api/im/message/${msgId}/recall`)
+  },
+}
+
+/** 当前会话可 @ 的成员：桌面端和 H5 走同一个后端接口，群里只列真实成员 */
+export const mentionApi = {
+  users(convId: string | number, keyword = ''): Promise<MentionUser[]> {
+    if (USE_MOCK) {
+      const pool = [
+        { userId: '1', name: '张三' },
+        { userId: '2', name: '李四' },
+        { userId: '3', name: '王五' },
+      ]
+      const k = keyword.trim()
+      return Promise.resolve(k ? pool.filter((u) => u.name.includes(k)) : pool)
+    }
+    const q = keyword ? `?keyword=${encodeURIComponent(keyword)}` : ''
+    return http.get<Array<Record<string, unknown>>>(`/api/im/mention/users/${convId}${q}`).then((list) =>
+      (list || []).map((u) => ({
+        userId: String(u.userId ?? ''),
+        name: String(u.displayName ?? u.nickname ?? u.userName ?? '成员'),
+        avatar: typeof u.avatar === 'string' ? u.avatar : undefined,
+      })),
+    )
   },
 }
 
