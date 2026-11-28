@@ -123,11 +123,18 @@
     </scroll-view>
 
     <view v-if="plusOpen" class="plus">
-      <view v-for="p in plusItems" :key="p.label" class="plus__item" @tap="plusTap(p.label)">
+      <view
+        v-for="p in plusItems"
+        :key="p.label"
+        class="plus__item"
+        :class="{ 'plus__item--soon': !p.ready }"
+        @tap="plusTap(p.label)"
+      >
         <view class="plus__ico">
           <XIcon :name="p.icon" :size="22" :color="p.color" />
         </view>
         <text class="plus__label">{{ p.label }}</text>
+        <text v-if="!p.ready" class="plus__soon">即将开放</text>
       </view>
     </view>
 
@@ -373,16 +380,12 @@ const EMOJIS = [
   '🤓', '😎', '🤯', '😳', '🥺', '😢', '😭', '😤', '😠',
 ]
 
-/* 图标按语义上色，底面统一，八个入口才分得清又不至于花 */
+/* 只留四个附件入口：未接入的置灰写明「即将开放」，不再用 toast 假装正在打开 */
 const plusItems = [
-  { label: '相册', icon: 'image', color: 'var(--c-brand)' },
-  { label: '拍摄', icon: 'camera', color: 'var(--c-brand)' },
-  { label: '文件', icon: 'attach', color: 'var(--c-cyan)' },
-  { label: '提及', icon: 'user', color: 'var(--c-brand)' },
-  { label: '文档', icon: 'docs', color: 'var(--c-brand)' },
-  { label: '待办', icon: 'checkCircle', color: 'var(--c-success)' },
-  { label: '会议', icon: 'video', color: 'var(--c-purple)' },
-  { label: '妙记', icon: 'flame', color: 'var(--c-pink)' },
+  { label: '相册', icon: 'image', color: 'var(--c-brand)', ready: false },
+  { label: '拍摄', icon: 'camera', color: 'var(--c-brand)', ready: false },
+  { label: '文件', icon: 'attach', color: 'var(--c-cyan)', ready: false },
+  { label: '提及', icon: 'user', color: 'var(--c-brand)', ready: true },
 ]
 
 onLoad((q) => {
@@ -779,7 +782,7 @@ function plusTap(label: string) {
     return
   }
   plusOpen.value = false
-  showToast({ title: `正在打开「${label}」`, icon: 'none' })
+  showToast({ title: `${label}功能即将开放`, icon: 'none' })
 }
 </script>
 
@@ -1307,6 +1310,16 @@ function plusTap(label: string) {
   flex-direction: column;
   align-items: center;
   gap: 10rpx;
+}
+
+.plus__item--soon {
+  opacity: 0.45;
+}
+
+.plus__soon {
+  font-size: var(--fs-11);
+  color: var(--t-3);
+  margin-top: calc(var(--sp-1) * -1);
 }
 
 .plus__ico {
