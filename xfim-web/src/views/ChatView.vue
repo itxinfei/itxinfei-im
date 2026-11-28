@@ -1365,6 +1365,11 @@ const viewerSrc = ref('')
 async function onPickFile(file: File, mode: 'image' | 'file'): Promise<void> {
   const convId = activeId.value
   if (!convId) return
+  // 后端 multipart 单文件上限 10MB，超了先提示，别把大文件传上去等 500
+  if (file.size > 10 * 1024 * 1024) {
+    tip(`${mode === 'image' ? '图片' : '文件'}不能超过 10 MB`)
+    return
+  }
   const isImage = mode === 'image' && file.type.startsWith('image/')
   const localUrl = isImage ? URL.createObjectURL(file) : undefined
   const clientMsgId = `c-${Date.now()}-${seq++}`

@@ -54,6 +54,11 @@ export interface RawMessage {
   /** 后端字段是 messageType，取值 TEXT/IMAGE/FILE/VOICE/VIDEO */
   messageType?: string
   msgType?: number | string
+  /** 发送/列表接口有时只回 type，和 messageType 同义 */
+  type?: string
+  /** 发送接口直接给「是否本人」，比 senderId 更可靠 */
+  isSelf?: boolean
+  sendTime?: string
   fileName?: string
   fileSize?: number | string
   fileUrl?: string
