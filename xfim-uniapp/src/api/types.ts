@@ -38,6 +38,7 @@ export interface RawConversation {
   name?: string
   type?: number | string
   avatar?: string
+  memberCount?: number
   lastMessage?: string
   lastTime?: string
   unreadCount?: number

@@ -66,6 +66,7 @@ function mapConversation(c: RawConversation): Session {
     name: c.name || '未命名会话',
     avatar: c.avatar || '',
     group: type === '2' || type === 'group' || type === 'GROUP',
+    memberCount: c.memberCount,
     time: toClock(c.lastTime) || toClock(c.createTime),
     summary: c.lastMessage || '',
     unread: c.unreadCount || 0,

@@ -11,7 +11,7 @@
           <text class="nav__title">{{ title }}</text>
           <text v-if="secretOn" class="nav__badge">密聊</text>
         </view>
-        <text class="nav__sub" :class="{ 'nav__sub--online': !isGroupChat }">{{ subtitle }}</text>
+        <text class="nav__sub" :class="{ 'nav__sub--online': !isGroupChat && isOnline }">{{ subtitle }}</text>
       </view>
       <view class="nav__acts">
         <view class="ibtn" @tap="openSecret">
@@ -324,7 +324,6 @@ import { fileApi, messageApi, mentionApi, UploadCanceledError, type MentionUser 
 import { markRead, saveDraft, sessions, touchSession } from '@/store/im'
 import { me } from '@/store/me'
 
-const subtitle = ref('8 人 · 3 人在线')
 const currentId = ref(0)
 const replySummary = computed(() => {
   const m = replyTo.value
@@ -396,8 +395,16 @@ const fwdList = computed(() => {
 
 const SECRET_TIPS = ['消息仅在当前两台设备间加密传输', '发出后 60 秒自动销毁，不落云端', '对方截屏会在本会话内提示']
 
-/** 单聊的副标题是「在线」，用绿色表达；群聊的「N 人在线」保持次要灰 */
+/** 单聊的副标题是「在线」，用绿色表达；群聊只报真实成员数，拿不到就写「群聊」，不编 8 人 3 人在线 */
 const isGroupChat = computed(() => !!sessions.find((x) => x.id === currentId.value)?.group)
+const subtitle = computed(() => {
+  const s = sessions.find((x) => x.id === currentId.value)
+  if (!s) return ''
+  if (!s.group) return s.online ? '在线' : '离线'
+  const count = s.memberCount || mentionUsers.value.length
+  return count ? `${count} 人` : '群聊'
+})
+const isOnline = computed(() => !!sessions.find((x) => x.id === currentId.value)?.online)
 
 const EMOJIS = [
   '😀', '😄', '😁', '😆', '😅', '😂', '🙂', '😊', '😇',
@@ -421,11 +428,9 @@ onLoad((q) => {
   hitMsgId.value = q?.mid ? String(q.mid) : null
   markRead(id)
   const s = sessions.find((x) => x.id === id)
-  subtitle.value = s && !s.group ? '在线' : '8 人 · 3 人在线'
   // 切回会话先把没发出去的草稿接上，和桌面端 draftText 同义
   draft.value = s?.draftText ?? ''
   void loadMessages()
-  if (s?.group) void loadMentionUsers(id)
   // 命中消息时由 loadMessages 定位，不再无条件贴底，否则刚滚到的那条又被拉回末尾
   if (!hitMsgId.value) {
     scrollToEnd(80)
@@ -442,6 +447,18 @@ async function loadMentionUsers(id: number) {
     mentionUsers.value = []
   }
 }
+
+/** 真实会话列表是异步到的：sessions 里出现群会话后再补成员，别因为 onLoad 时还没有 s 就跳过 */
+watch(
+  () => sessions.find((x) => x.id === currentId.value)?.group,
+  (group) => {
+    if (group && currentId.value) {
+      mentionUsers.value = []
+      void loadMentionUsers(currentId.value)
+    }
+  },
+  { immediate: true },
+)
 
 /** 历史消息走接口；单聊仍按原设计只取近 5 条、不带系统提示 */
 async function loadMessages() {

@@ -1528,7 +1528,14 @@ public class ImMessageServiceImpl implements ImMessageService {
         if (userSession != null) {
             return userSession;
         }
-        
+
+        // 唯一键 (user_id, conversation_id) 不区分软删除：先看有没有删掉的历史行，有就恢复，
+        // 否则 insert 会撞唯一键，catch 里再查有效行又查不到，调用方拿到 null 直接 NPE
+        ImUserSession deletedSession = imUserSessionMapper.selectAnyByUserIdAndConversationId(userId, conversationId);
+        if (deletedSession != null) {
+            return restoreUserSession(deletedSession);
+        }
+
         try {
             ImUserSession newSession = new ImUserSession();
             newSession.setConversationId(conversationId);
@@ -1543,12 +1550,31 @@ public class ImMessageServiceImpl implements ImMessageService {
             imUserSessionMapper.insert(newSession);
             return newSession;
         } catch (org.springframework.dao.DuplicateKeyException e) {
-            // 处理并发冲突：如果插入失败说明其他线程已创建，直接重新查询
-            return imUserSessionMapper.selectByUserIdAndConversationId(userId, conversationId);
+            // 并发插入冲突：另一线程刚建了行（或刚恢复了软删除行），以库里的有效行为准
+            ImUserSession concurrent = imUserSessionMapper.selectAnyByUserIdAndConversationId(userId, conversationId);
+            if (concurrent != null) {
+                return restoreUserSession(concurrent);
+            }
+            throw new BusinessException(ERROR_CODE_INTERNAL, "同步会话状态失败");
         } catch (Exception e) {
             log.error("确保用户会话记录失败: userId={}, convId={}", userId, conversationId, e);
             throw new BusinessException(ERROR_CODE_INTERNAL, "同步会话状态失败");
         }
+    }
+
+    /** 恢复软删除的会话状态，未读数和已读位置取会话成员表，避免把历史未读冲成 0 */
+    private ImUserSession restoreUserSession(ImUserSession session) {
+        ImConversationMember member = imConversationMemberMapper
+                .selectActiveByConversationIdAndUserId(session.getConversationId(), session.getUserId());
+        Integer unread = member != null && member.getUnreadCount() != null ? member.getUnreadCount() : 0;
+        Long lastRead = member != null ? member.getLastReadMessageId() : null;
+        imUserSessionMapper.restoreDeleted(session.getUserId(), session.getConversationId(), unread, lastRead);
+        ImUserSession restored = imUserSessionMapper
+                .selectByUserIdAndConversationId(session.getUserId(), session.getConversationId());
+        if (restored == null) {
+            throw new BusinessException(ERROR_CODE_INTERNAL, "同步会话状态失败");
+        }
+        return restored;
     }
 
     @Override

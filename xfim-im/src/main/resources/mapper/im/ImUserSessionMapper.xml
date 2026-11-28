@@ -33,6 +33,25 @@
           AND is_deleted = 0
     </select>
 
+    <select id="selectAnyByUserIdAndConversationId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM im_user_session
+        WHERE user_id = #{userId}
+          AND conversation_id = #{conversationId}
+        LIMIT 1
+    </select>
+
+    <update id="restoreDeleted">
+        UPDATE im_user_session
+        SET is_deleted = 0,
+            deleted_time = NULL,
+            unread_count = #{unreadCount},
+            last_read_message_id = #{lastReadMessageId},
+            update_time = NOW()
+        WHERE user_id = #{userId}
+          AND conversation_id = #{conversationId}
+    </update>
+
     <select id="selectByUserId" resultMap="BaseResultMap">
         SELECT <include refid="Base_Column_List"/>
         FROM im_user_session

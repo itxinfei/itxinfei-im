@@ -19,6 +19,16 @@ public interface ImUserSessionMapper extends BaseMapper<ImUserSession> {
     ImUserSession selectByUserIdAndConversationId(@Param("userId") Long userId,
                                                   @Param("conversationId") Long conversationId);
 
+    /** 查询用户会话状态（包含已软删除行，用于恢复历史会话唯一键冲突） */
+    ImUserSession selectAnyByUserIdAndConversationId(@Param("userId") Long userId,
+                                                     @Param("conversationId") Long conversationId);
+
+    /** 把软删除的会话状态恢复为有效，未读数与已读位置按会话成员表回填 */
+    int restoreDeleted(@Param("userId") Long userId,
+                       @Param("conversationId") Long conversationId,
+                       @Param("unreadCount") Integer unreadCount,
+                       @Param("lastReadMessageId") Long lastReadMessageId);
+
     /** 查询用户的所有会话状态列表 */
     List<ImUserSession> selectByUserId(@Param("userId") Long userId);
 

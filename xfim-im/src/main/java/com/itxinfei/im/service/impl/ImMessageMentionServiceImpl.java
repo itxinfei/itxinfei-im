@@ -353,7 +353,8 @@ public class ImMessageMentionServiceImpl implements ImMessageMentionService {
 
         for (ImConversationMember member : members) {
             SysUser user = userMap.get(member.getUserId());
-            if (user == null || user.getStatus() == null || "0".equals(user.getStatus())) {
+            // RuoYi 的 status：0=正常，1=停用；之前写反了，正常用户全被过滤掉，群 @ 列表永远为空
+            if (user == null || "1".equals(user.getStatus())) {
                 continue;
             }
 
