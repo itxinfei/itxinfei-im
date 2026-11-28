@@ -223,7 +223,8 @@ function onOpenImage(): void {
   display: flex;
   flex-direction: column;
   gap: var(--dt-space-1);
-  max-width: 300px;
+  /* 引用摘要跟随可用宽度，窄会话面板里不被裁切 */
+  max-width: min(300px, 100%);
   margin-bottom: var(--dt-space-1);
   padding: var(--dt-space-2) var(--dt-space-3);
   border: none;
@@ -284,7 +285,7 @@ function onOpenImage(): void {
 .msg.self .bubble.image {
   padding: 3px;
   overflow: hidden;
-  max-width: 260px;
+  max-width: 340px;
   position: relative;
   border-radius: var(--xf-radius-bubble);
   background: var(--dt-bg-card);
@@ -297,8 +298,9 @@ function onOpenImage(): void {
 /* 真实图片：限宽限高 + 居中裁切，横竖图都不会把气泡撑变形 */
 .thumb-img {
   display: block;
-  max-width: 240px;
-  max-height: 180px;
+  /* 桌面宽屏给到 320×240，窄会话栏里再由外层相框限住，点图看大图不变 */
+  max-width: min(320px, 100%);
+  max-height: 240px;
   width: auto;
   height: auto;
   object-fit: cover;
@@ -313,7 +315,7 @@ function onOpenImage(): void {
   display: grid;
   place-items: center;
   background: rgba(0, 0, 0, 0.36);
-  color: #fff;
+  color: var(--dt-text-inverse);
   font-size: var(--dt-fs-xs);
 }
 
@@ -343,7 +345,8 @@ function onOpenImage(): void {
   display: flex;
   align-items: center;
   gap: var(--dt-space-3);
-  width: 300px;
+  /* 固定 300px 在窄会话栏会横向溢出，改为跟随容器、上限 300 */
+  width: min(300px, 100%);
   padding: var(--dt-space-3);
   border-radius: var(--xf-radius-bubble);
   background: var(--dt-bg-card);
