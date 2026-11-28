@@ -643,14 +643,17 @@ function amountText(i: ApprovalItem) {
 }
 
 .ap-amount {
+  min-width: 0;
   font-size: var(--dt-fs-sm);
   color: var(--dt-text-regular);
   font-variant-numeric: tabular-nums;
   text-align: right;
   padding-right: var(--dt-space-2);
   line-height: var(--dt-lh-tight);
-  /* 「¥3,200（交通 + 住宿）」这类带备注的金额换行展示，不做一刀切省略 */
-  overflow-wrap: anywhere;
+  /* 与标题同一口径：单行省略；换行会折断出「宿）」这类孤字悬挂 */
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .status-chip {
@@ -1051,7 +1054,8 @@ function amountText(i: ApprovalItem) {
   .ap-amount {
     grid-column: 2;
     grid-row: 2;
-    justify-self: start;
+    justify-self: stretch;
+    min-width: 0;
     padding-right: 0;
     text-align: left;
     font-size: var(--dt-fs-xs);
