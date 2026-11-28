@@ -122,6 +122,9 @@ export interface UploadedFile {
   fileUrl?: string
 }
 
+/** mock 验收用：fail- 开头的文件第一次上传失败，点重试可成功 */
+const mockFailedOnce = new Set<string>()
+
 export class UploadCanceledError extends Error {
   constructor() {
     super('上传已取消')
@@ -153,6 +156,10 @@ export const fileApi = {
         for (const p of [8, 26, 48, 72, 90, 100]) {
           if (aborted) throw new UploadCanceledError()
           opts.onProgress?.(p)
+          if (p === 26 && fileName.startsWith('fail-') && !mockFailedOnce.has(fileName)) {
+            mockFailedOnce.add(fileName)
+            throw new Error('模拟上传失败')
+          }
           await new Promise((r) => setTimeout(r, 80))
         }
         if (aborted) throw new UploadCanceledError()

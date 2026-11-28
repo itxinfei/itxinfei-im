@@ -10,6 +10,7 @@ const emit = defineEmits<{
   (e: 'toggle-pin', session: Session): void
   (e: 'toggle-mute', session: Session): void
   (e: 'mark-unread', session: Session): void
+  (e: 'snooze', session: Session): void
 }>()
 </script>
 
@@ -97,6 +98,19 @@ const emit = defineEmits<{
           <rect x="3" y="5" width="18" height="14" rx="2" />
           <path d="M3.5 6.5L12 13l8.5-6.5" />
           <circle cx="18" cy="6" r="3" fill="currentColor" stroke="none" />
+        </svg>
+      </button>
+      <button
+        class="act"
+        v-if="!active"
+        type="button"
+        aria-label="稍后处理"
+        title="稍后处理"
+        @click.stop="emit('snooze', session)"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3.5 2" />
         </svg>
       </button>
       <button
@@ -267,7 +281,7 @@ const emit = defineEmits<{
   display: none;
 }
 
-/* 给右上操作按钮留位；已读会话 3 个按钮，当前/未读会话只露 2 个 */
+/* 给右上操作按钮留位；已读且未选中的会话 4 个按钮，当前/未读会话只露 3 个 */
 .session-item:hover .row1 {
   padding-right: calc(var(--dt-space-8) + var(--dt-space-6));
 }

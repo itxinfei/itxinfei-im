@@ -13,6 +13,8 @@ export interface Session {
   /** 未发送的草稿：会话行显示 [草稿]，再进来输入框能接着写 */
   draft?: boolean
   draftText?: string
+  /** 稍后处理到期时间（毫秒）；到期后自动回到列表并保留未读 */
+  snoozeUntil?: number
 }
 
 export const SESSIONS: Session[] = [

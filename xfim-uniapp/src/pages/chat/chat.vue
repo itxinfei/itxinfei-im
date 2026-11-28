@@ -94,6 +94,10 @@
                 <text class="imgmsg__prog">上传中 {{ m.progress ?? 0 }}%</text>
                 <text class="imgmsg__cancel-txt">取消</text>
               </view>
+              <view v-else-if="m.failed" class="imgmsg__mask" @tap.stop="retryUpload(m)">
+                <text class="imgmsg__prog">发送失败</text>
+                <text class="imgmsg__cancel-txt">重试</text>
+              </view>
               <text v-if="m.text" class="imgmsg__cap">{{ m.text }}</text>
             </view>
 
@@ -110,7 +114,10 @@
               <view v-if="m.uploading" class="filemsg__cancel" @tap.stop="cancelUpload(m)">
                 <text class="filemsg__cancel-txt">取消</text>
               </view>
-              <XIcon v-else-if="!m.failed" name="download" :size="18" color="var(--t-3)" />
+              <view v-else-if="m.failed" class="filemsg__cancel" @tap.stop="retryUpload(m)">
+                <text class="filemsg__cancel-txt">重试</text>
+              </view>
+              <XIcon v-else name="download" :size="18" color="var(--t-3)" />
             </view>
           </view>
 
@@ -343,6 +350,17 @@ let longPressAct = false
 const viewer = ref<Msg | null>(null)
 /** 本地气泡 id → 中止函数；只在这条消息还没上传完时存在 */
 const uploadTasks = new Map<number, () => void>()
+/** 失败后可重试的本地文件信息；发送成功即清掉，避免把 File 一直挂在页面 */
+interface PendingUpload {
+  convId: number
+  type: 'image' | 'file'
+  path: string
+  name: string
+  size: number
+  file?: File
+  quote?: Msg['replyTo']
+}
+const pendingUploads = new Map<number, PendingUpload>()
 /** 引用回复：和桌面 Composer 的 replyBar 同义，只引用已落库 id */
 const replyTo = ref<Msg | null>(null)
 const scrollTo = ref('')
@@ -590,6 +608,7 @@ function sendLocalFile(type: 'image' | 'file', path: string, name: string, size:
       }
     : undefined
 
+  pendingUploads.set(tempId, { convId, type, path, name, size, file, quote })
   msgs.value.push({
     id: tempId,
     mine: true,
@@ -609,12 +628,25 @@ function sendLocalFile(type: 'image' | 'file', path: string, name: string, size:
   emojiOpen.value = false
   closeMention()
   scrollToEnd()
+  runUpload(tempId)
+}
 
-  const handle = fileApi.upload(path, name, size, {
-    file,
+/** 上传 → 发消息；失败保留气泡和原文件信息，重试复用同一条气泡 */
+function runUpload(tempId: number) {
+  const meta = pendingUploads.get(tempId)
+  if (!meta) return
+  const item = msgs.value.find((x) => x.id === tempId)
+  if (!item) return
+  item.failed = false
+  item.uploading = true
+  item.progress = 0
+  item.text = meta.type === 'image' ? '' : meta.name
+
+  const handle = fileApi.upload(meta.path, meta.name, meta.size, {
+    file: meta.file,
     onProgress: (p) => {
-      const item = msgs.value.find((x) => x.id === tempId)
-      if (item) item.progress = p
+      const row = msgs.value.find((x) => x.id === tempId)
+      if (row) row.progress = p
     },
   })
   uploadTasks.set(tempId, handle.abort)
@@ -622,36 +654,51 @@ function sendLocalFile(type: 'image' | 'file', path: string, name: string, size:
   handle.promise
     .then(async (up) => {
       uploadTasks.delete(tempId)
-      const item = msgs.value.find((x) => x.id === tempId)
-      if (!item) return
-      item.uploading = false
-      item.progress = 100
-      const m = await messageApi.sendFile(convId, up, type, reply?.id, String(tempId))
+      const row = msgs.value.find((x) => x.id === tempId)
+      if (!row) return
+      row.uploading = false
+      row.progress = 100
+      const m = await messageApi.sendFile(
+        meta.convId,
+        up,
+        meta.type,
+        meta.quote?.id,
+        String(tempId),
+      )
+      pendingUploads.delete(tempId)
       const at = msgs.value.findIndex((x) => x.id === tempId)
       if (at >= 0) {
         msgs.value[at] = {
           ...m,
-          image: m.image || (type === 'image' ? up.fileUrl || path : undefined),
-          replyTo: m.replyTo ?? quote,
+          image: m.image || (meta.type === 'image' ? up.fileUrl || meta.path : undefined),
+          replyTo: m.replyTo ?? meta.quote,
         }
       }
       touchSession(
-        convId,
-        type === 'image' ? '[图片]' : `[文件] ${up.fileName}`,
+        meta.convId,
+        meta.type === 'image' ? '[图片]' : `[文件] ${up.fileName}`,
         m.time || nowTime(),
       )
     })
     .catch((err) => {
       uploadTasks.delete(tempId)
       if (err instanceof UploadCanceledError) return
-      const item = msgs.value.find((x) => x.id === tempId)
-      if (item) {
-        item.uploading = false
-        item.failed = true
-        item.text = '发送失败'
+      const row = msgs.value.find((x) => x.id === tempId)
+      if (row) {
+        row.uploading = false
+        row.failed = true
+        row.text = '发送失败'
       }
-      showToast({ title: '文件发送失败，请重试', icon: 'none' })
+      showToast({ title: '文件发送失败，点重试再传', icon: 'none' })
     })
+}
+
+function retryUpload(m: Msg) {
+  if (!pendingUploads.has(m.id)) {
+    showToast({ title: '原文件已失效，请重新选择', icon: 'none' })
+    return
+  }
+  runUpload(m.id)
 }
 
 function cancelUpload(m: Msg) {
@@ -659,6 +706,7 @@ function cancelUpload(m: Msg) {
   if (!abort) return
   abort()
   uploadTasks.delete(m.id)
+  pendingUploads.delete(m.id)
   const at = msgs.value.findIndex((x) => x.id === m.id)
   if (at >= 0) msgs.value.splice(at, 1)
   scrollToEnd(0)
@@ -1358,6 +1406,25 @@ function plusTap(label: string) {
 .filemsg__cancel-txt {
   font-size: var(--fs-11);
   color: var(--c-brand);
+}
+
+/* 己方文件气泡是蓝底，按钮和失败文案必须反白，否则品牌色文字直接消失 */
+.bubble--mine .filemsg__size {
+  color: var(--xf-text-inverse);
+  opacity: 0.82;
+}
+
+.bubble--mine .filemsg__size--fail {
+  color: var(--xf-text-inverse);
+  opacity: 1;
+}
+
+.bubble--mine .filemsg__cancel {
+  border-color: var(--xf-text-inverse);
+}
+
+.bubble--mine .filemsg__cancel-txt {
+  color: var(--xf-text-inverse);
 }
 
 /* 滚到底的落点：留够呼吸，不然最后一条的回执会顶在输入栏上 */

@@ -8,6 +8,66 @@ import { sessionApi } from '@/api'
 
 export const sessions = reactive<Session[]>(SESSIONS.map((s) => ({ ...s })))
 
+const SNOOZE_KEY = 'xfim.snooze'
+const SNOOZE_MS = 60 * 60 * 1000
+
+/** 稍后处理只存在本机：key 是会话 id，value 是到期毫秒；过期不删也不影响展示 */
+function readSnooze(): Record<string, number> {
+  try {
+    const raw = uni.getStorageSync(SNOOZE_KEY)
+    const map = raw ? JSON.parse(String(raw)) : {}
+    return typeof map === 'object' && map ? (map as Record<string, number>) : {}
+  } catch {
+    return {}
+  }
+}
+
+function persistSnooze() {
+  const now = Date.now()
+  const map: Record<string, number> = {}
+  for (const s of sessions) {
+    if (s.snoozeUntil && s.snoozeUntil > now) map[String(s.id)] = s.snoozeUntil
+  }
+  try {
+    uni.setStorageSync(SNOOZE_KEY, JSON.stringify(map))
+  } catch {
+    /* 存储满或隐私模式禁写时不影响当前会话 */
+  }
+}
+
+function applySnooze() {
+  const map = readSnooze()
+  const now = Date.now()
+  for (const s of sessions) {
+    const until = map[String(s.id)]
+    if (until && until > now) {
+      s.snoozeUntil = until
+      // 刷新后接口可能把补出来的未读冲掉；收起的会话至少保留 1 条
+      if (!s.unread) s.unread = 1
+    }
+  }
+}
+applySnooze()
+
+/** 稍后处理：先从列表收起来，1 小时后连同至少 1 条未读一起回来 */
+export function snoozeSession(id: number, minutes = 60) {
+  const s = sessions.find((x) => x.id === id)
+  if (!s) return
+  s.snoozeUntil = Date.now() + minutes * 60 * 1000
+  if (!s.unread) s.unread = 1
+  persistSnooze()
+}
+
+/** 手动恢复：清掉到期时间，未读保持，用户点进来还能看到红点 */
+export function wakeSession(id: number) {
+  const s = sessions.find((x) => x.id === id)
+  if (!s) return
+  delete s.snoozeUntil
+  persistSnooze()
+}
+
+export const SNOOZE_DURATION_MS = SNOOZE_MS
+
 let loading: Promise<void> | null = null
 
 /** 拉真实会话列表。失败保留种子数据，页面不至于空白 */
@@ -17,6 +77,9 @@ export function loadSessions(force = false): Promise<void> {
   const draftById = new Map(
     sessions.filter((s) => s.draftText).map((s) => [s.id, { draft: s.draft, draftText: s.draftText }]),
   )
+  // 稍后处理是本地状态，接口刷新不能把它冲掉，否则一拉列表隐藏会话就回来了
+  const snooze = readSnooze()
+  const now = Date.now()
   loading = sessionApi
     .list()
     .then((list) => {
@@ -24,7 +87,11 @@ export function loadSessions(force = false): Promise<void> {
         sessions.splice(
           0,
           sessions.length,
-          ...list.map((s) => ({ ...s, ...(draftById.get(s.id) ?? {}) })),
+          ...list.map((s) => ({
+            ...s,
+            ...(draftById.get(s.id) ?? {}),
+            ...(snooze[String(s.id)] > now ? { snoozeUntil: snooze[String(s.id)] } : {}),
+          })),
         )
       }
     })
