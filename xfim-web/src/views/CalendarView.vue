@@ -50,6 +50,8 @@ onMounted(() => {
 function selectDay(i: number) {
   activeDay.value = i
   if (view.value === 'day') scrollToWorkHours()
+  // 窄窗（<=1200）右侧当日面板隐藏，点日期头直接弹当日列表
+  if (window.innerWidth <= 1200) dayPanelOpen.value = true
 }
 
 function selectingView(v: 'week' | 'day') {
@@ -88,6 +90,7 @@ let seq = 20
 
 function openCreate(day = activeDay.value) {
   form.value = { title: '', day, start: '09:00', end: '10:00', place: '' }
+  dayPanelOpen.value = false
   createOpen.value = true
 }
 
@@ -145,6 +148,13 @@ async function saveEvent() {
 
 /* ---------- 事件详情 ---------- */
 const detail = ref<CalEvent | null>(null)
+
+/* ---------- 窄窗当日日程弹层 ---------- */
+const dayPanelOpen = ref(false)
+const dayPanelTitle = computed(() => {
+  const d = activeDayInfo.value
+  return `${d.label} ${d.weekday}${d.isToday ? ' · 今天' : ''}`
+})
 </script>
 
 <template>
@@ -210,6 +220,9 @@ const detail = ref<CalEvent | null>(null)
             >
               <span class="dh-week">{{ WEEK[i].weekday }}</span>
               <span class="dh-date">{{ WEEK[i].label }}</span>
+              <span v-if="eventsOn(events, i).length" class="dh-count">
+                {{ eventsOn(events, i).length }}
+              </span>
             </button>
           </div>
         </div>
@@ -299,6 +312,24 @@ const detail = ref<CalEvent | null>(null)
         </div>
       </aside>
     </div>
+
+    <!-- 窄窗当日日程：右栏隐藏后点日期头弹出，复用同一套 day-item 结构 -->
+    <DModal v-model="dayPanelOpen" :title="dayPanelTitle" :width="440">
+      <div class="day-list modal-day-list">
+        <button v-for="e in activeEvents" :key="e.id" class="day-item" type="button" @click="detail = e">
+          <span class="day-bar" :class="`bar-${e.tone}`" />
+          <span class="day-main">
+            <span class="day-name">{{ e.title }}</span>
+            <span class="day-meta">{{ fmtHour(e.start) }} - {{ fmtHour(e.end) }} · {{ e.place || '未设置地点' }}</span>
+          </span>
+        </button>
+        <div v-if="!activeEvents.length" class="day-empty">这一天没有日程，享受空白</div>
+      </div>
+      <template #footer>
+        <DButton variant="secondary" @click="dayPanelOpen = false">关闭</DButton>
+        <DButton variant="primary" @click="openCreate()">新建日程</DButton>
+      </template>
+    </DModal>
 
     <!-- 新建日程 -->
     <DModal v-model="createOpen" title="新建日程" :width="480">
@@ -422,6 +453,10 @@ const detail = ref<CalEvent | null>(null)
 }
 
 .head-sub {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-size: var(--dt-fs-xs);
   color: var(--dt-text-secondary);
 }
@@ -487,6 +522,7 @@ const detail = ref<CalEvent | null>(null)
 }
 
 .day-head {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -495,6 +531,11 @@ const detail = ref<CalEvent | null>(null)
   border-left: 1px solid var(--dt-border-light);
   font-size: var(--dt-fs-xs);
   color: var(--dt-text-secondary);
+}
+
+/* 日程数量角标：只在窄窗显示（媒体查询里放开） */
+.dh-count {
+  display: none;
 }
 
 .day-head:hover {
@@ -762,6 +803,36 @@ const detail = ref<CalEvent | null>(null)
   flex-direction: row;
   align-items: center;
   gap: 6px;
+}
+
+/* 弹层里的当日列表：去掉面板里的 flex:1，限制高度走内部滚动 */
+.modal-day-list {
+  flex: none;
+  max-height: 52vh;
+}
+
+/* 窄窗（<=1200）：右栏让位给时间网格，当日日程改弹层（点日期头触发） */
+@media (max-width: 1200px) {
+  .day-panel {
+    display: none;
+  }
+
+  .dh-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: var(--dt-radius-full);
+    background: var(--dt-unread);
+    color: var(--dt-text-inverse);
+    font-size: 10px;
+    line-height: 16px;
+  }
 }
 
 .event.compact .ev-title {
