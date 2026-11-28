@@ -5,6 +5,8 @@
   "type": "module",
   "description": "心飞 IM 桌面端 / Web 前端",
   "scripts": {
+    "ui:check": "node scripts/ui-style.mjs",
+    "ui:baseline": "node scripts/ui-style.mjs --update-baseline",
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview",
@@ -23,8 +25,10 @@
     "@types/node": "^26.6.6",
     "@vitejs/plugin-vue": "^5.2.1",
     "postcss-html": "^2.0.1",
+    "postcss-less": "^8.1.0",
     "postcss-scss": "^4.0.9",
     "stylelint": "^18.1.0",
+    "stylelint-declaration-strict-value": "^1.13.0",
     "typescript": "~5.7.2",
     "vite": "^6.0.7",
     "vue-tsc": "^2.2.0"

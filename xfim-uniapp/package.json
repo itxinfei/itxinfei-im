@@ -4,6 +4,8 @@
   "private": true,
   "description": "心飞IM 移动端 App（uni-app + Vue3 + TS）",
   "scripts": {
+    "ui:check": "node scripts/ui-style.mjs",
+    "ui:baseline": "node scripts/ui-style.mjs --update-baseline",
     "dev:h5": "uni",
     "dev:app": "uni -p app",
     "build:h5": "uni build",
@@ -29,9 +31,11 @@
     "@dcloudio/vite-plugin-uni": "3.0.0-alpha-5030720261117001",
     "@playwright/test": "^1.65.1",
     "postcss-html": "^2.0.1",
+    "postcss-less": "^8.1.0",
     "postcss-scss": "^4.0.9",
     "sass": "^1.77.8",
     "stylelint": "^18.1.0",
+    "stylelint-declaration-strict-value": "^1.13.0",
     "typescript": "^5.6.3",
     "vite": "5.2.8"
   }
