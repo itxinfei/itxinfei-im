@@ -1819,6 +1819,11 @@ watch(activeId, () => {
   font-size: var(--dt-fs-xs);
 }
 
+.search:focus-within {
+  border-color: var(--dt-brand);
+  background: var(--dt-bg-card);
+}
+
 .add {
   width: var(--dt-control-h-sm);
   height: var(--dt-control-h-sm);
