@@ -1050,8 +1050,10 @@ onMounted(async () => {
   color: var(--dt-text-regular);
 }
 
-/* 窄窗：隐藏手机列（下沉到详情），主区不再被五列撑爆 */
-@media (max-width: 1180px) {
+/* 窄窗：隐藏手机列（下沉到详情），主区不再被五列撑爆。
+   阈值取 1270：五列下限合计 590px，叠加详情面板后到 ~1270 才放得下，
+   1181~1270 这段若仍用五列，操作列会被详情面板裁掉（实测 1201 档溢出 51px）。 */
+@media (max-width: 1270px) {
   .table-head,
   .row {
     grid-template-columns: minmax(140px, 1.4fr) minmax(90px, 1fr) minmax(90px, 1fr) 68px;
@@ -1073,8 +1075,8 @@ onMounted(async () => {
   }
 }
 
-/* 详情面板在窄窗让位给表格 */
-@media (max-width: 1180px) {
+/* 详情面板在窄窗让位给表格（阈值同上，避免操作列被挤到面板后面） */
+@media (max-width: 1270px) {
   .detail {
     display: none;
   }
