@@ -90,7 +90,11 @@
               <view v-else class="imgmsg__ph">
                 <XIcon name="image" :size="26" color="var(--t-3)" />
               </view>
-              <text class="imgmsg__cap">{{ m.text }}</text>
+              <view v-if="m.uploading" class="imgmsg__mask" @tap.stop="cancelUpload(m)">
+                <text class="imgmsg__prog">上传中 {{ m.progress ?? 0 }}%</text>
+                <text class="imgmsg__cancel-txt">取消</text>
+              </view>
+              <text v-if="m.text" class="imgmsg__cap">{{ m.text }}</text>
             </view>
 
             <view v-else-if="m.type === 'file'" class="filemsg">
@@ -99,9 +103,14 @@
               </view>
               <view class="filemsg__info">
                 <text class="filemsg__name">{{ m.fileName }}</text>
-                <text class="filemsg__size">{{ m.fileSize }}</text>
+                <text class="filemsg__size" :class="{ 'filemsg__size--fail': m.failed }">
+                  {{ m.uploading ? `上传中 ${m.progress ?? 0}%` : m.failed ? '发送失败' : m.fileSize }}
+                </text>
               </view>
-              <XIcon name="download" :size="18" color="var(--t-3)" />
+              <view v-if="m.uploading" class="filemsg__cancel" @tap.stop="cancelUpload(m)">
+                <text class="filemsg__cancel-txt">取消</text>
+              </view>
+              <XIcon v-else-if="!m.failed" name="download" :size="18" color="var(--t-3)" />
             </view>
           </view>
 
@@ -127,14 +136,12 @@
         v-for="p in plusItems"
         :key="p.label"
         class="plus__item"
-        :class="{ 'plus__item--soon': !p.ready }"
         @tap="plusTap(p.label)"
       >
         <view class="plus__ico">
           <XIcon :name="p.icon" :size="22" :color="p.color" />
         </view>
         <text class="plus__label">{{ p.label }}</text>
-        <text v-if="!p.ready" class="plus__soon">即将开放</text>
       </view>
     </view>
 
@@ -306,7 +313,7 @@ import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
 import XSheet from '@/components/XSheet.vue'
 import { type Msg } from '@/api/types'
-import { messageApi, mentionApi, type MentionUser } from '@/api'
+import { fileApi, messageApi, mentionApi, UploadCanceledError, type MentionUser } from '@/api'
 import { markRead, saveDraft, sessions, touchSession } from '@/store/im'
 import { me } from '@/store/me'
 
@@ -334,6 +341,8 @@ const actsReady = ref(true)
 let ignoreCloseUntil = 0
 let longPressAct = false
 const viewer = ref<Msg | null>(null)
+/** 本地气泡 id → 中止函数；只在这条消息还没上传完时存在 */
+const uploadTasks = new Map<number, () => void>()
 /** 引用回复：和桌面 Composer 的 replyBar 同义，只引用已落库 id */
 const replyTo = ref<Msg | null>(null)
 const scrollTo = ref('')
@@ -380,12 +389,12 @@ const EMOJIS = [
   '🤓', '😎', '🤯', '😳', '🥺', '😢', '😭', '😤', '😠',
 ]
 
-/* 只留四个附件入口：未接入的置灰写明「即将开放」，不再用 toast 假装正在打开 */
+/* 四个入口都已接真实选择器：相册/拍摄选图，文件选本地文件，提及开成员面板 */
 const plusItems = [
-  { label: '相册', icon: 'image', color: 'var(--c-brand)', ready: false },
-  { label: '拍摄', icon: 'camera', color: 'var(--c-brand)', ready: false },
-  { label: '文件', icon: 'attach', color: 'var(--c-cyan)', ready: false },
-  { label: '提及', icon: 'user', color: 'var(--c-brand)', ready: true },
+  { label: '相册', icon: 'image', color: 'var(--c-brand)' },
+  { label: '拍摄', icon: 'camera', color: 'var(--c-brand)' },
+  { label: '文件', icon: 'attach', color: 'var(--c-cyan)' },
+  { label: '提及', icon: 'user', color: 'var(--c-brand)' },
 ]
 
 onLoad((q) => {
@@ -503,6 +512,157 @@ function scrollToEnd(delay = 30) {
     scrollTo.value = 'mEnd'
     pinToBottom()
   }, delay)
+}
+
+/** 从选择器拿本地路径、文件名和字节数；H5 的 File 有 name，App 路径按末段兜底 */
+function pickedFile(res: any, fallbackName: string) {
+  const files = Array.isArray(res?.tempFiles) ? res.tempFiles : res?.tempFiles ? [res.tempFiles] : []
+  const f = files[0] || {}
+  const path =
+    f.path ||
+    (Array.isArray(res?.tempFilePaths) ? res.tempFilePaths[0] : res?.tempFilePaths) ||
+    ''
+  const rawName = f.name || String(path).split('/').pop()?.split('?')[0] || fallbackName
+  const file = typeof File !== 'undefined' && f instanceof File ? f : undefined
+  return { path: String(path), name: String(rawName), size: Number(f.size || 0), file }
+}
+
+function fmtSize(n: number) {
+  if (!n) return ''
+  return n < 1024 ? `${n} B` : `${Math.round(n / 1024)} KB`
+}
+
+/* ---------- 图片 / 文件消息 ---------- */
+
+function chooseImage(sourceType: 'album' | 'camera') {
+  plusOpen.value = false
+  emojiOpen.value = false
+  uni.chooseImage({
+    count: 1,
+    sizeType: ['compressed'],
+    sourceType: [sourceType],
+    success: (res) => {
+      const f = pickedFile(res, sourceType === 'camera' ? '拍摄照片.jpg' : '图片.jpg')
+      if (f.path) void sendLocalFile('image', f.path, f.name, f.size, f.file)
+    },
+    fail: (err) => {
+      if (!/cancel/i.test(String((err as any)?.errMsg || ''))) {
+        showToast({ title: '未能选择图片，请重试', icon: 'none' })
+      }
+    },
+  })
+}
+
+function chooseLocalFile() {
+  plusOpen.value = false
+  emojiOpen.value = false
+  uni.chooseFile({
+    count: 1,
+    type: 'all',
+    success: (res) => {
+      const f = pickedFile(res, '文件')
+      if (f.path) void sendLocalFile('file', f.path, f.name, f.size, f.file)
+    },
+    fail: (err) => {
+      if (!/cancel/i.test(String((err as any)?.errMsg || ''))) {
+        showToast({ title: '未能选择文件，请重试', icon: 'none' })
+      }
+    },
+  })
+}
+
+/**
+ * 和桌面同一套顺序：本地气泡先上屏（图片直接显示本地路径）→ 上传报进度 → 发消息 → 用返回值校正。
+ * 取消时中止上传并移除气泡，不在会话里留一条不存在的文件。
+ */
+function sendLocalFile(type: 'image' | 'file', path: string, name: string, size: number, file?: File) {
+  const convId = currentId.value
+  if (!Number.isFinite(convId)) return
+  const tempId = -Date.now()
+  const reply = replyTo.value && replyTo.value.id > 0 ? replyTo.value : null
+  const quote = reply
+    ? {
+        id: String(reply.id),
+        author: reply.name || '我',
+        summary:
+          reply.text ||
+          (reply.type === 'file' ? `[文件] ${reply.fileName ?? ''}` : `[${reply.type}]`),
+      }
+    : undefined
+
+  msgs.value.push({
+    id: tempId,
+    mine: true,
+    time: nowTime(),
+    type,
+    text: type === 'image' ? '' : name,
+    fileName: type === 'file' ? name : undefined,
+    fileSize: fmtSize(size) || undefined,
+    image: type === 'image' ? path : undefined,
+    uploading: true,
+    progress: 0,
+    readCount: '未读',
+    replyTo: quote,
+  })
+  replyTo.value = null
+  plusOpen.value = false
+  emojiOpen.value = false
+  closeMention()
+  scrollToEnd()
+
+  const handle = fileApi.upload(path, name, size, {
+    file,
+    onProgress: (p) => {
+      const item = msgs.value.find((x) => x.id === tempId)
+      if (item) item.progress = p
+    },
+  })
+  uploadTasks.set(tempId, handle.abort)
+
+  handle.promise
+    .then(async (up) => {
+      uploadTasks.delete(tempId)
+      const item = msgs.value.find((x) => x.id === tempId)
+      if (!item) return
+      item.uploading = false
+      item.progress = 100
+      const m = await messageApi.sendFile(convId, up, type, reply?.id, String(tempId))
+      const at = msgs.value.findIndex((x) => x.id === tempId)
+      if (at >= 0) {
+        msgs.value[at] = {
+          ...m,
+          image: m.image || (type === 'image' ? up.fileUrl || path : undefined),
+          replyTo: m.replyTo ?? quote,
+        }
+      }
+      touchSession(
+        convId,
+        type === 'image' ? '[图片]' : `[文件] ${up.fileName}`,
+        m.time || nowTime(),
+      )
+    })
+    .catch((err) => {
+      uploadTasks.delete(tempId)
+      if (err instanceof UploadCanceledError) return
+      const item = msgs.value.find((x) => x.id === tempId)
+      if (item) {
+        item.uploading = false
+        item.failed = true
+        item.text = '发送失败'
+      }
+      showToast({ title: '文件发送失败，请重试', icon: 'none' })
+    })
+}
+
+function cancelUpload(m: Msg) {
+  const abort = uploadTasks.get(m.id)
+  if (!abort) return
+  abort()
+  uploadTasks.delete(m.id)
+  const at = msgs.value.findIndex((x) => x.id === m.id)
+  if (at >= 0) msgs.value.splice(at, 1)
+  scrollToEnd(0)
+  showToast({ title: '已取消上传', icon: 'none' })
 }
 
 function send() {
@@ -777,12 +937,19 @@ function nowTime() {
 }
 
 function plusTap(label: string) {
-  if (label === '提及') {
-    startMention()
+  if (label === '相册') {
+    chooseImage('album')
     return
   }
-  plusOpen.value = false
-  showToast({ title: `${label}功能即将开放`, icon: 'none' })
+  if (label === '拍摄') {
+    chooseImage('camera')
+    return
+  }
+  if (label === '文件') {
+    chooseLocalFile()
+    return
+  }
+  startMention()
 }
 </script>
 
@@ -1081,6 +1248,35 @@ function plusTap(label: string) {
 /* 图片消息 */
 .imgmsg {
   width: 300rpx;
+  position: relative;
+}
+
+.imgmsg__mask {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 200rpx;
+  border-radius: var(--r-2);
+  background: var(--xf-bg-mask);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1);
+}
+
+.imgmsg__prog {
+  font-size: var(--fs-11);
+  color: var(--xf-text-inverse);
+}
+
+.imgmsg__cancel-txt {
+  font-size: var(--fs-11);
+  color: var(--xf-text-inverse);
+  padding: var(--sp-1) var(--sp-2);
+  border: 1rpx solid var(--xf-text-inverse);
+  border-radius: var(--r-2);
 }
 
 .imgmsg__img,
@@ -1144,6 +1340,24 @@ function plusTap(label: string) {
 .filemsg__size {
   font-size: var(--fs-11);
   color: var(--t-3);
+}
+
+.filemsg__size--fail {
+  color: var(--c-danger);
+}
+
+.filemsg__cancel {
+  flex: none;
+  padding: var(--sp-1) var(--sp-2);
+  border: 1rpx solid var(--bd-2);
+  border-radius: var(--r-2);
+  display: flex;
+  align-items: center;
+}
+
+.filemsg__cancel-txt {
+  font-size: var(--fs-11);
+  color: var(--c-brand);
 }
 
 /* 滚到底的落点：留够呼吸，不然最后一条的回执会顶在输入栏上 */
@@ -1310,16 +1524,6 @@ function plusTap(label: string) {
   flex-direction: column;
   align-items: center;
   gap: 10rpx;
-}
-
-.plus__item--soon {
-  opacity: 0.45;
-}
-
-.plus__soon {
-  font-size: var(--fs-11);
-  color: var(--t-3);
-  margin-top: calc(var(--sp-1) * -1);
 }
 
 .plus__ico {

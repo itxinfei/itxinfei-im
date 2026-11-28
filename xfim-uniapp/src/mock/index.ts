@@ -110,6 +110,12 @@ export interface Msg {
   fileSize?: string
   /** 图片消息的本地演示图；真实接口按 URL 下发 */
   image?: string
+  /** 图片/文件上传完成后的服务端地址，重签预览时用 */
+  fileUrl?: string
+  /** 本地先上屏的上传态：没有它就不显示百分比和取消 */
+  uploading?: boolean
+  progress?: number
+  failed?: boolean
   read?: boolean
   readCount?: string
   /** 密聊消息，60 秒后销毁 */

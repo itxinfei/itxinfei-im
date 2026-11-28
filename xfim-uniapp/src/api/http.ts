@@ -10,6 +10,8 @@
  */
 
 const BASE_URL = (import.meta.env.VITE_API_BASE as string | undefined) || 'http://127.0.0.1:8080'
+/** 上传等非 http.request 通道也要拼同一个后端地址，避免两处 base 漂移 */
+export const API_BASE_URL = BASE_URL
 const TOKEN_KEY = 'xfim.token'
 const TIMEOUT = 15000
 
