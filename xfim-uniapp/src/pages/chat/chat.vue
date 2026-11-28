@@ -44,7 +44,11 @@
         :key="m.id"
         :id="'m' + i"
         class="mrow"
-        :class="{ 'mrow--mine': m.mine, 'mrow--sys': m.type === 'system' }"
+        :class="{
+          'mrow--mine': m.mine,
+          'mrow--sys': m.type === 'system',
+          'mrow--hit': String(m.id) === String(hitMsgId),
+        }"
       >
         <view v-if="!m.mine && m.type !== 'system'" class="mrow__av" @tap="toProfile(m.name || '')">
           <XAvatar :name="m.name || ''" :size="36" />
@@ -60,10 +64,16 @@
             <text class="mbody__stime">{{ m.time }}</text>
           </view>
 
+          <view v-if="m.replyTo" class="quote">
+            <text class="quote__author">{{ m.replyTo.author || '消息' }}</text>
+            <text class="quote__txt">{{ m.replyTo.summary }}</text>
+          </view>
+
           <view
             class="bubble"
             :class="{ 'bubble--mine': m.mine, 'bubble--image': m.type === 'image' }"
-            @longpress="openActs(m)"
+            @longpress="openActs(m, true)"
+            @touchend="onBubbleTouchEnd"
             @contextmenu.prevent="openActs(m)"
           >
             <text v-if="m.type === 'text' || m.type === 'todo'" class="bubble__txt" :class="{ 'bubble__txt--mine': m.mine }">
@@ -125,8 +135,11 @@
       <view v-for="e in EMOJIS" :key="e" class="emoji__item" @tap="pickEmoji(e)">{{ e }}</view>
     </view>
 
-    <view v-if="actMsg" class="acts" @tap="actMsg = null">
+    <view v-if="actMsg" class="acts" @tap="closeActs">
       <view class="acts__card" @tap.stop>
+        <view class="acts__item" @tap="actReply">
+          <text class="acts__txt">回复</text>
+        </view>
         <view class="acts__item" @tap="actCopy">
           <text class="acts__txt">复制</text>
         </view>
@@ -140,7 +153,7 @@
           <text class="acts__txt acts__txt--danger">删除</text>
         </view>
       </view>
-      <view class="acts__cancel" @tap="actMsg = null">
+      <view class="acts__cancel" @tap="closeActs">
         <text class="acts__txt">取消</text>
       </view>
     </view>
@@ -221,7 +234,33 @@
       </view>
     </XSheet>
 
-    <view class="composer">
+    <view v-if="mentionOpen" class="mention">
+      <scroll-view scroll-y class="mention__list" :style="{ height: mentionH + 'rpx' }" :show-scrollbar="false">
+        <view v-if="!mentionList.length" class="mention__empty">
+          <text class="mention__empty-txt">没有匹配的成员</text>
+        </view>
+        <view v-for="u in mentionList" :key="u.userId" class="mention__row" @tap="pickMention(u)">
+          <XAvatar :name="u.name" :src="u.avatar" :size="30" />
+          <text class="mention__name">{{ u.name }}</text>
+        </view>
+      </scroll-view>
+      <view class="mention__foot">
+        <text class="mention__foot-txt">点成员插入 @昵称，可继续输入</text>
+      </view>
+    </view>
+
+    <view class="composer-wrap">
+      <view v-if="replyTo" class="replybar">
+        <view class="replybar__body">
+          <text class="replybar__name">回复 {{ replyTo.name || '消息' }}：</text>
+          <text class="replybar__txt">{{ replySummary }}</text>
+        </view>
+        <view class="replybar__close" @tap="replyTo = null">
+          <XIcon name="close" :size="14" color="var(--t-3)" />
+        </view>
+      </view>
+
+      <view class="composer">
       <view class="composer__plus" @tap="togglePlus">
         <XIcon :name="plusOpen ? 'close' : 'plus'" :size="20" color="var(--t-1)" :stroke-width="2" />
       </view>
@@ -234,6 +273,7 @@
           :placeholder="secretOn ? '密聊消息，60 秒后销毁' : '输入消息…'"
           placeholder-class="composer__ph"          confirm-type="send"
           :show-confirm-bar="false"
+          @input="onComposerInput"
           @confirm="send"
         />
         <view class="composer__emoji" @tap="toggleEmoji">
@@ -244,6 +284,7 @@
         <text class="composer__send-txt">发送</text>
       </view>
 
+      </view>
     </view>
   </view>
 </template>
@@ -258,28 +299,58 @@ import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
 import XSheet from '@/components/XSheet.vue'
 import { type Msg } from '@/api/types'
-import { messageApi } from '@/api'
+import { messageApi, mentionApi, type MentionUser } from '@/api'
 import { markRead, sessions, touchSession } from '@/store/im'
 import { me } from '@/store/me'
 
 const subtitle = ref('8 人 · 3 人在线')
 const currentId = ref(0)
+const replySummary = computed(() => {
+  const m = replyTo.value
+  if (!m) return ''
+  return m.text || (m.type === 'file' ? `[文件] ${m.fileName ?? ''}` : `[${m.type}]`)
+})
 /* 标题从响应式会话表读，群改名后返回聊天页立刻能看到新名字 */
 const title = computed(
   () => sessions.find((x) => x.id === currentId.value)?.name ?? '产品需求评审群',
 )
 const msgs = ref<Msg[]>([])
+/** 从全局搜索跳进来时要定位的消息 id，定位后短暂描边提示 */
+const hitMsgId = ref<string | number | null>(null)
 const draft = ref('')
 const plusOpen = ref(false)
 const emojiOpen = ref(false)
 const actMsg = ref<Msg | null>(null)
+/** 长按打开时手指还没抬起，松手 tap 可能直接命中第一条动作；松手后 700ms 内不响应动作 */
+const actsReady = ref(true)
+/** 长按打开时手指还没抬起，松手 tap 会误触遮罩关闭；touchend 后留 400ms 防误触窗口 */
+let ignoreCloseUntil = 0
+let longPressAct = false
 const viewer = ref<Msg | null>(null)
+/** 引用回复：和桌面 Composer 的 replyBar 同义，只引用已落库 id */
+const replyTo = ref<Msg | null>(null)
 const scrollTo = ref('')
 const secretOpen = ref(false)
 const secretOn = ref(false)
 const forwardOpen = ref(false)
 const forwardTo = ref<number[]>([])
 const fq = ref('')
+
+/* @ 成员：和桌面端同一个后端接口，群里才能选；单聊不展示“提及”入口 */
+const mentionUsers = ref<MentionUser[]>([])
+const mentionOpen = ref(false)
+const mentionQuery = ref('')
+const mentionAt = ref(-1)
+const mentionCaret = ref(0)
+const selectedMentions = ref<MentionUser[]>([])
+const mentionList = computed(() => {
+  const k = mentionQuery.value.trim().toLowerCase()
+  return mentionUsers.value
+    .filter((u) => (k ? u.name.toLowerCase().includes(k) : true))
+    .slice(0, 8)
+})
+/** 列表最多露出 5 行；命中一两个人时不铺一大片空白 */
+const mentionH = computed(() => (mentionList.value.length ? Math.min(mentionList.value.length * 88, 440) : 120))
 
 /* 会话选择器：转发给自己所在的会话没有意义，先排掉；搜索按名字过滤 */
 const fwdList = computed(() => {
@@ -307,7 +378,7 @@ const plusItems = [
   { label: '相册', icon: 'image', color: 'var(--c-brand)' },
   { label: '拍摄', icon: 'camera', color: 'var(--c-brand)' },
   { label: '文件', icon: 'attach', color: 'var(--c-cyan)' },
-  { label: '位置', icon: 'pin', color: 'var(--c-purple)' },
+  { label: '提及', icon: 'user', color: 'var(--c-brand)' },
   { label: '文档', icon: 'docs', color: 'var(--c-brand)' },
   { label: '待办', icon: 'checkCircle', color: 'var(--c-success)' },
   { label: '会议', icon: 'video', color: 'var(--c-purple)' },
@@ -317,14 +388,28 @@ const plusItems = [
 onLoad((q) => {
   const id = Number(q?.id ?? 0)
   currentId.value = id
+  hitMsgId.value = q?.mid ? String(q.mid) : null
   markRead(id)
   const s = sessions.find((x) => x.id === id)
   subtitle.value = s && !s.group ? '在线' : '8 人 · 3 人在线'
   void loadMessages()
-  // 首帧渲染慢，隔一会儿再贴一次底，避免进会话时最后一行被输入栏压住
-  scrollToEnd(80)
-  setTimeout(() => scrollToEnd(0), 320)
+  if (s?.group) void loadMentionUsers(id)
+  // 命中消息时由 loadMessages 定位，不再无条件贴底，否则刚滚到的那条又被拉回末尾
+  if (!hitMsgId.value) {
+    scrollToEnd(80)
+    setTimeout(() => scrollToEnd(0), 320)
+  }
 })
+
+/** 成员列表不阻塞消息加载；失败就退化成普通 @ 字符，不挡发送 */
+async function loadMentionUsers(id: number) {
+  try {
+    const list = await mentionApi.users(id)
+    if (id === currentId.value) mentionUsers.value = list
+  } catch {
+    mentionUsers.value = []
+  }
+}
 
 /** 历史消息走接口；单聊仍按原设计只取近 5 条、不带系统提示 */
 async function loadMessages() {
@@ -334,6 +419,22 @@ async function loadMessages() {
   } catch {
     msgs.value = []
     showToast({ title: '消息加载失败，下拉重试', icon: 'none' })
+  }
+  const target = hitMsgId.value
+  if (target) {
+    const index = msgs.value.findIndex((m) => String(m.id) === String(target))
+    if (index >= 0) {
+      setTimeout(() => {
+        scrollTo.value = ''
+        setTimeout(() => {
+          scrollTo.value = `m${index}`
+          // 描边 2.4 秒后撤掉，不把整段对话一直标成搜索命中
+          setTimeout(() => (hitMsgId.value = null), 2400)
+        }, 30)
+      }, 60)
+      return
+    }
+    hitMsgId.value = null
   }
   scrollToEnd(0)
 }
@@ -404,6 +505,10 @@ function send() {
   if (!t) return
   const tempId = -Date.now()
   const secret = secretOn.value
+  // 引用只认已落库消息：临时负数 id 发给后端找不到原消息
+  const reply = replyTo.value && replyTo.value.id > 0 ? replyTo.value : null
+  // 正文里已经删掉的 @昵称 不再带提及元数据，避免看不见的提及继续通知别人
+  const mentions = selectedMentions.value.filter((u) => t.includes(`@${u.name}`))
   msgs.value.push({
     id: tempId,
     mine: true,
@@ -412,18 +517,29 @@ function send() {
     text: t,
     readCount: '未读',
     secret,
+    replyTo: reply
+      ? { id: String(reply.id), author: reply.name || '我', summary: reply.text || `[${reply.type}]` }
+      : undefined,
   })
   draft.value = ''
+  selectedMentions.value = []
+  replyTo.value = null
+  closeMention()
   plusOpen.value = false
   emojiOpen.value = false
   scrollToEnd()
 
   /* 先上屏再落接口：网络慢时输入不卡；失败保留气泡并提示，用户能看到自己发过什么 */
   void messageApi
-    .send(currentId.value, t)
+    .send(currentId.value, t, mentions, reply?.id, String(tempId))
     .then((m) => {
       const at = msgs.value.findIndex((x) => x.id === tempId)
-      if (at >= 0) msgs.value[at] = { ...m, secret: secret || undefined }
+      if (at >= 0) {
+        const quote = reply
+          ? { id: String(reply.id), author: reply.name || '我', summary: reply.text || `[${reply.type}]` }
+          : undefined
+        msgs.value[at] = { ...m, secret: secret || undefined, replyTo: m.replyTo ?? quote }
+      }
       touchSession(currentId.value, secret ? '[密聊] 新消息' : t, m.time || nowTime())
     })
     .catch(() => {
@@ -432,8 +548,8 @@ function send() {
 }
 
 /* 面板一展开消息区就变矮，滚动位置不跟过去会露出半行气泡，所以必须重新贴底 */
-watch([plusOpen, emojiOpen], ([plus, emoji]) => {
-  if (!plus && !emoji) return
+watch([plusOpen, emojiOpen, mentionOpen], ([plus, emoji, mention]) => {
+  if (!plus && !emoji && !mention) return
   nextTick(() => setTimeout(() => scrollToEnd(0), 80))
 })
 
@@ -447,24 +563,135 @@ watch(draft, () => {
 
 function togglePlus() {
   plusOpen.value = !plusOpen.value
-  if (plusOpen.value) emojiOpen.value = false
+  if (plusOpen.value) {
+    emojiOpen.value = false
+    closeMention()
+  }
 }
 
 function toggleEmoji() {
   emojiOpen.value = !emojiOpen.value
-  if (emojiOpen.value) plusOpen.value = false
+  if (emojiOpen.value) {
+    plusOpen.value = false
+    closeMention()
+  }
 }
 
 function pickEmoji(e: string) {
   draft.value += e
 }
 
-function openActs(m: Msg) {
+/* ---------- @ 成员选择 ---------- */
+function caretPos(): number {
+  if (typeof document === 'undefined') return draft.value.length
+  const el = document.activeElement as HTMLTextAreaElement | null
+  if (el && el.tagName === 'TEXTAREA' && typeof el.selectionStart === 'number') {
+    return el.selectionStart
+  }
+  return draft.value.length
+}
+
+function closeMention() {
+  mentionOpen.value = false
+  mentionQuery.value = ''
+  mentionAt.value = -1
+}
+
+/** 光标前的 @ 到光标之间没有空白才算选人；邮箱/正文里的 @ 不弹 */
+function syncMentionFromCaret() {
+  if (!mentionUsers.value.length) {
+    closeMention()
+    return
+  }
+  const caret = caretPos()
+  const before = draft.value.slice(0, caret)
+  const at = before.lastIndexOf('@')
+  if (at < 0) {
+    closeMention()
+    return
+  }
+  const query = before.slice(at + 1)
+  const prev = before[at - 1]
+  if (query.includes('\n') || query.includes(' ') || query.length > 20 || (prev && !/\s/.test(prev))) {
+    closeMention()
+    return
+  }
+  mentionAt.value = at
+  mentionCaret.value = caret
+  mentionQuery.value = query
+  mentionOpen.value = true
+}
+
+function onComposerInput() {
+  syncMentionFromCaret()
+}
+
+/** 点「提及」：没有成员就退回普通 @，不弹空面板 */
+function startMention() {
+  plusOpen.value = false
+  emojiOpen.value = false
+  if (!mentionUsers.value.length) {
+    showToast({ title: '当前会话暂无可提及成员', icon: 'none' })
+    draft.value += '@'
+    return
+  }
+  if (draft.value.endsWith('@')) {
+    mentionAt.value = draft.value.length - 1
+    mentionCaret.value = draft.value.length
+  } else {
+    draft.value += `${draft.value && !/\s$/.test(draft.value) ? ' ' : ''}@`
+    mentionAt.value = draft.value.length - 1
+    mentionCaret.value = draft.value.length
+  }
+  mentionQuery.value = ''
+  mentionOpen.value = true
+}
+
+function pickMention(user: MentionUser) {
+  if (mentionAt.value < 0) return
+  const token = `@${user.name} `
+  draft.value = draft.value.slice(0, mentionAt.value) + token + draft.value.slice(mentionCaret.value)
+  if (!selectedMentions.value.some((u) => u.userId === user.userId)) {
+    selectedMentions.value.push(user)
+  }
+  closeMention()
+}
+
+function openActs(m: Msg, fromLongPress = false) {
   if (m.type === 'system') return
   actMsg.value = m
+  if (fromLongPress) {
+    longPressAct = true
+    actsReady.value = false
+    ignoreCloseUntil = Date.now() + 2000
+  }
+}
+
+function onBubbleTouchEnd() {
+  if (!longPressAct) return
+  longPressAct = false
+  // 松手合成的 tap 紧跟在 touchend 后，700ms 后再让动作可用，避免误触第一条「回复」
+  setTimeout(() => (actsReady.value = true), 700)
+}
+
+function closeActs() {
+  if (Date.now() < ignoreCloseUntil) return
+  actMsg.value = null
+}
+
+/** 长按面板刚出现时，所有动作先锁 700ms，避免松手 tap 直接点到第一项 */
+function canAct() {
+  return actsReady.value
+}
+
+function actReply() {
+  if (!canAct() || !actMsg.value) return
+  replyTo.value = actMsg.value
+  actMsg.value = null
 }
 
 function actCopy() {
+  if (!canAct()) return
   uni.setClipboardData({
     data: actMsg.value?.text ?? '',
     success: () => showToast({ title: '已复制', icon: 'none' }),
@@ -473,6 +700,7 @@ function actCopy() {
 }
 
 function actForward() {
+  if (!canAct()) return
   forwardOpen.value = true
   forwardTo.value = []
   fq.value = ''
@@ -490,8 +718,8 @@ function closeForward() {
   actMsg.value = null
 }
 
-/** 转发真改会话摘要：回到列表能看到「[转发] …」和时间更新，不是只在原地弹个提示 */
-function doForward() {
+/** 转发必须真的写进目标会话，不能只改列表摘要；失败会话保留给用户重试 */
+async function doForward() {
   const m = actMsg.value
   if (!m || !forwardTo.value.length) return
   const txt =
@@ -500,21 +728,25 @@ function doForward() {
       : m.type === 'file'
         ? `[文件] ${m.fileName ?? ''}`
         : (m.text ?? '')
+  if (!txt) return
+  const targets = sessions.filter((s) => forwardTo.value.includes(s.id))
+  const results = await Promise.allSettled(targets.map((s) => messageApi.send(s.id, `[转发] ${txt}`)))
+  const ok = targets.filter((_, i) => results[i].status === 'fulfilled')
+  const failed = targets.filter((_, i) => results[i].status === 'rejected')
   const t = nowTime()
-  const n = forwardTo.value.length
-  for (const s of sessions) {
-    if (!forwardTo.value.includes(s.id)) continue
-    s.summary = `[转发] ${txt}`
-    s.time = t
+  for (const s of ok) touchSession(s.id, `[转发] ${txt}`, t)
+  forwardTo.value = failed.map((s) => s.id)
+  if (failed.length) {
+    showToast({ title: `${failed.length} 个会话转发失败，可重试`, icon: 'none' })
+    return
   }
   forwardOpen.value = false
-  forwardTo.value = []
   actMsg.value = null
-  showToast({ title: `已转发给 ${n} 个会话`, icon: 'none' })
+  showToast({ title: `已转发给 ${ok.length} 个会话`, icon: 'none' })
 }
 
 function actRecall() {
-  if (!actMsg.value) return
+  if (!canAct() || !actMsg.value) return
   const id = actMsg.value.id
   msgs.value = msgs.value.filter((m) => m.id !== id)
   actMsg.value = null
@@ -523,7 +755,7 @@ function actRecall() {
 }
 
 function actDelete() {
-  if (!actMsg.value) return
+  if (!canAct() || !actMsg.value) return
   const id = actMsg.value.id
   msgs.value = msgs.value.filter((m) => m.id !== id)
   actMsg.value = null
@@ -539,6 +771,10 @@ function nowTime() {
 }
 
 function plusTap(label: string) {
+  if (label === '提及') {
+    startMention()
+    return
+  }
   plusOpen.value = false
   showToast({ title: `正在打开「${label}」`, icon: 'none' })
 }
@@ -691,6 +927,7 @@ function plusTap(label: string) {
 
 .mbody {
   max-width: 520rpx;
+  min-width: 0;
   display: flex;
   flex-direction: column;
 }
@@ -722,6 +959,7 @@ function plusTap(label: string) {
 }
 
 .bubble {
+  max-width: 100%;
   padding: 18rpx var(--sp-3);
   /* 统一气泡形状（与 Web 端、原型一致）：12px 圆角，靠头像那一角切到 4px（rpx 由 token 换算） */
   border-radius: var(--xf-radius-bubble-notch) var(--xf-radius-bubble) var(--xf-radius-bubble)
@@ -737,10 +975,47 @@ function plusTap(label: string) {
     var(--xf-radius-bubble);
 }
 
+/* 搜索命中：只给气泡描一圈品牌色，2.4 秒后自动撤掉，不改变整行布局 */
+.mrow--hit .bubble {
+  box-shadow: 0 0 0 2rpx var(--c-brand);
+}
+
 .bubble--image {
   padding: 6rpx;
   background: var(--bg-card);
   border-radius: var(--xf-radius-bubble);
+}
+
+/* 引用摘要：白卡 + 细边贴在气泡上方，和桌面端同一层级；不嵌进气泡也不做左侧彩条 */
+.quote {
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+  /* 定宽 + 上限，避免 nowrap 摘要把 shrink-to-fit 气泡顶出屏幕；390pt 下约 210px */
+  width: 420rpx;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 8rpx;
+  padding: 16rpx 20rpx;
+  border: 1rpx solid var(--bd-1);
+  border-radius: var(--r-2);
+  background: var(--bg-card);
+}
+
+.quote__author {
+  font-size: var(--fs-11);
+  color: var(--t-3);
+  line-height: 1.2;
+}
+
+.quote__txt {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-13);
+  color: var(--t-2);
+  line-height: 1.3;
 }
 
 .bubble__txt {
@@ -1046,15 +1321,118 @@ function plusTap(label: string) {
   color: var(--t-2);
 }
 
+/* @ 成员面板：与会话行同高、白底细分隔，和桌面端选择器保持同一套视觉 */
+.mention {
+  flex: none;
+  background: var(--bg-card);
+  border-top: 1rpx solid var(--bd-2);
+}
+
+.mention__list {
+  padding: var(--sp-1) var(--sp-2);
+}
+
+.mention__row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  height: 88rpx;
+  padding: 0 var(--sp-1);
+  border-radius: var(--r-1);
+}
+
+.mention__row:active {
+  background: var(--bg-soft);
+}
+
+.mention__name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-14);
+  color: var(--t-1);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mention__empty {
+  height: 120rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mention__empty-txt {
+  font-size: var(--fs-13);
+  color: var(--t-3);
+}
+
+.mention__foot {
+  padding: 0 var(--sp-3) var(--sp-1);
+  border-top: 1rpx solid var(--bd-2);
+}
+
+.mention__foot-txt {
+  font-size: var(--fs-11);
+  color: var(--t-4);
+}
+
 /* 输入区：按钮 88rpx（44pt）符合触控最小尺寸 */
+/* 引用条：和桌面端共用“回复 姓名：摘要”的信息顺序，进输入区就知道在回哪条 */
+.replybar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: var(--sp-2) var(--sp-3) 0;
+  padding: 12rpx var(--sp-2);
+  border: 1rpx solid var(--bd-1);
+  border-radius: var(--r-2);
+  background: var(--bg-soft);
+}
+
+.replybar__body {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-12);
+  color: var(--t-2);
+}
+
+.replybar__name {
+  color: var(--t-1);
+  font-weight: 500;
+}
+
+.replybar__txt {
+  color: var(--t-2);
+}
+
+.replybar__close {
+  flex: none;
+  width: 44rpx;
+  height: 44rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 输入区外壳：引用条和输入行同属一块白底，与桌面 Composer 结构一致 */
+.composer-wrap {
+  flex: none;
+  padding-bottom: var(--safe-bottom);
+  background: var(--bg-card);
+  border-top: 1rpx solid var(--bd-2);
+}
+
 .composer {
   flex: none;
   display: flex;
   align-items: flex-end;
   gap: var(--sp-2);
-  padding: var(--sp-2) var(--sp-3) calc(var(--sp-2) + var(--safe-bottom));
-  background: var(--bg-card);
-  border-top: 1rpx solid var(--bd-2);
+  padding: var(--sp-2) var(--sp-3);
 }
 
 .composer__plus {

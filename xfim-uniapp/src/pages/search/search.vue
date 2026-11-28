@@ -84,10 +84,13 @@
           <text class="sechead__txt">聊天记录 · {{ hitMsgs.length }}</text>
         </view>
         <view v-if="hitMsgs.length" class="card">
-          <view v-for="(m, i) in hitMsgs" :key="i" class="row row--msg" @tap="openSession(m.sid)">
+          <view v-for="(m, i) in hitMsgs" :key="i" class="row row--msg" @tap="openSession(m.sid, m.id)">
             <XAvatar :name="m.convAvatar" :size="36" group />
             <view class="row__mid">
-              <text class="row__name">{{ m.conv }}</text>
+              <view class="row__top">
+                <text class="row__name">{{ m.conv }}</text>
+                <text v-if="m.time" class="row__time">{{ m.time }}</text>
+              </view>
               <text class="row__desc">{{ m.name ? m.name + '：' : '' }}{{ m.desc }}</text>
             </view>
             <XIcon name="chevronRight" :size="14" color="var(--t-4)" />
@@ -106,37 +109,51 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { isDark } from '@/store/theme'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
-import { type Msg } from '@/api/types'
 import { depts } from '@/store/org'
 import { me } from '@/store/me'
 import { sessions } from '@/store/im'
-import { messageApi } from '@/api'
+import { messageApi, type SearchHit } from '@/api'
 
 const kw = ref('')
 const history = ref(['需求评审', '王五', '部署架构图'])
 
 /* 从聊天设置「查找聊天记录」进来时带 q，进来就直接是结果页 */
 onLoad((q) => {
-  if (q?.q) kw.value = String(q.q)
-  void loadChatMsgs()
+  if (q?.q) {
+    kw.value = String(q.q)
+    void runSearch()
+  }
 })
 
-/* 聊天记录仍只查当前第一个会话的历史，等后端全局搜索接口就位再换成跨会话检索 */
-const chatMsgs = ref<Msg[]>([])
-async function loadChatMsgs() {
-  const conv = sessions[0]
-  if (!conv) return
+/* 跨会话检索：与桌面端同一个 /message/search，conversationId 留空即全局；防抖 250ms */
+const searchHits = ref<SearchHit[]>([])
+let searchSeq = 0
+let searchTimer: ReturnType<typeof setTimeout> | null = null
+
+async function runSearch() {
+  const k = kw.value.trim()
+  if (!k) {
+    searchHits.value = []
+    return
+  }
+  const seq = ++searchSeq
   try {
-    chatMsgs.value = await messageApi.list(conv.id)
+    const hits = await messageApi.searchGlobal(k)
+    if (seq === searchSeq) searchHits.value = hits
   } catch {
-    chatMsgs.value = []
+    if (seq === searchSeq) searchHits.value = []
   }
 }
+
+watch(kw, () => {
+  if (searchTimer) clearTimeout(searchTimer)
+  searchTimer = setTimeout(() => void runSearch(), 250)
+})
 
 const allPeople = computed(() => [
   { name: me.name, title: me.title, dept: me.dept },
@@ -156,25 +173,22 @@ const hitGroups = computed(() => {
   return sessions.filter((s) => s.group && s.name.includes(k))
 })
 
-/* 聊天记录的命中项要以会话身份出现，只挂发送者名字会让人以为搜到了别的对话；
-   同一会话命中多条时只取最新一条做代表，不然列表里会连出几行同名会话 */
+/* 跨会话命中项以会话身份出现；同一会话已由接口按相关度返回，列表直接展示，不再只取第一条 */
 const hitMsgs = computed(() => {
   const k = kw.value.trim()
-  const conv = sessions[0]
-  if (!k || !conv) return []
-  const hit = chatMsgs.value.filter((m) => `${m.text || ''}${m.fileName || ''}`.includes(k))
-  if (!hit.length) return []
-  const latest = hit[hit.length - 1]
-  return [
-    {
-      ...latest,
-      sid: conv.id,
-      conv: conv.name,
-      convAvatar: conv.avatar,
-      // 文件消息没有 text，不兜底就会渲染出「王五：」这种半句话
-      desc: latest.text || (latest.fileName ? `[文件] ${latest.fileName}` : '[消息]'),
-    },
-  ]
+  if (!k) return []
+  return searchHits.value.map((h) => {
+    const conv = sessions.find((s) => s.id === h.conversationId)
+    return {
+      id: h.id,
+      sid: h.conversationId,
+      conv: conv?.name || h.conversationName,
+      convAvatar: conv?.avatar || h.conversationName,
+      name: h.senderName,
+      desc: h.snippet,
+      time: h.sendTime,
+    }
+  })
 })
 
 function remember() {
@@ -182,9 +196,10 @@ function remember() {
   if (k && !history.value.includes(k)) history.value.unshift(k)
 }
 
-function openSession(id: number) {
+function openSession(id: number, mid?: string) {
   remember()
-  uni.navigateTo({ url: `/pages/chat/chat?id=${id}` })
+  const q = mid ? `&mid=${encodeURIComponent(mid)}` : ''
+  uni.navigateTo({ url: `/pages/chat/chat?id=${id}${q}` })
 }
 
 function openProfile(n: string) {
@@ -362,6 +377,25 @@ function back() {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+/* 命中结果给会话名 + 时间同排，和桌面搜索一样能先看时间再决定点不点 */
+.row__top {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.row__top .row__name {
+  flex: 1;
+  min-width: 0;
+}
+
+.row__time {
+  flex: none;
+  font-size: var(--fs-11);
+  color: var(--t-4);
 }
 
 .row__desc {

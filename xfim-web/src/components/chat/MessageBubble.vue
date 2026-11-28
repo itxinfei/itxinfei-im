@@ -67,7 +67,7 @@ function onOpenImage(): void {
     <DAvatar :name="message.author" :src="message.avatar" size="chat" class="msg-avatar" ring />
 
     <div class="msg-body">
-      <!-- 引用回复：只展示被引用消息的摘要，点击跳回原消息；原消息撤回时后端已替换为占位文案 -->
+      <!-- 引用回复：白卡贴在气泡上方，与 H5 同层级；原消息撤回时后端已替换为占位文案 -->
       <button
         v-if="message.replyTo"
         class="quote"
@@ -292,18 +292,18 @@ function onOpenImage(): void {
   color: var(--dt-text-tertiary);
 }
 
-/* 引用回复摘要：浅底卡片，不用左侧竖条做强调（项目风格禁止） */
+/* 引用回复摘要：白卡 + 细边，贴在气泡上方；和 H5 同一套层级，不用左侧竖条做强调 */
 .quote {
   display: flex;
   flex-direction: column;
-  gap: var(--dt-space-1);
+  gap: 4px;
   /* 引用摘要跟随可用宽度，窄会话面板里不被裁切 */
-  max-width: min(300px, 100%);
-  margin-bottom: var(--dt-space-1);
-  padding: var(--dt-space-2) var(--dt-space-3);
-  border: none;
+  max-width: min(560px, 100%);
+  margin-bottom: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--dt-border);
   border-radius: var(--dt-radius-md);
-  background: var(--dt-bg-panel);
+  background: var(--dt-bg-card);
   text-align: left;
   cursor: pointer;
 }
@@ -318,7 +318,7 @@ function onOpenImage(): void {
 
 .quote-author {
   font-size: var(--dt-fs-xs);
-  color: var(--dt-text-secondary);
+  color: var(--dt-text-tertiary);
 }
 
 .quote-text {
@@ -327,7 +327,7 @@ function onOpenImage(): void {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--dt-fs-sm);
-  color: var(--dt-text-regular);
+  color: var(--dt-text-secondary);
 }
 
 .bubble {

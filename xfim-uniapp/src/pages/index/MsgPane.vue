@@ -28,7 +28,15 @@
     </view>
 
     <scroll-view scroll-y class="list" :show-scrollbar="false">
-      <view v-for="s in filtered" :key="s.id" class="sess" @tap="openChat(s)">
+      <view
+        v-for="s in filtered"
+        :key="s.id"
+        class="sess"
+        @tap="openChat(s)"
+        @longpress="openSessionActs(s, true)"
+        @touchend="onSessTouchEnd"
+        @contextmenu.prevent="openSessionActs(s)"
+      >
         <XAvatar :name="s.avatar" :size="40" :group="s.group" :online="s.online" />
         <view class="sess__main">
           <view class="sess__r1">
@@ -59,6 +67,26 @@
 
       <view class="list__foot" />
     </scroll-view>
+
+    <XSheet :visible="Boolean(actSession)" :title="actSession?.name || '会话设置'" @close="closeSessionActs">
+      <view class="sact">
+        <view
+          v-if="actSession && !actSession.unread"
+          class="sact__item"
+          @tap="applyMarkUnread"
+        >
+          <text class="sact__txt">标为未读</text>
+          <text class="sact__sub">重新放回待办，打开后自动清除</text>
+        </view>
+        <view v-else class="sact__item" @tap="applyMarkRead">
+          <text class="sact__txt">标为已读</text>
+          <text class="sact__sub">清掉红点和 @ 提醒</text>
+        </view>
+        <view class="sact__cancel" @tap="closeSessionActs">
+          <text class="sact__cancel-txt">取消</text>
+        </view>
+      </view>
+    </XSheet>
   </view>
 </template>
 
@@ -67,10 +95,16 @@ import { showToast } from '@/ui/feedback'
 import { computed, ref } from 'vue'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
+import XSheet from '@/components/XSheet.vue'
 import type { Session } from '@/api/types'
-import { clearUnread, sessions } from '@/store/im'
+import { clearUnread, markUnread, sessions } from '@/store/im'
 
 const cur = ref('all')
+const actSession = ref<Session | null>(null)
+/* 长按在手指未抬起时就打开面板，松手产生的 tap 会落到遮罩上；250ms 内忽略关闭 */
+let suppressTapUntil = 0
+let ignoreCloseUntil = 0
+let longPressSession = false
 
 /** 空态按筛选给具体文案：用户知道是「没有未读」还是「根本没有会话」 */
 const EMPTY: Record<string, string> = {
@@ -103,7 +137,46 @@ function clear(s: Session) {
   showToast({ title: '已标为已读', icon: 'none' })
 }
 
+function openSessionActs(s: Session, fromLongPress = false) {
+  actSession.value = s
+  if (!fromLongPress) return
+  longPressSession = true
+  // 长按触发时手指仍在屏上，松手会补一个延迟 tap；2 秒内忽略遮罩关闭，防止面板刚开就消失
+  suppressTapUntil = Date.now() + 2000
+  ignoreCloseUntil = Date.now() + 2000
+}
+
+/** 长按松手后重置导航防误触窗口；遮罩关闭仍用长按打开时的 2 秒窗口，避免合成 tap 延迟穿透 */
+function onSessTouchEnd() {
+  if (!longPressSession) return
+  longPressSession = false
+  suppressTapUntil = Date.now() + 800
+}
+
+function closeSessionActs() {
+  if (Date.now() < ignoreCloseUntil) return
+  actSession.value = null
+}
+
+function applyMarkUnread() {
+  const s = actSession.value
+  if (!s) return
+  markUnread(s.id)
+  actSession.value = null
+  showToast({ title: `「${s.name}」已标为未读`, icon: 'none' })
+}
+
+function applyMarkRead() {
+  const s = actSession.value
+  if (!s) return
+  clearUnread(s.id)
+  actSession.value = null
+  showToast({ title: `「${s.name}」已标为已读`, icon: 'none' })
+}
+
 function openChat(s: Session) {
+  // 长按松手后浏览器还会补一个 tap，不能顺势进会话，否则面板刚开就被带走
+  if (Date.now() < suppressTapUntil) return
   uni.navigateTo({ url: `/pages/chat/chat?id=${s.id}` })
 }
 
@@ -354,5 +427,46 @@ function toSearch() {
 
 .list__foot {
   height: 16rpx;
+}
+
+/* 会话操作：和聊天页长按动作同一套白底、44pt 行高，不做彩色按钮 */
+.sact {
+  padding: 0 var(--sp-3) var(--sp-3);
+}
+
+.sact__item {
+  min-height: 104rpx;
+  padding: var(--sp-2) var(--sp-2);
+  border-bottom: 1rpx solid var(--bd-2);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4rpx;
+}
+
+.sact__item:active {
+  background: var(--bg-soft);
+}
+
+.sact__txt {
+  font-size: var(--fs-14);
+  color: var(--t-1);
+}
+
+.sact__sub {
+  font-size: var(--fs-11);
+  color: var(--t-3);
+}
+
+.sact__cancel {
+  height: 104rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sact__cancel-txt {
+  font-size: var(--fs-14);
+  color: var(--t-2);
 }
 </style>

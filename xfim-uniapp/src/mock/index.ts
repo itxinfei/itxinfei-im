@@ -111,6 +111,8 @@ export interface Msg {
   readCount?: string
   /** 密聊消息，60 秒后销毁 */
   secret?: boolean
+  /** 引用回复摘要：字段和桌面端同名，点击不再跳转（H5 直接定位已移除的消息会打断阅读） */
+  replyTo?: { id: string; author: string; summary: string }
 }
 
 export const MESSAGES: Msg[] = [

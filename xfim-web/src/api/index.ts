@@ -396,6 +396,8 @@ export const chatApi = {
       fileSize?: number
       /** 引用回复的原消息 id */
       replyToMessageId?: string
+      /** @ 提及的用户 id：正文写 @昵称，元数据负责让后端落提及记录 */
+      mentionInfo?: { userIds: number[]; mentionAll?: boolean }
     },
   ): Promise<RawMessage> {
     if (USE_MOCK) {
@@ -423,6 +425,7 @@ export const chatApi = {
       ...(meta?.fileName ? { fileName: meta.fileName } : {}),
       ...(meta?.fileSize ? { fileSize: meta.fileSize } : {}),
       ...(meta?.replyToMessageId ? { replyToMessageId: Number(meta.replyToMessageId) || meta.replyToMessageId } : {}),
+      ...(meta?.mentionInfo ? { mentionInfo: meta.mentionInfo } : {}),
     })
   },
 
@@ -683,7 +686,33 @@ export interface MentionItem {
   createTime?: string | null
 }
 
+export interface MentionableUser {
+  userId: string
+  name: string
+  avatar?: string
+}
+
 export const mentionApi = {
+  /** 当前会话可 @ 的成员：优先用后端过滤，前端只做本地兜底筛选 */
+  async users(conversationId: string, keyword = ''): Promise<MentionableUser[]> {
+    if (USE_MOCK) {
+      await wait()
+      const list = await chatApi.members(conversationId)
+      return list
+        .filter((m) => m.userId !== 'me')
+        .filter((m) => (keyword ? m.name.toLowerCase().includes(keyword.toLowerCase()) : true))
+        .map((m) => ({ userId: m.userId, name: m.name, avatar: m.avatar }))
+    }
+    const raw = await http.get<Array<Record<string, unknown>>>(
+      `/api/im/mention/users/${conversationId}${keyword ? `?keyword=${encodeURIComponent(keyword)}` : ''}`,
+    )
+    return (raw ?? []).map((u) => ({
+      userId: String(u.userId ?? ''),
+      name: String(u.displayName ?? u.nickname ?? u.userName ?? '成员'),
+      avatar: typeof u.avatar === 'string' ? u.avatar : undefined,
+    }))
+  },
+
   /** 未读@我 的聚合列表，带会话名/发送人/摘要，可直接渲染 */
   async unreadItems(limit = 50): Promise<MentionItem[]> {
     if (USE_MOCK) {

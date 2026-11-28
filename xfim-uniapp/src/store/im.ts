@@ -43,6 +43,16 @@ export function clearUnread(id: number) {
   void sessionApi.markRead(id).catch(() => {})
 }
 
+/** 手动标未读：至少 1 条，失败回滚，和桌面端同一接口 */
+export function markUnread(id: number) {
+  const s = sessions.find((x) => x.id === id)
+  if (!s || s.unread) return
+  s.unread = 1
+  void sessionApi.markUnread(id).catch(() => {
+    if (s.unread === 1) s.unread = 0
+  })
+}
+
 /** 改会话摘要/时间：发消息、转发后列表要立刻变，不依赖下一次刷新 */
 export function touchSession(id: number, summary: string, time: string) {
   const s = sessions.find((x) => x.id === id)
