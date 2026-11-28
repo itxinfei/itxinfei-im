@@ -300,7 +300,7 @@ import XAvatar from '@/components/XAvatar.vue'
 import XSheet from '@/components/XSheet.vue'
 import { type Msg } from '@/api/types'
 import { messageApi, mentionApi, type MentionUser } from '@/api'
-import { markRead, sessions, touchSession } from '@/store/im'
+import { markRead, saveDraft, sessions, touchSession } from '@/store/im'
 import { me } from '@/store/me'
 
 const subtitle = ref('8 人 · 3 人在线')
@@ -392,6 +392,8 @@ onLoad((q) => {
   markRead(id)
   const s = sessions.find((x) => x.id === id)
   subtitle.value = s && !s.group ? '在线' : '8 人 · 3 人在线'
+  // 切回会话先把没发出去的草稿接上，和桌面端 draftText 同义
+  draft.value = s?.draftText ?? ''
   void loadMessages()
   if (s?.group) void loadMentionUsers(id)
   // 命中消息时由 loadMessages 定位，不再无条件贴底，否则刚滚到的那条又被拉回末尾
@@ -556,7 +558,8 @@ watch([plusOpen, emojiOpen, mentionOpen], ([plus, emoji, mention]) => {
 /* 输入框随内容长高同样会顶掉底部消息，跟着贴底；
    等 uni-textarea 把高度算完再滚，连续打字时只保留最后一次 */
 let draftTimer: ReturnType<typeof setTimeout> | null = null
-watch(draft, () => {
+watch(draft, (v) => {
+  saveDraft(currentId.value, v)
   if (draftTimer) clearTimeout(draftTimer)
   draftTimer = setTimeout(() => scrollToEnd(0), 130)
 })

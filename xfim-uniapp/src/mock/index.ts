@@ -10,6 +10,9 @@ export interface Session {
   atMe?: boolean
   mute?: boolean
   tag?: string
+  /** 未发送的草稿：会话行显示 [草稿]，再进来输入框能接着写 */
+  draft?: boolean
+  draftText?: string
 }
 
 export const SESSIONS: Session[] = [
