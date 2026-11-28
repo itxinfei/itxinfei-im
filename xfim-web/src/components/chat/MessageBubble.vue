@@ -21,9 +21,14 @@ const emit = defineEmits<{
   'jump-quote': [string]
   /** 发送失败后点「重试」：父组件按原内容重发 */
   retry: [ChatMessage]
+  /** 上传中点「取消」：父组件中断 XHR 并撤掉本地气泡 */
+  'cancel-upload': [ChatMessage]
 }>()
 
 const imageSrc = computed(() => props.message.thumbUrl ?? props.message.fileUrl)
+const progressText = computed(() =>
+  typeof props.message.uploadProgress === 'number' ? `上传中 ${props.message.uploadProgress}%` : '上传中…',
+)
 /** 图标上显示真实扩展名（PDF/TXT/DOCX…），比统一写 FILE 更容易一眼分辨 */
 const iconLabel = computed(() => {
   const ext = (props.message.fileName ?? '').split('.').pop() ?? ''
@@ -104,7 +109,10 @@ function onOpenImage(): void {
           <circle cx="60" cy="45" r="4" class="ph-fill" />
           <path d="M50 68l16-14 12 10 9-7 23 22" class="ph-frame" />
         </svg>
-        <div v-if="message.uploading" class="upload-mask">上传中…</div>
+        <div v-if="message.uploading" class="upload-mask">
+          <span>{{ progressText }}</span>
+          <button class="upload-cancel" type="button" @click.stop="emit('cancel-upload', message)">取消</button>
+        </div>
       </div>
 
       <!-- 文件 -->
@@ -120,9 +128,17 @@ function onOpenImage(): void {
         </div>
         <div class="file-meta">
           <div class="file-name">{{ message.fileName ?? '未命名文件' }}</div>
-          <div class="file-size">{{ message.uploading ? '上传中…' : message.fileSize ?? '' }}</div>
+          <div class="file-size">{{ message.uploading ? progressText : message.fileSize ?? '' }}</div>
         </div>
-        <span class="file-dl" aria-hidden="true">
+        <button
+          v-if="message.uploading"
+          class="file-cancel"
+          type="button"
+          @click.stop="emit('cancel-upload', message)"
+        >
+          取消
+        </button>
+        <span v-else class="file-dl" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
           </svg>
@@ -136,7 +152,7 @@ function onOpenImage(): void {
           {{ message.read }}
         </span>
         <button
-          v-if="message.read === '发送失败' && message.kind === 'text'"
+          v-if="message.read === '发送失败'"
           class="retry"
           type="button"
           @click="emit('retry', message)"
@@ -386,11 +402,30 @@ function onOpenImage(): void {
 .upload-mask {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   background: rgba(0, 0, 0, 0.36);
   color: var(--dt-text-inverse);
   font-size: var(--dt-fs-xs);
+}
+
+/* 上传遮罩里的取消是唯一出口：按钮本身要够看清，不做成半透明小字 */
+.upload-cancel {
+  padding: 2px 10px;
+  border: 1px solid var(--dt-bg-card);
+  border-radius: var(--dt-radius-md);
+  background: var(--dt-bg-card);
+  color: var(--dt-text-primary);
+  font-size: var(--dt-fs-xs);
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.upload-cancel:hover {
+  color: var(--dt-brand);
 }
 
 .thumb {
@@ -479,6 +514,25 @@ function onOpenImage(): void {
 
 .file-dl:hover {
   background: var(--dt-bg-hover);
+}
+
+/* 上传中把下载图标换成一个明确的「取消」，避免用户点卡片没反应 */
+.file-cancel {
+  flex: none;
+  height: 28px;
+  padding: 0 var(--dt-space-2);
+  border: 1px solid var(--dt-border);
+  border-radius: var(--dt-radius-sm);
+  background: var(--dt-bg-card);
+  color: var(--dt-text-secondary);
+  font-size: var(--dt-fs-xs);
+  cursor: pointer;
+}
+
+.file-cancel:hover {
+  border-color: var(--dt-border);
+  background: var(--dt-bg-hover);
+  color: var(--dt-text-primary);
 }
 
 .file-dl svg {
