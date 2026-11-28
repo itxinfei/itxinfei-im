@@ -12,11 +12,16 @@ const props = withDefaults(
     color?: string
     /** 右下角在线点 */
     online?: boolean
+    /** 浅色描边：让中性头像在白底上仍有边界 */
+    ring?: boolean
+    /** 当前选中态：实心品牌蓝 + 白字 */
+    selected?: boolean
   }>(),
-  { size: 'md', square: false, online: false },
+  { size: 'md', square: false, online: false, ring: false, selected: false },
 )
 
 const bg = computed(() => {
+  if (props.selected) return 'var(--dt-brand)'
   if (props.color) return props.color
   // 群/组织保留品牌浅底，个人头像统一中性灰：身份靠首字区分，不再用 8 色筹码抢焦点
   if (props.square) return 'var(--dt-brand-light)'
@@ -24,6 +29,7 @@ const bg = computed(() => {
 })
 
 const fg = computed(() => {
+  if (props.selected) return 'var(--dt-text-inverse)'
   if (props.square && !props.color) return 'var(--dt-brand)'
   return 'var(--dt-text-regular)'
 })
@@ -58,7 +64,7 @@ const fontSize = computed(() => {
 <template>
   <span
     class="d-avatar"
-    :class="{ square }"
+    :class="{ square, ring, selected }"
     :style="{ width: sizePx, height: sizePx, background: bg, color: fg, fontSize }"
     :title="name"
   >
@@ -84,6 +90,15 @@ const fontSize = computed(() => {
    会话列表里只留“选中蓝 / 未读红”，头像不再自成一套彩色体系。 */
 .d-avatar.square {
   border-radius: var(--dt-radius-lg);
+}
+
+/* 内描边不占布局尺寸：中性头像在白底/浅灰底上不会糊成一团 */
+.d-avatar.ring {
+  box-shadow: inset 0 0 0 1px var(--dt-border);
+}
+
+.d-avatar.selected {
+  box-shadow: inset 0 0 0 1px var(--dt-brand-hover);
 }
 
 .online-dot {

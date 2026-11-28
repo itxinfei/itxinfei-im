@@ -56,6 +56,8 @@ const initial = computed(() => {
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  /* 与桌面同一套：中性头像在白底/灰底上留一圈内描边，边界不糊 */
+  box-shadow: inset 0 0 0 1px var(--xf-border);
 }
 
 /* 与桌面 DAvatar 同一套：个人头像中性灰，群头像品牌浅底；不再叠白蒙层 */

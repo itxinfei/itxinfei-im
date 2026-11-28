@@ -137,10 +137,10 @@ const items: NavItem[] = [
       >
         <span class="rail-icon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-            <circle cx="12" cy="12" r="3" />
             <path
-              d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 0 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 0 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 0 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 0 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"
+              d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"
             />
+            <circle cx="12" cy="12" r="3" />
           </svg>
         </span>
         <span class="rail-label">设置</span>
@@ -230,9 +230,13 @@ const items: NavItem[] = [
 }
 
 .rail-item.active {
-  background: var(--dt-brand-light);
-  color: var(--dt-brand-active);
+  background: var(--dt-brand);
+  color: var(--dt-text-inverse);
   font-weight: var(--dt-fw-medium);
+}
+
+.rail-item.active:hover {
+  background: var(--dt-brand-hover);
 }
 
 .rail-icon {
@@ -277,6 +281,22 @@ const items: NavItem[] = [
 }
 
 .rail-item.active .rail-label {
-  color: var(--dt-brand-active);
+  color: var(--dt-text-inverse);
+}
+
+/* 选中项整块品牌蓝：图标和文字都反白，左栏只保留这一个强焦点 */
+.rail-item.active .rail-icon,
+.rail-item.active .rail-label {
+  color: var(--dt-text-inverse);
+}
+
+.rail-item.active .rail-badge {
+  box-shadow: 0 0 0 1.5px var(--dt-brand);
+}
+
+/* 齿轮本身比线性图标更“满”，缩 2px 才能和上面七个菜单的视觉尺寸一致 */
+.rail-foot .rail-icon svg {
+  width: 18px;
+  height: 18px;
 }
 </style>
