@@ -26,23 +26,39 @@ export const ATTENDANCE: Attendance = {
   location: '武汉 · 光谷软件园 A 座',
 }
 
-export interface Shortcut {
+/** 入口色调与种类：action 为页内动作，app 为功能入口 */
+export type EntryTone = 'warning' | 'brand' | 'success' | 'purple' | 'brown' | 'pink'
+export type EntryKind = 'action' | 'app'
+
+export interface WorkbenchEntry {
   key: string
   label: string
   icon: IconName
-  tone: 'warning' | 'brand' | 'success' | 'purple' | 'brown' | 'pink'
+  tone: EntryTone
+  kind: EntryKind
   badge?: number
 }
 
-export const SHORTCUTS: Shortcut[] = [
-  { key: 'todo', label: '待办', icon: 'check', tone: 'warning', badge: 2 },
-  { key: 'approval', label: '审批', icon: 'checkCircle', tone: 'warning' },
-  { key: 'log', label: '日志', icon: 'edit', tone: 'brand' },
-  { key: 'doc', label: '文档', icon: 'docs', tone: 'success' },
-  { key: 'attendance', label: '打卡', icon: 'clock', tone: 'brown' },
-  { key: 'contacts', label: '通讯录', icon: 'users', tone: 'pink' },
-  { key: 'calendar', label: '日历', icon: 'calendar', tone: 'success' },
-  { key: 'apps', label: '工作台', icon: 'grid', tone: 'purple' },
+/**
+ * 工作台统一入口池：原「快捷操作 + 常用应用」去重后的唯一一份。
+ * 同义项只保留一条（文档/云文档、日历/日程、审批、考勤/打卡、日志/汇报），
+ * 自指的「工作台」项删除（就在本页），渲染与自定义都以此为准。
+ */
+export const WORKBENCH_ENTRIES: WorkbenchEntry[] = [
+  { key: 'todo', label: '待办', icon: 'check', tone: 'warning', kind: 'action', badge: 2 },
+  { key: 'approval', label: '审批', icon: 'checkCircle', tone: 'warning', kind: 'action' },
+  { key: 'log', label: '日志', icon: 'edit', tone: 'brand', kind: 'action' },
+  { key: 'attendance', label: '打卡', icon: 'clock', tone: 'brown', kind: 'action' },
+  { key: 'docs', label: '云文档', icon: 'docs', tone: 'success', kind: 'app' },
+  { key: 'calendar', label: '日程', icon: 'calendar', tone: 'success', kind: 'app' },
+  { key: 'contacts', label: '通讯录', icon: 'users', tone: 'pink', kind: 'app' },
+  { key: 'meeting', label: '视频会议', icon: 'video', tone: 'pink', kind: 'app' },
+  { key: 'hire', label: '智能人事', icon: 'users', tone: 'success', kind: 'app' },
+  { key: 'okr', label: 'OKR', icon: 'star', tone: 'brand', kind: 'app' },
+  { key: 'expense', label: '报销', icon: 'file', tone: 'warning', kind: 'app' },
+  { key: 'crm', label: '客户管理', icon: 'briefcase', tone: 'purple', kind: 'app' },
+  { key: 'announce', label: '公告', icon: 'bell', tone: 'pink', kind: 'app' },
+  { key: 'more', label: '应用中心', icon: 'grid', tone: 'brown', kind: 'app' },
 ]
 
 export interface TodoItem {
@@ -79,7 +95,7 @@ export interface RecentItem {
   id: string
   name: string
   icon: IconName
-  tone: Shortcut['tone']
+  tone: EntryTone
   time: string
 }
 
@@ -88,26 +104,4 @@ export const RECENTS: RecentItem[] = [
   { id: 'r2', name: 'Q4 OKR 团队对齐表', icon: 'grid', tone: 'success', time: '今天 09:30' },
   { id: 'r3', name: '审批：张三的请假申请', icon: 'checkCircle', tone: 'brand', time: '昨天 14:20' },
   { id: 'r4', name: '产品需求评审会议日程', icon: 'clock', tone: 'brown', time: '昨天 10:00' },
-]
-
-export interface AppItem {
-  key: string
-  name: string
-  icon: IconName
-  tone: Shortcut['tone']
-}
-
-export const APPS: AppItem[] = [
-  { key: 'attendance', name: '考勤打卡', icon: 'clock', tone: 'brand' },
-  { key: 'approval', name: '审批', icon: 'checkCircle', tone: 'warning' },
-  { key: 'docs', name: '云文档', icon: 'docs', tone: 'purple' },
-  { key: 'calendar', name: '日程', icon: 'calendar', tone: 'success' },
-  { key: 'meeting', name: '视频会议', icon: 'video', tone: 'pink' },
-  { key: 'report', name: '日志汇报', icon: 'edit', tone: 'brown' },
-  { key: 'okr', name: 'OKR', icon: 'star', tone: 'brand' },
-  { key: 'hire', name: '智能人事', icon: 'users', tone: 'success' },
-  { key: 'expense', name: '报销', icon: 'file', tone: 'warning' },
-  { key: 'crm', name: '客户管理', icon: 'briefcase', tone: 'purple' },
-  { key: 'announce', name: '公告', icon: 'bell', tone: 'pink' },
-  { key: 'more', name: '应用中心', icon: 'grid', tone: 'brown' },
 ]
