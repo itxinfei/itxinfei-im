@@ -85,7 +85,7 @@ withDefaults(
   color: var(--dt-brand);
 }
 .v-ghost:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--xf-brand) 12%, #fff);
+  background: color-mix(in srgb, var(--xf-brand) 12%, var(--dt-text-inverse));
 }
 
 .v-text {
@@ -99,7 +99,7 @@ withDefaults(
 
 .v-danger {
   background: var(--dt-danger);
-  color: #fff;
+  color: var(--dt-text-inverse);
 }
 .v-danger:hover:not(:disabled) {
   filter: brightness(0.94);
@@ -107,7 +107,7 @@ withDefaults(
 
 .v-warning {
   background: var(--dt-warning);
-  color: #fff;
+  color: var(--dt-text-inverse);
 }
 .v-warning:hover:not(:disabled) {
   filter: brightness(0.94);

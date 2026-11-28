@@ -212,7 +212,7 @@ const emit = defineEmits<{
   padding: 0 4px;
   border-radius: var(--dt-radius-full);
   background: var(--dt-unread);
-  color: #fff;
+  color: var(--dt-text-inverse);
   font-size: 10px;
   line-height: 16px;
   text-align: center;

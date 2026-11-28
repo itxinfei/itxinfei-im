@@ -67,7 +67,7 @@ function onKey(e: KeyboardEvent) {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--dt-text-inverse);
   box-shadow: var(--dt-shadow-1);
   transition: transform var(--dt-duration-fast) var(--dt-ease);
 }
