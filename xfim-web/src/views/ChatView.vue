@@ -1726,6 +1726,13 @@ const infoMembers = ref<ConversationMember[]>([])
 const infoLoading = ref(false)
 const infoError = ref('')
 
+/** 群成员数优先用刚拉到的成员列表，其次用会话接口自带计数；都拿不到就写「群聊」，不显示 undefined 或假人数 */
+const activeMemberLabel = computed(() => {
+  if (!activeSession.value.group) return '单聊'
+  const count = infoMembers.value.length || activeSession.value.members
+  return count ? `${count} 人` : '群聊'
+})
+
 async function loadInfoMembers(): Promise<void> {
   infoError.value = ''
   if (!activeSession.value.group) {
@@ -1743,10 +1750,11 @@ async function loadInfoMembers(): Promise<void> {
 }
 
 watch(infoOpen, (open) => {
-  if (open) void loadInfoMembers()
+  if (open && !infoMembers.value.length) void loadInfoMembers()
 })
 watch(activeId, () => {
-  if (infoOpen.value) void loadInfoMembers()
+  infoMembers.value = []
+  void loadInfoMembers()
 })
 </script>
 
@@ -1847,9 +1855,11 @@ watch(activeId, () => {
             <div class="head-main">
               <h1>{{ activeSession.name }}</h1>
               <span class="head-sub">
-                {{ activeSession.group ? `${activeSession.members} 人` : '单聊' }}
-                <span class="dot" :class="{ off: !activeSession.group && !activeSession.online }" />
-                {{ activeSession.group || activeSession.online ? '在线' : '离线' }}
+                {{ activeSession.group ? activeMemberLabel : '单聊' }}
+                <template v-if="!activeSession.group">
+                  <span class="dot" :class="{ off: !activeSession.online }" />
+                  {{ activeSession.online ? '在线' : '离线' }}
+                </template>
               </span>
             </div>
           </div>
@@ -2160,9 +2170,9 @@ watch(activeId, () => {
         <div class="peer-card">
           <DAvatar :name="activeSession.name" :src="activeSession.avatar" square size="xl" />
           <h3>{{ activeSession.name }}</h3>
-          <p>群聊 · {{ activeSession.members }} 人</p>
+          <p>{{ activeMemberLabel }}</p>
         </div>
-        <div class="info-label">群成员（{{ infoLoading ? activeSession.members : infoMembers.length }}）</div>
+        <div class="info-label">群成员（{{ infoLoading ? '…' : infoMembers.length }}）</div>
         <div v-if="infoLoading" class="info-empty">成员加载中…</div>
         <div v-else-if="infoError" class="info-empty danger">{{ infoError }}</div>
         <div v-else-if="!infoMembers.length" class="info-empty">暂无成员信息</div>
@@ -2268,7 +2278,7 @@ watch(activeId, () => {
           <DAvatar :name="activeSession.name" size="md" :square="activeSession.group" />
           <span class="ding-scope-text">
             <strong>{{ activeSession.name }}</strong>
-            <small>{{ activeSession.group ? `${activeSession.members ?? 0} 位成员全部接收` : '当前单聊会话' }}</small>
+            <small>{{ activeSession.group ? '全部成员接收' : '当前单聊会话' }}</small>
           </span>
         </div>
       </div>
@@ -2337,7 +2347,7 @@ watch(activeId, () => {
           />
           <DAvatar :name="s.name" :src="s.avatar" :square="s.group" size="md" />
           <span class="forward-item__name">{{ s.name }}</span>
-          <span class="forward-item__meta">{{ s.group ? `${s.members} 人` : s.subtitle }}</span>
+          <span class="forward-item__meta">{{ s.group ? (s.members ? `${s.members} 人` : '群聊') : s.subtitle }}</span>
         </label>
       </div>
       <p v-if="forwardError" class="forward-error" role="alert">{{ forwardError }}</p>

@@ -4,6 +4,8 @@ export interface Session {
   avatar: string
   group?: boolean
   online?: boolean
+  /** 群成员数；没有真实计数时不要编，页面显示「群聊」 */
+  memberCount?: number
   time: string
   summary: string
   unread?: number
