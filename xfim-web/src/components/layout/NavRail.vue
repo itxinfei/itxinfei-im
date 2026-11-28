@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import DAvatar from '@/components/base/DAvatar.vue'
 import { USE_MOCK, authApi, chatApi } from '@/api'
 import { sessions as seedSessions } from '@/mock'
@@ -8,6 +8,7 @@ import { setUnreadTotal, unreadTotal } from '@/realtime/unread'
 
 defineProps<{ active: string }>()
 
+const route = useRoute()
 const router = useRouter()
 /** 左上角只保留一个身份入口：当前用户头像，不再放品牌 logo 和重复的“我” */
 const meName = ref('我')
@@ -124,6 +125,27 @@ const items: NavItem[] = [
         </RouterLink>
       </li>
     </ul>
+
+    <!-- 设置固定在左下角：这是桌面 IM 的固定入口，不随功能页签一起滚动上移 -->
+    <div class="rail-foot">
+      <RouterLink
+        to="/settings"
+        class="rail-item"
+        :class="{ active: active === 'settings' || route.path === '/settings' }"
+        :aria-current="route.path === '/settings' ? 'page' : undefined"
+        title="设置"
+      >
+        <span class="rail-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <circle cx="12" cy="12" r="3" />
+            <path
+              d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 0 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 0 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 0 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 0 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"
+            />
+          </svg>
+        </span>
+        <span class="rail-label">设置</span>
+      </RouterLink>
+    </div>
   </nav>
 </template>
 
@@ -165,6 +187,26 @@ const items: NavItem[] = [
   display: flex;
   flex-direction: column;
   gap: var(--dt-space-1);
+}
+
+/* 底部固定设置：和上面的功能模块隔一条弱分隔线，避免七项功能之后悬空 */
+.rail-foot {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.rail-foot::before {
+  content: '';
+  width: 32px;
+  height: 1px;
+  margin-bottom: var(--dt-space-2);
+  background: var(--dt-border);
+}
+
+.rail-foot .rail-item:hover {
+  background: var(--dt-bg-card);
 }
 
 .rail-item {
