@@ -43,8 +43,8 @@ import { DOCS, PERSON_SPACES, STORAGE } from '@/mock/docs'
 import type { DocItem } from '@/mock/docs'
 import { MAILS } from '@/mock/mail'
 import type { MailItem } from '@/mock/mail'
-import { ATTENDANCE, SHORTCUTS, TODOS, APPROVALS, RECENTS, APPS } from '@/mock/workbench'
-import type { TodoItem, RecentItem, AppItem, ApprovalItem as WbApprovalItem } from '@/mock/workbench'
+import { ATTENDANCE, TODOS, APPROVALS, RECENTS, WORKBENCH_ENTRIES } from '@/mock/workbench'
+import type { TodoItem, RecentItem, WorkbenchEntry, ApprovalItem as WbApprovalItem } from '@/mock/workbench'
 import type { IconName } from '@/components/base/icons'
 
 /** 默认走真实后端；只有显式写 VITE_USE_MOCK=true 才用本地 mock 数据演示 */
@@ -1499,19 +1499,19 @@ export interface WorkbenchPage {
   todos: TodoItem[]
   approvals: WbApprovalItem[]
   recents: RecentItem[]
-  apps: AppItem[]
+  entries: WorkbenchEntry[]
 }
 
-/** 工作台个性化布局：快捷操作与常用应用的显示顺序；空数组表示全部显示 */
+/** 工作台个性化布局：入口池的显示子集与顺序；空数组表示全部显示 */
 export interface WorkbenchLayout {
-  shortcuts: string[]
-  apps: string[]
+  entries: string[]
 }
 
-const LAYOUT_KEY = 'xfim.workbench.layout'
+/* v2：v1 的 { shortcuts, apps } 双数组口径作废，旧 localStorage 数据直接忽略 */
+const LAYOUT_KEY = 'xfim.workbench.layout.v2'
 
 const WORKBENCH_ICONS: IconName[] = ['grid', 'docs', 'file', 'calendar', 'message', 'clock', 'briefcase', 'users', 'star', 'checkCircle']
-const WORKBENCH_TONES: AppItem['tone'][] = ['brand', 'warning', 'purple', 'success', 'pink', 'brown']
+const WORKBENCH_TONES: WorkbenchEntry['tone'][] = ['brand', 'warning', 'purple', 'success', 'pink', 'brown']
 
 /** 'yyyy-MM-dd' → 相对日文案：今天 / 明天 / M/D（过期标红靠 tone 表达） */
 function dueOf(raw?: string): { dueShort: string; overdue: boolean } {
@@ -1532,7 +1532,7 @@ export const workbenchApi = {
   async overview(): Promise<RawWorkbenchOverview> {
     if (USE_MOCK) {
       await wait()
-      return { todos: TODOS, approvals: APPROVALS, recents: RECENTS, apps: APPS, attendance: { ...ATTENDANCE } }
+      return { todos: TODOS, approvals: APPROVALS, recents: RECENTS, entries: WORKBENCH_ENTRIES, attendance: { ...ATTENDANCE } }
     }
     return http.get<RawWorkbenchOverview>('/api/im/workbench/overview')
   },
@@ -1556,7 +1556,7 @@ export const workbenchApi = {
         todos: [...TODOS],
         approvals: [...APPROVALS],
         recents: [...RECENTS],
-        apps: [...APPS],
+        entries: [...WORKBENCH_ENTRIES],
       }
     }
 
@@ -1603,11 +1603,12 @@ export const workbenchApi = {
       time: d.updated,
     }))
 
-    const appList = listOf<RawApp>(rawApps).map<WorkbenchPage['apps'][number]>((a, i) => ({
+    const entryList = listOf<RawApp>(rawApps).map<WorkbenchPage['entries'][number]>((a, i) => ({
       key: a.code || String(a.id),
-      name: a.name || '应用',
+      label: a.name || '应用',
       icon: WORKBENCH_ICONS[i % WORKBENCH_ICONS.length],
       tone: WORKBENCH_TONES[i % WORKBENCH_TONES.length],
+      kind: 'app' as const,
     }))
 
     const user = (info as { user?: RawUser } | null)?.user ?? (info as RawUser | null)
@@ -1629,7 +1630,7 @@ export const workbenchApi = {
       todos: todoList,
       approvals: approvalList,
       recents: recentList,
-      apps: appList,
+      entries: entryList,
     }
   },
 
@@ -1695,18 +1696,6 @@ export const workbenchApi = {
       return
     }
     await http.del<void>('/api/im/workbench/layout')
-  },
-
-  async apps(): Promise<unknown[]> {
-    if (USE_MOCK) {
-      await wait()
-      return [...APPS]
-    }
-    return listOf<unknown>(await http.get<ListResult<unknown>>('/api/im/workbench/apps'))
-  },
-
-  shortcuts() {
-    return SHORTCUTS
   },
 }
 

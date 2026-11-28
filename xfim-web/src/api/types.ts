@@ -287,7 +287,8 @@ export interface RawWorkbenchOverview {
   todos?: unknown[]
   approvals?: unknown[]
   recents?: unknown[]
-  apps?: unknown[]
+  /** 工作台统一入口池（原「快捷操作 + 常用应用」去重后的唯一一份） */
+  entries?: unknown[]
   attendance?: Record<string, unknown>
   statistics?: Record<string, unknown>
   /** 后端实际返回的统计字段 */
