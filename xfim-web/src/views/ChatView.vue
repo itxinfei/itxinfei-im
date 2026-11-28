@@ -792,16 +792,16 @@ onUnmounted(() => {
   // 不关实时连接：连接由 App 持有，离开聊天页仍要收新消息通知
 })
 
-const tab = ref<'all' | 'unread' | 'at' | 'draft' | 'ding'>('all')
+const tab = ref<'all' | 'unread' | 'at'>('all')
 const tabs = computed(() => [
   { key: 'all' as const, label: '全部', count: sessionList.value.length },
   { key: 'unread' as const, label: '未读', count: sessionList.value.filter((s) => s.unread).length },
   { key: 'at' as const, label: '@我', count: USE_MOCK ? sessionList.value.filter((s) => s.at).length : mentionItems.value.length },
-  { key: 'draft' as const, label: '草稿', count: sessionList.value.filter((s) => s.draft).length },
-  { key: 'ding' as const, label: 'DING', count: dingUnread.value },
 ])
 
 /* ---------- DING 中心 ---------- */
+/** 顶栏铃铛是 DING 唯一入口：打开中心，发起 DING 收进中心页头，不再占一个会话筛选 */
+const dingCenterOpen = ref(false)
 const dingScope = ref<'received' | 'sent'>('received')
 const dingItems = ref<DingItem[]>([])
 const dingLoading = ref(false)
@@ -846,7 +846,7 @@ function onRemoteDing(frame: Record<string, unknown>): void {
   }
   if (dingItems.value.some((d) => d.id === id)) return
   dingUnread.value += 1
-  if (dingScope.value === 'received' && tab.value === 'ding') dingItems.value.unshift(item)
+  if (dingScope.value === 'received' && dingCenterOpen.value) dingItems.value.unshift(item)
   tip(`收到 ${item.senderName} 的 DING`)
 }
 
@@ -916,9 +916,18 @@ async function loadMentions(): Promise<void> {
 }
 
 function switchTab(key: typeof tab.value): void {
+  // 点会话筛选就回消息流，DING 中心不能挂在后台还占着状态
+  dingCenterOpen.value = false
   tab.value = key
   if (key === 'at') loadMentions()
-  if (key === 'ding') void loadDings()
+}
+
+/** 顶栏铃铛开/关 DING 中心；打开时先回全部会话，避免 @ 面板和中心抢同一块内容区 */
+function toggleDingCenter(): void {
+  dingCenterOpen.value = !dingCenterOpen.value
+  if (!dingCenterOpen.value) return
+  tab.value = 'all'
+  void loadDings()
 }
 
 /** 点某条@我：跳到对应会话，并把这条提及标成已读、从列表里摘掉 */
@@ -957,7 +966,6 @@ const visibleSessions = computed(() => {
   const all = sessionList.value
   if (tab.value === 'unread') return all.filter((s) => s.unread)
   if (tab.value === 'at') return all.filter((s) => s.at)
-  if (tab.value === 'draft') return all.filter((s) => s.draft)
   return all
 })
 
@@ -992,6 +1000,9 @@ const normalGroups = computed(() => {
 })
 
 function select(id: string) {
+  // 从 @/DING 面板点回某个会话，必须回到消息流，不能停在面板
+  tab.value = 'all'
+  dingCenterOpen.value = false
   store.commit('ui/SET_ACTIVE_SESSION', id)
 }
 
@@ -1766,10 +1777,17 @@ watch(activeId, () => {
               <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3-8.7A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L8 10a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.9.6 2.9.7A2 2 0 0 1 22 16.9z" />
             </svg>
           </button>
-          <button class="icon-btn ding" type="button" aria-label="发起 DING" @click="openDing">
+          <button
+            class="icon-btn ding"
+            :class="{ active: dingCenterOpen }"
+            type="button"
+            aria-label="DING 中心"
+            @click="toggleDingCenter"
+          >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
               <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" />
             </svg>
+            <span v-if="dingUnread" class="ding-badge">{{ dingUnread > 99 ? '99+' : dingUnread }}</span>
           </button>
           <button class="icon-btn" type="button" :aria-label="activeSession.group ? '群信息' : '联系人信息'" @click="infoOpen = !infoOpen">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -1836,12 +1854,16 @@ watch(activeId, () => {
         </div>
       </div>
 
-      <div v-else-if="tab === 'ding'" class="ding-panel">
+      <div v-else-if="dingCenterOpen" class="ding-panel">
         <header class="ding-head">
           <h2>DING 中心</h2>
           <span class="ding-sub">
             {{ dingScope === 'received' ? (dingUnread ? `${dingUnread} 条待处理` : '全部已处理') : '我发出的 DING' }}
           </span>
+          <div class="ding-actions">
+            <button class="ding-new" type="button" @click="openDing">发起 DING</button>
+            <button class="ding-back" type="button" @click="dingCenterOpen = false">关闭</button>
+          </div>
         </header>
         <div class="ding-scope" role="tablist" aria-label="DING 收发范围">
           <button
@@ -1953,7 +1975,7 @@ watch(activeId, () => {
       <div v-if="actionTip" class="action-tip">{{ actionTip }}</div>
 
       <Composer
-        v-if="tab !== 'at' && tab !== 'ding'"
+        v-if="tab !== 'at' && !dingCenterOpen"
         :draft="draftText"
         :reply-to="quoteTarget"
         :mentionables="mentionableUsers"
@@ -2566,7 +2588,24 @@ watch(activeId, () => {
 
 /* DING 只是普通会话动作，不再单独用橙色抢占顶栏视觉焦点 */
 .icon-btn.ding {
+  position: relative;
   color: var(--dt-text-secondary);
+}
+
+/* 未处理数挂在铃铛右上角，和左栏未读角标同一语义，不再靠一个独立页签提醒 */
+.ding-badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: var(--xf-radius-full);
+  background: var(--dt-danger);
+  color: var(--dt-text-inverse);
+  font-size: 10px;
+  line-height: 14px;
+  text-align: center;
 }
 
 /* 搜索面板开着时按钮保持高亮，告诉用户面板从哪儿开的 */
@@ -3052,7 +3091,7 @@ watch(activeId, () => {
 
 .ding-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: var(--dt-space-3);
   padding-bottom: var(--dt-space-3);
   border-bottom: 1px solid var(--dt-border);
@@ -3068,6 +3107,41 @@ watch(activeId, () => {
 .ding-sub {
   font-size: 12px;
   color: var(--dt-text-tertiary);
+}
+
+/* 发起和关闭都放在中心页头：铃铛只负责进中心，不再出现第二个发起入口 */
+.ding-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--dt-space-2);
+  margin-left: auto;
+}
+
+.ding-new,
+.ding-back {
+  height: 28px;
+  padding: 0 var(--dt-space-3);
+  border: 1px solid var(--dt-border);
+  border-radius: var(--dt-radius-md);
+  background: var(--dt-bg-card);
+  color: var(--dt-text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ding-new {
+  border-color: var(--dt-brand-light);
+  background: var(--dt-brand-light);
+  color: var(--dt-brand);
+}
+
+.ding-new:hover {
+  border-color: var(--dt-brand);
+}
+
+.ding-back:hover {
+  background: var(--dt-bg-hover);
+  color: var(--dt-text-primary);
 }
 
 .ding-scope {

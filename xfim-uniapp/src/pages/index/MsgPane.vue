@@ -46,6 +46,7 @@
           <view class="sess__r2">
             <view class="sess__sum-wrap">
               <text v-if="s.atMe" class="sess__at">[有人@你] </text>
+              <text v-if="s.draft" class="sess__draft">[草稿] </text>
               <text class="sess__sum">{{ s.summary }}</text>
             </view>
             <view
@@ -111,25 +112,21 @@ const EMPTY: Record<string, string> = {
   all: '暂无会话',
   at: '没有 @ 你的会话',
   unread: '没有未读会话',
-  file: '没有文件会话',
 }
 const emptyText = computed(() => EMPTY[cur.value] || '暂无会话')
 
-/** 文件会话的判定：筛选和徽标都走它，避免两处口径不一致导致「文件 0」却是满屏 */
-const isFile = (s: Session) => /\.(mp4|docx|pdf|zip)|图片|文件/.test(s.summary)
-
+/* 会话筛选只留「全部 / @我 / 未读」三项，文件检索走全局搜索，不再单独占一格 */
 const filters = computed(() => [
   { key: 'all', label: '全部', badge: sessions.length },
-  { key: 'at', label: '@我', badge: sessions.filter((s) => s.atMe).length },
   { key: 'unread', label: '未读', badge: sessions.filter((s) => (s.unread || 0) > 0).length },
-  { key: 'file', label: '文件', badge: sessions.filter(isFile).length },
+  { key: 'at', label: '@我', badge: sessions.filter((s) => s.atMe).length },
 ])
 
 const filtered = computed<Session[]>(() => {
   if (cur.value === 'all') return sessions
   if (cur.value === 'at') return sessions.filter((s) => s.atMe)
   if (cur.value === 'unread') return sessions.filter((s) => (s.unread || 0) > 0)
-  return sessions.filter(isFile)
+  return sessions
 })
 
 function clear(s: Session) {
@@ -346,6 +343,13 @@ function toSearch() {
   font-size: var(--fs-11);
   font-weight: 600;
   color: var(--c-danger);
+}
+
+/* 草稿和 @ 都能同时出现：草稿是灰的、@ 是红的，先看到提醒再看到自己写到哪 */
+.sess__draft {
+  flex: none;
+  font-size: var(--fs-11);
+  color: var(--t-3);
 }
 
 .sess__sum {

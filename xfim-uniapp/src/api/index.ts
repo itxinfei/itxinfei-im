@@ -178,6 +178,12 @@ export const sessionApi = {
     return http.put<void>(`/api/im/conversation/${convId}/markAsUnread`)
   },
 
+  /** 与桌面端同一个草稿接口：换设备/重进页面还能恢复 */
+  saveDraft(convId: string | number, draft: string): Promise<void> {
+    if (USE_MOCK) return Promise.resolve()
+    return http.put<void>(`/api/im/conversation/${convId}/draft`, { draft })
+  },
+
   pin(convId: string | number, pinned: boolean): Promise<Session> {
     return USE_MOCK
       ? mockApi.sessionPatch(convId, { tag: pinned ? '置顶' : undefined })

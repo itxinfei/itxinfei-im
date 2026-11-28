@@ -13,10 +13,20 @@ let loading: Promise<void> | null = null
 /** 拉真实会话列表。失败保留种子数据，页面不至于空白 */
 export function loadSessions(force = false): Promise<void> {
   if (loading && !force) return loading
+  // 拉列表前先记下本地草稿：接口不返回草稿时不能把用户没发出去的字冲掉
+  const draftById = new Map(
+    sessions.filter((s) => s.draftText).map((s) => [s.id, { draft: s.draft, draftText: s.draftText }]),
+  )
   loading = sessionApi
     .list()
     .then((list) => {
-      if (Array.isArray(list) && list.length) sessions.splice(0, sessions.length, ...list)
+      if (Array.isArray(list) && list.length) {
+        sessions.splice(
+          0,
+          sessions.length,
+          ...list.map((s) => ({ ...s, ...(draftById.get(s.id) ?? {}) })),
+        )
+      }
     })
     .catch(() => {
       /* 离线时保留种子 */
@@ -59,4 +69,24 @@ export function touchSession(id: number, summary: string, time: string) {
   if (!s) return
   s.summary = summary
   s.time = time
+}
+
+const draftTimers = new Map<number, ReturnType<typeof setTimeout>>()
+
+/** 输入即记草稿：会话行立刻出现 [草稿]，接口 600ms 防抖落库，不每敲一个字打一次后端 */
+export function saveDraft(id: number, text: string) {
+  const s = sessions.find((x) => x.id === id)
+  if (!s) return
+  s.draftText = text
+  s.draft = text.trim().length > 0
+
+  const old = draftTimers.get(id)
+  if (old) clearTimeout(old)
+  draftTimers.set(
+    id,
+    setTimeout(() => {
+      draftTimers.delete(id)
+      void sessionApi.saveDraft(id, text).catch(() => {})
+    }, 600),
+  )
 }
