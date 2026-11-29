@@ -10,7 +10,7 @@
   <img src="https://img.shields.io/badge/business-IM%20%7C%20collaboration-important" alt="Business">
   <br>
   <img src="https://img.shields.io/badge/JDK-25%20LTS-orange?logo=openjdk&logoColor=white" alt="JDK">
-  <img src="https://img.shields.io/badge/Spring%20Boot-4.1.3-brightgreen?logo=springboot&logoColor=white" alt="Spring Boot">
+  <img src="https://img.shields.io/badge/Spring%20Boot-4.0.10-brightgreen?logo=springboot&logoColor=white" alt="Spring Boot">
   <img src="https://img.shields.io/badge/MyBatis--Plus-3.5-blue" alt="MyBatis-Plus">
   <img src="https://img.shields.io/badge/Redis-7-DC382D?logo=redis&logoColor=white" alt="Redis">
   <img src="https://img.shields.io/badge/WebSocket-realtime-010101?logo=websocket&logoColor=white" alt="WebSocket">
@@ -71,7 +71,7 @@ Realtime messaging runs over WebSocket (`ImWebSocketEndpoint`); multiple instanc
 | Layer | Choice |
 |---|---|
 | JDK | 25 |
-| Framework | Spring Boot 4.1.3 |
+| Framework | Spring Boot 4.0.10 |
 | Auth | Spring Security + JWT |
 | ORM | MyBatis-Plus |
 | Pool | Druid |
