@@ -51,7 +51,7 @@
         }"
       >
         <view v-if="!m.mine && m.type !== 'system'" class="mrow__av" @tap="toProfile(m.name || '')">
-          <XAvatar :name="m.name || ''" :size="36" />
+          <XAvatar :name="m.name || ''" :src="m.avatar" :size="36" />
         </view>
 
         <view v-if="m.type === 'system'" class="sys">
@@ -131,7 +131,7 @@
         </view>
 
         <view v-if="m.mine" class="mrow__av-self" @tap="toProfile(me.name)">
-          <XAvatar :name="me.avatar" :size="36" />
+          <XAvatar :name="me.avatar || me.name" :size="36" />
         </view>
       </view>
 
@@ -1182,7 +1182,8 @@ function plusTap(label: string) {
 }
 
 .mbody {
-  max-width: 520rpx;
+  /* 头像 36px + 间距 8px 必须先让出来，否则图片/文件消息会把头像挤到气泡上 */
+  max-width: min(520rpx, calc(100% - 44px));
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -1331,6 +1332,7 @@ function plusTap(label: string) {
 /* 图片消息 */
 .imgmsg {
   width: 300rpx;
+  max-width: 100%;
   position: relative;
 }
 
@@ -1388,6 +1390,7 @@ function plusTap(label: string) {
 /* 文件消息 */
 .filemsg {
   width: 400rpx;
+  max-width: 100%;
   display: flex;
   align-items: center;
   gap: var(--sp-2);

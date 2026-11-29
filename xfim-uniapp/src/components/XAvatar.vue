@@ -54,7 +54,12 @@ const demoOn = (import.meta.env.VITE_USE_MOCK ?? 'true') !== 'false'
 const demo = computed(() => (demoOn ? demoAvatar(props.name) : null))
 
 const isUrl = computed(() => /^(http|data:|blob:|\/)/.test(props.name || ''))
-const photoSrc = computed(() => props.src || (isUrl.value ? props.name : '') || demo.value?.src || '')
+const srcUrl = computed(() => {
+  const s = (props.src || '').trim()
+  // src 只接受真图片地址；mock 里有些老字段把姓名塞进 avatar，不能当图加载
+  return /^(http|data:|blob:|\/)/.test(s) ? s : ''
+})
+const photoSrc = computed(() => srcUrl.value || (isUrl.value ? props.name : '') || demo.value?.src || '')
 const faceList = computed(() => (props.faces?.length ? props.faces : demo.value?.faces) ?? [])
 const iconName = computed(() => props.icon || demo.value?.icon)
 const square = computed(() => props.group || faceList.value.length > 0 || Boolean(iconName.value))
@@ -80,6 +85,8 @@ const initial = computed(() => {
 .x-av {
   position: relative;
   flex: none;
+  /* 外层先裁一刀，头像图/群拼图 / 选中态都不能漏出 36px 框 */
+  overflow: hidden;
 }
 
 .x-av__box {
@@ -146,8 +153,8 @@ const initial = computed(() => {
 .x-av__dot {
   position: absolute;
   z-index: 3;
-  right: -2rpx;
-  bottom: -2rpx;
+  right: 2rpx;
+  bottom: 2rpx;
   width: 14rpx;
   height: 14rpx;
   border-radius: 50%;
