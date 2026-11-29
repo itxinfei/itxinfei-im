@@ -2,7 +2,7 @@
  * 组织架构（部门 + 成员）。种子保证首屏可渲染，接口结果到了再替换。
  */
 import { reactive } from 'vue'
-import { DEPTS, type Dept } from '@/mock'
+import { DEPTS, type Dept, type OrgMember } from '@/mock'
 import { contactApi } from '@/api'
 
 export const depts = reactive<Dept[]>(
@@ -13,18 +13,30 @@ let loading: Promise<void> | null = null
 
 export function loadDepts(): Promise<void> {
   if (loading) return loading
-  loading = contactApi
-    .depts()
-    .then((list: any[]) => {
+  loading = Promise.all([contactApi.depts(), contactApi.members().catch(() => [] as OrgMember[])])
+    .then(([list, people]) => {
       const safe = (list || [])
-        .filter((d) => d && d.name)
-        .map((d) => ({
+        .filter((d: any) => d && d.name)
+        .map((d: any) => ({
           name: d.name,
-          leader: d.leader || '',
-          count: Number(d.count ?? d.members?.length ?? 0),
+          leader: d.leader || d.leaderName || '',
+          count: Number(d.count ?? d.memberCount ?? d.members?.length ?? 0),
           members: Array.isArray(d.members) ? d.members : [],
         }))
-      if (safe.length) depts.splice(0, depts.length, ...safe)
+      // 部门树只带部门与人数，成员在 /user/list；按部门名合并，真实头像随成员一起带进来
+      const byDept = new Map<string, OrgMember[]>()
+      for (const p of people) {
+        if (!p.dept) continue
+        const bucket = byDept.get(p.dept) || []
+        bucket.push(p)
+        byDept.set(p.dept, bucket)
+      }
+      const merged = safe.map((d: any) => {
+        if (d.members.length) return d
+        const members = byDept.get(d.name) || []
+        return { ...d, members, count: d.count || members.length }
+      })
+      if (merged.length) depts.splice(0, depts.length, ...merged)
     })
     .catch(() => {
       /* 离线时保留种子 */
