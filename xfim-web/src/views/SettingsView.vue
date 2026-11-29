@@ -296,7 +296,7 @@ function doLogout(): void {
   border-radius: var(--dt-radius-sm);
   background: var(--dt-brand-light);
   color: var(--dt-brand);
-  font-size: 12px;
+  font-size: var(--dt-fs-xs);
 }
 
 .account {
@@ -345,7 +345,7 @@ function doLogout(): void {
   border-radius: var(--dt-radius-sm);
   background: var(--dt-success-light);
   color: var(--dt-success);
-  font-size: 12px;
+  font-size: var(--dt-fs-xs);
 }
 
 .rows {
@@ -403,7 +403,7 @@ function doLogout(): void {
 }
 
 .switch-sub {
-  font-size: 12px;
+  font-size: var(--dt-fs-xs);
   color: var(--dt-text-tertiary);
 }
 
@@ -416,7 +416,7 @@ function doLogout(): void {
 
 .card-note {
   margin-top: var(--dt-space-2);
-  font-size: 12px;
+  font-size: var(--dt-fs-xs);
   line-height: 1.6;
   color: var(--dt-text-tertiary);
 }
@@ -426,11 +426,11 @@ kbd {
   min-width: 20px;
   padding: 1px 5px;
   border: 1px solid var(--dt-border);
-  border-radius: 4px;
+  border-radius: var(--dt-radius-sm);
   background: var(--dt-bg-body);
   color: var(--dt-text-primary);
   font-family: inherit;
-  font-size: 12px;
+  font-size: var(--dt-fs-xs);
   text-align: center;
 }
 
@@ -441,7 +441,7 @@ kbd {
 
 .kbd-hint {
   margin-left: var(--dt-space-2);
-  font-size: 12px;
+  font-size: var(--dt-fs-xs);
   color: var(--dt-text-tertiary);
 }
 

@@ -625,7 +625,7 @@ function amountText(i: ApprovalItem) {
 
 .urgent {
   flex-shrink: 0;
-  padding: 0 4px;
+  padding: 0 var(--dt-space-1);
   border-radius: var(--dt-radius-sm);
   background: var(--dt-danger-light);
   color: var(--dt-danger);

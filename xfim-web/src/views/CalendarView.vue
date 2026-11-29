@@ -888,7 +888,7 @@ const dayPanelTitle = computed(() => {
   align-items: center;
   gap: var(--dt-space-2);
   width: 100%;
-  padding: 4px var(--dt-space-2);
+  padding: var(--dt-space-1) var(--dt-space-2);
   margin: 0 calc(var(--dt-space-2) * -1);
   border-radius: var(--dt-radius-sm);
   text-align: left;
