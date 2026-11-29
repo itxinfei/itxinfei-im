@@ -84,6 +84,12 @@ import { ref } from 'vue'
 import XIcon from '@/components/XIcon.vue'
 import { isDark } from '@/store/theme'
 import { authApi } from '@/api'
+import { loadMe } from '@/store/me'
+import { loadSessions } from '@/store/im'
+import { loadDepts } from '@/store/org'
+import { loadDings } from '@/store/ding'
+import { loadNotices } from '@/store/notice'
+import { loadApps } from '@/store/catalog'
 
 const ACCOUNT_KEY = 'xfim.account'
 
@@ -123,6 +129,8 @@ async function submit() {
   busy.value = true
   try {
     await authApi.login(account.value.trim(), password.value)
+    // 登录后重拉整套工作区：App 的 onLaunch 只在启动时跑一次，reLaunch 不会重放
+    await Promise.all([loadMe(), loadSessions(), loadDepts(), loadDings(), loadNotices(), loadApps()])
     if (remember.value) uni.setStorageSync(ACCOUNT_KEY, account.value.trim())
     else uni.removeStorageSync(ACCOUNT_KEY)
     uni.reLaunch({ url: '/pages/index/index' })
