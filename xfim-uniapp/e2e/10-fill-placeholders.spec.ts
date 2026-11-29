@@ -552,9 +552,8 @@ test.describe('列表直接清未读', () => {
     await expect(row.locator('.sess__unread'), '徽标应被清掉').toHaveCount(0)
     expect(Number(await chip.locator('.fchip__badge').innerText()), '未读条数减一').toBe(before - 1)
 
-    // 「文件」筛选的数量不能是恒 0
-    const fileChip = app.page.locator('.fchip').filter({ hasText: '文件' })
-    const fileBadge = fileChip.locator('.fchip__badge')
-    expect(await fileBadge.count(), '文件筛选要有真实条数').toBeGreaterThan(0)
+    // 筛选已收敛为「全部 / 未读 / @我」三项，不能再冒出「文件」第四档
+    expect(await app.page.locator('.fchip__txt').allTextContents()).toEqual(['全部', '未读', '@我'])
+    expect(await app.page.locator('.fchip').filter({ hasText: '文件' }).count()).toBe(0)
   })
 })

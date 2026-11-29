@@ -1,13 +1,12 @@
 import { test, expect } from './fixtures'
 
 test.describe('消息列表', () => {
-  test('四档筛选的条数与激活态都是精确值', async ({ app }) => {
+  test('三档筛选的条数与激活态都是精确值', async ({ app }) => {
     await app.open('')
     const cases = [
       { label: '全部', count: 9 },
       { label: '@我', count: 1 },
       { label: '未读', count: 5 },
-      { label: '文件', count: 2 },
     ]
     for (const c of cases) {
       await app.page.locator('.fchip').filter({ hasText: c.label }).first().click()
