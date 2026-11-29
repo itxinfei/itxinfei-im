@@ -920,7 +920,7 @@ onMounted(async () => {
   right: -3px;
   min-width: 16px;
   height: 16px;
-  padding: 0 4px;
+  padding: 0 var(--dt-space-1);
   border-radius: var(--dt-radius-full);
   background: var(--dt-danger);
   color: var(--dt-text-inverse);
@@ -1014,7 +1014,7 @@ onMounted(async () => {
 
 .layout-hint {
   margin-top: var(--dt-space-3);
-  font-size: 12px;
+  font-size: var(--dt-fs-xs);
   color: var(--dt-text-tertiary);
 }
 

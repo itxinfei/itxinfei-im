@@ -2944,7 +2944,7 @@ watch(activeId, () => {
 
 .history-tip {
   align-self: center;
-  padding: 4px 0;
+  padding: var(--dt-space-1) 0;
   color: var(--dt-text-tertiary);
   font-size: var(--dt-fs-xs);
 }
@@ -3115,7 +3115,7 @@ watch(activeId, () => {
   place-items: center;
   border-radius: var(--dt-radius-full);
   color: var(--dt-text-inverse);
-  font-size: 20px;
+  font-size: var(--dt-fs-xl);
   line-height: 1;
   opacity: 0.8;
 }
@@ -3150,20 +3150,20 @@ watch(activeId, () => {
 
 .mention-head h2 {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--dt-fs-base);
   font-weight: 600;
   color: var(--dt-text-primary);
 }
 
 .mention-sub {
-  font-size: 12px;
+  font-size: var(--dt-fs-xs);
   color: var(--dt-text-tertiary);
 }
 
 .mention-empty {
-  margin-top: 48px;
+  margin-top: var(--dt-space-8);
   text-align: center;
-  font-size: 13px;
+  font-size: var(--dt-fs-sm);
   color: var(--dt-text-tertiary);
 }
 
@@ -3180,7 +3180,7 @@ watch(activeId, () => {
   width: 100%;
   padding: var(--dt-space-3);
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--dt-radius-lg);
   background: transparent;
   text-align: left;
   cursor: pointer;
@@ -3206,7 +3206,7 @@ watch(activeId, () => {
 }
 
 .mention-session {
-  font-size: 13px;
+  font-size: var(--dt-fs-sm);
   font-weight: 500;
   color: var(--dt-text-primary);
   overflow: hidden;
@@ -3221,7 +3221,7 @@ watch(activeId, () => {
 }
 
 .mention-text {
-  font-size: 12px;
+  font-size: var(--dt-fs-xs);
   color: var(--dt-text-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3252,13 +3252,13 @@ watch(activeId, () => {
 
 .ding-head h2 {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--dt-fs-base);
   font-weight: var(--dt-fw-semibold);
   color: var(--dt-text-primary);
 }
 
 .ding-sub {
-  font-size: 12px;
+  font-size: var(--dt-fs-xs);
   color: var(--dt-text-tertiary);
 }
 
@@ -3278,7 +3278,7 @@ watch(activeId, () => {
   border-radius: var(--dt-radius-md);
   background: var(--dt-bg-card);
   color: var(--dt-text-secondary);
-  font-size: 12px;
+  font-size: var(--dt-fs-xs);
   cursor: pointer;
 }
 
@@ -3313,7 +3313,7 @@ watch(activeId, () => {
   border-radius: var(--dt-radius-sm);
   background: transparent;
   color: var(--dt-text-secondary);
-  font-size: 12px;
+  font-size: var(--dt-fs-xs);
 }
 
 .ding-scope button.on {
@@ -3325,7 +3325,7 @@ watch(activeId, () => {
 .ding-empty {
   margin-top: var(--dt-space-7);
   text-align: center;
-  font-size: 13px;
+  font-size: var(--dt-fs-sm);
   color: var(--dt-text-tertiary);
 }
 
@@ -3378,7 +3378,7 @@ watch(activeId, () => {
 }
 
 .ding-sender {
-  font-size: 13px;
+  font-size: var(--dt-fs-sm);
   font-weight: var(--dt-fw-medium);
   color: var(--dt-text-primary);
   overflow: hidden;
@@ -3394,7 +3394,7 @@ watch(activeId, () => {
 
 .ding-text {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--dt-fs-xs);
   line-height: var(--dt-lh-normal);
   color: var(--dt-text-secondary);
   overflow: hidden;

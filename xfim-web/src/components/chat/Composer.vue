@@ -426,7 +426,7 @@ function onKeydown(e: KeyboardEvent) {
   display: flex;
   align-items: flex-end;
   gap: var(--dt-space-1);
-  padding: 8px var(--dt-space-2) 8px var(--dt-space-3);
+  padding: var(--dt-space-2) var(--dt-space-2) var(--dt-space-2) var(--dt-space-3);
   border: 1px solid transparent;
   border-radius: var(--dt-radius-lg);
   background: var(--dt-bg-panel);
@@ -533,7 +533,7 @@ function onKeydown(e: KeyboardEvent) {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: var(--dt-space-1);
   border-radius: var(--dt-radius-md);
   color: var(--dt-text-secondary);
   transition: background var(--dt-duration-fast) var(--dt-ease),
