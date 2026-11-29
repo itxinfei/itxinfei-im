@@ -26,6 +26,29 @@ test.describe('聊天页 · 布局硬规范', () => {
     }
   })
 
+  test('己方头像贴在消息体外侧，不越出视口也不压住气泡', async ({ app }) => {
+    await app.open(CHAT)
+    const rows = await app.page.evaluate(() => {
+      const iw = window.innerWidth
+      return [...document.querySelectorAll('.mrow--mine')].map((row) => {
+        const av = row.querySelector('.mrow__av-self')!.getBoundingClientRect()
+        const body = row.querySelector('.mbody')!.getBoundingClientRect()
+        return {
+          avRight: +av.right.toFixed(1),
+          gap: +(av.left - body.right).toFixed(1),
+          iw,
+          bodyScroll: document.body.scrollWidth,
+        }
+      })
+    })
+    expect(rows.length, '己方消息条数').toBeGreaterThan(0)
+    for (const [i, r] of rows.entries()) {
+      expect(r.avRight, `第 ${i + 1} 条己方头像右边界`).toBeLessThanOrEqual(r.iw)
+      expect(r.gap, `第 ${i + 1} 条头像与消息体间距`).toBeGreaterThanOrEqual(7)
+      expect(r.bodyScroll, '页面不许因头像产生横向滚动').toBe(r.iw)
+    }
+  })
+
   test('他人消息昵称行独立在气泡上方，自己消息无昵称行', async ({ app }) => {
     await app.open(CHAT)
     const rowGeo = await app.page.evaluate(() => {
@@ -124,13 +147,13 @@ test.describe('聊天页 · 发送与交互', () => {
     expect(filled).toBe('rgb(27, 125, 255)')
   })
 
-  test('加号面板：8 项且标签与设计一致，可开可关', async ({ app }) => {
+  test('加号面板：4 个真实入口且标签与设计一致，可开可关', async ({ app }) => {
     await app.open(CHAT)
     await app.page.locator('.composer__plus').click()
     await expect(app.page.locator('.plus')).toBeVisible()
-    expect(await app.page.locator('.plus__item').count()).toBe(8)
+    expect(await app.page.locator('.plus__item').count()).toBe(4)
     expect(await app.page.locator('.plus__label').allTextContents()).toEqual([
-      '相册', '拍摄', '文件', '位置', '文档', '待办', '会议', '妙记',
+      '相册', '拍摄', '文件', '提及',
     ])
     await app.page.locator('.composer__plus').click()
     await expect(app.page.locator('.plus')).toHaveCount(0)
@@ -191,10 +214,11 @@ test.describe('聊天页 · 发送与交互', () => {
     expect(Math.round(w), '图片区要撑宽，不能是小方块').toBeGreaterThanOrEqual(360)
   })
 
-  test('头部显示会话名、在线人数，更多入口进入聊天设置', async ({ app }) => {
+  test('头部显示会话名、群类型，更多入口进入聊天设置', async ({ app }) => {
     await app.open(CHAT)
     await expect(app.page.locator('.nav__title')).toHaveText('产品需求评审群')
-    await expect(app.page.locator('.nav__sub')).toContainText('人在线')
+    // 拿不到真实成员数时只写「群聊」；能拿到就写「N 人」，都不能再写假的在线人数
+    await expect(app.page.locator('.nav__sub')).toHaveText(/群聊|\d+ 人/)
     await app.page.locator('.nav__acts .ibtn').nth(1).click()
     await app.page.waitForTimeout(800)
     await expect(app.page).toHaveURL(/\/pages\/settings\/settings\?id=0/)

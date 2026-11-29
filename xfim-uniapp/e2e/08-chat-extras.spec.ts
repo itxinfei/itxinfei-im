@@ -60,7 +60,9 @@ test.describe('消息长按菜单', () => {
     const before = await app.page.locator('.mrow').count()
     await app.page.locator('.bubble').first().click({ button: 'right' })
     await expect(app.page.locator('.acts')).toBeVisible()
-    await expect(app.page.locator('.acts__card .acts__txt')).toHaveText(['复制', '转发', '删除'])
+    await expect(app.page.locator('.acts__card .acts__txt')).toHaveText([
+      '回复', '复制', '转发', '删除',
+    ])
 
     await app.page.getByText('删除', { exact: true }).click()
     await app.page.waitForTimeout(500)
@@ -72,7 +74,9 @@ test.describe('消息长按菜单', () => {
     await app.open(CHAT)
     const before = await app.page.locator('.mrow').count()
     await app.page.locator('.bubble--mine').first().click({ button: 'right' })
-    await expect(app.page.locator('.acts__card .acts__txt')).toHaveText(['复制', '转发', '撤回', '删除'])
+    await expect(app.page.locator('.acts__card .acts__txt')).toHaveText([
+      '回复', '复制', '转发', '撤回', '删除',
+    ])
     await app.page.getByText('撤回', { exact: true }).click()
     await app.page.waitForTimeout(500)
     expect(await app.page.locator('.mrow').count(), '撤回后条数').toBe(before - 1)
