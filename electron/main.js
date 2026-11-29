@@ -26,7 +26,8 @@ const DIST_DIR = app.isPackaged
   ? path.join(process.resourcesPath, 'web')
   : path.join(__dirname, '..', 'xfim-web', 'dist');
 const ICON_PATH = path.join(__dirname, 'icon.png');
-const DEV_SERVER = 'http://localhost:5210';
+// 与 xfim-web/vite.config.ts 的 server.port 保持一致（strictPort:false，被占用时会漂移）
+const DEV_SERVER = 'http://localhost:5173';
 
 /** 后端地址：环境变量优先，其次 --api=http://host:port，默认本机 8080 */
 function readApiTarget() {
