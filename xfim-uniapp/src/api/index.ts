@@ -514,7 +514,31 @@ export const mentionApi = {
 
 export const contactApi = {
   depts(): Promise<Dept[]> {
-    return USE_MOCK ? mockApi.depts() : http.get<any>('/api/im/organization/department/tree').then((d) => d?.children || d || [])
+    if (USE_MOCK) return mockApi.depts()
+    return http.get<any[]>('/api/im/organization/department/tree').then((roots) =>
+      (roots || [])
+        .map((d: any) => ({
+          id: Number(d.id),
+          name: String(d.name || ''),
+          leader: String(d.leaderName || d.leader || ''),
+          count: Number(d.memberCount ?? d.count ?? 0),
+          members: Array.isArray(d.members) ? d.members : [],
+        }))
+        .filter((d) => d.name),
+    )
+  },
+
+  /** 部门成员接口带真实 avatar；部门树本身只有人数，没有成员 */
+  deptMembers(id: number): Promise<OrgMember[]> {
+    return http.get<any[]>(`/api/im/organization/department/${id}/members`).then((list) =>
+      (list || []).map((u: any) => ({
+        name: u.nickname || u.nickName || u.username || '成员',
+        title: u.position || u.postName || '',
+        dept: u.departmentName || u.department || '',
+        phone: u.mobile || u.phonenumber || u.phone || '',
+        avatar: typeof u.avatar === 'string' ? u.avatar : undefined,
+      })),
+    )
   },
 
   members(): Promise<OrgMember[]> {

@@ -14,16 +14,16 @@ let loading: Promise<void> | null = null
 export function loadDepts(): Promise<void> {
   if (loading) return loading
   loading = Promise.all([contactApi.depts(), contactApi.members().catch(() => [] as OrgMember[])])
-    .then(([list, people]) => {
+    .then(async ([list, people]) => {
       const safe = (list || [])
         .filter((d: any) => d && d.name)
         .map((d: any) => ({
+          id: d.id === undefined ? undefined : Number(d.id),
           name: d.name,
           leader: d.leader || d.leaderName || '',
           count: Number(d.count ?? d.memberCount ?? d.members?.length ?? 0),
           members: Array.isArray(d.members) ? d.members : [],
         }))
-      // 部门树只带部门与人数，成员在 /user/list；按部门名合并，真实头像随成员一起带进来
       const byDept = new Map<string, OrgMember[]>()
       for (const p of people) {
         if (!p.dept) continue
@@ -31,11 +31,18 @@ export function loadDepts(): Promise<void> {
         bucket.push(p)
         byDept.set(p.dept, bucket)
       }
-      const merged = safe.map((d: any) => {
-        if (d.members.length) return d
-        const members = byDept.get(d.name) || []
-        return { ...d, members, count: d.count || members.length }
-      })
+      const merged = await Promise.all(
+        safe.map(async (d: any) => {
+          if (d.members.length) return d
+          // 优先取部门成员接口：它直接带 avatar，且不会只返回最新 10 个用户
+          if (d.id !== undefined) {
+            const members = await contactApi.deptMembers(d.id).catch(() => [] as OrgMember[])
+            if (members.length) return { ...d, members, count: members.length }
+          }
+          const members = byDept.get(d.name) || []
+          return { ...d, members, count: d.count || members.length }
+        }),
+      )
       if (merged.length) depts.splice(0, depts.length, ...merged)
     })
     .catch(() => {
