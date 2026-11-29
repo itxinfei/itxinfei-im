@@ -59,7 +59,7 @@
           </view>
           <view v-if="open === d.name" class="members">
             <view v-for="m in d.members" :key="m.name" class="member" @tap="pick(m)">
-              <XAvatar :name="m.name" :size="34" />
+              <XAvatar :name="m.name" :src="m.avatar" :size="34" />
               <view class="member__info">
                 <text class="member__name">{{ m.name }}</text>
                 <text class="member__title">{{ m.title }}</text>

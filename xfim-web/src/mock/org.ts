@@ -14,6 +14,8 @@ export interface Person {
   /** 汇报对象 */
   reportsTo: string
   online: boolean
+  /** 真实头像地址；没有时 DAvatar 按姓名回退 */
+  avatar?: string
 }
 
 export interface Department {

@@ -10,7 +10,7 @@
 
     <scroll-view scroll-y class="body" :show-scrollbar="false">
       <view class="hero">
-        <XAvatar :name="member.name" :size="56" />
+        <XAvatar :name="member.name" :src="member.avatar" :size="56" />
         <text class="hero__name">{{ member.name }}</text>
         <text class="hero__sub">{{ member.dept }} · {{ member.title }}</text>
         <view class="hero__tags">
@@ -78,7 +78,7 @@ const member = computed(() => {
     const hit = d.members.find((m) => m.name === name.value)
     if (hit) return hit
   }
-  return { name: me.name, title: me.title, dept: me.dept, phone: '138****1024' }
+  return { name: me.name, title: me.title, dept: me.dept, phone: '138****1024', avatar: me.avatar }
 })
 
 const leader = computed(() => {

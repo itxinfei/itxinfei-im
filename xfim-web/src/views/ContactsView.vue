@@ -317,7 +317,7 @@ onMounted(async () => {
             @keydown.enter="selectPerson(p)"
           >
             <span class="cell-name">
-              <DAvatar :name="p.name" size="md" :online="p.online" />
+              <DAvatar :name="p.name" :src="p.avatar" size="md" :online="p.online" />
               <span class="name-wrap">
                 <span class="person-name">{{ p.name }}</span>
                 <span class="person-id">{{ p.id }}</span>
@@ -347,7 +347,7 @@ onMounted(async () => {
     <!-- 详情（只在组织架构 tab 出现；群组 tab 右侧是群详情） -->
     <aside v-if="tab === 'org'" class="detail">
       <div class="profile">
-        <DAvatar :name="selected.name" size="xl" :online="selected.online" />
+        <DAvatar :name="selected.name" :src="selected.avatar" size="xl" :online="selected.online" />
         <div class="profile-name">{{ selected.name }}</div>
         <div class="profile-title">{{ selected.title }} · {{ selected.dept }}</div>
         <div class="profile-badge" :class="{ offline: !selected.online }">

@@ -57,7 +57,7 @@
         </view>
         <view v-if="hitPeople.length" class="card">
           <view v-for="p in hitPeople" :key="p.name" class="row" @tap="openProfile(p.name)">
-            <XAvatar :name="p.name" :size="36" />
+            <XAvatar :name="p.name" :src="p.avatar" :size="36" />
             <view class="row__mid">
               <text class="row__name">{{ p.name }}</text>
               <text class="row__desc">{{ p.title }} · {{ p.dept }}</text>
