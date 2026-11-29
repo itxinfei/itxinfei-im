@@ -118,6 +118,9 @@ const fontSize = computed(() => {
   display: inline-grid;
   place-items: center;
   flex-shrink: 0;
+  /* 照片/群拼图必须被头像外框裁掉，不能靠图片自己的圆角兜底：
+     外链头像比例不可控时，圆角外仍会露出原图边角 */
+  overflow: hidden;
   border-radius: var(--dt-radius-full);
   color: var(--dt-text-inverse);
   font-weight: var(--dt-fw-medium);
@@ -154,6 +157,8 @@ const fontSize = computed(() => {
 .d-avatar__faces {
   width: 100%;
   height: 100%;
+  max-width: 100%;
+  max-height: 100%;
   border-radius: inherit;
 }
 
@@ -209,8 +214,9 @@ const fontSize = computed(() => {
 .online-dot {
   position: absolute;
   z-index: 2;
-  right: -1px;
-  bottom: -1px;
+  /* 收进 1px：外层 overflow:hidden 后，贴边点不能被裁成半个 */
+  right: 1px;
+  bottom: 1px;
   width: 8px;
   height: 8px;
   border-radius: var(--dt-radius-full);
