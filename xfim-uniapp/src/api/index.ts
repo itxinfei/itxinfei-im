@@ -526,6 +526,7 @@ export const contactApi = {
             title: u.title || u.postName || '',
             dept: u.department || u.deptName || '',
             phone: u.phone || u.phonenumber || '',
+            avatar: typeof u.avatar === 'string' ? u.avatar : undefined,
           }))
         )
   },

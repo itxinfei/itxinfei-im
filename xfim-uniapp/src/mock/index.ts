@@ -173,6 +173,8 @@ export interface OrgMember {
   title: string
   dept: string
   phone: string
+  /** 真实头像地址；没有时 XAvatar 按姓名回退 */
+  avatar?: string
 }
 
 export interface Dept {

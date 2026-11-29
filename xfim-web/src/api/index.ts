@@ -776,6 +776,7 @@ function mapPerson(raw: RawUser, deptName: string): Person {
     station: '',
     reportsTo: '',
     online: Boolean(raw.online),
+    avatar: typeof raw.avatar === 'string' ? raw.avatar : undefined,
   }
 }
 
