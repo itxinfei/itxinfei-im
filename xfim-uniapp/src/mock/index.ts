@@ -178,6 +178,8 @@ export interface OrgMember {
 }
 
 export interface Dept {
+  /** 真实部门 ID；mock 数据没有 */
+  id?: number
   name: string
   leader: string
   count: number
