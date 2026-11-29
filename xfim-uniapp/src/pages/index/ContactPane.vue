@@ -2,7 +2,7 @@
   <view class="pane">
     <view class="head">
       <text class="head__title">通讯录</text>
-      <view class="ibtn" @tap="toSearch">
+      <view class="ibtn" aria-label="新的好友" @tap="newFriends">
         <XIcon name="plus" :size="20" color="var(--t-1)" :stroke-width="2" />
       </view>
     </view>
@@ -58,6 +58,9 @@
             <XIcon :name="open === d.name ? 'chevronDown' : 'chevronRight'" :size="14" color="var(--t-4)" />
           </view>
           <view v-if="open === d.name" class="members">
+            <view v-if="!d.members.length" class="member-empty">
+              <text class="member-empty__txt">该部门暂无成员</text>
+            </view>
             <view v-for="m in d.members" :key="m.name" class="member" @tap="pick(m)">
               <XAvatar :name="m.name" :src="m.avatar" :size="34" />
               <view class="member__info">
@@ -79,7 +82,7 @@
 
 <script setup lang="ts">
 import { showModal } from '@/ui/feedback'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
 import { type OrgMember } from '@/api/types'
@@ -88,6 +91,16 @@ import { sessions } from '@/store/im'
 import { openAppCenter } from '@/store/apps'
 
 const open = ref('产品设计部')
+
+// 真实组织数据回来后，默认展开第一个有人的部门；mock 的“产品设计部”仍然优先
+watch(
+  depts,
+  () => {
+    if (depts.some((d) => d.name === open.value)) return
+    open.value = depts.find((d) => d.members.length)?.name || depts[0]?.name || ''
+  },
+  { immediate: true },
+)
 
 const memberCount = computed(() => memberTotal())
 const groupCount = computed(() => sessions.filter((s) => s.group).length)
@@ -311,6 +324,15 @@ function myGroups() {
   padding: 0 0 var(--sp-1);
 }
 
+.member-empty {
+  padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-6);
+}
+
+.member-empty__txt {
+  font-size: var(--fs-11);
+  color: var(--t-4);
+}
+
 .member {
   display: flex;
   align-items: center;
@@ -334,16 +356,29 @@ function myGroups() {
   font-size: var(--fs-13);
   color: var(--t-1);
   font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .member__title {
   font-size: var(--fs-11);
   color: var(--t-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .member__phone {
+  flex: none;
+  max-width: 36%;
+  margin-left: var(--sp-1);
   font-size: var(--fs-11);
   color: var(--t-3);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .foot {
