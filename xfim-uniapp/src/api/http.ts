@@ -86,8 +86,10 @@ function request<T>(method: Method, url: string, data?: unknown, query?: Record<
           reject(new ApiError(body.msg || '操作失败', body.code))
           return
         }
-        // 登录接口把 token 放在顶层，其余业务放在 data
-        resolve((body.data !== undefined ? body.data : (body.token as unknown)) as T)
+        // 登录接口把 token 放在顶层；若依 /getInfo 直接返回 { user, roles }，没有 data 壳
+        const payload =
+          body.data !== undefined ? body.data : body.token !== undefined ? body.token : body
+        resolve(payload as T)
       },
       fail: (err) => {
         const msg = (err && (err as any).errMsg) || '网络异常，请检查服务是否可用'
