@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/brand/banner.png" alt="心飞 IM · XINFEI IM" width="100%">
+</p>
+
 <h1 align="center">心飞 IM · xfim</h1>
 
 <h4 align="center">一套 IM 加协同办公的服务端 —— 消息、审批、考勤、云盘、会议，在同一个上下文里</h4>
