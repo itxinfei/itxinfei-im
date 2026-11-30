@@ -137,6 +137,16 @@ electron/release/
 !/docs/brand/banner.html
 !/docs/brand/scene.png
 
+# 项目官网（单页站，发布 Cloudflare/GitHub Pages）
+!/docs/site/
+/docs/site/*
+!/docs/site/index.html
+!/docs/site/style.css
+!/docs/site/home.css
+!/docs/site/banner.png
+!/docs/site/_redirects
+!/docs/site/.nojekyll
+
 # ---- 本地临时产物（自动追加 2026-11-30）----
 # 本地临时产物与 AI 工具派生目录（2026-11-30）
 *.bak-*
