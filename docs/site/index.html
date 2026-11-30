@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>心飞 IM · xfim — IM 加协同办公服务端</title>
+<meta name="description" content="心飞 IM xfim：一套 IM 加协同办公的服务端。消息、群组是底子，上面长着审批、考勤、云盘、视频会议、工作汇报。后端 66 个控制器。">
+<link rel="icon" href="banner.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="container nav-inner">
+    <div class="nav-logo">心飞 IM <span class="nav-logo-sub">XINFEI IM</span></div>
+    <nav class="nav-links">
+      <a href="#capabilities">能力</a>
+      <a href="#architecture">架构</a>
+      <a href="#status">现状</a>
+    </nav>
+    <div class="nav-actions">
+      <a class="btn btn-primary" href="https://gitee.com/itxinfei/xfim">Gitee 仓库</a>
+    </div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="container hero-grid">
+    <div>
+      <div class="badges">
+        <span class="tag">Spring Boot 4.0.10</span>
+        <span class="tag">JDK 25</span>
+        <span class="tag">WebSocket 实时通道</span>
+        <span class="tag">BUSL-1.1</span>
+      </div>
+      <h1>消息、审批、考勤、云盘、会议，在同一个上下文里</h1>
+      <p class="lead">一套 IM 加协同办公的服务端。消息、群组是底子，上面长着审批、考勤、云盘、视频会议、工作汇报这些日常要用的东西——不用再把这些动作散在五个系统里，最后回到微信群发 Excel。</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="https://gitee.com/itxinfei/xfim">查看源码</a>
+        <a class="btn btn-outline" href="#license">开源边界</a>
+      </div>
+      <div class="stats">
+        <div><div class="num">7</div><div class="lab">后端模块</div></div>
+        <div><div class="num">66</div><div class="lab">控制器</div></div>
+        <div><div class="num">6</div><div class="lab">能力域</div></div>
+      </div>
+    </div>
+    <figure class="hero-shot">
+      <img src="banner.png" alt="心飞 IM banner：单聊群聊 · 消息漫游 · 审批考勤 · 云盘会议">
+      <figcaption>实时消息走 WebSocket，多实例之间用 Redis 订阅广播，横向扩不需要改代码。</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="section" id="capabilities">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">CAPABILITIES</span>
+      <h2>六个能力域，一份后端</h2>
+      <p>从沟通到协作再到运维面，能用的能力都铺在 <code>xfim-im</code> 里，不是只有「能发消息」。</p>
+    </div>
+    <div class="card-grid">
+      <div class="card">
+        <h3>沟通</h3>
+        <ul>
+          <li>单聊 / 群聊，成员可增删</li>
+          <li>已读回执、消息引用、编辑历史</li>
+          <li>收藏与标记、表情回应、@提醒</li>
+          <li>敏感词过滤、全局搜索、会话置顶</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>群组</h3>
+        <ul>
+          <li>建群与成员管理、群公告</li>
+          <li>群文件、群禁言</li>
+          <li>群机器人 Webhook 接入</li>
+          <li>外部联系人，跨组织沟通</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>办公</h3>
+        <ul>
+          <li>审批：模板、节点、表单数据、记录</li>
+          <li>考勤：班次、排班、打卡组、节假日</li>
+          <li>任务与待办、工作汇报</li>
+          <li>日程、公告（带评论与点赞）</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>协作</h3>
+        <ul>
+          <li>云盘：个人与团队文件空间</li>
+          <li>在线文档，支持多人协作</li>
+          <li>站内邮件</li>
+          <li>会议室预定、视频会议 / 视频通话</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>文件与辅助</h3>
+        <ul>
+          <li>分片上传、文件预览</li>
+          <li>URL 元数据抓取</li>
+          <li>语音转写 / 消息翻译</li>
+          <li>审计日志、操作统计、数据备份</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>底座</h3>
+        <ul>
+          <li>用户、角色、菜单、字典、部门</li>
+          <li>定时任务</li>
+          <li>代码生成</li>
+          <li>来自 RuoYi-Vue，沿用不动</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="architecture">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">ARCHITECTURE</span>
+      <h2>七个后端模块，一条实时通道</h2>
+      <p>实时消息走 WebSocket（<code>ImWebSocketEndpoint</code>），多实例之间用 Redis 订阅广播（<code>WebSocketRedisListenerConfig</code>）——单机扛得住小团队，要横向扩就加节点。</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>模块</th><th>职责</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>xfim-admin</code></td><td>启动入口、Web 层</td></tr>
+          <tr><td><code>xfim-im</code></td><td>业务核心：66 个控制器 + 领域模型 + WebSocket</td></tr>
+          <tr><td><code>xfim-framework</code></td><td>安全、拦截器、全局配置</td></tr>
+          <tr><td><code>xfim-system</code></td><td>系统管理</td></tr>
+          <tr><td><code>xfim-common</code></td><td>通用能力</td></tr>
+          <tr><td><code>xfim-quartz</code></td><td>定时任务</td></tr>
+          <tr><td><code>xfim-generator</code></td><td>代码生成</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>层</th><th>选型</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>JDK</td><td>25</td></tr>
+          <tr><td>框架</td><td>Spring Boot 4.0.10</td></tr>
+          <tr><td>认证</td><td>Spring Security + JWT</td></tr>
+          <tr><td>ORM</td><td>MyBatis-Plus</td></tr>
+          <tr><td>连接池</td><td>Druid</td></tr>
+          <tr><td>缓存 / 广播</td><td>Redis</td></tr>
+          <tr><td>调度</td><td>Quartz</td></tr>
+          <tr><td>实时通道</td><td>WebSocket</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="notice">
+      版本基线（2026-11-24 冻结）：后端 Spring Boot <strong>4.0.10</strong> / JDK 25。禁止回退到 4.1.1 / 4.1.2，也禁止擅自改到 4.2.x。基于 RuoYi-Vue（MIT）二次开发，包名由 <code>com.ruoyi</code> 迁至 <code>com.itxinfei</code>，即时通讯与协同办公模块为原创开发。
+    </div>
+  </div>
+</section>
+
+<section class="section" id="status">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">STATUS</span>
+      <h2>后端能用了，前端还在做</h2>
+      <p>说清楚这一点，是因为仓库里能看到大量表和接口，容易误以为整套已经能上线。能用的是后端，界面还在做。</p>
+    </div>
+    <div class="flow">
+      <li>M1 后端铺开<span>当前</span></li>
+      <li>M2 前端正式界面<span>单聊 / 群聊 / 审批 / 考勤</span></li>
+      <li>M3 多端接入<span>小程序 / 桌面端 / 消息漫游</span></li>
+      <li>M4 音视频与 AI<span>增强与落地</span></li>
+    </div>
+    <div class="card-grid">
+      <div class="card">
+        <h3>已完成（M1）</h3>
+        <p>后端接口和领域模型已经铺开，66 个控制器成型；认证、缓存、调度、实时通道可用。</p>
+      </div>
+      <div class="card">
+        <h3>进行中（M2）</h3>
+        <p>前端原型转正式界面，跑通单聊、群聊、审批、考勤四条主链路；设计稿放在本地 <code>prototype/</code> 与 <code>design-artifacts/</code>（不入库）。</p>
+      </div>
+      <div class="card">
+        <h3>规划中（M3 / M4）</h3>
+        <p>M3 多端接入（小程序、桌面端）、消息漫游与离线推送；M4 音视频增强、AI 能力落地。没有具体日期，排期按空闲时间走。</p>
+      </div>
+      <div class="card" id="license">
+        <h3>许可：BUSL 1.1</h3>
+        <p>自有代码采用 Business Source License 1.1，源码可见但不属于 OSI 认证的开源许可证。个人学习、研究、教学免费；任何商用须先取得书面商业授权。Change Date 2030-12-31，届时转 GPL-2.0。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <div>
+      仓库：<a href="https://gitee.com/itxinfei/xfim">gitee.com/itxinfei/xfim</a>
+      　English 版本见仓库 <code>README.en.md</code>
+    </div>
+    <div>作者：心飞为你飞（itxinfei） · BUSL-1.1</div>
+  </div>
+</footer>
+
+</body>
+</html>
