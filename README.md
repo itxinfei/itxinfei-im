@@ -7,6 +7,16 @@
 <h4 align="center">一套 IM 加协同办公的服务端 —— 消息、审批、考勤、云盘、会议，在同一个上下文里</h4>
 
 <p align="center">
+  <b>GitHub Pages</b>　
+  <a href="https://itxinfei.github.io/xfim/"><b>🌐 官网</b></a>
+</p>
+
+<p align="center">
+  <b>Cloudflare</b>　
+  <a href="https://xfim.pages.dev/"><b>🌐 官网</b></a>
+</p>
+
+<p align="center">
   <a href="https://gitee.com/itxinfei/xfim/stargazers"><img src="https://gitee.com/itxinfei/xfim/badge/star.svg?theme=gvp" alt="star"></a>
   <a href="https://gitee.com/itxinfei/xfim/members"><img src="https://gitee.com/itxinfei/xfim/badge/fork.svg?theme=gvp" alt="fork"></a>
   <img src="https://img.shields.io/badge/JDK-25-orange.svg" alt="jdk">
