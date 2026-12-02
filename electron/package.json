@@ -6,7 +6,7 @@
   "description": "心飞 IM 桌面端 Electron 壳",
   "main": "main.js",
   "author": "itxinfei",
-  "license": "BUSL-1.1",
+  "license": "AGPL-3.0",
   "scripts": {
     "start": "electron .",
     "dev": "electron . --dev",
