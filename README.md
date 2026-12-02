@@ -24,7 +24,7 @@
   <img src="https://img.shields.io/badge/WebSocket-realtime-4A90D9.svg?logo=websocket&logoColor=white" alt="ws">
   <img src="https://img.shields.io/badge/Redis-broadcast-DC382D.svg?logo=redis&logoColor=white" alt="redis">
   <img src="https://img.shields.io/badge/%E4%B8%9A%E5%8A%A1-IM%20%7C%20%E5%8D%8F%E5%90%8C%E5%8A%9E%E5%85%AC-important.svg" alt="business">
-  <img src="https://img.shields.io/badge/license-BUSL--1.1-blue.svg" alt="license">
+  <img src="https://img.shields.io/badge/license-AGPL--3.0-blue.svg" alt="license">
 </p>
 
 <p align="center">
@@ -196,18 +196,18 @@ Redis 广播没生效。`WebSocketRedisListenerConfig` 依赖 Redis 的发布订
 
 ## 十、开源协议
 
-自有代码采用 **Business Source License 1.1**（SPDX `BUSL-1.1`），源码可见，**不属于 OSI 认证的开源许可证**。
+自有代码采用 **AGPL-3.0**（OSI 认证的开源协议，全文见 [LICENSE](./LICENSE)），采用双许可：
 
 | 项 | 内容 |
 |---|---|
-| 免费范围 | 个人学习、研究、教学、毕业设计；自有开发／测试／演示环境的生产性使用 |
-| 商用范围 | 生产环境部署、商业运营、对外提供服务（含 SaaS、私有化交付、二次开发转售、替客户实施收费） |
-| 商用前提 | 须事先取得作者书面商业授权并购买商业许可 |
-| 变更许可 | Change Date 2030-12-31 或该版本首次发布满四年（取较早），届时转 GPL-2.0 |
+| 免费范围 | 个人学习、研究、教学、毕业设计；公司内部使用；对外提供服务并公开修改后的源码 |
+| 开源义务 | 通过网络向用户提供服务时，须按 AGPL-3.0 第 13 条提供修改后的完整源码 |
+| 商业许可 | 闭源商用（私有化交付、二次开发转售、闭源 SaaS）需购买商业许可，见 [LICENSE-COMMERCIAL.md](./LICENSE-COMMERCIAL.md) |
+| 变更说明 | 2026-12-02 起由 BUSL-1.1 改为 AGPL-3.0；此前发布的版本仍按当时的 BUSL-1.1 授权 |
 
 ## 十一、来源与归属
 
-基于 RuoYi-Vue（MIT，Copyright (c) 2018 RuoYi）二次开发，包名由 `com.ruoyi` 迁至 `com.itxinfei`，模块统一 `xfim-` 前缀。RuoYi 原始代码继续适用其 MIT 许可，归属声明见 [NOTICE](NOTICE)。即时通讯与协同办公模块为原创开发。
+基于 RuoYi-Vue（MIT，Copyright (c) 2018 RuoYi）二次开发，包名由 `com.ruoyi` 迁至 `com.itxinfei`，模块统一 `xfim-` 前缀。RuoYi 原始代码继续适用其 MIT 许可，归属声明见 [NOTICE](NOTICE)。即时通讯与协同办公模块为原创开发，以 AGPL-3.0 授权；AGPL 的开源义务不追溯至 RuoYi 的 MIT 部分。
 
 ## 十二、交流
 
