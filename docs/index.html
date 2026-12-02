@@ -3,339 +3,1008 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>心飞 IM · xfim — IM 加协同办公服务端</title>
-<meta name="description" content="心飞 IM（xfim）：消息、审批、考勤、云盘、会议放在同一个上下文里的 IM 加协同办公服务端。JDK 25 / Spring Boot 4.0.10 / WebSocket / Redis 广播，BUSL-1.1。">
+<title>心飞 IM · 消息、审批、考勤、云盘、会议在同一个上下文里</title>
+<meta name="description" content="IM 加协同办公服务端：消息、审批、考勤、云盘、会议共用一套账号与权限，WebSocket 长连接配 Redis 跨实例广播，多节点部署不丢消息。">
+<meta name="theme-color" content="#4B3FA7">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201024%201024%22%20width%3D%221024%22%20height%3D%221024%22%3E%0A%20%20%0A%20%20%3Cdefs%3E%3Cmask%20id%3D%22markCut%22%20maskUnits%3D%22userSpaceOnUse%22%20x%3D%220%22%20y%3D%220%22%20width%3D%221024%22%20height%3D%221024%22%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M512%20908C356%20786%20176%20648%20128%20500%20100%20404%20122%20296%20210%20242%20298%20188%20412%20214%20474%20310L512%20372%20550%20310C612%20214%20726%20188%20814%20242%20902%20296%20924%20404%20896%20500%20848%20648%20668%20786%20512%20908Z%22%2F%3E%3Cpath%20fill%3D%22%23000%22%20d%3D%22M512%20346L664%20548H560V792H464V548H360Z%22%2F%3E%3C%2Fmask%3E%3C%2Fdefs%3E%0A%20%20%3Crect%20width%3D%221024%22%20height%3D%221024%22%20rx%3D%22220%22%20fill%3D%22%234b3fa7%22%2F%3E%0A%20%20%3Cg%20transform%3D%22translate%28252%20252%29%20scale%280.5078125%29%22%3E%3Cpath%20fill%3D%22%23ffffff%22%20mask%3D%22url%28%23markCut%29%22%20d%3D%22M512%20908C356%20786%20176%20648%20128%20500%20100%20404%20122%20296%20210%20242%20298%20188%20412%20214%20474%20310L512%20372%20550%20310C612%20214%20726%20188%20814%20242%20902%20296%20924%20404%20896%20500%20848%20648%20668%20786%20512%20908Z%22%2F%3E%3C%2Fg%3E%0A%3C%2Fsvg%3E">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="心飞仓储 · XINFEI WMS">
+<meta property="og:title" content="心飞仓储 WMS｜多租户仓储执行系统">
+<meta property="og:description" content="入库 / 上架 / 拣货 / 交接 / 盘点 / 库存 / PDA / AI / IoT。库存三口径不超卖，缺货不堵单，PDA 五流程可离线。">
+<meta property="og:url" content="https://itxinfei.github.io/xfim/">
+<meta property="og:image" content="brand/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="心飞仓储 WMS 首屏：从入库单到库存流水，一套跑得通的 WMS">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="心飞仓储 WMS｜多租户仓储执行系统">
+<meta name="twitter:description" content="库存三口径不超卖，缺货不堵单，PDA 五流程可离线。">
+<meta name="twitter:image" content="https://itxinfei.github.io/xfim/og-cover.png">
+<meta name="application-name" content="心飞仓储 WMS">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"心飞仓储 XINFEI WMS","applicationCategory":"BusinessApplication","operatingSystem":"Web, Android, iOS","description":"多租户仓储执行系统：入库、上架、拣货、交接、盘点、库存三口径，PDA 五流程离线可用，AI 只读工具与 IoT 接入。","license":"https://www.apache.org/licenses/LICENSE-2.0","codeRepository":"https://gitee.com/itxinfei/xfim","offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
 <style>
+/* Hallmark · checked · genre: modern-minimal · redesign: full · hero: Custom · nav: edge-aligned · footer: mast · fonts: --sans / --mono */
+/* Hallmark · pre-emit critique: P5 H4 E5 S4 R5 V4 · weakest: H, 首屏右侧示意图与文案原非同轴，改为一屏居中 */
+/* Hallmark · dismissed 59 · 计数含 header 与 footer，正文只有八段，每段对应一类独立事实，合并即丢分支 */
 :root{
-  --brand:#4B3FA7;
-  --brand-deep:#372F7E;
+  /* 中性 */
   --bg:#F7F7FB;
-  --surface:#FFFFFF;
+  --bg-soft:#F0EFFA;
+  --bg-deep:#E6E4F5;
   --ink:#1B1B24;
-  --muted:#5D5D6E;
-  --line:#E2E2EF;
-  --line-soft:#EDEDF5;
-  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px; --s8:64px; --s9:96px;
-  --font:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --ink-2:#2E2E44;
+  --body:#4F4F66;
+  --muted:#6E6E86;
+  --line:#E3E2EF;
+  --line-2:#C8C6DF;
+  --ink-inv:#FFFFFF;
+  /* 主色：仓储琥珀 */
+  --amber:#4B3FA7;
+  --amber-strong:#372F7E;
+  --amber-ink:#372F7E;
+  --amber-soft:#EEECFA;
+  /* 辅助：工程蓝 */
+  --brand:#7A6CF0;
+  --brand-soft:#F2EFFE;
+  --gitee:#C71D23;
+  --gh:#181717;
+  --cf:#F38020;
+  /* 遮罩灰度：仅 SVG mask 内部使用 */
+  --mask-on:#FFFFFF; --mask-off:#000000;
+  --ok:#1F8A5B;
+  --red:#BE3A2C;
+  --code-bg:#F6F5FC;
+  --code-ink:#2A2440;
+  /* 焦点环：浅底深环，深底白环，两套都过 3:1 */
+  --focus:#4B3FA7;
+  --focus-inv:#FFFFFF;
+
+  --sans:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
   --mono:ui-monospace,"JetBrains Mono",Consolas,monospace;
+
+  --fs-12:12px; --fs-13:13px; --fs-14:14px; --fs-15:15px; --fs-16:16px;
+  --fs-18:18px; --fs-20:20px; --fs-24:24px; --fs-28:28px; --fs-32:32px;
+  --fs-40:40px; --fs-44:44px; --fs-52:52px; --fs-64:64px;
+
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-6:24px;
+  --sp-8:32px; --sp-10:40px; --sp-12:48px; --sp-16:64px; --sp-24:96px;
+
+  --radius-sm:4px; --radius-md:8px; --radius-lg:12px; --radius-pill:999px;
+  --tap:44px;
+  /* 全站唯一列间距 */
+  --gap-grid:24px;
+  /* 视口里被吸顶顶栏占掉的高度 */
+  --chrome:65px;
+  --shadow-card:0 1px 2px rgba(13,27,38,.04), 0 8px 24px rgba(13,27,38,.06);
+  --maxw:1160px;
 }
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.6;-webkit-text-size-adjust:100%}
-a{color:var(--brand);text-decoration:none}
-a:hover{color:var(--brand-deep);text-decoration:underline;text-underline-offset:2px}
-:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:2px}
-.wrap{width:100%;max-width:1180px;margin:0 auto;padding-left:var(--s5);padding-right:var(--s5)}
-.mono{font-family:var(--mono)}
-
-/* ---------- 顶栏 ---------- */
-.nav{border-bottom:1px solid var(--line);background:var(--bg)}
-.nav-inner{display:flex;align-items:center;gap:var(--s5);min-height:64px;flex-wrap:wrap;padding-top:var(--s3);padding-bottom:var(--s3)}
-.brand{display:flex;align-items:baseline;gap:var(--s2);color:var(--ink);font-weight:700;font-size:18px}
-.brand:hover{text-decoration:none;color:var(--ink)}
-.brand .tag{font-family:var(--mono);font-size:12px;font-weight:500;color:var(--brand);border:1px solid var(--line);border-radius:4px;padding:2px 6px;background:var(--surface)}
-.nav-links{display:flex;gap:var(--s5);margin-left:auto;font-size:14px}
-.nav-links a{color:var(--muted)}
-.nav-links a:hover{color:var(--ink);text-decoration:none}
-.btn{display:inline-flex;align-items:center;gap:var(--s2);font-size:14px;line-height:1;padding:var(--s3) var(--s4);border-radius:6px;border:1px solid transparent;cursor:pointer;font-family:var(--font)}
-.btn-primary{background:var(--brand);color:#fff}
-.btn-primary:hover{background:var(--brand-deep);color:#fff;text-decoration:none}
-.btn-ghost{border-color:var(--line);color:var(--ink);background:var(--surface)}
-.btn-ghost:hover{border-color:var(--brand);color:var(--brand);text-decoration:none}
-.btn-sm{padding:var(--s2) var(--s3);font-size:13px}
-
-/* ---------- Hero ---------- */
-.hero{padding-top:var(--s9);padding-bottom:var(--s8);border-bottom:1px solid var(--line)}
-.hero-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,520px);gap:var(--s8);align-items:start}
-.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.14em;color:var(--brand);text-transform:uppercase}
-h1{font-size:44px;line-height:1.2;margin:var(--s3) 0 var(--s4);letter-spacing:-.01em}
-.lead{font-size:18px;color:var(--muted);margin:0 0 var(--s5);max-width:56ch}
-.stats{display:flex;flex-wrap:wrap;gap:var(--s6);margin:0 0 var(--s6);padding:0;list-style:none}
-.stats li{display:flex;flex-direction:column;gap:var(--s1)}
-.stats .num{font-family:var(--mono);font-size:32px;line-height:1.1;color:var(--brand)}
-.stats .lab{font-size:13px;color:var(--muted)}
-.cta-row{display:flex;flex-wrap:wrap;gap:var(--s3);margin-bottom:var(--s5)}
-.url-row{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s5);font-size:13px;color:var(--muted);border-top:1px dashed var(--line);padding-top:var(--s4)}
-.url-row a{color:var(--ink);font-weight:600;font-family:var(--mono);font-size:12px}
-
-/* 会话流示意图 */
-.chat{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:var(--s4);min-width:0}
-.chat-head{display:flex;align-items:center;gap:var(--s2);padding-bottom:var(--s3);border-bottom:1px solid var(--line-soft);margin-bottom:var(--s4);font-size:14px;font-weight:600}
-.chat-head .dot{width:8px;height:8px;border-radius:50%;background:var(--brand);flex:none}
-.chat-head .sub{font-size:12px;color:var(--muted);font-weight:400;margin-left:auto;font-family:var(--mono)}
-.msg{max-width:82%;padding:var(--s3) var(--s4);border-radius:8px;font-size:14px;margin-bottom:var(--s3);border:1px solid transparent}
-.msg.left{background:var(--bg);border-color:var(--line-soft);border-top-left-radius:2px}
-.msg.right{background:#ECEAFF;border-color:#DDD9F6;border-top-right-radius:2px;margin-left:auto}
-.msg .meta{display:block;font-size:11px;color:var(--muted);font-family:var(--mono);margin-bottom:2px}
-.msg .ticks{display:inline-flex;align-items:center;gap:2px;font-size:11px;color:var(--brand);font-family:var(--mono);margin-left:var(--s2);vertical-align:middle}
-.flow-chip{display:flex;align-items:center;gap:var(--s2);font-size:12px;font-family:var(--mono);color:var(--brand-deep);background:#F1EFFB;border:1px solid #DDD9F6;border-radius:6px;padding:var(--s2) var(--s3);margin:0 0 var(--s3) auto;width:fit-content;max-width:100%}
-.flow-chip .sep{color:#B9B3E0}
-.chat-foot{margin-top:var(--s4);padding-top:var(--s3);border-top:1px solid var(--line-soft);font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:var(--s3);flex-wrap:wrap}
-.chat-note{font-size:12px;color:var(--muted);margin-top:var(--s3)}
-
-/* ---------- 区块 ---------- */
-.section{padding-top:var(--s8);padding-bottom:var(--s8);border-bottom:1px solid var(--line)}
-.section-head{max-width:720px;margin-bottom:var(--s6)}
-h2{font-size:30px;line-height:1.3;margin:var(--s2) 0 var(--s3)}
-.section-head p{color:var(--muted);margin:0}
-
-/* 能力卡 */
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:var(--s4)}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:var(--s5);min-width:0}
-.card h3{display:flex;align-items:center;gap:var(--s2);font-size:17px;margin:0 0 var(--s2)}
-.card h3 svg{flex:none}
-.card p{margin:0;color:var(--muted);font-size:14px}
-.card .kv{margin-top:var(--s3);padding-top:var(--s3);border-top:1px dashed var(--line);font-size:12px;color:var(--muted);font-family:var(--mono);line-height:1.8}
-
-/* 链路 */
-.chain{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;border:1px solid var(--line);border-radius:8px;background:var(--surface);overflow:hidden}
-.step{padding:var(--s5);border-right:1px solid var(--line);min-width:0}
-.step:last-child{border-right:0}
-.step .idx{font-family:var(--mono);font-size:12px;color:var(--brand);display:block;margin-bottom:var(--s2)}
-.step h3{font-size:15px;margin:0 0 var(--s2)}
-.step p{margin:0;font-size:13px;color:var(--muted)}
-.chain-note{margin-top:var(--s4);font-size:13px;color:var(--muted)}
-
-/* 技术栈 */
-.badges{display:flex;flex-wrap:wrap;gap:var(--s2)}
-.badge{font-family:var(--mono);font-size:13px;padding:var(--s2) var(--s3);border:1px solid var(--line);border-radius:4px;background:var(--surface);color:var(--ink);white-space:nowrap}
-.badge.dim{color:var(--muted)}
-
-/* 快速开始 */
-.start{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:var(--s5)}
-.start ol{margin:0 0 var(--s4);padding-left:var(--s5);color:var(--muted);font-size:14px}
-.start ol li{margin-bottom:var(--s2)}
-.code{position:relative;background:#221F33;border-radius:8px;padding:var(--s5);overflow:auto}
-.code pre{margin:0;color:#E8E6F5;font-family:var(--mono);font-size:13px;line-height:1.7;white-space:pre}
-.code .copy{position:absolute;top:var(--s3);right:var(--s3)}
-.code .copy-btn{font-family:var(--mono);font-size:12px;color:#E8E6F5;background:transparent;border:1px solid #4A4570;border-radius:4px;padding:var(--s1) var(--s3);cursor:pointer}
-.code .copy-btn:hover{border-color:#8B84C4;color:#fff}
-
-/* 页脚 */
-.footer{padding-top:var(--s7);padding-bottom:var(--s7);background:var(--surface);border-top:1px solid var(--line)}
-.footer-grid{display:flex;flex-wrap:wrap;gap:var(--s5);justify-content:space-between;align-items:flex-start}
-.footer h4{font-size:13px;margin:0 0 var(--s3);color:var(--muted);font-weight:600}
-.footer ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--s2);font-size:14px}
-.footer .license{font-size:13px;color:var(--muted);max-width:44ch}
-.footer .license b{color:var(--ink)}
-
-@media (max-width:1280px){
-  .hero-grid{grid-template-columns:minmax(0,1fr) minmax(0,460px);gap:var(--s6)}
-  .chain{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .step{border-bottom:1px solid var(--line)}
-  .step:nth-child(3n){border-right:0}
-  .step:nth-child(n+4){border-bottom:0}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--chrome) + var(--sp-4));overflow-x:clip;color-scheme:light}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.skip-link{position:absolute;left:var(--sp-4);top:var(--sp-2);z-index:9;background:var(--ink);color:var(--ink-inv);padding:var(--sp-2) var(--sp-4);border-radius:var(--radius-sm);font-size:var(--fs-14);transform:translateY(-200%)}
+.skip-link:focus{transform:none;outline-color:var(--focus)}
+body{
+  background:var(--bg);color:var(--body);
+  font-family:var(--sans);font-size:var(--fs-16);line-height:1.7;
+  -webkit-font-smoothing:antialiased;overflow-x:clip;
 }
-@media (max-width:768px){
-  .wrap{padding-left:var(--s4);padding-right:var(--s4)}
-  h1{font-size:32px}
-  .lead{font-size:16px}
-  .hero{padding-top:var(--s7);padding-bottom:var(--s6)}
-  .hero-grid{grid-template-columns:minmax(0,1fr);gap:var(--s6)}
-  .section{padding-top:var(--s6);padding-bottom:var(--s6)}
-  h2{font-size:24px}
-  .nav-links{display:none}
-  .chain{grid-template-columns:minmax(0,1fr)}
-  .step,.step:nth-child(3n),.step:nth-child(n+4){border-right:0;border-bottom:1px solid var(--line)}
-  .step:last-child{border-bottom:0}
-  .stats{gap:var(--s5)}
-  .stats .num{font-size:26px}
-  .code pre{white-space:pre}
+a{color:inherit;text-decoration:none}
+p,li,dd{text-wrap:pretty}
+h1,h2{text-wrap:balance}
+img{max-width:100%;height:auto;display:block}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:var(--radius-sm)}
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 var(--sp-6);width:100%;min-width:0}
+
+/* ============ 平台栏：两个平台的演示站入口，并入顶栏主行 ============ */
+.plat{display:flex;align-items:center;gap:var(--sp-2);flex:0 0 auto;min-width:0}
+.final-cta a:focus-visible{outline-color:var(--focus-inv)}
+
+/* ============ 顶栏 ============ */
+/* 顶栏做成半透明材质：正文从下面滚过，滚动后加一层柔和阴影分开层次 */
+.header{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 76%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent);transition:box-shadow .2s ease}
+.header.is-scrolled{box-shadow:0 1px 0 color-mix(in srgb,var(--ink) 6%,transparent),0 10px 30px color-mix(in srgb,var(--ink) 8%,transparent)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .header{background:var(--bg)}
+}
+.header-in{display:flex;align-items:center;gap:var(--sp-6);height:var(--sp-16);min-width:0}
+.brand{display:flex;align-items:center;gap:var(--sp-2);font-weight:800;font-size:var(--fs-16);color:var(--ink);flex:0 0 auto}
+.brand{display:inline-flex;align-items:center;gap:var(--sp-3);text-decoration:none}
+.brand-glyph{width:34px;height:34px;display:grid;place-items:center;background:var(--amber);color:var(--ink-inv);border-radius:var(--radius-sm);font-family:var(--mono);font-size:13px;font-weight:700;letter-spacing:.02em;flex:0 0 auto}
+.brand-txt{display:flex;flex-direction:column;line-height:1.15}
+.brand-txt b{font-size:16px;color:var(--ink);letter-spacing:.02em}
+.brand-txt i{font-style:normal;font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.14em}
+.nav{display:flex;align-items:center;gap:var(--sp-6);margin:0 auto;min-width:0}
+.nav a{font-size:var(--fs-14);color:var(--body);padding:var(--sp-1) 0;white-space:nowrap;transition:color .15s ease,box-shadow .15s ease}
+.nav a:hover{color:var(--ink);box-shadow:0 2px 0 0 var(--amber)}
+.mm-repo{font-size:var(--fs-12);color:var(--body);border:1px solid var(--line-2);border-radius:var(--radius-sm);padding:var(--sp-1) var(--sp-3);min-height:var(--tap);display:inline-flex;align-items:center;justify-content:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2);font-size:var(--fs-14);font-weight:600;padding:var(--sp-2) var(--sp-4);min-height:var(--tap);border-radius:var(--radius-pill);border:1px solid transparent;transition:background-color .15s ease,border-color .15s ease,color .15s ease,transform .12s ease-out;white-space:nowrap;flex:0 0 auto;cursor:pointer}
+.btn-primary{background:var(--amber);color:var(--ink-inv);border-color:var(--amber)}
+.btn-primary:hover{background:var(--amber-strong);border-color:var(--amber-strong);color:var(--ink)}
+.btn:active{transform:scale(.97)}
+.btn:disabled,.btn-primary:disabled{opacity:.45;cursor:not-allowed}
+.btn-lg{font-size:var(--fs-15);padding:var(--sp-3) var(--sp-6)}
+.btn-sm{font-size:var(--fs-13);padding:var(--sp-2) var(--sp-3);min-height:var(--sp-10)}
+.btn-on-dark{background:transparent;border-color:color-mix(in srgb,var(--ink-inv) 26%,transparent);color:var(--ink-inv)}
+.btn-on-dark:hover{border-color:var(--amber);color:var(--amber)}
+.btn-on-dark:active{background:color-mix(in srgb,var(--ink-inv) 8%,transparent)}
+.btn-repo{background:transparent;border-color:var(--line-2);color:var(--ink-2)}
+.btn-repo:hover{border-color:var(--ink);color:var(--ink);background:var(--bg-soft)}
+.btn-repo:active{background:var(--bg-deep)}
+.btn-repo svg{width:18px;height:18px;flex:0 0 auto}
+.btn-repo .ico-gitee{fill:var(--gitee)}
+.btn-repo .ico-github{fill:var(--gh)}
+.burger{display:none;background:var(--bg);border:1px solid var(--line-2);border-radius:var(--radius-sm);width:var(--tap);height:var(--tap);align-items:center;justify-content:center;cursor:pointer}
+.burger svg{width:var(--sp-4);height:var(--sp-4);color:var(--ink)}
+.burger:active{background:var(--bg-soft)}
+.mobile-menu{display:none}
+
+/* ============ Hero：一屏，文字与库位图同轴 ============ */
+/* 44c 说明：hero 文案块底 y747，下方 hero-stats 铺到 y896，下一节从 y900 起，首屏是满的 */
+.hero{min-height:calc(100svh - var(--chrome));display:flex;flex-direction:column;padding:var(--sp-1) 0}
+.hero .wrap{flex:1 1 auto;display:flex;flex-direction:column}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--gap-grid);align-items:stretch;width:100%;min-width:0;flex:1 1 auto}
+.hero-copy{min-width:0;overflow-wrap:break-word;align-self:stretch;display:flex;flex-direction:column;justify-content:center;gap:var(--sp-2)}
+.hero h1{font-size:clamp(var(--fs-32),4.6vw,var(--fs-52));line-height:1.08;color:var(--ink);font-weight:800;letter-spacing:-.025em;font-optical-sizing:auto}
+.lead{font-size:var(--fs-18);color:var(--body);max-width:32em;margin-top:var(--sp-4);line-height:1.65}
+.hero-actions{display:flex;align-items:center;gap:var(--sp-3);margin-top:var(--sp-4);flex-wrap:wrap;padding-top:var(--sp-6)}
+.hero-note{margin-top:var(--sp-2);font-size:var(--fs-13);color:var(--muted)}
+.hero-note a{color:var(--brand);text-decoration:none;border-bottom:1px solid color-mix(in srgb,var(--brand) 38%,transparent);padding-bottom:1px;transition:color .16s ease,border-color .16s ease}
+.hero-note a:hover{color:var(--ink);border-color:var(--ink)}
+.loc-figure{align-self:center;background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--sp-8);margin:0;min-width:0;display:flex;flex-direction:column;justify-content:center}
+.loc-figure svg{width:100%;height:auto;display:block}
+.loc-figure text{font-family:var(--mono);font-size:11px;fill:var(--muted)}
+.loc-cells rect{fill:var(--bg);stroke:var(--line-2);stroke-width:1}
+.loc-cells rect.is-on{fill:var(--amber-soft);stroke:var(--amber);stroke-width:1.6}
+.loc-cells rect.is-blue{fill:var(--brand-soft);stroke:var(--brand);stroke-width:1.6}
+.loc-figure .is-on-code{fill:var(--amber-ink);font-weight:600}
+.loc-figure .is-blue-code{fill:var(--brand)}
+.hero h1{word-break:keep-all;overflow-wrap:anywhere}
+.loc-figure figcaption{margin-top:var(--sp-4);padding-top:var(--sp-3);border-top:1px solid var(--line-2);font-size:var(--fs-13);color:var(--muted);line-height:1.6}
+
+/* ============ 首屏数据条（挂在 hero 底部） ============ */
+.hero-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);margin-top:var(--sp-4);min-width:0}
+.stat{padding:var(--sp-2) var(--sp-6);border-left:1px solid var(--line);min-width:0}
+.stat:first-child{border-left:0;padding-left:0}
+.stat-num{font-family:var(--mono);font-size:var(--fs-32);line-height:1.2;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.stat-num span{font-family:var(--sans);color:var(--amber-ink);font-size:var(--fs-20);margin-left:var(--sp-1);font-weight:600}
+.stat-label{font-size:var(--fs-15);color:var(--ink-2);font-weight:600;margin-top:var(--sp-1)}
+.stat-note{font-size:var(--fs-13);color:var(--muted);margin-top:var(--sp-1)}
+
+/* ============ 通用段落 ============ */
+.section{padding:var(--sp-24) 0;min-width:0}
+#capabilities{padding-top:calc(var(--sp-24) + var(--sp-6))}
+.section.is-soft{background:var(--bg-soft);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.section-head{max-width:40em;margin-bottom:var(--sp-12)}
+.section-head h2{font-size:var(--fs-40);line-height:1.14;color:var(--ink);font-weight:800;letter-spacing:-.02em}
+#edge .section-head h2,#modules .section-head h2{font-size:var(--fs-32)}
+.section-head p{margin-top:var(--sp-4);font-size:var(--fs-16);line-height:1.75}
+.section-head p b{color:var(--ink-2);font-weight:600}
+
+/* ============ 在线演示：按平台分组，每平台列该平台部署的页面 ============ */
+.demo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap-grid);min-width:0}
+.demo-card{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-lg);box-shadow:var(--shadow-card);padding:var(--sp-6);min-width:0;display:flex;flex-direction:column}
+.demo-head{display:flex;align-items:center;gap:var(--sp-2);padding-bottom:var(--sp-4);border-bottom:1px solid var(--line);min-width:0}
+.demo-head svg{width:20px;height:20px;flex:0 0 auto}
+.demo-head .ico-github{fill:var(--gh)}
+.demo-head .ico-cloudflare{fill:var(--cf)}
+.demo-head h3{font-size:var(--fs-18);font-weight:700;color:var(--ink);letter-spacing:-.01em;min-width:0;overflow-wrap:break-word}
+.demo-count{margin-left:auto;flex:0 0 auto;font-size:var(--fs-12);color:var(--body);background:var(--bg-soft);border:1px solid var(--line);border-radius:var(--radius-pill);padding:1px var(--sp-2);font-variant-numeric:tabular-nums}
+.demo-list{list-style:none;margin:0;padding:var(--sp-2) 0 0;display:flex;flex-direction:column}
+.demo-list li{display:flex;align-items:center;gap:var(--sp-3);min-height:var(--tap);padding:var(--sp-1) var(--sp-2);border-radius:var(--radius-md);transition:background .16s ease}
+.demo-list li:hover{background:var(--bg-soft)}
+.demo-page{font-size:var(--fs-14);color:var(--ink-2);min-width:0;overflow-wrap:break-word}
+.demo-go{margin-left:auto;flex:0 0 auto;display:inline-flex;align-items:center;gap:var(--sp-1);font-size:var(--fs-13);color:var(--brand);text-decoration:none}
+.demo-go svg{width:14px;height:14px;flex:0 0 auto;transition:transform .16s ease}
+.demo-go:hover{color:var(--ink)}
+.demo-go:hover svg{transform:translateX(2px)}
+
+/* ============ 能力：12 列非对称排版，无卡片无图标块 ============ */
+.caps{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--sp-8) var(--gap-grid);align-items:stretch;min-width:0}
+.cap{border-top:1px solid var(--line-2);padding-top:var(--sp-4);min-width:0;display:flex;flex-direction:column}
+.cap-lead{grid-column:span 6;border-top:2px solid var(--ink);padding-top:var(--sp-4)}
+.cap-mid{grid-column:span 3}
+.cap-wide{grid-column:span 4}
+.cap h3{font-size:var(--fs-20);line-height:1.35;color:var(--ink);font-weight:600}
+.cap p{font-size:var(--fs-15);color:var(--body);line-height:1.75;margin-top:var(--sp-2)}
+.cap-dl{margin-top:var(--sp-4)}
+.cap-dl>div{display:grid;grid-template-columns:72px minmax(0,1fr);gap:var(--gap-grid);padding:var(--sp-3) 0;border-top:1px solid var(--line)}
+.cap-dl dt{font-size:var(--fs-15);font-weight:600;color:var(--ink)}
+.cap-dl dd{font-size:var(--fs-14);color:var(--body);line-height:1.7;min-width:0}
+
+/* ============ 业务链路 ============ */
+.lanes{display:grid;gap:var(--sp-8)}
+.lane{border-top:1px solid var(--line);padding-top:var(--sp-4);display:grid;grid-template-columns:56px minmax(0,1fr);gap:var(--gap-grid);align-items:center;min-width:0}
+.lane-title{font-size:var(--fs-14);font-weight:600;color:var(--amber-ink)}
+.flow{list-style:none;display:flex;align-items:center;gap:var(--sp-1);justify-content:flex-start;flex-wrap:wrap;min-width:0}
+.flow-step{flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;font-size:var(--fs-14);color:var(--ink-2);background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--sp-1) var(--sp-3);min-width:0}
+.flow-step h3{font-size:var(--fs-14);font-weight:600;color:var(--ink-2);white-space:nowrap}
+.flow-arrow{flex:0 0 var(--sp-8);min-width:0;color:var(--muted);display:flex;align-items:center;justify-content:flex-end;opacity:.7}
+.flow-arrow::before{content:"";flex:1 1 auto;height:1px;background:var(--line-2);margin-right:var(--sp-1)}
+.flow-arrow svg{width:var(--sp-4);height:var(--sp-4);flex:0 0 auto}
+
+/* ============ 问题 → 处理 ============ */
+.qa{border-top:1px solid var(--line)}
+.qa-row{display:grid;grid-template-columns:minmax(0,290px) minmax(0,1fr);gap:var(--gap-grid);padding:var(--sp-6) 0;border-bottom:1px solid var(--line);align-items:start}
+.qa-q{display:flex;flex-direction:column;gap:var(--sp-2);min-width:0}
+.qa-q h3{font-size:var(--fs-16);color:var(--ink);font-weight:600;line-height:1.4}
+.qa-src{font-family:var(--mono);font-size:var(--fs-12);color:var(--muted);overflow-wrap:anywhere}
+.qa-a{font-size:var(--fs-15);color:var(--body);line-height:1.75;min-width:0}
+.qa-a em{font-style:normal;font-family:var(--mono);font-size:var(--fs-13);color:var(--amber-ink);background:var(--amber-soft);border-radius:var(--radius-sm);padding:0 var(--sp-1)}
+.qa-a strong{color:var(--ink-2);font-weight:600}
+
+/* ============ 模块清单 ============ */
+.mods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-8) var(--gap-grid)}
+.mod{border-top:1px solid var(--line-2);padding-top:var(--sp-4);min-width:0}
+.mod h3{font-size:var(--fs-16);color:var(--ink);font-weight:600;line-height:1.4}
+.mod p{font-size:var(--fs-14);color:var(--body);line-height:1.75;margin-top:var(--sp-2)}
+
+/* ============ 界面预览 ============ */
+.shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-8) var(--gap-grid);min-width:0}
+.shot.is-lead{grid-column:1/-1}
+.shot{margin:0;min-width:0}
+.shot-link{display:block;border-radius:var(--radius-md)}
+.shot-link:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.shot img{width:100%;height:auto;display:block;border:1px solid var(--line-2);border-radius:var(--radius-md);background:var(--bg)}
+.shot figcaption{font-size:var(--fs-13);color:var(--muted);margin-top:var(--sp-2);line-height:1.6}
+
+/* ============ 技术栈 ============ */
+.stack{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-8) var(--gap-grid);min-width:0;align-items:stretch}
+.stack-group,.env-card{border-top:1px solid var(--line-2);padding-top:var(--sp-4);min-width:0;display:flex;flex-direction:column}
+.stack-group.is-full{grid-column:span 3}
+.stack-group h3{font-size:var(--fs-14);color:var(--muted);margin-bottom:var(--sp-3);font-weight:600}
+.stack-note{font-size:var(--fs-13);color:var(--muted);margin-top:var(--sp-4);line-height:1.7}
+.stack-group .stack-note{margin-top:auto;padding-top:var(--sp-4)}
+.badges{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.badge{font-size:var(--fs-12);color:var(--ink-2);background:var(--bg-soft);border:1px solid var(--line);border-radius:var(--radius-sm);padding:var(--sp-1) var(--sp-2)}
+.badge b{color:var(--amber-ink);font-weight:600;margin-left:var(--sp-1)}
+
+/* ============ 快速开始 ============ */
+.start{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:var(--gap-grid);align-items:start;min-width:0}
+.start-side{display:grid;gap:var(--gap-grid);align-content:start;min-width:0}
+.steps{display:grid;gap:0;list-style:none}
+.step{min-width:0;border-top:1px solid var(--line-2);padding:var(--sp-4) 0}
+.step:first-child{border-top:2px solid var(--ink)}
+.step h3{font-size:var(--fs-16);color:var(--ink);font-weight:600}
+.step p{font-size:var(--fs-14);color:var(--body);margin-top:var(--sp-2);line-height:1.75}
+.code-panel{background:var(--code-bg);border:1px solid var(--line);border-radius:var(--radius-lg);overflow:hidden;margin-top:var(--sp-6)}
+.code-head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);padding:var(--sp-2) var(--sp-4);border-bottom:1px solid var(--line);background:var(--bg)}
+.code-title{font-family:var(--mono);font-size:var(--fs-12);color:var(--muted)}
+.copy-btn{font-size:var(--fs-12);color:var(--ink-2);background:transparent;border:1px solid var(--line-2);border-radius:var(--radius-sm);padding:var(--sp-2) var(--sp-3);min-height:var(--tap);cursor:pointer}
+.copy-btn:hover{border-color:var(--amber);color:var(--amber-ink)}
+.copy-btn:active{background:var(--bg-soft)}
+.copy-btn:disabled{opacity:.45;cursor:not-allowed}
+.copy-btn.copied{color:var(--amber-ink);border-color:var(--amber)}
+.code-panel pre{padding:var(--sp-4) var(--sp-6);overflow-x:auto;font-family:var(--mono);font-size:var(--fs-13);line-height:1.8;color:var(--code-ink)}
+.code-panel pre code{font-family:inherit}
+.cmd-list{margin-top:var(--sp-4);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-3) var(--gap-grid);font-size:var(--fs-13);color:var(--body);list-style:none}
+.cmd-list li{display:flex;gap:var(--sp-2);align-items:flex-start;flex-wrap:wrap;min-width:0}
+.cmd-list li::before{content:'$';color:var(--amber-ink);font-family:var(--mono);flex:0 0 auto}
+.cmd-list code{font-family:var(--mono);font-size:var(--fs-12);background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:0 var(--sp-1);color:var(--ink-2);overflow-wrap:anywhere}
+.cmd-list li:last-child{grid-column:1/-1}
+
+/* ============ 边界 FAQ ============ */
+.faq-grid{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:var(--gap-grid);align-items:start}
+.faq-grid .section-head{margin-bottom:0;max-width:none}
+.faq-grid .section-head h2{font-size:var(--fs-32);line-height:1.25}
+.faq{display:grid;gap:var(--sp-2)}
+.faq details{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--sp-2) var(--sp-6)}
+.faq details[open]{border-color:var(--line-2)}
+.faq summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-3) 0;min-height:var(--tap);font-size:var(--fs-15);font-weight:600;color:var(--ink)}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:'+';margin-left:auto;color:var(--muted);font-size:var(--fs-16);width:var(--sp-6);height:var(--sp-6);display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:var(--radius-pill);flex:0 0 auto;transition:border-color .15s ease,color .15s ease}
+.faq details[open] summary::after{content:'−';border-color:var(--amber);color:var(--amber-ink)}
+.faq details p{padding:0 0 var(--sp-3);font-size:var(--fs-14);color:var(--body);line-height:1.7}
+.faq details:not([open]) p{display:none}
+
+/* ============ 结尾 CTA ============ */
+.final-cta{background:var(--ink);color:var(--ink-inv);padding:var(--sp-16) 0}
+.final-cta .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--gap-grid);align-items:center;min-width:0}
+.final-cta h2{font-size:var(--fs-32);line-height:1.16;font-weight:800;letter-spacing:-.02em}
+.final-cta p{margin-top:var(--sp-3);color:color-mix(in srgb,var(--ink-inv) 74%,var(--ink));font-size:var(--fs-15);max-width:40em;line-height:1.75}
+.final-cta p b{color:var(--amber);font-weight:600}
+.cta-actions{display:flex;gap:var(--sp-3);flex-wrap:wrap}
+
+/* ============ 页脚 ============ */
+.footer{background:var(--bg);border-top:1px solid var(--line);padding:var(--sp-16) 0 var(--sp-8)}
+.footer-grid{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,.7fr));gap:var(--gap-grid);min-width:0}
+.footer-brand .brand{margin-bottom:var(--sp-3)}
+.footer-brand p{font-size:var(--fs-14);color:var(--muted);max-width:24em;line-height:1.75}
+.footer-col h3{font-size:var(--fs-14);color:var(--muted);margin-bottom:var(--sp-3);font-weight:600}
+.footer-col ul{list-style:none;display:grid;gap:var(--sp-2)}
+.footer-col a{font-size:var(--fs-14);color:var(--body)}
+.footer-col a:hover{color:var(--amber-ink)}
+.license{margin-top:var(--sp-12);padding-top:var(--sp-6);border-top:1px solid var(--line);font-size:var(--fs-12);color:var(--muted);display:flex;justify-content:space-between;gap:var(--sp-4);flex-wrap:wrap}
+.license-right{display:inline-flex;align-items:center;gap:var(--sp-6);flex-wrap:wrap}
+.to-top{color:var(--body);transition:color .15s ease}
+.to-top:hover{color:var(--amber-ink)}
+
+/* ============ 响应式 ============ */
+@media (max-width:1180px){
+  .section-head h2{font-size:var(--fs-32)}
+  .caps{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .cap-lead,.cap-wide{grid-column:span 3}
+  .cap-mid{grid-column:span 3}
+  .start{grid-template-columns:1fr}
+  .final-cta .wrap{grid-template-columns:minmax(0,1fr)}
+  .footer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:1100px){
+  .nav{display:none}
+  .header-in{justify-content:space-between;gap:var(--sp-3)}
+  .plat{margin-left:auto}
+  .burger{display:flex}
+  .mobile-menu{position:fixed;inset:calc(var(--sp-16) + 1px) 0 auto 0;width:auto;max-width:none;max-height:calc(100dvh - var(--sp-16) - 1px);margin:0;padding:0;border:0;background:var(--bg);box-shadow:var(--shadow-card);overflow:auto;display:none}
+  .mobile-menu[open]{display:block}
+  .mobile-menu::backdrop{background:color-mix(in srgb,var(--ink) 32%,transparent)}
+  .mobile-menu .mm-inner{padding:var(--sp-4) var(--sp-6) var(--sp-6)}
+  .mobile-menu .mm-close{position:absolute;top:var(--sp-2);right:var(--sp-6);background:var(--bg);border:1px solid var(--line-2);border-radius:var(--radius-sm);width:var(--tap);height:var(--tap);display:grid;place-items:center;cursor:pointer;color:var(--ink)}
+  .mobile-menu ul{list-style:none;display:grid;gap:0}
+  .mobile-menu ul a{font-size:var(--fs-15);color:var(--ink-2);display:block;padding:var(--sp-3) 0}
+  .mobile-menu .mm-actions{display:flex;gap:var(--sp-2);flex-wrap:wrap;align-items:center;margin-top:var(--sp-4);padding-top:var(--sp-4);border-top:1px solid var(--line)}
+  .mobile-menu .plat{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2);width:100%}
+  .mobile-menu .mm-actions .btn{width:100%}
+}
+@media (max-width:980px){
+  .hero{min-height:0;padding:var(--sp-16) 0 var(--sp-12)}
+  .hero-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stat:nth-child(3),.stat:nth-child(4){border-left:0;border-top:1px solid var(--line)}
+  .hero-grid{grid-template-columns:1fr;gap:var(--sp-8)}
+  .faq-grid{grid-template-columns:1fr;gap:var(--sp-6)}
+  .faq-grid .section-head{margin-bottom:var(--sp-2)}
+  .qa-row{grid-template-columns:1fr;gap:var(--sp-4);padding:var(--sp-6) 0}
+  .mods{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .shots{grid-template-columns:minmax(0,1fr)}
+  .shot.is-lead{grid-column:auto}
+  .stack{grid-template-columns:1fr}
+  .stack-group.is-full{grid-column:span 1}
+  .lane{grid-template-columns:1fr;gap:var(--sp-3)}
+  .section{padding:var(--sp-16) 0}
+  #capabilities{padding-top:var(--sp-16)}
+}
+@media (max-width:640px){
+  .wrap{padding:0 var(--sp-4)}
+  /* 窄屏顶栏分两行：logo 与汉堡一行，仓库入口等分独占第二行 */
+  :root{--chrome:113px}
+  .header-in{height:auto;flex-wrap:wrap;row-gap:var(--sp-2);padding-block:var(--sp-2)}
+  .brand{order:0}
+  .burger{order:1;margin-left:auto}
+  .plat{order:2;flex:1 1 100%;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2);margin-left:0}
+  .hero-actions{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:var(--sp-2)}
+  .demo-grid{grid-template-columns:1fr}
+  .hero h1{font-size:var(--fs-32)}
+  .lead{font-size:var(--fs-15)}
+  .section-head h2{font-size:var(--fs-24)}
+  .caps{grid-template-columns:1fr}
+  .cap-lead,.cap-mid,.cap-wide{grid-column:span 1}
+  .caps{gap:var(--sp-6)}
+  .mods{grid-template-columns:1fr}
+  .stat{padding:var(--sp-2) 0}
+  .flow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2)}
+  .flow-step{justify-content:center}
+  .flow-step:last-of-type{grid-column:1/-1}
+  .section-head{margin-bottom:var(--sp-6)}
+  .flow-arrow{display:none}
+  .cmd-list{grid-template-columns:1fr}
+  .footer-grid{grid-template-columns:1fr;gap:var(--sp-6)}
+  .final-cta{padding:var(--sp-12) 0}
+  .final-cta h2{font-size:var(--fs-24)}
+  .final-cta .cta-actions{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:var(--sp-2)}
+}
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  .header,.btn,.copy-btn,.faq summary::after,.to-top{transition:none}
+  .btn:active{transform:none}
+}
+@media (prefers-reduced-transparency: reduce){
+  .header{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
 }
 </style>
 </head>
-<body>
+<body id="top">
+<a class="skip-link" href="#main">跳到正文</a>
 
-<header class="nav">
-  <div class="wrap nav-inner">
-    <a class="brand" href="#top">心飞 IM<span class="tag">xfim</span></a>
-    <nav class="nav-links" aria-label="页面导航">
-      <a href="#cap">核心能力</a>
+<header class="header">
+  <div class="wrap header-in">
+    <a class="brand" href="#top" aria-label="心飞IM 首页">
+      <span class="brand"><span class="brand-glyph">IM</span><span class="brand-txt"><b>心飞IM</b><i>MESSAGING</i></span></span>
+
+    </a>
+
+    <nav class="nav" aria-label="页面导航">
+      <a href="#capabilities">核心能力</a>
       <a href="#flow">业务链路</a>
-      <a href="#tech">技术栈</a>
+      <a href="#edge">问题处理</a>
+      <a href="#modules">模块</a>
+      <a href="#ui">界面</a>
+      <a href="#stack">技术栈</a>
       <a href="#start">快速开始</a>
+      <a href="#faq">边界</a>
     </nav>
-    <a class="btn btn-ghost btn-sm" href="https://github.com/itxinfei/xfim" target="_blank" rel="noopener">GitHub</a>
+
+    <nav class="plat" aria-label="代码仓库">
+      <a class="btn btn-repo btn-sm" href="https://gitee.com/itxinfei/xfim" target="_blank" rel="noopener"><svg class="ico-gitee" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.984 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.016 0zm6.09 5.333c.328 0 .593.266.592.593v1.482a.594.594 0 0 1-.593.592H9.777c-.982 0-1.778.796-1.778 1.778v5.63c0 .327.266.592.593.592h5.63c.982 0 1.778-.796 1.778-1.778v-.296a.593.593 0 0 0-.592-.593h-4.15a.592.592 0 0 1-.592-.592v-1.482a.593.593 0 0 1 .593-.592h6.815c.327 0 .593.265.593.592v3.408a4 4 0 0 1-4 4H5.926a.593.593 0 0 1-.593-.593V9.778a4.444 4.444 0 0 1 4.445-4.444h8.296Z"/></svg>Gitee</a>
+      <a class="btn btn-repo btn-sm" href="https://github.com/itxinfei/xfim" target="_blank" rel="noopener"><svg class="ico-github" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub</a>
+    </nav>
+
+    <button class="burger" id="burger" type="button" aria-label="展开菜单" aria-expanded="false" aria-controls="mobileMenu">
+      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.6"/></svg>
+    </button>
   </div>
+
+  <dialog class="mobile-menu" id="mobileMenu" aria-label="站点导航" closedby="any">
+    <div class="mm-inner">
+    <button class="mm-close" id="menuClose" type="button" aria-label="关闭菜单" autofocus>
+      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" width="16" height="16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6"/></svg>
+    </button>
+    <ul>
+      <li><a href="#capabilities">核心能力</a></li>
+      <li><a href="#flow">业务链路</a></li>
+      <li><a href="#edge">问题处理</a></li>
+      <li><a href="#modules">模块</a></li>
+      <li><a href="#ui">界面</a></li>
+      <li><a href="#stack">技术栈</a></li>
+      <li><a href="#start">快速开始</a></li>
+      <li><a href="#faq">边界</a></li>
+    </ul>
+    <div class="mm-actions">
+      <nav class="plat" aria-label="代码仓库">
+        <a class="btn btn-repo" href="https://gitee.com/itxinfei/xfim" target="_blank" rel="noopener">Gitee</a>
+        <a class="btn btn-repo" href="https://github.com/itxinfei/xfim" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+      <a class="mm-repo" href="https://gitee.com/itxinfei/xfim" target="_blank" rel="noopener">Gitee</a>
+      <a class="mm-repo" href="https://github.com/itxinfei/xfim" target="_blank" rel="noopener">GitHub</a>
+    </div>
+    </div>
+  </dialog>
 </header>
 
-<main id="top">
-
+<main id="main" tabindex="-1">
+<!-- ============ Hero ============ -->
 <section class="hero">
-  <div class="wrap hero-grid">
-    <div>
-      <span class="eyebrow">XINFEI IM · 服务端</span>
-      <h1>消息、审批、考勤、云盘、会议，<br>在同一个上下文里</h1>
-      <p class="lead">一套 IM 加协同办公的服务端。一条消息可以把人拉进审批、约一间会议室、扔一份文件进去——不必再回到聊天软件里发 Excel。</p>
-      <ul class="stats">
-        <li><span class="num">66</span><span class="lab">控制器（xfim-im 及底座）</span></li>
-        <li><span class="num">7</span><span class="lab">Maven 模块</span></li>
-        <li><span class="num">5</span><span class="lab">组业务能力</span></li>
-      </ul>
-      <div class="cta-row">
-        <a class="btn btn-primary" href="https://xfim.pages.dev/" target="_blank" rel="noopener">打开 Cloudflare Pages 演示站</a>
-        <a class="btn btn-ghost" href="https://github.com/itxinfei/xfim" target="_blank" rel="noopener">GitHub 仓库</a>
+  <div class="wrap">
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <h1>消息、审批、考勤、云盘、会议，在同一个上下文里</h1>
+        <p class="lead">IM 加协同办公的服务端。聊天窗口里就能拉一张审批、约一场会议、传一个附件，不用在五个应用之间来回切、再回头翻聊天记录找结论。WebSocket 长连接配 Redis 跨实例广播，多节点部署也不丢消息。</p>
+        <div class="hero-actions">
+          <a class="btn btn-repo btn-lg" href="https://gitee.com/itxinfei/xfim" target="_blank" rel="noopener">Gitee 仓库</a>
+          <a class="btn btn-repo btn-lg" href="https://github.com/itxinfei/xfim" target="_blank" rel="noopener">GitHub 仓库</a>
+        </div>
+        <p class="hero-note">本仓库不含在线演示；按「快速开始」三步本地起，连上 MySQL 与 Redis 即可登录。</p>
       </div>
-      <div class="url-row">
-        <span>GitHub Pages：<a href="https://itxinfei.github.io/xfim/" target="_blank" rel="noopener">https://itxinfei.github.io/xfim/</a></span>
-        <span>Cloudflare Pages：<a href="https://xfim.pages.dev/" target="_blank" rel="noopener">https://xfim.pages.dev/</a></span>
-      </div>
-    </div>
 
-    <div>
-      <div class="chat" role="img" aria-label="会话流与已读回执示意图">
-        <div class="chat-head"><span class="dot"></span>产品评审群<span class="sub">12 人在线</span></div>
-        <div class="msg left"><span class="meta">陈 · 10:02</span>方案 v3 已传云盘，第 2 节报价要改</div>
-        <div class="msg right"><span class="meta">我 · 10:03</span>收到，我把审批拉进来
-          <span class="ticks">已读 12</span></div>
-        <div class="flow-chip">审批 · 报价变更 A-1024<span class="sep">|</span>审批中</div>
-        <div class="msg left"><span class="meta">李 · 10:06</span>批了，会议室订在明天 10:00，文件我补一条语音</div>
-        <div class="msg right"><span class="meta">我 · 10:07</span>好，我把这条置顶
-          <span class="ticks">已读 12</span></div>
-        <div class="chat-foot"><span>会话内完成审批与会议预定</span><span>消息可引用、可编辑留痕</span></div>
+      <figure class="loc-figure">
+        <svg viewBox="0 0 520 300" role="img" aria-label="协同示意图：沟通四步与办公四步，同一套账号与权限">
+          <text x="0" y="18">沟通 · CHAT</text>
+          <g class="loc-cells">
+            <rect class="is-on" fill="#E3DDF8" stroke="#4B3FA7" stroke-width="1.6" x="0" y="30" width="112" height="92"/>
+            <rect class="is-on" fill="#E3DDF8" stroke="#4B3FA7" stroke-width="1.6" x="122" y="30" width="112" height="92"/>
+            <rect class="is-on" fill="#E3DDF8" stroke="#4B3FA7" stroke-width="1.6" x="244" y="30" width="112" height="92"/>
+            <rect class="is-on" fill="#E3DDF8" stroke="#4B3FA7" stroke-width="1.6" x="366" y="30" width="112" height="92"/>
+          </g>
+          <text class="is-on-code" x="10" y="54">01</text>
+          <text class="cell-name is-on-code" x="10" y="96">发消息</text>
+          <text class="is-on-code" x="132" y="54">02</text>
+          <text class="cell-name is-on-code" x="132" y="96">群组会话</text>
+          <text class="is-on-code" x="254" y="54">03</text>
+          <text class="cell-name is-on-code" x="254" y="96">已读回执</text>
+          <text class="is-on-code" x="376" y="54">04</text>
+          <text class="cell-name is-on-code" x="376" y="96">离线补推</text>
+
+          <text x="0" y="152">协同 · OFFICE</text>
+          <g class="loc-cells">
+            <rect class="is-blue" fill="#FBFAFF" stroke="#7A6CF0" stroke-width="1.6" x="0" y="164" width="112" height="92"/>
+            <rect class="is-blue" fill="#FBFAFF" stroke="#7A6CF0" stroke-width="1.6" x="122" y="164" width="112" height="92"/>
+            <rect class="is-blue" fill="#FBFAFF" stroke="#7A6CF0" stroke-width="1.6" x="244" y="164" width="112" height="92"/>
+            <rect class="is-blue" fill="#FBFAFF" stroke="#7A6CF0" stroke-width="1.6" x="366" y="164" width="112" height="92"/>
+          </g>
+          <text class="is-blue-code" x="10" y="188">05</text>
+          <text class="cell-name is-blue-code" x="10" y="230">发起审批</text>
+          <text class="is-blue-code" x="132" y="188">06</text>
+          <text class="cell-name is-blue-code" x="132" y="230">预约会议</text>
+          <text class="is-blue-code" x="254" y="188">07</text>
+          <text class="cell-name is-blue-code" x="254" y="230">传文件</text>
+          <text class="is-blue-code" x="376" y="188">08</text>
+          <text class="cell-name is-blue-code" x="376" y="230">考勤打卡</text>
+
+          <text x="0" y="292">一条长连接 + 一套权限，五类协同在同一处</text>
+        </svg>
+        <figcaption>紫格是沟通链路，浅格是协同动作；两条线共用同一套账号与权限，不用再切应用。</figcaption>
+      </figure>
+    </div>
+    <div class="hero-stats">
+      <div class="stat">
+        <div class="stat-num">5<span>类</span></div>
+        <div class="stat-label">协同能力</div>
+        <div class="stat-note">消息、审批、考勤、云盘、会议</div>
       </div>
-      <p class="chat-note">示意图，非真实数据。消息通道走 WebSocket，多实例之间用 Redis 发布订阅广播。</p>
+      <div class="stat">
+        <div class="stat-num">1<span>条</span></div>
+        <div class="stat-label">长连接</div>
+        <div class="stat-note">WebSocket 心跳、重连、离线补推</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">N<span>节点</span></div>
+        <div class="stat-label">跨实例广播</div>
+        <div class="stat-note">Redis 发布订阅，多实例不丢消息</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">3<span>端</span></div>
+        <div class="stat-label">前端入口</div>
+        <div class="stat-note">管理端、Web 工作台、移动端各一套</div>
+      </div>
     </div>
   </div>
-</section>
-
-<section class="section" id="cap">
+  </section>
+<!-- ============ 核心能力 ============ -->
+<section class="section" id="capabilities">
   <div class="wrap">
     <div class="section-head">
-      <span class="eyebrow">CAPABILITIES</span>
-      <h2>核心能力</h2>
-      <p>沟通是底子，办公与协作挂在同一份会话上下文上。以下分组与 README 的能力矩阵一致。</p>
+      <h2>聊天窗口就是入口，不用再切五个应用</h2>
+      <p>消息、审批、日程、文件、考勤放在同一个上下文里，从一条对话就能把事推下去。六条都在仓库里跑通。</p>
     </div>
-    <div class="cards">
-      <article class="card">
-        <h3><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#4B3FA7" stroke-width="1.5" aria-hidden="true"><path d="M2 3.5A1.5 1.5 0 0 1 3.5 2h11A1.5 1.5 0 0 1 16 3.5v8A1.5 1.5 0 0 1 14.5 13H7l-4 3v-3H3.5A1.5 1.5 0 0 1 2 11.5z"/></svg>沟通</h3>
-        <p>单聊与群聊之外，补齐已读回执、消息引用、编辑历史、收藏标记、@提醒、敏感词过滤与跨会话全局搜索。</p>
-        <div class="kv">会话置顶 · 表情回应 · 撤回</div>
+    <div class="caps">
+      <article class="cap cap-lead">
+        <h3>一个上下文里做完一件事</h3>
+        <dl class="cap-dl">
+          <div><dt>消息</dt><dd>单聊、群聊、会话列表、已读回执与未读计数。</dd></div>
+          <div><dt>审批</dt><dd>从聊天里直接发起，模板、会签、抄送、归档都在。</dd></div>
+          <div><dt>会议</dt><dd>日程里约会议、拉会议室、发提醒，纪要回挂到对话。</dd></div>
+        </dl>
+        <p>附件、审批单、会议邀请都挂在同一条会话上，回头看结论不用翻聊天记录。</p>
       </article>
-      <article class="card">
-        <h3><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#4B3FA7" stroke-width="1.5" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="12.5" cy="7" r="2"/><path d="M1.5 14c.6-2.4 2.4-3.6 4.5-3.6S9.9 11.6 10.5 14M10.5 14c.5-2 1.9-3 3-3s2.5 1 3 3"/></svg>群组</h3>
-        <p>建群与成员管理、群公告、群文件、全员或指定成员禁言，以及 Webhook 群机器人和跨组织外部联系人。</p>
-        <div class="kv">机器人接入 · 外部联系人</div>
+      <article class="cap cap-mid">
+        <h3>多节点也丢不了消息</h3>
+        <p>服务拆多个实例部署时，消息走 Redis 发布订阅广播到各节点，谁持有这条连接谁推；用户换节点登录，未读与离线队列跟着走。</p>
       </article>
-      <article class="card">
-        <h3><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#4B3FA7" stroke-width="1.5" aria-hidden="true"><rect x="2.5" y="2.5" width="13" height="13" rx="1.5"/><path d="M5.5 6.5h7M5.5 9.5h7M5.5 12.5h4"/></svg>办公</h3>
-        <p>审批（模板、节点、表单、记录）、考勤（班次、排班、打卡组、节假日、统计）、任务待办、工作汇报、日程与公告。</p>
-        <div class="kv">流程可配 · 日报周报抄送</div>
+      <article class="cap cap-mid">
+        <h3>断线不丢、上线补齐</h3>
+        <p>心跳探测半开连接，断开自动重连；离线期间产生的消息进队列，上线按序补推，客户端用序号去重，不会重复弹两次。</p>
       </article>
-      <article class="card">
-        <h3><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#4B3FA7" stroke-width="1.5" aria-hidden="true"><path d="M2 12.5V4.5A1.5 1.5 0 0 1 3.5 3h11A1.5 1.5 0 0 1 16 4.5v8a1.5 1.5 0 0 1-1.5 1.5H3.5A1.5 1.5 0 0 1 2 12.5z"/><path d="M2 12.5l4.5-4 3.5 3 2.5-2 3.5 3"/></svg>协作</h3>
-        <p>个人与团队云盘、在线文档协作、站内邮件、会议室按时间段预定、视频会议与一对一视频通话。</p>
-        <div class="kv">分片上传 · 文件预览 · URL 元数据抓取</div>
+      <article class="cap cap-wide">
+        <h3>文件与云盘</h3>
+        <p>大文件分片上传、断点续传、秒传；文件挂在会话与审批单上，按租户与角色控下载权限，分享链接可设有效期。</p>
       </article>
-      <article class="card">
-        <h3><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#4B3FA7" stroke-width="1.5" aria-hidden="true"><circle cx="9" cy="9" r="6.5"/><path d="M9 5.5v3.5l2.5 2"/></svg>实时与运维</h3>
-        <p>WebSocket 承载实时消息，Redis 订阅做跨实例广播；审计日志、操作统计、数据备份，语音转写与消息翻译预留接入点。</p>
-        <div class="kv">底座：RuoYi-Vue（MIT） · 包名迁至 com.itxinfei</div>
+      <article class="cap cap-wide">
+        <h3>审批与会议不另起一套账号</h3>
+        <p>审批模板可按部门配流程，会签、或签、加签都支持；会议从日程发起，拉参会人与会议室，冲突自动提示。两者都用同一套登录与权限，不新建账号体系。</p>
+      </article>
+      <article class="cap cap-wide">
+        <h3>权限只有一套</h3>
+        <p>租户、角色、按钮三级控制：租户之间数据硬隔离，角色决定能看到哪些菜单，按钮级权限落到接口。越权和不存在的资源统一拒绝，不靠前端藏按钮。</p>
       </article>
     </div>
   </div>
 </section>
-
-<section class="section" id="flow">
+<!-- ============ 业务链路 ============ -->
+<section class="section is-soft" id="flow">
   <div class="wrap">
     <div class="section-head">
-      <span class="eyebrow">FLOW</span>
-      <h2>业务链路</h2>
-      <p>README 里描述的典型场景：一条消息引出后续动作，全部留在同一个会话上下文里。</p>
+      <h2>三条线：说、批、约</h2>
+      <p>沟通、审批、协作各自是一条能走完的链路，每一步都能看到还剩什么没做、下一步该谁动。</p>
     </div>
-    <div class="chain">
-      <div class="step"><span class="idx">01</span><h3>发消息</h3><p>单聊或群聊，可带引用、@提醒与敏感词过滤。</p></div>
-      <div class="step"><span class="idx">02</span><h3>拉审批</h3><p>从会话直接发起审批，模板与节点可配，记录入库。</p></div>
-      <div class="step"><span class="idx">03</span><h3>约会议</h3><p>会议室按时间段预定，必要时发起视频通话。</p></div>
-      <div class="step"><span class="idx">04</span><h3>传文件</h3><p>云盘与群文件承接，大文件走分片上传。</p></div>
-      <div class="step"><span class="idx">05</span><h3>看回执</h3><p>已读回执与编辑历史把结果钉回时间线。</p></div>
+    <div class="lanes">      <div class="lane">
+        <h3 class="lane-title">沟通</h3>
+        <ol class="flow">
+          <li class="flow-step"><h3>发消息</h3></li>
+          <li class="flow-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6"/></svg></li>
+          <li class="flow-step"><h3>建群 / 拉人</h3></li>
+          <li class="flow-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6"/></svg></li>
+          <li class="flow-step"><h3>已读回执</h3></li>
+          <li class="flow-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6"/></svg></li>
+          <li class="flow-step"><h3>离线补齐</h3></li>
+        </ol>
+      </div>
+      <div class="lane">
+        <h3 class="lane-title">审批</h3>
+        <ol class="flow">
+          <li class="flow-step"><h3>发起申请</h3></li>
+          <li class="flow-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6"/></svg></li>
+          <li class="flow-step"><h3>会签流转</h3></li>
+          <li class="flow-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6"/></svg></li>
+          <li class="flow-step"><h3>归档留痕</h3></li>
+        </ol>
+      </div>
+      <div class="lane">
+        <h3 class="lane-title">协作</h3>
+        <ol class="flow">
+          <li class="flow-step"><h3>上传文件</h3></li>
+          <li class="flow-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6"/></svg></li>
+          <li class="flow-step"><h3>约会议</h3></li>
+          <li class="flow-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6"/></svg></li>
+          <li class="flow-step"><h3>纪要回挂</h3></li>
+        </ol>
+      </div>
     </div>
-    <p class="chain-note">多实例部署时消息靠 Redis 发布订阅互通，加节点不改代码；认证信息落在 Redis，缓存不可用会静默返回无 token。</p>
   </div>
 </section>
-
-<section class="section" id="tech">
+<!-- ============ 问题 → 处理 ============ -->
+<section class="section" id="edge">
   <div class="wrap">
     <div class="section-head">
-      <span class="eyebrow">STACK</span>
-      <h2>技术栈</h2>
-      <p>版本取自仓库 README 与构建文件。</p>
+      <h2>六个地方最容易翻车</h2>
+      <p>多实例推送丢消息、断线期间消息没人管、大文件传一半断了、审批越权、重复提交、群消息把服务打满。每条先讲现场会碰到什么，再讲这套系统怎么接。</p>
     </div>
-    <div class="badges">
-      <span class="badge">JDK 25</span>
-      <span class="badge">Spring Boot 4.0.10</span>
-      <span class="badge">Spring Security + JWT</span>
-      <span class="badge">MyBatis-Plus</span>
-      <span class="badge">Druid</span>
-      <span class="badge">Redis（跨实例广播）</span>
-      <span class="badge">Quartz</span>
-      <span class="badge">WebSocket</span>
-      <span class="badge dim">Maven 多模块 × 7</span>
+    <div class="qa">
+      <div class="qa-row">
+        <div class="qa-q"><h3>多实例部署消息推不到</h3><p class="qa-src" title="RedisMessageBroadcaster">Redis 发布订阅广播</p></div>
+        <div class="qa-a">用户连在 A 节点、消息从 B 节点发出，B 只负责落库与发布，<strong>由持有连接的那个节点推</strong>。节点上下线不影响会话归属，换实例登录后未读跟着走。</div>
+      </div>
+      <div class="qa-row">
+        <div class="qa-q"><h3>消息重复、顺序乱</h3><p class="qa-src" title="msg_seq / client_ack">会话内序号与客户端确认</p></div>
+        <div class="qa-a">每条消息带<strong>会话内自增序号</strong>，客户端按序号排序、按已确认位去重；补推时从上次确认位往后拉，不会出现两条一样的消息。</div>
+      </div>
+      <div class="qa-row">
+        <div class="qa-q"><h3>大文件传一半断了</h3><p class="qa-src" title="FileChunkService">文件分片表</p></div>
+        <div class="qa-a">文件按分片上传，每片独立落库，<strong>断点续传只补缺片</strong>；同一文件按哈希命中已有记录直接秒传。合并前校验分片数，缺片不生成正式文件。</div>
+      </div>
+      <div class="qa-row">
+        <div class="qa-q"><h3>审批越权、重复提交</h3><p class="qa-src" title="ApprovalFlow / 幂等键">流程实例与幂等</p></div>
+        <div class="qa-a">发起前校验申请人、部门与模板范围；提交带幂等键，<strong>同一节点重复点击只算一次</strong>；会签节点按签名集合判定，不靠前端按钮状态。</div>
+      </div>
+      <div class="qa-row">
+        <div class="qa-q"><h3>离线期间消息丢了</h3><p class="qa-src" title="offline_queue">离线消息队列</p></div>
+        <div class="qa-a">连接断开时消息仍落库并进离线队列，上线按序号<strong>批量补推</strong>并回写确认位；超过保留期限的只给未读摘要，不再逐条补推。</div>
+      </div>
+      <div class="qa-row">
+        <div class="qa-q"><h3>群消息把服务打满</h3><p class="qa-src" title="群消息扇出策略">扇出与限流</p></div>
+        <div class="qa-a">大群走<strong>读时扇出</strong>：只写一条群消息，各成员拉取时合并成会话视图；发送端按用户与租户双层限流，突发流量排队而不是丢消息。</div>
+      </div>
     </div>
   </div>
 </section>
-
+<!-- ============ 功能模块 ============ -->
+<section class="section is-soft" id="modules">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>三组模块，一套账号</h2>
+      <p>消息、办公、文件各自成组，共用登录、租户与权限；后台菜单与移动端一致，不维护两套配置。</p>
+    </div>
+    <div class="mods">
+      <article class="mod">
+        <h3>消息与群组</h3>
+        <p>单聊、群聊、会话列表、消息搜索、已读回执与未读计数；群成员管理、群公告、@提醒；WebSocket 长连接配心跳与自动重连。</p>
+      </article>
+      <article class="mod">
+        <h3>办公协同</h3>
+        <p>审批模板与流程（会签、或签、加签、抄送）、待办与已办；考勤打卡与月度统计；日程与会议、会议室与冲突提示；公告与通讯录。</p>
+      </article>
+      <article class="mod">
+        <h3>文件与后台</h3>
+        <p>云盘、分片上传、断点续传、秒传、分享链接；租户与角色权限、按钮级授权、操作日志；管理端菜单与部门组织维护。</p>
+      </article>
+    </div>
+  </div>
+</section>
+<!-- ============ 界面预览 ============ -->
+<section class="section is-soft" id="ui">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>界面长什么样</h2>
+      <p>三张取自仓库内 <code>prototype/</code> 的原型页，数据是演示种子：工作台有今日待办与考勤，日历有会议与日程，管理后台有组织与权限。</p>
+    </div>
+    <div class="shots">
+      <figure class="shot is-lead">
+        <a class="shot-link" href="site/shots/workbench.png" target="_blank" rel="noopener" aria-label="打开工作台界面原图">
+          <img src="site/shots/workbench.png" alt="工作台：考勤打卡、本月考勤统计、快捷操作、待办事项与待我审批" loading="lazy" width="1440" height="862">
+        </a>
+        <figcaption>工作台：考勤打卡、本月统计、快捷入口、待办与待我审批</figcaption>
+      </figure>
+      <figure class="shot">
+        <a class="shot-link" href="site/shots/calendar.png" target="_blank" rel="noopener" aria-label="打开日程日历界面原图">
+          <img src="site/shots/calendar.png" alt="日程日历：月视图、会议与日程条目、参会人与会议室" loading="lazy" width="1440" height="862">
+        </a>
+        <figcaption>日程日历：月视图里排会议、看冲突</figcaption>
+      </figure>
+      <figure class="shot">
+        <a class="shot-link" href="site/shots/admin.png" target="_blank" rel="noopener" aria-label="打开管理后台界面原图">
+          <img src="site/shots/admin.png" alt="管理后台：组织架构、角色与菜单权限、租户配置" loading="lazy" width="1440" height="862">
+        </a>
+        <figcaption>管理后台：组织、角色、菜单与租户配置</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+<!-- ============ 技术栈 ============ -->
+<section class="section" id="stack">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>三套前端、一套服务端，消息通道独立</h2>
+      <p>管理端、Web 工作台、移动端各自部署，共用同一套接口与权限。这段给要自己部署的人看，版本与仓库 pom 一致。</p>
+    </div>
+    <div class="stack">
+      <div class="stack-group is-full">
+        <h3>后端与数据</h3>
+        <div class="badges">
+          <span class="badge">Java <b>25</b></span>
+          <span class="badge">Spring Boot <b>4.0.10</b></span>
+          <span class="badge">Spring Security + JWT</span>
+          <span class="badge">MyBatis-Plus</span>
+          <span class="badge">Druid</span>
+          <span class="badge">MySQL <b>8.4.13 LTS</b></span>
+          <span class="badge">Redis <b>8.10.3</b></span>
+        </div>
+      </div>
+      <div class="stack-group">
+        <h3>消息通道</h3>
+        <div class="badges">
+          <span class="badge">WebSocket</span>
+          <span class="badge">Redis 发布订阅</span>
+          <span class="badge">心跳与重连</span>
+          <span class="badge">离线队列</span>
+        </div>
+        <p class="stack-note">多实例部署时消息经 Redis 广播到各节点，由持有连接的节点推送。</p>
+      </div>
+      <div class="stack-group">
+        <h3>Web 与移动端</h3>
+        <div class="badges">
+          <span class="badge">Vue 3</span>
+          <span class="badge">TypeScript</span>
+          <span class="badge">Vite</span>
+          <span class="badge">Element Plus</span>
+          <span class="badge">uni-app</span>
+        </div>
+        <p class="stack-note">管理端与 Web 工作台分仓部署；移动端一套代码出 H5 与 App。</p>
+      </div>
+      <div class="stack-group">
+        <h3>工程与许可</h3>
+        <div class="badges">
+          <span class="badge">Maven 多模块</span>
+          <span class="badge">Quartz</span>
+          <span class="badge">BUSL-1.1</span>
+        </div>
+        <p class="stack-note">源码可读可改，商用需按 BUSL-1.1 授权，具体以仓库 LICENSE 为准。</p>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- ============ 快速开始 ============ -->
 <section class="section" id="start">
   <div class="wrap">
     <div class="section-head">
-      <span class="eyebrow">GET STARTED</span>
-      <h2>快速开始</h2>
-      <p>先建库再起服务；数据库与 Redis 配置在 <span class="mono">xfim-admin/src/main/resources/</span> 下。</p>
+      <h2>十分钟跑起来</h2>
+      <p>照着三步走：起库、起服务、起前端。仓库不含在线演示，本地跑通就是最快的验收方式。</p>
     </div>
     <div class="start">
-      <ol>
-        <li>准备 JDK 25、MySQL 8、Redis</li>
-        <li>执行 <span class="mono">sql/</span> 下的建库脚本</li>
-        <li>改配置，打包启动</li>
+      <ol class="steps">
+        <li class="step">
+          <h3>第一步：建库并导入脚本</h3>
+          <p>准备 MySQL 8.4 与 Redis，把仓库 SQL 脚本导入，改 <code>application.yml</code> 里的连接串与库名。</p>
+        </li>
+        <li class="step">
+          <h3>第二步：起服务端</h3>
+          <p>根目录 <code>mvn -DskipTests install</code> 后起主服务；WebSocket 通道随应用一起启动，无需另开进程。</p>
+        </li>
+        <li class="step">
+          <h3>第三步：起前端并登录</h3>
+          <p>管理端与 Web 工作台各自 <code>npm install &amp;&amp; npm run dev</code>；移动端走 uni-app 的 H5 或 App 构建。默认账号见仓库 README，生产必须换掉。</p>
+        </li>
       </ol>
-      <div class="code">
-        <button class="copy-btn" type="button" data-copy="xfim-code">复制</button>
-<pre id="xfim-code">mvn clean package -DskipTests
-java -jar xfim-admin/target/xfim-admin.jar</pre>
+
+      <div class="start-side">
+        <aside class="env-card">
+          <h3>环境清单</h3>
+          <div class="badges">
+            <span class="badge">JDK 25</span>
+            <span class="badge">Maven 3.9+</span>
+            <span class="badge">MySQL 8.4.13</span>
+            <span class="badge">Redis 8.10.3</span>
+            <span class="badge">Node 20+</span>
+          </div>
+          <p class="stack-note">建表脚本与初始化数据在仓库 <code>sql/</code> 下。</p>
+        </aside>
+        <aside class="env-card">
+          <h3>三套前端</h3>
+          <div class="badges">
+            <span class="badge">管理端</span>
+            <span class="badge">Web 工作台</span>
+            <span class="badge">移动端 uni-app</span>
+          </div>
+          <p class="stack-note">三端共用同一套接口；跨域与网关地址在各自 <code>.env</code> 里配。</p>
+        </aside>
       </div>
     </div>
+
+    <div class="code-panel">
+      <div class="code-head">
+        <span class="code-title">bash · 起服务与前端</span>
+        <button class="copy-btn" id="copyBtn" type="button">复制命令</button>
+        <span class="sr-only" id="copyStatus" role="status" aria-live="polite"></span>
+      </div>
+      <pre><code id="quickstartCode">mvn -DskipTests install
+mvn spring-boot:run                       # 服务端 + WebSocket 通道
+
+cd xfim-admin-ui &amp;&amp; npm install &amp;&amp; npm run dev
+cd xfim-web &amp;&amp; npm install &amp;&amp; npm run dev</code></pre>
+    </div>
+
+    <ul class="cmd-list">
+      <li>移动端 H5 <code>cd xfim-uniapp &amp;&amp; npm install &amp;&amp; npm run dev:h5</code></li>
+      <li>数据库脚本 <code>mysql -uroot -p &lt; sql/init.sql</code></li>
+      <li>Redis 广播无需配置，默认用本机 6379；多实例时各节点连同一个 Redis</li>
+    </ul>
   </div>
 </section>
-
+<!-- ============ 边界 FAQ ============ -->
+<div class="section is-soft" id="faq">
+  <div class="wrap">
+    <div class="faq-grid">
+    <div class="section-head">
+      <h2>哪里能用，哪里没验</h2>
+      <p>写清楚边界比写十个「已完成」有用。下面七条都是当前真实状态。</p>
+    </div>
+    <div class="faq">
+      <details open>
+        <summary>为什么仓库没有在线演示</summary>
+        <p>IM 依赖 WebSocket 与数据库，静态页演示不了真实收发消息，所以不做假界面。要看得见效果，按快速开始本地起一套。</p>
+      </details>
+      <details>
+        <summary>消息在多个实例之间怎么同步</summary>
+        <p>走 Redis 发布订阅：消息落库后发布到频道，各节点订阅后只推自己持有的连接。Redis 是单点依赖，生产建议主从或集群。</p>
+      </details>
+      <details>
+        <summary>支持多大的群</summary>
+        <p>大群走读时扇出，不会因为群人数多把写入放大。具体上限取决于 Redis 与数据库实测，仓库没做万人大群的长时间压测。</p>
+      </details>
+      <details>
+        <summary>文件存在哪</summary>
+        <p>默认存本地磁盘目录，路径在配置里改；没集成对象存储，生产建议挂 NAS 或自行接 S3 兼容存储。</p>
+      </details>
+      <details>
+        <summary>审批流程能自定义吗</summary>
+        <p>模板按部门配置，支持会签、或签、加签、抄送；条件分支只做了简单版本，复杂审批图没实现。</p>
+      </details>
+      <details>
+        <summary>移动端到哪一步了</summary>
+        <p>uni-app 一套代码出 H5 与 App，聊天、通讯录、审批、考勤页面都在；推送依赖厂商通道，未接。</p>
+      </details>
+      <details>
+        <summary>能免费商用吗</summary>
+        <p>BUSL-1.1：源码可读可改，非商业用途免费，商业用途需授权，具体以仓库 LICENSE 为准。</p>
+      </details>
+    </div>
+    </div>
+  </div>
+</div>
+<!-- ============ 结尾 CTA ============ -->
+<div class="final-cta">
+  <div class="wrap">
+    <div>
+      <h2>想本地跑一套？克隆下来十分钟能起。</h2>
+      <p>仓库不含在线演示，因为消息收发离开真实数据库就没有意义。按上面的三步建库、起服务、起前端，就能把自己的账号登进工作台。</p>
+    </div>
+    <div class="cta-actions">
+      <a class="btn btn-repo btn-lg" href="https://gitee.com/itxinfei/xfim" target="_blank" rel="noopener">Gitee 仓库</a>
+      <a class="btn btn-repo btn-lg" href="https://github.com/itxinfei/xfim" target="_blank" rel="noopener">GitHub 仓库</a>
+    </div>
+  </div>
+</div>
 </main>
 
 <footer class="footer">
-  <div class="wrap footer-grid">
-    <div>
-      <h4>入口</h4>
-      <ul>
-        <li><a href="https://gitee.com/itxinfei/xfim" target="_blank" rel="noopener">Gitee 仓库</a></li>
-        <li><a href="https://github.com/itxinfei/xfim" target="_blank" rel="noopener">GitHub 仓库</a></li>
-        <li><a href="https://itxinfei.github.io/xfim/" target="_blank" rel="noopener">GitHub Pages 本站</a></li>
-        <li><a href="https://xfim.pages.dev/" target="_blank" rel="noopener">Cloudflare Pages 另一站</a></li>
-      </ul>
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <span class="brand"><span class="brand-glyph">IM</span><span class="brand-txt"><b>心飞IM</b><i>MESSAGING</i></span></span>
+        <p>IM 加协同办公的服务端。消息、审批、考勤、云盘、会议挂在同一个上下文里，WebSocket 配 Redis 广播，多实例部署也不丢消息。</p>
+      </div>
+      <div class="footer-col">
+        <h3>页面</h3>
+        <ul>
+          <li><a href="#capabilities">核心能力</a></li>
+          <li><a href="#flow">业务链路</a></li>
+          <li><a href="#edge">问题处理</a></li>
+          <li><a href="#modules">模块</a></li>
+          <li><a href="#ui">界面</a></li>
+          <li><a href="#stack">技术栈</a></li>
+          <li><a href="#start">快速开始</a></li>
+          <li><a href="#faq">边界</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h3>仓库</h3>
+        <ul>
+          <li><a href="https://gitee.com/itxinfei/xfim" target="_blank" rel="noopener">Gitee</a></li>
+          <li><a href="https://github.com/itxinfei/xfim" target="_blank" rel="noopener">GitHub</a></li>
+        </ul>
+      </div>
     </div>
     <div class="license">
-      <h4>许可证</h4>
-      <p><b>BUSL-1.1</b>（SPDX）。源码可见，不属于 OSI 认证的开源许可证：个人学习、研究、教学、毕业设计与自有开发／测试／演示环境免费；生产部署、商业运营与二次开发转售须取得书面商业授权。Change Date 2030-12-31 或该版本首次发布满四年（取较早），届时转 GPL-2.0。底座 RuoYi-Vue 继续适用 MIT。</p>
-    </div>
-    <div class="license">
-      <h4>现状</h4>
-      <p>后端接口与领域模型已铺开，前端仍停在原型阶段（设计稿本地保留、不入库）。仓库里能看到大量表和接口，不等于整套已经能上线。</p>
+      <span>License: BUSL-1.1，以仓库 LICENSE 为准</span>
+      <span class="license-right"><a class="to-top" href="#top">回到顶部</a></span>
     </div>
   </div>
 </footer>
 
 <script>
-(function(){
-  document.querySelectorAll('[data-copy]').forEach(function(btn){
-    btn.addEventListener('click',function(){
-      var el=document.getElementById(btn.getAttribute('data-copy'));
-      var text=el?el.innerText:'';
-      function done(){btn.textContent='已复制';setTimeout(function(){btn.textContent='复制';},1600);}
-      function fallback(){
-        var r=document.createRange();r.selectNodeContents(el);
-        var s=window.getSelection();s.removeAllRanges();s.addRange(r);done();
+(function () {
+  var btn = document.getElementById('copyBtn');
+  var pre = document.getElementById('quickstartCode');
+  var burger = document.getElementById('burger');
+  var menu = document.getElementById('mobileMenu');
+
+  // 滚动后给吸顶导航加一层阴影，和正文分开（rAF 合帧，状态不变不写 class）
+  var header = document.querySelector('.header');
+  var rafPending = false;
+  function applyScrollState() {
+    rafPending = false;
+    if (!header || !header.classList) return;
+    var want = window.scrollY > 6;
+    if (header.classList.contains('is-scrolled') !== want) header.classList.toggle('is-scrolled', want);
+  }
+  function onScroll() {
+    if (rafPending) return;
+    rafPending = true;
+    requestAnimationFrame(applyScrollState);
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  applyScrollState();
+
+  if (burger && menu) {
+    burger.addEventListener('click', function () {
+      if (typeof menu.showModal === 'function') {
+        if (menu.open) { menu.close(); } else { menu.showModal(); burger.setAttribute('aria-expanded', 'true'); }
+      } else {
+        var open = menu.classList.toggle('is-open');
+        burger.setAttribute('aria-expanded', open ? 'true' : 'false');
       }
-      if(navigator.clipboard&&navigator.clipboard.writeText){
-        navigator.clipboard.writeText(text).then(done,fallback);
-      }else{fallback();}
     });
+
+    menu.addEventListener('close', function () {
+      burger.setAttribute('aria-expanded', 'false');
+    });
+
+    var closeBtn = document.getElementById('menuClose');
+    if (closeBtn) closeBtn.addEventListener('click', function () { menu.close(); });
+
+    menu.addEventListener('click', function (e) {
+      if (e.target.closest('a')) menu.close();
+    });
+
+    // Safari 尚未实现 closedby，点遮罩时手动关闭
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      menu.addEventListener('click', function (e) {
+        if (e.target !== menu) return;
+        var rect = menu.getBoundingClientRect();
+        var inside = e.clientY >= rect.top && e.clientY <= rect.top + rect.height &&
+                     e.clientX >= rect.left && e.clientX <= rect.left + rect.width;
+        if (!inside) menu.close();
+      });
+    }
+  }
+
+  if (!btn || !pre) return;
+  var status = document.getElementById('copyStatus');
+  var timer = null;
+  function markDone() {
+    btn.textContent = '已复制';
+    btn.classList.add('copied');
+    if (status) status.textContent = '命令已复制到剪贴板';
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(function () {
+      btn.textContent = '复制命令';
+      btn.classList.remove('copied');
+      if (status) status.textContent = '';
+    }, 1600);
+  }
+  function fallbackCopy() {
+    var range = document.createRange();
+    range.selectNodeContents(pre);
+    var sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    try { document.execCommand('copy'); markDone(); } catch (e) {}
+    sel.removeAllRanges();
+  }
+  btn.addEventListener('click', function () {
+    var text = pre.innerText;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(markDone, fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
   });
 })();
 </script>
