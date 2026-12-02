@@ -5,7 +5,7 @@
 <p>
   <a href="https://gitee.com/itxinfei/xfim/stargazers"><img src="https://gitee.com/itxinfei/xfim/badge/star.svg?theme=gvp" alt="star"></a>
   <a href="https://gitee.com/itxinfei/xfim/members"><img src="https://gitee.com/itxinfei/xfim/badge/fork.svg?theme=gvp" alt="fork"></a>
-  <img src="https://img.shields.io/badge/license-BUSL--1.1-blue" alt="License">
+  <img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="License">
   <img src="https://img.shields.io/badge/status-backend%20ready%20%2F%20UI%20prototype-yellow" alt="Status">
   <img src="https://img.shields.io/badge/business-IM%20%7C%20collaboration-important" alt="Business">
   <br>
@@ -96,14 +96,14 @@ This is worth stating plainly: the repository contains a lot of tables and endpo
 
 ## 5. License
 
-Original code is under **Business Source License 1.1** (SPDX `BUSL-1.1`) — source-available, not an OSI-approved open-source license.
+Original code is under **AGPL-3.0** (OSI-approved). It is dual-licensed: free to use, modify and distribute, including commercially, provided the AGPL obligations are met; a commercial license is available for closed-source use.
 
 | Item | Terms |
 |---|---|
-| Free use | Personal study, research, teaching, graduation projects; production use in your own dev/test/demo environments |
-| Commercial use | Production deployment, commercial operation, providing services (SaaS, on-prem delivery, resale of derivatives, paid client implementation) |
-| Condition | Prior written commercial authorization and a purchased commercial license |
-| Change license | Change Date 2030-12-31, or four years after first release of this version (whichever earlier), then GPL-2.0 |
+| Free use | Personal study, research, teaching, graduation projects; internal company use; any use that publishes modified source |
+| Obligation | When providing the service over a network, make the complete modified source available per Section 13 |
+| Commercial license | Closed-source use (private delivery, resale of derivatives, closed-source SaaS) requires a purchased commercial license, see LICENSE-COMMERCIAL.md |
+| Change note | Changed from BUSL-1.1 to AGPL-3.0 on 2026-12-02; previously released versions remain under BUSL-1.1 |
 
 ## 6. Provenance
 
