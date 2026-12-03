@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.itxinfei.im.mapper.ImAttendanceMapper">
+<mapper namespace="com.itxinfei.xfim.im.mapper.ImAttendanceMapper">
 
-    <resultMap type="com.itxinfei.im.domain.ImAttendance" id="ImAttendanceResult">
+    <resultMap type="com.itxinfei.xfim.im.domain.ImAttendance" id="ImAttendanceResult">
         <id property="id" column="id"/>
         <result property="userId" column="user_id"/>
         <result property="attendanceDate" column="attendance_date"/>
@@ -57,7 +57,7 @@
         order by attendance_date desc
     </select>
 
-    <select id="selectImAttendanceList" parameterType="com.itxinfei.im.domain.ImAttendance" resultMap="ImAttendanceResult">
+    <select id="selectImAttendanceList" parameterType="com.itxinfei.xfim.im.domain.ImAttendance" resultMap="ImAttendanceResult">
         <include refid="selectImAttendanceVo"/>
         <where>
             <if test="userId != null">and user_id = #{userId}</if>
@@ -81,7 +81,7 @@
         and attendance_date between #{startDate} and #{endDate}
     </select>
 
-    <insert id="insertImAttendance" parameterType="com.itxinfei.im.domain.ImAttendance" useGeneratedKeys="true" keyProperty="id">
+    <insert id="insertImAttendance" parameterType="com.itxinfei.xfim.im.domain.ImAttendance" useGeneratedKeys="true" keyProperty="id">
         insert into im_attendance
         <trim prefix="(" suffix=")" suffixOverrides=",">
             <if test="userId != null">user_id,</if>
@@ -125,7 +125,7 @@
         </trim>
     </insert>
 
-    <update id="updateImAttendance" parameterType="com.itxinfei.im.domain.ImAttendance">
+    <update id="updateImAttendance" parameterType="com.itxinfei.xfim.im.domain.ImAttendance">
         update im_attendance
         <trim prefix="SET" suffixOverrides=",">
             <if test="checkInTime != null">check_in_time = #{checkInTime},</if>

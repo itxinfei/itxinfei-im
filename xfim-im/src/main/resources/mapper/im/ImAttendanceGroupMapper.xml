@@ -2,9 +2,9 @@
 <!DOCTYPE mapper
 PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.itxinfei.im.mapper.ImAttendanceGroupMapper">
+<mapper namespace="com.itxinfei.xfim.im.mapper.ImAttendanceGroupMapper">
 
-    <resultMap type="com.itxinfei.im.domain.ImAttendanceGroup" id="ImAttendanceGroupResult">
+    <resultMap type="com.itxinfei.xfim.im.domain.ImAttendanceGroup" id="ImAttendanceGroupResult">
         <id property="id" column="id"/>
         <result property="groupName" column="group_name"/>
         <result property="managerId" column="manager_id"/>

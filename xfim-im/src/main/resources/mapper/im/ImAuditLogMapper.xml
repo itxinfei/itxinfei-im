@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.itxinfei.im.mapper.ImAuditLogMapper">
+<mapper namespace="com.itxinfei.xfim.im.mapper.ImAuditLogMapper">
 
-    <resultMap type="com.itxinfei.im.domain.ImAuditLog" id="ImAuditLogResult">
+    <resultMap type="com.itxinfei.xfim.im.domain.ImAuditLog" id="ImAuditLogResult">
         <id property="id" column="id"/>
         <result property="userId" column="user_id"/>
         <result property="operationType" column="operation_type"/>
@@ -27,7 +27,7 @@
         where id = #{id}
     </select>
 
-    <select id="selectImAuditLogList" parameterType="com.itxinfei.im.domain.ImAuditLog" resultMap="ImAuditLogResult">
+    <select id="selectImAuditLogList" parameterType="com.itxinfei.xfim.im.domain.ImAuditLog" resultMap="ImAuditLogResult">
         <include refid="selectImAuditLogVo"/>
         <where>
             <if test="userId != null">and user_id = #{userId}</if>
@@ -47,7 +47,7 @@
         limit 500
     </select>
 
-    <insert id="insertImAuditLog" parameterType="com.itxinfei.im.domain.ImAuditLog" useGeneratedKeys="true" keyProperty="id">
+    <insert id="insertImAuditLog" parameterType="com.itxinfei.xfim.im.domain.ImAuditLog" useGeneratedKeys="true" keyProperty="id">
         insert into im_audit_log
         <trim prefix="(" suffix=")" suffixOverrides=",">
             <if test="userId != null">user_id,</if>

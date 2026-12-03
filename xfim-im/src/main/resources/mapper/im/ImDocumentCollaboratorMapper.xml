@@ -2,9 +2,9 @@
 <!DOCTYPE mapper
 PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.itxinfei.im.mapper.ImDocumentCollaboratorMapper">
+<mapper namespace="com.itxinfei.xfim.im.mapper.ImDocumentCollaboratorMapper">
 
-    <resultMap type="com.itxinfei.im.domain.ImDocumentCollaborator" id="ImDocumentCollaboratorResult">
+    <resultMap type="com.itxinfei.xfim.im.domain.ImDocumentCollaborator" id="ImDocumentCollaboratorResult">
         <id property="id" column="id"/>
         <result property="documentId" column="document_id"/>
         <result property="userId" column="user_id"/>

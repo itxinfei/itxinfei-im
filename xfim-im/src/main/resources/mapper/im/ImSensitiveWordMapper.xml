@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.itxinfei.im.mapper.ImSensitiveWordMapper">
+<mapper namespace="com.itxinfei.xfim.im.mapper.ImSensitiveWordMapper">
 
-    <resultMap type="com.itxinfei.im.domain.ImSensitiveWord" id="ImSensitiveWordResult">
+    <resultMap type="com.itxinfei.xfim.im.domain.ImSensitiveWord" id="ImSensitiveWordResult">
         <id property="id" column="id"/>
         <result property="word" column="word"/>
         <result property="wordType" column="word_type"/>
@@ -28,7 +28,7 @@
         where id = #{id}
     </select>
 
-    <select id="selectImSensitiveWordList" parameterType="com.itxinfei.im.domain.ImSensitiveWord" resultMap="ImSensitiveWordResult">
+    <select id="selectImSensitiveWordList" parameterType="com.itxinfei.xfim.im.domain.ImSensitiveWord" resultMap="ImSensitiveWordResult">
         <include refid="selectImSensitiveWordVo"/>
         <where>
             <if test="word != null and word != ''">and word like concat('%', #{word}, '%')</if>
@@ -39,7 +39,7 @@
         order by level desc, id
     </select>
 
-    <insert id="insertImSensitiveWord" parameterType="com.itxinfei.im.domain.ImSensitiveWord" useGeneratedKeys="true" keyProperty="id">
+    <insert id="insertImSensitiveWord" parameterType="com.itxinfei.xfim.im.domain.ImSensitiveWord" useGeneratedKeys="true" keyProperty="id">
         insert into im_sensitive_word
         <trim prefix="(" suffix=")" suffixOverrides=",">
             <if test="word != null and word != ''">word,</if>
@@ -63,7 +63,7 @@
         </trim>
     </insert>
 
-    <update id="updateImSensitiveWord" parameterType="com.itxinfei.im.domain.ImSensitiveWord">
+    <update id="updateImSensitiveWord" parameterType="com.itxinfei.xfim.im.domain.ImSensitiveWord">
         update im_sensitive_word
         <trim prefix="SET" suffixOverrides=",">
             <if test="word != null and word != ''">word = #{word},</if>

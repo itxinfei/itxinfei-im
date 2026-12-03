@@ -2,9 +2,9 @@
 <!DOCTYPE mapper
 PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.itxinfei.im.mapper.ImVideoCallParticipantMapper">
+<mapper namespace="com.itxinfei.xfim.im.mapper.ImVideoCallParticipantMapper">
 
-    <resultMap type="com.itxinfei.im.domain.ImVideoCallParticipant" id="ImVideoCallParticipantResult">
+    <resultMap type="com.itxinfei.xfim.im.domain.ImVideoCallParticipant" id="ImVideoCallParticipantResult">
         <id property="id" column="id"/>
         <result property="callId" column="call_id"/>
         <result property="userId" column="user_id"/>

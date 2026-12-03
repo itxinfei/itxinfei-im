@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.itxinfei.im.mapper.ImGroupFileMapper">
+<mapper namespace="com.itxinfei.xfim.im.mapper.ImGroupFileMapper">
 
-    <resultMap type="com.itxinfei.im.domain.ImGroupFile" id="ImGroupFileResult">
+    <resultMap type="com.itxinfei.xfim.im.domain.ImGroupFile" id="ImGroupFileResult">
         <id property="id" column="id"/>
         <result property="groupId" column="group_id"/>
         <result property="fileId" column="file_id"/>
@@ -53,7 +53,7 @@
         ORDER BY gf.category ASC, gf.create_time DESC
     </select>
 
-    <select id="selectStatisticsByGroupId" resultType="com.itxinfei.im.vo.group.ImGroupFileStatisticsVO">
+    <select id="selectStatisticsByGroupId" resultType="com.itxinfei.xfim.im.vo.group.ImGroupFileStatisticsVO">
         SELECT
             COUNT(*) as total_count,
             COALESCE(SUM(file_size), 0) as total_size,
