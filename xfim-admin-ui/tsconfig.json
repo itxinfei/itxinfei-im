@@ -12,6 +12,7 @@
     "noEmit": true,
     "types": ["vite/client", "node"],
     "baseUrl": ".",
+    "ignoreDeprecations": "6.0",
     "paths": { "@/*": ["src/*"] }
   },
   "include": ["src/**/*.ts", "src/**/*.vue", "vite.config.ts"]
