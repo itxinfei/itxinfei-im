@@ -16,12 +16,12 @@
     "guard:style": "node ../design/guard-style.mjs"
   },
   "dependencies": {
-    "vue": "^3.5.13",
-    "vue-router": "^4.5.0"
+    "vue": "3.5.46",
+    "vue-router": "5.6.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
-    "@vitejs/plugin-vue": "^5.2.1",
+    "@vitejs/plugin-vue": "6.1.1",
     "postcss-html": "^2.0.1",
     "postcss-less": "^8.1.0",
     "postcss-scss": "^4.0.9",
@@ -30,8 +30,8 @@
     "stylelint-config-recommended-vue": "^2.0.0",
     "stylelint-config-standard": "^41.1.0",
     "stylelint-declaration-strict-value": "^1.13.0",
-    "typescript": "^5.7.2",
-    "vite": "^6.0.7",
+    "typescript": "6.0.3",
+    "vite": "8.4.1",
     "vue-tsc": "^2.2.12"
   }
 }
