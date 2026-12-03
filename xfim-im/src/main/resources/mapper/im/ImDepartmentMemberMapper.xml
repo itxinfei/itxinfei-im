@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.itxinfei.im.mapper.ImDepartmentMemberMapper">
+<mapper namespace="com.itxinfei.xfim.im.mapper.ImDepartmentMemberMapper">
 
-    <resultMap id="BaseResultMap" type="com.itxinfei.im.domain.ImDepartmentMember">
+    <resultMap id="BaseResultMap" type="com.itxinfei.xfim.im.domain.ImDepartmentMember">
         <id column="id" property="id" />
         <result column="department_id" property="departmentId" />
         <result column="user_id" property="userId" />
@@ -15,7 +15,7 @@
         <result column="update_time" property="updateTime" />
     </resultMap>
 
-    <resultMap id="MemberVOResultMap" type="com.itxinfei.im.vo.organization.ImDepartmentMemberVO">
+    <resultMap id="MemberVOResultMap" type="com.itxinfei.xfim.im.vo.organization.ImDepartmentMemberVO">
         <id column="id" property="id" />
         <result column="department_id" property="departmentId" />
         <result column="department_name" property="departmentName" />

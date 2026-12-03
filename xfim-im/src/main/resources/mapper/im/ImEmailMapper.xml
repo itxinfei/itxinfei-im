@@ -2,9 +2,9 @@
 <!DOCTYPE mapper
 PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.itxinfei.im.mapper.ImEmailMapper">
+<mapper namespace="com.itxinfei.xfim.im.mapper.ImEmailMapper">
 
-    <resultMap type="com.itxinfei.im.domain.ImEmail" id="ImEmailResult">
+    <resultMap type="com.itxinfei.xfim.im.domain.ImEmail" id="ImEmailResult">
         <id property="id" column="id"/>
         <result property="senderId" column="sender_id"/>
         <result property="senderName" column="sender_name"/>
@@ -64,7 +64,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         order by create_time desc
     </select>
 
-    <insert id="insertEmail" parameterType="com.itxinfei.im.domain.ImEmail" useGeneratedKeys="true" keyProperty="id">
+    <insert id="insertEmail" parameterType="com.itxinfei.xfim.im.domain.ImEmail" useGeneratedKeys="true" keyProperty="id">
         insert into im_email
         <trim prefix="(" suffix=")" suffixOverrides=",">
             <if test="senderId != null">sender_id,</if>
@@ -108,7 +108,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         </foreach>
     </insert>
 
-    <update id="updateEmail" parameterType="com.itxinfei.im.domain.ImEmail">
+    <update id="updateEmail" parameterType="com.itxinfei.xfim.im.domain.ImEmail">
         update im_email
         <trim prefix="SET" suffixOverrides=",">
             <if test="isRead != null">is_read = #{isRead},</if>

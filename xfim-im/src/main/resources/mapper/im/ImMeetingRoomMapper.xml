@@ -2,9 +2,9 @@
 <!DOCTYPE mapper
         PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.itxinfei.im.mapper.ImMeetingRoomMapper">
+<mapper namespace="com.itxinfei.xfim.im.mapper.ImMeetingRoomMapper">
 
-    <resultMap id="BaseResultMap" type="com.itxinfei.im.domain.ImMeetingRoom">
+    <resultMap id="BaseResultMap" type="com.itxinfei.xfim.im.domain.ImMeetingRoom">
         <id column="id" property="id"/>
         <result column="room_name" property="roomName"/>
         <result column="room_number" property="roomNumber"/>

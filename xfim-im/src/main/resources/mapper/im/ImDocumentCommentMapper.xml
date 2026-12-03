@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.itxinfei.im.mapper.ImDocumentCommentMapper">
+<mapper namespace="com.itxinfei.xfim.im.mapper.ImDocumentCommentMapper">
 
-    <resultMap type="com.itxinfei.im.domain.ImDocumentComment" id="ImDocumentCommentResult">
+    <resultMap type="com.itxinfei.xfim.im.domain.ImDocumentComment" id="ImDocumentCommentResult">
         <id property="id" column="id"/>
         <result property="documentId" column="document_id"/>
         <result property="userId" column="user_id"/>

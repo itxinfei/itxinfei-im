@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.itxinfei.im.mapper.ImApprovalFormDataMapper">
+<mapper namespace="com.itxinfei.xfim.im.mapper.ImApprovalFormDataMapper">
 
-    <resultMap type="com.itxinfei.im.domain.ImApprovalFormData" id="ImApprovalFormDataResult">
+    <resultMap type="com.itxinfei.xfim.im.domain.ImApprovalFormData" id="ImApprovalFormDataResult">
         <id property="id" column="id"/>
         <result property="approvalId" column="approval_id"/>
         <result property="fieldKey" column="field_key"/>
@@ -27,7 +27,7 @@
         order by id
     </select>
 
-    <select id="selectImApprovalFormDataList" parameterType="com.itxinfei.im.domain.ImApprovalFormData" resultMap="ImApprovalFormDataResult">
+    <select id="selectImApprovalFormDataList" parameterType="com.itxinfei.xfim.im.domain.ImApprovalFormData" resultMap="ImApprovalFormDataResult">
         <include refid="selectImApprovalFormDataVo"/>
         <where>
             <if test="approvalId != null">and approval_id = #{approvalId}</if>
@@ -36,7 +36,7 @@
         order by id
     </select>
 
-    <insert id="insertImApprovalFormData" parameterType="com.itxinfei.im.domain.ImApprovalFormData" useGeneratedKeys="true" keyProperty="id">
+    <insert id="insertImApprovalFormData" parameterType="com.itxinfei.xfim.im.domain.ImApprovalFormData" useGeneratedKeys="true" keyProperty="id">
         insert into im_approval_form_data
         <trim prefix="(" suffix=")" suffixOverrides=",">
             <if test="approvalId != null">approval_id,</if>
@@ -54,7 +54,7 @@
         </trim>
     </insert>
 
-    <update id="updateImApprovalFormData" parameterType="com.itxinfei.im.domain.ImApprovalFormData">
+    <update id="updateImApprovalFormData" parameterType="com.itxinfei.xfim.im.domain.ImApprovalFormData">
         update im_approval_form_data
         <trim prefix="SET" suffixOverrides=",">
             <if test="fieldValue != null">field_value = #{fieldValue},</if>

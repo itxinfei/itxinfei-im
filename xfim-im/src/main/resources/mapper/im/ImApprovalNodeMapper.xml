@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.itxinfei.im.mapper.ImApprovalNodeMapper">
+<mapper namespace="com.itxinfei.xfim.im.mapper.ImApprovalNodeMapper">
 
-    <resultMap type="com.itxinfei.im.domain.ImApprovalNode" id="ImApprovalNodeResult">
+    <resultMap type="com.itxinfei.xfim.im.domain.ImApprovalNode" id="ImApprovalNodeResult">
         <id property="id" column="id"/>
         <result property="templateId" column="template_id"/>
         <result property="nodeKey" column="node_key"/>
@@ -65,7 +65,7 @@
         order by n.sort_order
     </select>
 
-    <select id="selectImApprovalNodeList" parameterType="com.itxinfei.im.domain.ImApprovalNode" resultMap="ImApprovalNodeResult">
+    <select id="selectImApprovalNodeList" parameterType="com.itxinfei.xfim.im.domain.ImApprovalNode" resultMap="ImApprovalNodeResult">
         <include refid="selectImApprovalNodeVo"/>
         <where>
             <if test="templateId != null">and template_id = #{templateId}</if>
@@ -74,7 +74,7 @@
         order by sort_order
     </select>
 
-    <insert id="insertImApprovalNode" parameterType="com.itxinfei.im.domain.ImApprovalNode" useGeneratedKeys="true" keyProperty="id">
+    <insert id="insertImApprovalNode" parameterType="com.itxinfei.xfim.im.domain.ImApprovalNode" useGeneratedKeys="true" keyProperty="id">
         insert into im_approval_node
         <trim prefix="(" suffix=")" suffixOverrides=",">
             <if test="templateId != null">template_id,</if>
@@ -116,7 +116,7 @@
         </foreach>
     </insert>
 
-    <update id="updateImApprovalNode" parameterType="com.itxinfei.im.domain.ImApprovalNode">
+    <update id="updateImApprovalNode" parameterType="com.itxinfei.xfim.im.domain.ImApprovalNode">
         update im_approval_node
         <trim prefix="SET" suffixOverrides=",">
             <if test="nodeName != null and nodeName != ''">node_name = #{nodeName},</if>

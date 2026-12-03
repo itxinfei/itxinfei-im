@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.itxinfei.im.mapper.ImConversationMapper">
+<mapper namespace="com.itxinfei.xfim.im.mapper.ImConversationMapper">
 
-    <resultMap id="BaseResultMap" type="com.itxinfei.im.domain.ImConversation">
+    <resultMap id="BaseResultMap" type="com.itxinfei.xfim.im.domain.ImConversation">
         <id column="id" property="id" />
         <result column="type" property="type" />
         <result column="target_id" property="targetId" />
@@ -158,7 +158,7 @@
     </select>
 
     <!-- 优化的批量查询：一次性获取用户会话及相关数据 -->
-    <resultMap id="ConversationWithMemberVO" type="com.itxinfei.im.vo.conversation.ImConversationVO" extends="BaseResultMap">
+    <resultMap id="ConversationWithMemberVO" type="com.itxinfei.xfim.im.vo.conversation.ImConversationVO" extends="BaseResultMap">
         <result column="unread_count" property="unreadCount" />
         <result column="is_pinned" property="pinned" />
         <result column="is_muted" property="muted" />
@@ -190,7 +190,7 @@
     </select>
 
     <!-- 批量获取会话的最后消息（一次性获取所有） -->
-    <select id="selectLastMessagesByConversationIds" resultType="com.itxinfei.im.domain.ImMessage">
+    <select id="selectLastMessagesByConversationIds" resultType="com.itxinfei.xfim.im.domain.ImMessage">
         SELECT id, conversation_id, sender_id, content, message_type,
                create_time, update_time, is_revoked, is_edited
         FROM im_message
@@ -209,7 +209,7 @@
     </select>
 
     <!-- 批量获取用户信息（统一走 sys_user） -->
-    <select id="selectUsersByIds" resultType="com.itxinfei.common.core.domain.entity.SysUser">
+    <select id="selectUsersByIds" resultType="com.itxinfei.xfim.common.core.domain.entity.SysUser">
         SELECT user_id, user_name, nick_name, avatar, email, status
         FROM sys_user
         WHERE del_flag = '0'
@@ -220,7 +220,7 @@
     </select>
 
     <!-- 批量获取群组信息 -->
-    <select id="selectGroupsByIds" resultType="com.itxinfei.im.domain.ImGroup">
+    <select id="selectGroupsByIds" resultType="com.itxinfei.xfim.im.domain.ImGroup">
         SELECT id, name, avatar, description
         FROM im_group
         WHERE id IN

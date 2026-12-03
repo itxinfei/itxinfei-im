@@ -34,7 +34,7 @@ server:
 # 日志配置
 logging:
   level:
-    com.itxinfei: debug
+    com.itxinfei.xfim: debug
     org.springframework: warn
 
 # 用户配置
@@ -125,11 +125,11 @@ token:
 # MyBatis配置
 mybatis-plus:
   # 搜索指定包别名（MP 自动配置不支持 ** 通配，显式列出）
-  type-aliases-package: com.itxinfei.common.core.domain.entity,com.itxinfei.common.core.domain.model,com.itxinfei.system.domain,com.itxinfei.quartz.domain,com.itxinfei.generator.domain,com.itxinfei.im.domain
+  type-aliases-package: com.itxinfei.xfim.common.core.domain.entity,com.itxinfei.xfim.common.core.domain.model,com.itxinfei.xfim.system.domain,com.itxinfei.xfim.quartz.domain,com.itxinfei.xfim.generator.domain,com.itxinfei.xfim.im.domain
   # 配置mapper的扫描，找到所有的mapper.xml映射文件
   mapper-locations: classpath*:mapper/**/*Mapper.xml
   # 类型处理器包（IM 自定义 TypeHandler）
-  type-handlers-package: com.itxinfei.im.config
+  type-handlers-package: com.itxinfei.xfim.im.config
   # 加载全局的配置文件
   config-location: classpath:mybatis/mybatis-config.xml
 
@@ -145,7 +145,7 @@ springdoc:
     - group: 'default'
       display-name: '测试模块'
       paths-to-match: '/**'
-      packages-to-scan: com.itxinfei.web.controller.tool
+      packages-to-scan: com.itxinfei.xfim.web.controller.tool
 
 # 防盗链配置
 referer:
