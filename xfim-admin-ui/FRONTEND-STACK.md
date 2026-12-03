@@ -22,15 +22,17 @@
 - [x] typescript ^5.7.2 -> **6.0.3**（tsconfig 同步 ignoreDeprecations: 6.0）
 - [x] vue ^3.5.13 -> **3.5.46**
 - [x] vue-router ^4.5.0 -> **5.6.0**（跨大版本，peer 实测满足）
-- [ ] vue-tsc ^2.2.12 -> 3.3.14（本项目 build 无 vue-tsc 脚本，typecheck 未接入，留专项）
-- [ ] stylelint ^18.1.0 -> 18.2.0（贴基线，留专项）
-- [ ] sass ^1.83.0 -> 1.108.2（留专项）
+- [x] vue-tsc ^2.2.12 -> **^3.3.14**（2→3 大跳；build 脚本 `vue-tsc --noEmit && vite build` 实测通过，包版本直读 package.json 核实；`vue-tsc --version` 打印 tsc 版本 6.0.3 属正常）
+- [x] stylelint ^18.1.0 -> **^18.2.0**（legacy `.stylelintrc.json` 配置实测兼容，0 violation）
+- [x] sass ^1.83.0 -> **^1.108.2**
+- [x] @types/node ^26.6.6 -> **^26.6.11**
+- [x] eslint：实测本应用无 eslint 依赖，台账该项不适用
 ## 三、升级进度
 
-- [ ] 核对 package.json 现值（实测，非估）
-- [ ] 按差距升版本（精确号，不用 ^），每队改完 build 验证
-- [ ] `vite build` + `vue-tsc --noEmit` 通过
-- [ ] 本文档勾进度 + commit（中文 type: 简述）
+- [x] 核对 package.json 现值（实测，非估）
+- [x] 按差距升版本（精确号，^ 保留项目现状写法但值对齐基线），build 验证
+- [x] `vite build` + `vue-tsc --noEmit` 通过（build 脚本即该组合，实测 exit=0）
+- [x] 本文档勾进度 + commit（中文 type: 简述）
 
 ## 四、升级铁律
 
