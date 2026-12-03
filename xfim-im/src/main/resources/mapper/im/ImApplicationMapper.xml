@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.itxinfei.im.mapper.ImApplicationMapper">
+<mapper namespace="com.itxinfei.xfim.im.mapper.ImApplicationMapper">
 
-    <resultMap type="com.itxinfei.im.domain.ImApplication" id="ImApplicationResult">
+    <resultMap type="com.itxinfei.xfim.im.domain.ImApplication" id="ImApplicationResult">
         <id property="id" column="id"/>
         <result property="name" column="name"/>
         <result property="code" column="code"/>
@@ -32,7 +32,7 @@
         where code = #{code}
     </select>
 
-    <select id="selectImApplicationList" parameterType="com.itxinfei.im.domain.ImApplication" resultMap="ImApplicationResult">
+    <select id="selectImApplicationList" parameterType="com.itxinfei.xfim.im.domain.ImApplication" resultMap="ImApplicationResult">
         <include refid="selectImApplicationVo"/>
         <where>
             <if test="name != null and name != ''">and name like concat('%', #{name}, '%')</if>
@@ -68,7 +68,7 @@
         order by sort_order, id
     </select>
 
-    <insert id="insertImApplication" parameterType="com.itxinfei.im.domain.ImApplication" useGeneratedKeys="true" keyProperty="id">
+    <insert id="insertImApplication" parameterType="com.itxinfei.xfim.im.domain.ImApplication" useGeneratedKeys="true" keyProperty="id">
         insert into im_application
         <trim prefix="(" suffix=")" suffixOverrides=",">
             <if test="name != null and name != ''">name,</if>
@@ -98,7 +98,7 @@
         </trim>
     </insert>
 
-    <update id="updateImApplication" parameterType="com.itxinfei.im.domain.ImApplication">
+    <update id="updateImApplication" parameterType="com.itxinfei.xfim.im.domain.ImApplication">
         update im_application
         <trim prefix="SET" suffixOverrides=",">
             <if test="name != null and name != ''">name = #{name},</if>

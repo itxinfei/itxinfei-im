@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.itxinfei.im.mapper.ImMessageMapper">
+<mapper namespace="com.itxinfei.xfim.im.mapper.ImMessageMapper">
 
-    <resultMap type="com.itxinfei.im.domain.ImMessage" id="ImMessageResult">
+    <resultMap type="com.itxinfei.xfim.im.domain.ImMessage" id="ImMessageResult">
         <id property="id" column="id"/>
         <result property="clientMsgId" column="client_msg_id"/>
         <result property="sendStatus" column="send_status"/>
@@ -61,7 +61,7 @@
         where id = #{id}
     </select>
 
-    <select id="selectImMessageList" parameterType="com.itxinfei.im.domain.ImMessage" resultMap="ImMessageResult">
+    <select id="selectImMessageList" parameterType="com.itxinfei.xfim.im.domain.ImMessage" resultMap="ImMessageResult">
         <include refid="selectImMessageVo"/>
         <where>
             and is_deleted = 0
@@ -77,7 +77,7 @@
         </if>
     </select>
 
-    <insert id="insertImMessage" parameterType="com.itxinfei.im.domain.ImMessage" useGeneratedKeys="true" keyProperty="id">
+    <insert id="insertImMessage" parameterType="com.itxinfei.xfim.im.domain.ImMessage" useGeneratedKeys="true" keyProperty="id">
         insert into im_message
         <trim prefix="(" suffix=")" suffixOverrides=",">
             <if test="clientMsgId != null">client_msg_id,</if>
@@ -155,7 +155,7 @@
         </trim>
     </insert>
 
-    <update id="updateImMessage" parameterType="com.itxinfei.im.domain.ImMessage">
+    <update id="updateImMessage" parameterType="com.itxinfei.xfim.im.domain.ImMessage">
         update im_message
         <trim prefix="SET" suffixOverrides=",">
             <if test="clientMsgId != null and clientMsgId != ''">client_msg_id = #{clientMsgId},</if>

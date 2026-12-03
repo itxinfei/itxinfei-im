@@ -2,9 +2,9 @@
 <!DOCTYPE mapper
 PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.itxinfei.im.mapper.ImFileAssetMapper">
+<mapper namespace="com.itxinfei.xfim.im.mapper.ImFileAssetMapper">
 
-    <resultMap type="com.itxinfei.im.domain.ImFileAsset" id="ImFileAssetResult">
+    <resultMap type="com.itxinfei.xfim.im.domain.ImFileAsset" id="ImFileAssetResult">
         <result property="id" column="id" />
         <result property="fileName" column="file_name" />
         <result property="filePath" column="file_path" />

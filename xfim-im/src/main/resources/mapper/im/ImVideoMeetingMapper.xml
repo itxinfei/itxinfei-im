@@ -2,9 +2,9 @@
 <!DOCTYPE mapper
 PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.itxinfei.im.mapper.ImVideoMeetingMapper">
+<mapper namespace="com.itxinfei.xfim.im.mapper.ImVideoMeetingMapper">
 
-    <resultMap type="com.itxinfei.im.domain.ImVideoMeeting" id="ImVideoMeetingResult">
+    <resultMap type="com.itxinfei.xfim.im.domain.ImVideoMeeting" id="ImVideoMeetingResult">
         <id property="id" column="id"/>
         <result property="title" column="title"/>
         <result property="description" column="description"/>
@@ -70,7 +70,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         </if>
     </select>
 
-    <select id="selectParticipant" resultType="com.itxinfei.im.domain.ImVideoMeetingParticipant">
+    <select id="selectParticipant" resultType="com.itxinfei.xfim.im.domain.ImVideoMeetingParticipant">
         select p.* from im_video_meeting_participant p
         where p.meeting_id = #{meetingId} and p.user_id = #{userId}
     </select>

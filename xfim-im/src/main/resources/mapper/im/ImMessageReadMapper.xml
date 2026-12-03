@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.itxinfei.im.mapper.ImMessageReadMapper">
+<mapper namespace="com.itxinfei.xfim.im.mapper.ImMessageReadMapper">
 
-    <resultMap type="com.itxinfei.im.domain.ImMessageRead" id="ImMessageReadResult">
+    <resultMap type="com.itxinfei.xfim.im.domain.ImMessageRead" id="ImMessageReadResult">
         <id property="id" column="id"/>
         <result property="messageId" column="message_id"/>
         <result property="userId" column="user_id"/>
@@ -28,7 +28,7 @@
         where message_id = #{messageId} and user_id = #{userId}
     </select>
 
-    <select id="selectImMessageReadList" parameterType="com.itxinfei.im.domain.ImMessageRead" resultMap="ImMessageReadResult">
+    <select id="selectImMessageReadList" parameterType="com.itxinfei.xfim.im.domain.ImMessageRead" resultMap="ImMessageReadResult">
         <include refid="selectImMessageReadVo"/>
         <where>
             <if test="messageId != null"> and message_id = #{messageId} </if>
@@ -74,7 +74,7 @@
         group by message_id
     </select>
 
-    <insert id="insertImMessageRead" parameterType="com.itxinfei.im.domain.ImMessageRead" useGeneratedKeys="true" keyProperty="id">
+    <insert id="insertImMessageRead" parameterType="com.itxinfei.xfim.im.domain.ImMessageRead" useGeneratedKeys="true" keyProperty="id">
         insert into im_message_read
         <trim prefix="(" suffix=")" suffixOverrides=",">
             <if test="messageId != null">message_id,</if>

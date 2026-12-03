@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.itxinfei.im.mapper.ImSysUserMapper">
+<mapper namespace="com.itxinfei.xfim.im.mapper.ImSysUserMapper">
 
-    <resultMap type="com.itxinfei.common.core.domain.entity.SysUser" id="SysUserResult">
+    <resultMap type="com.itxinfei.xfim.common.core.domain.entity.SysUser" id="SysUserResult">
         <id property="userId" column="user_id"/>
         <result property="userName" column="user_name"/>
         <result property="password" column="password"/>

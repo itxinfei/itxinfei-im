@@ -2,9 +2,9 @@
 <!DOCTYPE mapper
 PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.itxinfei.im.mapper.ImVideoCallMapper">
+<mapper namespace="com.itxinfei.xfim.im.mapper.ImVideoCallMapper">
 
-    <resultMap type="com.itxinfei.im.domain.ImVideoCall" id="ImVideoCallResult">
+    <resultMap type="com.itxinfei.xfim.im.domain.ImVideoCall" id="ImVideoCallResult">
         <id property="id" column="id"/>
         <result property="callerId" column="caller_id"/>
         <result property="calleeId" column="callee_id"/>
@@ -33,7 +33,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         where id = #{id}
     </select>
 
-    <insert id="insertImVideoCall" parameterType="com.itxinfei.im.domain.ImVideoCall" useGeneratedKeys="true" keyProperty="id">
+    <insert id="insertImVideoCall" parameterType="com.itxinfei.xfim.im.domain.ImVideoCall" useGeneratedKeys="true" keyProperty="id">
         insert into im_video_call
         <trim prefix="(" suffix=")" suffixOverrides=",">
             <if test="callerId != null">caller_id,</if>
@@ -67,7 +67,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         </trim>
     </insert>
 
-    <update id="updateImVideoCall" parameterType="com.itxinfei.im.domain.ImVideoCall">
+    <update id="updateImVideoCall" parameterType="com.itxinfei.xfim.im.domain.ImVideoCall">
         update im_video_call
         <trim prefix="SET" suffixOverrides=",">
             <if test="status != null">status = #{status},</if>

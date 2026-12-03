@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.itxinfei.im.mapper.ImUrlMetadataMapper">
+<mapper namespace="com.itxinfei.xfim.im.mapper.ImUrlMetadataMapper">
 
-    <resultMap type="com.itxinfei.im.domain.ImUrlMetadata" id="ImUrlMetadataResult">
+    <resultMap type="com.itxinfei.xfim.im.domain.ImUrlMetadata" id="ImUrlMetadataResult">
         <id property="id" column="id"/>
         <result property="url" column="url"/>
         <result property="title" column="title"/>
@@ -32,7 +32,7 @@
         limit 1
     </select>
 
-    <insert id="insertImUrlMetadata" parameterType="com.itxinfei.im.domain.ImUrlMetadata" useGeneratedKeys="true" keyProperty="id">
+    <insert id="insertImUrlMetadata" parameterType="com.itxinfei.xfim.im.domain.ImUrlMetadata" useGeneratedKeys="true" keyProperty="id">
         insert into im_url_metadata
         <trim prefix="(" suffix=")" suffixOverrides=",">
             <if test="url != null">url,</if>
@@ -66,7 +66,7 @@
         </trim>
     </insert>
 
-    <update id="updateImUrlMetadata" parameterType="com.itxinfei.im.domain.ImUrlMetadata">
+    <update id="updateImUrlMetadata" parameterType="com.itxinfei.xfim.im.domain.ImUrlMetadata">
         update im_url_metadata
         <trim prefix="set" suffixOverrides=",">
             <if test="url != null">url = #{url},</if>

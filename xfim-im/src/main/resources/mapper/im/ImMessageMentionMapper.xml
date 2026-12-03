@@ -2,9 +2,9 @@
 <!DOCTYPE mapper
 PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.itxinfei.im.mapper.ImMessageMentionMapper">
+<mapper namespace="com.itxinfei.xfim.im.mapper.ImMessageMentionMapper">
 
-    <resultMap type="com.itxinfei.im.domain.ImMessageMention" id="ImMessageMentionResult">
+    <resultMap type="com.itxinfei.xfim.im.domain.ImMessageMention" id="ImMessageMentionResult">
         <id     property="id"               column="id"                />
         <result property="messageId"        column="message_id"       />
         <result property="mentionedUserId"  column="mentioned_user_id"/>
@@ -62,7 +62,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </update>
 
     <!-- 未读@提及聚合明细：联表消息、发送人、会话，供「@我」列表直接渲染（content 为密文，服务层解密截断） -->
-    <select id="selectUnreadMentionItems" resultType="com.itxinfei.im.vo.mention.ImMentionItemVO">
+    <select id="selectUnreadMentionItems" resultType="com.itxinfei.xfim.im.vo.mention.ImMentionItemVO">
         select
             m.id as mentionId,
             m.message_id as messageId,

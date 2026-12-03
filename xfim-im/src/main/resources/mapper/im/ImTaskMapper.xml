@@ -2,9 +2,9 @@
 <!DOCTYPE mapper
         PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.itxinfei.im.mapper.ImTaskMapper">
+<mapper namespace="com.itxinfei.xfim.im.mapper.ImTaskMapper">
 
-    <resultMap id="BaseResultMap" type="com.itxinfei.im.domain.ImTask">
+    <resultMap id="BaseResultMap" type="com.itxinfei.xfim.im.domain.ImTask">
         <id column="id" property="id"/>
         <result column="project_id" property="projectId"/>
         <result column="task_number" property="taskNumber"/>
