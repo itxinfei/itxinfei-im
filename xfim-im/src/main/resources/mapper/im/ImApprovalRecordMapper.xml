@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.itxinfei.im.mapper.ImApprovalRecordMapper">
+<mapper namespace="com.itxinfei.xfim.im.mapper.ImApprovalRecordMapper">
 
-    <resultMap type="com.itxinfei.im.domain.ImApprovalRecord" id="ImApprovalRecordResult">
+    <resultMap type="com.itxinfei.xfim.im.domain.ImApprovalRecord" id="ImApprovalRecordResult">
         <id property="id" column="id"/>
         <result property="approvalId" column="approval_id"/>
         <result property="nodeId" column="node_id"/>
@@ -29,7 +29,7 @@
         order by action_time
     </select>
 
-    <select id="selectImApprovalRecordList" parameterType="com.itxinfei.im.domain.ImApprovalRecord" resultMap="ImApprovalRecordResult">
+    <select id="selectImApprovalRecordList" parameterType="com.itxinfei.xfim.im.domain.ImApprovalRecord" resultMap="ImApprovalRecordResult">
         <include refid="selectImApprovalRecordVo"/>
         <where>
             <if test="approvalId != null">and approval_id = #{approvalId}</if>
@@ -40,7 +40,7 @@
         order by action_time desc
     </select>
 
-    <insert id="insertImApprovalRecord" parameterType="com.itxinfei.im.domain.ImApprovalRecord" useGeneratedKeys="true" keyProperty="id">
+    <insert id="insertImApprovalRecord" parameterType="com.itxinfei.xfim.im.domain.ImApprovalRecord" useGeneratedKeys="true" keyProperty="id">
         insert into im_approval_record
         <trim prefix="(" suffix=")" suffixOverrides=",">
             <if test="approvalId != null">approval_id,</if>
@@ -62,7 +62,7 @@
         </trim>
     </insert>
 
-    <update id="updateImApprovalRecord" parameterType="com.itxinfei.im.domain.ImApprovalRecord">
+    <update id="updateImApprovalRecord" parameterType="com.itxinfei.xfim.im.domain.ImApprovalRecord">
         update im_approval_record
         <trim prefix="SET" suffixOverrides=",">
             <if test="action != null">action = #{action},</if>

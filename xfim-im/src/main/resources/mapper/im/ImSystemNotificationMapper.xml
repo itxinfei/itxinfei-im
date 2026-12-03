@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.itxinfei.im.mapper.ImSystemNotificationMapper">
+<mapper namespace="com.itxinfei.xfim.im.mapper.ImSystemNotificationMapper">
 
-    <resultMap type="com.itxinfei.im.domain.ImSystemNotification" id="ImSystemNotificationResult">
+    <resultMap type="com.itxinfei.xfim.im.domain.ImSystemNotification" id="ImSystemNotificationResult">
         <id property="id" column="id"/>
         <result property="senderId" column="sender_id"/>
         <result property="receiverId" column="receiver_id"/>
@@ -34,7 +34,7 @@
         </foreach>
     </select>
 
-    <select id="selectImSystemNotificationList" parameterType="com.itxinfei.im.domain.ImSystemNotification" resultMap="ImSystemNotificationResult">
+    <select id="selectImSystemNotificationList" parameterType="com.itxinfei.xfim.im.domain.ImSystemNotification" resultMap="ImSystemNotificationResult">
         <include refid="selectImSystemNotificationVo"/>
         <where>
             <if test="receiverId != null">and receiver_id = #{receiverId}</if>
@@ -63,7 +63,7 @@
         order by is_read asc, create_time desc
     </select>
 
-    <insert id="insertImSystemNotification" parameterType="com.itxinfei.im.domain.ImSystemNotification" useGeneratedKeys="true" keyProperty="id">
+    <insert id="insertImSystemNotification" parameterType="com.itxinfei.xfim.im.domain.ImSystemNotification" useGeneratedKeys="true" keyProperty="id">
         insert into im_system_notification
         <trim prefix="(" suffix=")" suffixOverrides=",">
             <if test="senderId != null">sender_id,</if>
@@ -91,7 +91,7 @@
         </trim>
     </insert>
 
-    <update id="updateImSystemNotification" parameterType="com.itxinfei.im.domain.ImSystemNotification">
+    <update id="updateImSystemNotification" parameterType="com.itxinfei.xfim.im.domain.ImSystemNotification">
         update im_system_notification
         <trim prefix="SET" suffixOverrides=",">
             <if test="isRead != null">is_read = #{isRead},</if>

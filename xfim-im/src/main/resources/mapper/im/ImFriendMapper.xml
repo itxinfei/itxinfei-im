@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.itxinfei.im.mapper.ImFriendMapper">
+<mapper namespace="com.itxinfei.xfim.im.mapper.ImFriendMapper">
 
-    <resultMap type="com.itxinfei.im.domain.ImFriend" id="ImFriendResult">
+    <resultMap type="com.itxinfei.xfim.im.domain.ImFriend" id="ImFriendResult">
         <id property="id" column="id"/>
         <result property="userId" column="user_id"/>
         <result property="friendId" column="friend_id"/>
@@ -30,7 +30,7 @@
         where id = #{id}
     </select>
 
-    <select id="selectImFriendList" parameterType="com.itxinfei.im.domain.ImFriend" resultMap="ImFriendResult">
+    <select id="selectImFriendList" parameterType="com.itxinfei.xfim.im.domain.ImFriend" resultMap="ImFriendResult">
         -- 使用子查询确保每个好友只返回一条记录（取最早的）
         SELECT f.id, f.user_id, f.friend_id, f.remark, f.group_name, f.is_deleted, f.deleted_time, f.create_time, f.update_time
         FROM im_friend f
@@ -67,7 +67,7 @@
         where user_id = #{userId} and friend_id = #{friendId} and is_deleted = 0
     </select>
 
-    <insert id="insertImFriend" parameterType="com.itxinfei.im.domain.ImFriend" useGeneratedKeys="true" keyProperty="id">
+    <insert id="insertImFriend" parameterType="com.itxinfei.xfim.im.domain.ImFriend" useGeneratedKeys="true" keyProperty="id">
         insert into im_friend
         <trim prefix="(" suffix=")" suffixOverrides=",">
             <if test="userId != null">user_id,</if>
@@ -87,7 +87,7 @@
         </trim>
     </insert>
 
-    <update id="updateImFriend" parameterType="com.itxinfei.im.domain.ImFriend">
+    <update id="updateImFriend" parameterType="com.itxinfei.xfim.im.domain.ImFriend">
         update im_friend
         <trim prefix="SET" suffixOverrides=",">
             <if test="userId != null">user_id = #{userId},</if>
@@ -113,7 +113,7 @@
     </update>
 
     <!-- 根据条件软删除 -->
-    <update id="deleteImFriendByCondition" parameterType="com.itxinfei.im.domain.ImFriend">
+    <update id="deleteImFriendByCondition" parameterType="com.itxinfei.xfim.im.domain.ImFriend">
         update im_friend set is_deleted = 1, deleted_time = now()
         <where>
             <if test="userId != null"> and user_id = #{userId} </if>

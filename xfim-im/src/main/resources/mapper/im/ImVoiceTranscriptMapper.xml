@@ -2,9 +2,9 @@
 <!DOCTYPE mapper
 PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.itxinfei.im.mapper.ImVoiceTranscriptMapper">
+<mapper namespace="com.itxinfei.xfim.im.mapper.ImVoiceTranscriptMapper">
 
-    <resultMap type="com.itxinfei.im.domain.ImVoiceTranscript" id="ImVoiceTranscriptResult">
+    <resultMap type="com.itxinfei.xfim.im.domain.ImVoiceTranscript" id="ImVoiceTranscriptResult">
         <id property="id" column="id"/>
         <result property="messageId" column="message_id"/>
         <result property="voiceUrl" column="voice_url"/>
