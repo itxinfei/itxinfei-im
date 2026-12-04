@@ -8,12 +8,18 @@
 
 <p align="center">
   <b>GitHub Pages</b>　
-  <a href="https://itxinfei.github.io/xfim/"><b>🌐 官网</b></a>
+  <a href="https://itxinfei.github.io/xfim/"><b>🌐 官网</b></a> ·
+  <a href="https://itxinfei.github.io/xfim/demo/admin/"><b>🖥 后台演示</b></a> ·
+  <a href="https://itxinfei.github.io/xfim/demo/app/"><b>📱 移动端</b></a> ·
+  <a href="https://itxinfei.github.io/xfim/demo/desktop/"><b>💻 桌面端</b></a>
 </p>
 
 <p align="center">
   <b>Cloudflare</b>　
-  <a href="https://itxinfei-xfim.pages.dev/xfim/"><b>🌐 官网</b></a>
+  <a href="https://itxinfei-xfim.pages.dev/xfim/"><b>🌐 官网</b></a> ·
+  <a href="https://itxinfei-xfim.pages.dev/xfim/demo/admin/"><b>🖥 后台演示</b></a> ·
+  <a href="https://itxinfei-xfim.pages.dev/xfim/demo/app/"><b>📱 移动端</b></a> ·
+  <a href="https://itxinfei-xfim.pages.dev/xfim/demo/desktop/"><b>💻 桌面端</b></a>
 </p>
 
 <p align="center">
