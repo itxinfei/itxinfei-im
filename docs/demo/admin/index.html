@@ -7,10 +7,64 @@
 <meta name="description" content="心飞 IM 管理后台演示：用户、群组、消息量与内容安全。">
 <meta name="robots" content="noindex,nofollow">
 <link rel="stylesheet" href="../assets/demo.css">
+<style id="demo-login-gate-style">
+  .demo-gate{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;background:#f5f7fb;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+  .demo-gate-card{width:100%;max-width:368px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:26px 24px;box-shadow:0 18px 44px -30px rgba(15,23,42,.35);box-sizing:border-box}
+  .demo-gate-brand{display:flex;align-items:center;gap:10px;color:var(--demo-brand);font-weight:700;font-size:15px}
+  .demo-gate-brand i{display:inline-flex;width:32px;height:32px;border-radius:9px;background:var(--demo-brand);color:#fff;align-items:center;justify-content:center;font-style:normal;font-size:11px;letter-spacing:.02em}
+  .demo-gate h1{margin:18px 0 6px;font-size:21px;line-height:1.32;color:#0f172a}
+  .demo-gate p{margin:0;color:#64748b;font-size:13px;line-height:1.7}
+  .demo-gate .field{display:block;margin-top:14px}
+  .demo-gate .field span{display:block;font-size:12px;color:#475569;margin-bottom:6px}
+  .demo-gate input{width:100%;box-sizing:border-box;height:42px;border:1px solid #cbd5e1;border-radius:9px;padding:0 12px;font-size:15px;color:#0f172a;background:#fff}
+  .demo-gate input:focus{outline:2px solid var(--demo-brand);outline-offset:1px;border-color:var(--demo-brand)}
+  .demo-gate button{width:100%;height:44px;margin-top:18px;border:0;border-radius:9px;background:var(--demo-brand);color:#fff;font-size:15px;font-weight:600;cursor:pointer}
+  .demo-gate button:active{transform:scale(.985)}
+  .demo-gate .err{min-height:18px;margin-top:8px;color:#dc2626;font-size:12px}
+  .demo-gate .note{margin-top:12px;color:#94a3b8;font-size:12px;line-height:1.7}
+</style>
 </head>
 <body>
 <div id="app"></div>
 <script id="demo-data" type="application/json">{"mode":"admin","project":"xfim","name":"心飞 IM","glyph":"IM","brand":"#4B3FA7","subtitle":"即时通讯中台 · 演示","module":"运营后台","updated":"数据截至 12-02 10:10","menu":["工作台","用户管理","群组管理","内容安全"],"views":[{"title":"工作台","sub":"全平台在线与消息量","kpis":[{"label":"当前在线","value":"3,286","unit":"人","delta":"峰值 4,842","tone":"up"},{"label":"今日消息","value":"182,430","unit":"条","delta":"较昨日 +6.2%","tone":"up"},{"label":"群组总数","value":"1,204","unit":"个"},{"label":"待处理举报","value":"3","unit":"条","delta":"2 条涉骚扰","tone":"warn"}],"chart":{"title":"近 7 日消息量","note":"单位：万条","bars":[{"l":"周一","v":12.6},{"l":"周二","v":14.2},{"l":"周三","v":15.8},{"l":"周四","v":14.6},{"l":"周五","v":18.2},{"l":"周六","v":16.4},{"l":"周日","v":18.2}]},"lines":{"title":"待处理","note":"3 项","items":[{"title":"举报待核实","meta":"3 条 · 骚扰 2 / 广告 1","time":"6 分钟前"},{"title":"群组扩容申请","meta":"1 个 · 500 人上限调整","time":"30 分钟前"},{"title":"敏感词命中","meta":"18 条 · 已自动拦截","time":"1 小时前"}]},"table":{"title":"活跃群组","note":"按今日消息量","cols":["群名称","群主","成员","今日消息","状态"],"rows":[["产品研发一群","张伟","486 / 500","8,642",{"t":"活跃","tone":"ok"}],["华东区销售","刘洋","286 / 300","6,286",{"t":"活跃","tone":"ok"}],["客户成功团队","陈静","128 / 200","4,842",{"t":"活跃","tone":"ok"}],["2026 校招答疑","王强","642 / 1000","3,286",{"t":"活跃","tone":"ok"}],["临时项目组","赵敏","26 / 50","1,842",{"t":"低频","tone":"mute"}],["全员公告群","admin","1,284 / 2000","862",{"t":"活跃","tone":"ok"}]]}},{"title":"用户管理","sub":"注册 12,486 人 · 在线 3,286","kpis":[{"label":"注册用户","value":"12,486","unit":"人"},{"label":"在线","value":"3,286","unit":"人"},{"label":"本月新增","value":"286","unit":"人"},{"label":"封禁","value":"18","unit":"人"}],"table":{"title":"用户列表","note":"按最近活跃","cols":["用户 ID","昵称","部门","终端","最近活跃","状态"],"rows":[["U10286","张伟","技术部","桌面端","刚刚",{"t":"在线","tone":"ok"}],["U10285","刘洋","销售部","移动端","2 分钟前",{"t":"在线","tone":"ok"}],["U10284","陈静","客服部","Web","8 分钟前",{"t":"在线","tone":"ok"}],["U10283","王强","仓储部","移动端","26 分钟前",{"t":"离线","tone":"mute"}],["U10282","赵敏","市场部","桌面端","1 小时前",{"t":"离线","tone":"mute"}],["U10281","孙磊","技术部","Web","3 小时前",{"t":"封禁","tone":"down"}]]}},{"title":"群组管理","sub":"1,204 个群 · 最大群 1,284 人","kpis":[{"label":"群组总数","value":"1,204","unit":"个"},{"label":"活跃群","value":"286","unit":"个"},{"label":"今日新建","value":"12","unit":"个"},{"label":"待审核","value":"4","unit":"个"}],"table":{"title":"群组列表","note":"按成员数","cols":["群名称","群主","成员","消息总量","创建时间","状态"],"rows":[["全员公告群","admin","1,284","86,420","2025-03-12",{"t":"正常","tone":"ok"}],["2026 校招答疑","王强","642","12,860","2026-09-01",{"t":"正常","tone":"ok"}],["产品研发一群","张伟","486","86,420","2025-06-18",{"t":"正常","tone":"ok"}],["华东区销售","刘洋","286","62,840","2025-08-02",{"t":"正常","tone":"ok"}],["客户成功团队","陈静","128","42,680","2025-11-20",{"t":"正常","tone":"ok"}],["临时项目组","赵敏","26","8,642","2026-11-28",{"t":"待归档","tone":"mute"}]]}},{"title":"内容安全","sub":"今日拦截 18 条 · 举报 3 条","kpis":[{"label":"拦截消息","value":"18","unit":"条"},{"label":"举报","value":"3","unit":"条"},{"label":"敏感词库","value":"2,486","unit":"个"},{"label":"误拦截申诉","value":"1","unit":"条"}],"table":{"title":"拦截记录","note":"最近 6 条","cols":["发送人","接收方","命中规则","处理","时间"],"rows":[["U10286","产品研发一群","外部链接","已拦截","10:06"],["U10282","华东区销售","敏感词","已拦截","09:52"],["U10285","客户成功团队","频繁发送","限流","09:38"],["U10284","临时项目组","敏感词","已拦截","09:20"],["U10283","全员公告群","外部链接","已拦截","08:56"],["U10281","华东区销售","广告内容","已撤回","08:32"]]}}]}</script>
-<script src="../assets/demo.js"></script>
+<div class="demo-gate" id="demo-login-gate" style="--demo-brand:#4B3FA7">
+  <div class="demo-gate-card">
+    <div class="demo-gate-brand"><i>IM</i>心飞 IM · 管理后台</div>
+    <h1>登录演示环境</h1>
+    <p>演示站需要先登录，账号密码已预填，直接点「立即登录」进入。</p>
+    <label class="field"><span>账号</span><input id="demo-gate-user" value="admin" autocomplete="username"></label>
+    <label class="field"><span>密码</span><input id="demo-gate-pass" type="password" value="123456" autocomplete="current-password"></label>
+    <button id="demo-gate-btn" type="button">立即登录</button>
+    <div class="err" id="demo-gate-err"></div>
+    <p class="note">演示环境 · 心飞软件；数据全部本地虚构，不写入任何后端。</p>
+  </div>
+</div>
+<script>
+(function () {
+  var KEY = 'xfim:admin:authed';
+  var gate = document.getElementById('demo-login-gate');
+  function load() {
+    if (document.getElementById('demo-app-js')) return;
+    var s = document.createElement('script');
+    s.id = 'demo-app-js';
+    s.src = '../assets/demo.js';
+    document.body.appendChild(s);
+  }
+  function login() {
+    var u = document.getElementById('demo-gate-user').value.trim();
+    var p = document.getElementById('demo-gate-pass').value;
+    if (u === 'admin' && p === '123456') {
+      sessionStorage.setItem(KEY, '1');
+      gate.style.display = 'none';
+      load();
+      return;
+    }
+    document.getElementById('demo-gate-err').textContent = '账号或密码不对，演示账号 admin / 123456';
+  }
+  document.getElementById('demo-gate-btn').addEventListener('click', login);
+  gate.addEventListener('keydown', function (e) { if (e.key === 'Enter') login(); });
+  if (sessionStorage.getItem(KEY) === '1') { gate.style.display = 'none'; load(); }
+})();
+</script>
 </body>
 </html>
