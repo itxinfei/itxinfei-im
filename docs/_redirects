@@ -1,8 +1,80 @@
 # Cloudflare Pages 路径前缀映射（GitHub Pages 自带 /xfim/，CF 站点根无前缀）
 # 顺序敏感：以下两条必须在其他规则之前，首条命中即生效。
-/xfim        /xfim/        301
-
 /xfim/       /            200
+
+/xfim        /xfim/      301
 /xfim/*      /:splat       200
 
 
+
+
+# ---- 内部资料（不对外发布，误投时兜底）----
+/00-钉钉8.2像素级权威基线.md    /index.html   302
+/00-文档索引总纲.md    /index.html   302
+/01-AI全栈开发综合指南.md    /index.html   302
+/02-大模型研发规范.md    /index.html   302
+/03-实现状态矩阵.md    /index.html   302
+/10-产品需求总纲.md    /index.html   302
+/11-实施优先级与迭代计划.md    /index.html   302
+/12-需求点清单.md    /index.html   302
+/13-需求明细.md    /index.html   302
+/14-页面路由与菜单映射.md    /index.html   302
+/16-设计复刻差异.md    /index.html   302
+/17-接口与入口清单.md    /index.html   302
+/18-平台模块与管理后台需求.md    /index.html   302
+/19-需求追溯矩阵.md    /index.html   302
+/20-UI交互规范总纲.md    /index.html   302
+/21-IM桌面端页面规范.md    /index.html   302
+/22-UI视觉与交互红线.md    /index.html   302
+/23-UI复刻任务计划.md    /index.html   302
+/24-UI问题修复计划.md    /index.html   302
+/25-钉钉Windows复刻基线.md    /index.html   302
+/26-IM交互深度行为规范.md    /index.html   302
+/27-PC版钉钉UI设计蓝图.md    /index.html   302
+/28-通讯录模块UI设计规范.md    /index.html   302
+/29-工作台模块UI设计规范.md    /index.html   302
+/30-技术架构与约束.md    /index.html   302
+/31-实体与状态模型.md    /index.html   302
+/32-数据库设计.md    /index.html   302
+/33-API接口设计.md    /index.html   302
+/34-WebSocket协议.md    /index.html   302
+/35-前端全局样式与主题配置.md    /index.html   302
+/36-品牌词表.md    /index.html   302
+/37-云盘与文档模块UI设计规范.md    /index.html   302
+/38-审批模块UI设计规范.md    /index.html   302
+/39-设置与个人资料模块UI设计规范.md    /index.html   302
+/40-通知推送模块设计.md    /index.html   302
+/41-安全与权限模块设计.md    /index.html   302
+/42-消息搜索模块设计.md    /index.html   302
+/43-文件管理模块设计.md    /index.html   302
+/44-审批流程模块设计.md    /index.html   302
+/45-群组管理模块设计.md    /index.html   302
+/46-消息收藏模块设计.md    /index.html   302
+/47-日历日程模块设计.md    /index.html   302
+/48-待办任务模块设计.md    /index.html   302
+/49-通话界面UI设计规范.md    /index.html   302
+/50-部署指南.md    /index.html   302
+/51-开发环境搭建指南.md    /index.html   302
+/52-测试与质量策略.md    /index.html   302
+/54-验收用例清单.md    /index.html   302
+/56-搜索模块UI设计规范.md    /index.html   302
+/57-AI助手模块UI设计规范.md    /index.html   302
+/58-邮箱模块UI设计规范.md    /index.html   302
+/59-群详情与群管理UI设计规范.md    /index.html   302
+/70-钉钉DING消息组件规范.md    /index.html   302
+/71-钉钉at提醒与回执规范.md    /index.html   302
+/72-钉钉会话列表前缀规范.md    /index.html   302
+/73-钉钉撤回与编辑规范.md    /index.html   302
+/74-钉钉应用切换器规范.md    /index.html   302
+/75-前端样式与布局优化指南.md    /index.html   302
+/76-前端训练语料目录与摘要.md    /index.html   302
+/77-虚拟机中间件部署实测.md    /index.html   302
+/大模型研发规范.md    /index.html   302
+/前端重构计划.md    /index.html   302
+/AGENTS.md    /index.html   302
+/CLAUDE.md    /index.html   302
+/controller-review-report.md    /index.html   302
+/java-api-optimization-report.md    /index.html   302
+/java-code-review-report.md    /index.html   302
+/java-review-fix-plan.md    /index.html   302
+/START.md    /index.html   302
