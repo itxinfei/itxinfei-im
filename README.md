@@ -16,10 +16,10 @@
 
 <p align="center">
   <b>Cloudflare</b>　
-  <a href="https://itxinfei-xfim.pages.dev/itxinfei-im/"><b>🌐 官网</b></a> ·
-  <a href="https://itxinfei-xfim.pages.dev/itxinfei-im/demo/admin/"><b>🖥 后台演示</b></a> ·
-  <a href="https://itxinfei-xfim.pages.dev/itxinfei-im/demo/app/"><b>📱 移动端</b></a> ·
-  <a href="https://itxinfei-xfim.pages.dev/itxinfei-im/demo/desktop/"><b>💻 桌面端</b></a>
+  <a href="https://itxinfei-im.pages.dev/itxinfei-im/"><b>🌐 官网</b></a> ·
+  <a href="https://itxinfei-im.pages.dev/itxinfei-im/demo/admin/"><b>🖥 后台演示</b></a> ·
+  <a href="https://itxinfei-im.pages.dev/itxinfei-im/demo/app/"><b>📱 移动端</b></a> ·
+  <a href="https://itxinfei-im.pages.dev/itxinfei-im/demo/desktop/"><b>💻 桌面端</b></a>
 </p>
 
 <p align="center">
