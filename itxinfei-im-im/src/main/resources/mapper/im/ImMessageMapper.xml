@@ -1,0 +1,457 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.itxinfei.im.im.mapper.ImMessageMapper">
+
+    <resultMap type="com.itxinfei.im.im.domain.ImMessage" id="ImMessageResult">
+        <id property="id" column="id"/>
+        <result property="clientMsgId" column="client_msg_id"/>
+        <result property="sendStatus" column="send_status"/>
+        <result property="sendRetryCount" column="send_retry_count"/>
+        <result property="sendErrorCode" column="send_error_code"/>
+        <result property="sendErrorMsg" column="send_error_msg"/>
+        <result property="deliveredTime" column="delivered_time"/>
+        <result property="seq" column="seq"/>
+        <result property="voiceText" column="voice_text"/>
+        <result property="atUserIds" column="at_user_ids"/>
+        <result property="replySnapshot" column="reply_snapshot"/>
+        <result property="conversationId" column="conversation_id"/>
+        <result property="senderId" column="sender_id"/>
+        <result property="messageType" column="message_type"/>
+        <result property="content" column="content"/>
+        <result property="replyToMessageId" column="reply_to_message_id"/>
+        <result property="forwardFromMessageId" column="forward_from_message_id"/>
+        <result property="fileUrl" column="file_url"/>
+        <result property="fileName" column="file_name"/>
+        <result property="fileSize" column="file_size"/>
+        <result property="fileId" column="file_id"/>
+        <result property="sensitiveLevel" column="sensitive_level"/>
+        <result property="version" column="version"/>
+        <result property="isRevoked" column="is_revoked"/>
+        <result property="revokedTime" column="revoked_time"/>
+        <result property="revokerId" column="revoker_id"/>
+        <result property="isEdited" column="is_edited"/>
+        <result property="editedContent" column="edited_content"/>
+        <result property="editCount" column="edit_count"/>
+        <result property="editTime" column="edit_time"/>
+        <result property="isDeleted" column="is_deleted"/>
+        <result property="deletedTime" column="deleted_time"/>
+        <result property="isEncrypted" column="is_encrypted"/>
+        <result property="encryptionKeyVersion" column="encryption_key_version"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <sql id="selectImMessageVo">
+        select id, client_msg_id, send_status, send_retry_count, send_error_code, send_error_msg, delivered_time,
+               seq, voice_text, at_user_ids, reply_snapshot,
+               conversation_id, sender_id, message_type, content,
+               reply_to_message_id, forward_from_message_id,
+               file_url, file_name, file_size, file_id,
+               sensitive_level, version,
+               is_revoked, revoked_time, revoker_id,
+               is_edited, edited_content, edit_count, edit_time,
+               is_deleted, deleted_time,
+               is_encrypted, encryption_key_version,
+               create_time, update_time
+        from im_message
+    </sql>
+
+    <select id="selectImMessageById" parameterType="Long" resultMap="ImMessageResult">
+        <include refid="selectImMessageVo"/>
+        where id = #{id}
+    </select>
+
+    <select id="selectImMessageList" parameterType="com.itxinfei.im.im.domain.ImMessage" resultMap="ImMessageResult">
+        <include refid="selectImMessageVo"/>
+        <where>
+            and is_deleted = 0
+            <if test="conversationId != null"> and conversation_id = #{conversationId} </if>
+            <if test="senderId != null"> and sender_id = #{senderId} </if>
+            <if test="messageType != null and messageType != ''"> and message_type = #{messageType} </if>
+            <!-- 如果指定了id（作为lastId），只查询ID小于此值的消息（用于向上翻页） -->
+            <if test="id != null"> and id &lt; #{id} </if>
+        </where>
+        order by id desc
+        <if test="params.limit != null">
+            limit #{params.limit}
+        </if>
+    </select>
+
+    <insert id="insertImMessage" parameterType="com.itxinfei.im.im.domain.ImMessage" useGeneratedKeys="true" keyProperty="id">
+        insert into im_message
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="clientMsgId != null">client_msg_id,</if>
+            <if test="sendStatus != null">send_status,</if>
+            <if test="sendRetryCount != null">send_retry_count,</if>
+            <if test="sendErrorCode != null">send_error_code,</if>
+            <if test="sendErrorMsg != null">send_error_msg,</if>
+            <if test="deliveredTime != null">delivered_time,</if>
+            <if test="seq != null">seq,</if>
+            <if test="voiceText != null">voice_text,</if>
+            <if test="atUserIds != null">at_user_ids,</if>
+            <if test="replySnapshot != null">reply_snapshot,</if>
+            <if test="conversationId != null">conversation_id,</if>
+            <if test="senderId != null">sender_id,</if>
+            <if test="messageType != null">message_type,</if>
+            <if test="content != null">content,</if>
+            <if test="replyToMessageId != null">reply_to_message_id,</if>
+            <if test="forwardFromMessageId != null">forward_from_message_id,</if>
+            <if test="fileUrl != null">file_url,</if>
+            <if test="fileName != null">file_name,</if>
+            <if test="fileSize != null">file_size,</if>
+            <if test="fileId != null">file_id,</if>
+            <if test="sensitiveLevel != null">sensitive_level,</if>
+            <if test="version != null">version,</if>
+            <if test="isRevoked != null">is_revoked,</if>
+            <if test="revokedTime != null">revoked_time,</if>
+            <if test="revokerId != null">revoker_id,</if>
+            <if test="isEdited != null">is_edited,</if>
+            <if test="editedContent != null">edited_content,</if>
+            <if test="editCount != null">edit_count,</if>
+            <if test="editTime != null">edit_time,</if>
+            <if test="isDeleted != null">is_deleted,</if>
+            <if test="deletedTime != null">deleted_time,</if>
+            <if test="isEncrypted != null">is_encrypted,</if>
+            <if test="encryptionKeyVersion != null">encryption_key_version,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateTime != null">update_time,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="clientMsgId != null">#{clientMsgId},</if>
+            <if test="sendStatus != null">#{sendStatus},</if>
+            <if test="sendRetryCount != null">#{sendRetryCount},</if>
+            <if test="sendErrorCode != null">#{sendErrorCode},</if>
+            <if test="sendErrorMsg != null">#{sendErrorMsg},</if>
+            <if test="deliveredTime != null">#{deliveredTime},</if>
+            <if test="seq != null">#{seq},</if>
+            <if test="voiceText != null">#{voiceText},</if>
+            <if test="atUserIds != null">#{atUserIds},</if>
+            <if test="replySnapshot != null">#{replySnapshot},</if>
+            <if test="conversationId != null">#{conversationId},</if>
+            <if test="senderId != null">#{senderId},</if>
+            <if test="messageType != null">#{messageType},</if>
+            <if test="content != null">#{content},</if>
+            <if test="replyToMessageId != null">#{replyToMessageId},</if>
+            <if test="forwardFromMessageId != null">#{forwardFromMessageId},</if>
+            <if test="fileUrl != null">#{fileUrl},</if>
+            <if test="fileName != null">#{fileName},</if>
+            <if test="fileSize != null">#{fileSize},</if>
+            <if test="fileId != null">#{fileId},</if>
+            <if test="sensitiveLevel != null">#{sensitiveLevel},</if>
+            <if test="version != null">#{version},</if>
+            <if test="isRevoked != null">#{isRevoked},</if>
+            <if test="revokedTime != null">#{revokedTime},</if>
+            <if test="revokerId != null">#{revokerId},</if>
+            <if test="isEdited != null">#{isEdited},</if>
+            <if test="editedContent != null">#{editedContent},</if>
+            <if test="editCount != null">#{editCount},</if>
+            <if test="editTime != null">#{editTime},</if>
+            <if test="isDeleted != null">#{isDeleted},</if>
+            <if test="deletedTime != null">#{deletedTime},</if>
+            <if test="isEncrypted != null">#{isEncrypted},</if>
+            <if test="encryptionKeyVersion != null">#{encryptionKeyVersion},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+        </trim>
+    </insert>
+
+    <update id="updateImMessage" parameterType="com.itxinfei.im.im.domain.ImMessage">
+        update im_message
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="clientMsgId != null and clientMsgId != ''">client_msg_id = #{clientMsgId},</if>
+            <if test="sendStatus != null and sendStatus != ''">send_status = #{sendStatus},</if>
+            <if test="sendRetryCount != null">send_retry_count = #{sendRetryCount},</if>
+            <if test="sendErrorCode != null">send_error_code = #{sendErrorCode},</if>
+            <if test="sendErrorMsg != null">send_error_msg = #{sendErrorMsg},</if>
+            <if test="deliveredTime != null">delivered_time = #{deliveredTime},</if>
+            <if test="seq != null">seq = #{seq},</if>
+            <if test="voiceText != null">voice_text = #{voiceText},</if>
+            <if test="atUserIds != null">at_user_ids = #{atUserIds},</if>
+            <if test="replySnapshot != null">reply_snapshot = #{replySnapshot},</if>
+            <if test="conversationId != null">conversation_id = #{conversationId},</if>
+            <if test="senderId != null">sender_id = #{senderId},</if>
+            <if test="messageType != null and messageType != ''">message_type = #{messageType},</if>
+            <if test="content != null and content != ''">content = #{content},</if>
+            <if test="replyToMessageId != null">reply_to_message_id = #{replyToMessageId},</if>
+            <if test="forwardFromMessageId != null">forward_from_message_id = #{forwardFromMessageId},</if>
+            <if test="fileUrl != null">file_url = #{fileUrl},</if>
+            <if test="fileName != null">file_name = #{fileName},</if>
+            <if test="fileSize != null">file_size = #{fileSize},</if>
+            <if test="fileId != null">file_id = #{fileId},</if>
+            <if test="sensitiveLevel != null">sensitive_level = #{sensitiveLevel},</if>
+            <if test="version != null">version = #{version},</if>
+            <if test="isRevoked != null">is_revoked = #{isRevoked},</if>
+            <if test="revokedTime != null">revoked_time = #{revokedTime},</if>
+            <if test="revokerId != null">revoker_id = #{revokerId},</if>
+            <if test="isEdited != null">is_edited = #{isEdited},</if>
+            <if test="editedContent != null">edited_content = #{editedContent},</if>
+            <if test="editCount != null">edit_count = #{editCount},</if>
+            <if test="editTime != null">edit_time = #{editTime},</if>
+            <if test="isDeleted != null">is_deleted = #{isDeleted},</if>
+            <if test="deletedTime != null">deleted_time = #{deletedTime},</if>
+            <if test="isEncrypted != null">is_encrypted = #{isEncrypted},</if>
+            <if test="encryptionKeyVersion != null">encryption_key_version = #{encryptionKeyVersion},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteImMessageById" parameterType="Long">
+        delete from im_message where id = #{id}
+    </delete>
+
+    <delete id="deleteImMessageByIds" parameterType="Long[]">
+        delete from im_message where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <select id="selectImMessageByConversationId" parameterType="map" resultMap="ImMessageResult">
+        <include refid="selectImMessageVo"/>
+        where conversation_id = #{conversationId}
+        order by create_time desc
+        limit #{limit}
+    </select>
+
+    <!-- 根据会话ID查询消息列表 -->
+    <select id="selectImMessageListByConversationId" parameterType="Long" resultMap="ImMessageResult">
+        <include refid="selectImMessageVo"/>
+        where conversation_id = #{conversationId}
+        order by create_time desc
+        limit 500
+    </select>
+
+    <!-- 根据消息ID列表批量查询消息 -->
+    <select id="selectImMessageListByIds" resultMap="ImMessageResult">
+        <include refid="selectImMessageVo"/>
+        where id in
+        <foreach collection="messageIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+
+    <!-- 获取会话最后一条消息 -->
+    <select id="selectLastMessageByConversationId" parameterType="Long" resultMap="ImMessageResult">
+        <include refid="selectImMessageVo"/>
+        where conversation_id = #{conversationId}
+        order by create_time desc
+        limit 1
+    </select>
+
+    <!-- 分页查询会话消息 - 性能优化 -->
+    <select id="selectImMessageByConversationIdWithPagination" parameterType="map" resultMap="ImMessageResult">
+        <include refid="selectImMessageVo"/>
+        <where>
+            <if test="conversationId != null"> and conversation_id = #{conversationId} </if>
+            <if test="senderId != null"> and sender_id = #{senderId} </if>
+            <if test="messageType != null and messageType != ''"> and message_type = #{messageType} </if>
+        </where>
+        order by create_time desc
+        limit #{limit} offset #{offset}
+    </select>
+
+    <!-- 批量插入消息 - 性能优化 -->
+    <insert id="batchInsertImMessage" parameterType="java.util.List">
+        insert into im_message (client_msg_id, send_status, send_retry_count, send_error_code, send_error_msg, delivered_time,
+                               seq, voice_text, at_user_ids, reply_snapshot,
+                               conversation_id, sender_id, message_type, content,
+                               reply_to_message_id, forward_from_message_id,
+                               file_url, file_name, file_size, file_id,
+                               sensitive_level, version,
+                               is_revoked, revoked_time, revoker_id,
+                               is_edited, edited_content, edit_count, edit_time,
+                               is_deleted, deleted_time,
+                               is_encrypted, encryption_key_version,
+                               create_time, update_time)
+        values
+        <foreach collection="list" item="message" separator=",">
+            (#{message.clientMsgId}, #{message.sendStatus}, #{message.sendRetryCount}, #{message.sendErrorCode}, #{message.sendErrorMsg}, #{message.deliveredTime},
+             #{message.seq}, #{message.voiceText}, #{message.atUserIds}, #{message.replySnapshot},
+             #{message.conversationId}, #{message.senderId}, #{message.messageType}, #{message.content},
+             #{message.replyToMessageId}, #{message.forwardFromMessageId},
+             #{message.fileUrl}, #{message.fileName}, #{message.fileSize}, #{message.fileId},
+             #{message.sensitiveLevel}, #{message.version},
+             #{message.isRevoked}, #{message.revokedTime}, #{message.revokerId},
+             #{message.isEdited}, #{message.editedContent}, #{message.editCount}, #{message.editTime},
+             #{message.isDeleted}, #{message.deletedTime},
+             #{message.isEncrypted}, #{message.encryptionKeyVersion},
+             #{message.createTime}, #{message.updateTime})
+        </foreach>
+    </insert>
+
+    <!-- 批量更新消息状态 - 性能优化 -->
+    <update id="batchUpdateMessageStatus">
+        update im_message
+        set is_revoked = #{status}
+        where id in
+        <foreach collection="messageIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </update>
+
+    <!-- 批量删除消息 - 性能优化 -->
+    <delete id="batchDeleteMessages">
+        delete from im_message
+        where id in
+        <foreach collection="messageIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <!-- 统计会话消息数量 - 性能优化 -->
+    <select id="countMessagesByConversationId" parameterType="Long" resultType="java.lang.Long">
+        select count(*)
+        from im_message
+        where conversation_id = #{conversationId}
+    </select>
+
+    <!-- 检查会话是否存在消息 - 性能优化 -->
+    <select id="existsByConversationId" parameterType="Long" resultType="java.lang.Boolean">
+        select case when count(*) > 0 then true else false end
+        from im_message
+        where conversation_id = #{conversationId}
+    </select>
+
+    <!-- ==================== 消息搜索相关SQL ==================== -->
+
+    <!-- 搜索消息 -->
+    <select id="searchMessages" resultMap="ImMessageResult">
+        <include refid="selectImMessageVo"/>
+        <where>
+            <if test="conversationId != null"> and conversation_id = #{conversationId} </if>
+            <if test="keyword != null and keyword != ''">
+                <choose>
+                    <when test="exactMatch">
+                        and content = #{keyword}
+                    </when>
+                    <otherwise>
+                        and content like CONCAT('%', #{keyword}, '%')
+                    </otherwise>
+                </choose>
+            </if>
+            <if test="messageType != null and messageType != ''"> and message_type = #{messageType} </if>
+            <if test="senderId != null"> and sender_id = #{senderId} </if>
+            <if test="startTime != null"> and create_time &gt;= #{startTime} </if>
+            <if test="endTime != null"> and create_time &lt;= #{endTime} </if>
+            <if test="includeRevoked == null or includeRevoked == false"> and is_revoked = 0 </if>
+            and is_deleted = 0
+        </where>
+        order by create_time desc
+        <if test="limit != null">
+            limit #{limit}
+            <if test="offset != null"> offset #{offset} </if>
+        </if>
+    </select>
+
+    <!-- 统计搜索结果数量 -->
+    <select id="countSearchResults" resultType="java.lang.Integer">
+        select count(*)
+        from im_message
+        <where>
+            <if test="conversationId != null"> and conversation_id = #{conversationId} </if>
+            <if test="keyword != null and keyword != ''">
+                <choose>
+                    <when test="exactMatch">
+                        and content = #{keyword}
+                    </when>
+                    <otherwise>
+                        and content like CONCAT('%', #{keyword}, '%')
+                    </otherwise>
+                </choose>
+            </if>
+            <if test="messageType != null and messageType != ''"> and message_type = #{messageType} </if>
+            <if test="senderId != null"> and sender_id = #{senderId} </if>
+            <if test="startTime != null"> and create_time &gt;= #{startTime} </if>
+            <if test="endTime != null"> and create_time &lt;= #{endTime} </if>
+            <if test="includeRevoked == null or includeRevoked == false"> and is_revoked = 0 </if>
+            and is_deleted = 0
+        </where>
+    </select>
+
+    <!-- 获取搜索结果的高亮上下文 -->
+    <select id="getHighlightContext" resultType="java.lang.String">
+        select content
+        from im_message
+        where id = #{messageId}
+    </select>
+
+    <!-- 统计指定发送者在时间范围内的消息数量 -->
+    <select id="countBySenderIdAndTimeRange" resultType="java.lang.Integer">
+        select count(*)
+        from im_message
+        <where>
+            <if test="senderId != null"> and sender_id = #{senderId} </if>
+            <if test="startTime != null"> and create_time &gt;= #{startTime} </if>
+            <if test="endTime != null"> and create_time &lt; #{endTime} </if>
+            and is_revoked = 0
+            and is_deleted = 0
+        </where>
+    </select>
+
+    <!-- 统计会话中未读消息数量 -->
+    <select id="countUnreadMessages" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM im_message
+        WHERE conversation_id = #{conversationId}
+          AND id > #{lastReadMessageId}
+          AND is_revoked = 0
+          AND is_deleted = 0
+    </select>
+
+    <!-- 统计会话总消息数 -->
+    <select id="countByConversationId" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM im_message
+        WHERE conversation_id = #{conversationId}
+          AND is_revoked = 0
+          AND is_deleted = 0
+    </select>
+
+    <!-- 批量获取会话的最后消息 - 用于N+1查询优化 -->
+    <select id="selectLastMessagesByConversationIds" resultMap="ImMessageResult">
+        SELECT id, conversation_id, sender_id, content, message_type,
+               create_time, update_time, is_revoked, is_edited, version
+        FROM im_message
+        WHERE conversation_id IN
+        <foreach collection="conversationIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        AND is_deleted = 0
+        AND id IN (
+            SELECT MAX(id) FROM im_message
+            WHERE conversation_id IN
+            <foreach collection="conversationIds" item="id" open="(" separator="," close=")">
+                #{id}
+            </foreach>
+            AND is_deleted = 0
+            GROUP BY conversation_id
+        )
+    </select>
+
+    <!-- 根据会话ID和发送者ID查询消息ID列表 -->
+    <select id="selectMessageIdsByConversationIdAndSenderId" resultType="Long">
+        SELECT id FROM im_message
+        WHERE conversation_id = #{conversationId}
+          AND sender_id = #{senderId}
+          AND is_deleted = 0
+    </select>
+
+    <!-- 撤回消息后清理引用它的消息快照，避免原文留在别人的消息里 -->
+    <update id="clearReplySnapshotByReplyToMessageId">
+        UPDATE im_message
+        SET reply_snapshot = #{snapshot}, update_time = NOW()
+        WHERE reply_to_message_id = #{replyToMessageId}
+          AND reply_snapshot IS NOT NULL
+    </update>
+
+    <!-- 批量软删除消息 -->
+    <update id="batchSoftDeleteMessages">
+        UPDATE im_message SET is_deleted = 1, update_time = NOW()
+        WHERE id IN
+        <foreach collection="messageIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </update>
+
+    <update id="incrementEditCount">
+        UPDATE im_message SET edit_count = COALESCE(edit_count, 0) + 1, edit_time = NOW() WHERE id = #{id}
+    </update>
+</mapper>

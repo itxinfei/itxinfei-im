@@ -1,16 +1,16 @@
 # 心飞 IM 桌面端壳
 
-Electron 包着 `xfim-web` 的构建产物，负责窗口、托盘、系统通知和本地文件对话框。
+Electron 包着 `itxinfei-im-web` 的构建产物，负责窗口、托盘、系统通知和本地文件对话框。
 
 ## 开发运行
 
 ```powershell
 # 1. 起桌面端 Web（mock 数据，端口 5210）
-cd D:\MyCode\xfim\xfim-web
+cd D:\MyCode\itxinfei-im\itxinfei-im-web
 $env:VITE_USE_MOCK='true'; npm run dev -- --port 5210
 
 # 2. 另开终端起壳
-cd D:\MyCode\xfim\electron
+cd D:\MyCode\itxinfei-im\electron
 npm install
 npm run dev
 ```
@@ -20,8 +20,8 @@ npm run dev
 ## 连真实后端运行
 
 ```powershell
-cd D:\MyCode\xfim
-npm --prefix xfim-web run build
+cd D:\MyCode\itxinfei-im
+npm --prefix itxinfei-im-web run build
 cd electron
 npm start
 ```
@@ -38,14 +38,14 @@ npm start -- --api=http://192.168.20.88:8080
 
 `app://` 页面里的 HTTP 请求由主进程同源代理到后端，不需要在后端配 CORS；WebSocket 走 `preload` 暴露的 `apiBase` 直连 `/ws/im`。
 
-> 注意：`npm start` 读的是 `xfim-web/dist`，改完 Web 代码要先 `npm run build:web`，否则跑的还是旧产物。
+> 注意：`npm start` 读的是 `itxinfei-im-web/dist`，改完 Web 代码要先 `npm run build:web`，否则跑的还是旧产物。
 
 ## 打包 Windows 安装包
 
-打包会先构建 `xfim-web`，再把产物放进 `resources/web`，不需要额外手工复制：
+打包会先构建 `itxinfei-im-web`，再把产物放进 `resources/web`，不需要额外手工复制：
 
 ```powershell
-cd D:\MyCode\xfim\electron
+cd D:\MyCode\itxinfei-im\electron
 npm install
 
 # 只生成未压缩目录，用于本地排查

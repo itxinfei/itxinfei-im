@@ -1,6 +1,6 @@
-# xfim 设计规范（四端统一）
+# itxinfei-im 设计规范（四端统一）
 
-本文件是 xfim 四个前端工程（`xfim-web` 桌面网页端、`xfim-uniapp` H5/小程序端、`xfim-admin-ui` 管理端、`prototype` 静态原型）的**唯一视觉准绳**。
+本文件是 itxinfei-im 四个前端工程（`itxinfei-im-web` 桌面网页端、`itxinfei-im-uniapp` H5/小程序端、`itxinfei-im-admin-ui` 管理端、`prototype` 静态原型）的**唯一视觉准绳**。
 
 ## 0. 唯一真源
 
@@ -8,10 +8,10 @@
 - 生成器：`design/sync-tokens.ps1`
 - 命令：`pwsh -NoLogo -File design\sync-tokens.ps1`
 - 产物（**禁止手改**，改 json → 重跑脚本）：
-  - `xfim-web/src/styles/xfim-tokens.css`（px）
-  - `xfim-admin-ui/src/styles/xfim-tokens.css`（px）
-  - `prototype/xfim-tokens.css`（px）
-  - `xfim-uniapp/src/styles/xfim-tokens.scss`（rpx，1px = 2rpx）
+  - `itxinfei-im-web/src/styles/itxinfei-im-tokens.css`（px）
+  - `itxinfei-im-admin-ui/src/styles/itxinfei-im-tokens.css`（px）
+  - `prototype/itxinfei-im-tokens.css`（px）
+  - `itxinfei-im-uniapp/src/styles/itxinfei-im-tokens.scss`（rpx，1px = 2rpx）
 
 统一族名 `--xf-*`。各端历史命名保留为**别名**指向 `--xf-*`（`--dt-*` / `--c-*` / `--t-*` / `--bg-*` / `--bd-*`），页面无需改动。
 
@@ -136,10 +136,10 @@
 
 | 工程 | 入口 | 加载链 |
 | --- | --- | --- |
-| xfim-web | `src/main.ts` | `global.css` → `@import './tokens.css'` → `@import './xfim-tokens.css'` |
-| xfim-admin-ui | `src/main.ts` | `styles/tokens.scss`（`@use './xfim-tokens.css'`）+ `global.scss` `@use './tokens.scss'` |
-| xfim-uniapp | `src/styles/global.scss` | 顶部 `@import './xfim-tokens.scss'`，作用域 `page, .xf-app`，暗色 `.xf-app--dark` 覆盖 `--xf-*` |
-| prototype | `shared.css` / `dingtalk-h5.html` | CSS 顶部 `@import url('./xfim-tokens.css')` + 文件尾"统一色收口"块；html 加 `<link rel="stylesheet" href="xfim-tokens.css">` |
+| itxinfei-im-web | `src/main.ts` | `global.css` → `@import './tokens.css'` → `@import './itxinfei-im-tokens.css'` |
+| itxinfei-im-admin-ui | `src/main.ts` | `styles/tokens.scss`（`@use './itxinfei-im-tokens.css'`）+ `global.scss` `@use './tokens.scss'` |
+| itxinfei-im-uniapp | `src/styles/global.scss` | 顶部 `@import './itxinfei-im-tokens.scss'`，作用域 `page, .xf-app`，暗色 `.xf-app--dark` 覆盖 `--xf-*` |
+| prototype | `shared.css` / `dingtalk-h5.html` | CSS 顶部 `@import url('./itxinfei-im-tokens.css')` + 文件尾"统一色收口"块；html 加 `<link rel="stylesheet" href="itxinfei-im-tokens.css">` |
 
 暗色模式：只覆盖 `--xf-*`（品牌/文本/背景/描边/状态色），不维护第二套变量名，历史别名自动跟随。
 
@@ -147,9 +147,9 @@
 
 ```powershell
 # 四端构建
-cd D:\MyCode\xfim\xfim-web    ; & ".\node_modules\.bin\vite.cmd" build
-cd D:\MyCode\xfim\xfim-admin-ui; & ".\node_modules\.bin\vite.cmd" build
-cd D:\MyCode\xfim\xfim-uniapp  ; & npm.cmd run build:h5
+cd D:\MyCode\itxinfei-im\itxinfei-im-web    ; & ".\node_modules\.bin\vite.cmd" build
+cd D:\MyCode\itxinfei-im\itxinfei-im-admin-ui; & ".\node_modules\.bin\vite.cmd" build
+cd D:\MyCode\itxinfei-im\itxinfei-im-uniapp  ; & npm.cmd run build:h5
 ```
 
 浏览器实测（必看，不只看构建通过）：
@@ -204,7 +204,7 @@ cd D:\MyCode\xfim\xfim-uniapp  ; & npm.cmd run build:h5
 - 消息事件投递与主链路解耦（2026-11-28，bbcdb307）：RocketMQ 的 oneway 在 NameServer / broker 不可达时仍会同步卡路由解析，改为单线程有界队列异步投递 + 失败后冷却 60 秒。真实 `/message/send` 从此前 2.1–2.7 秒降到首条 958ms（含 ES 初始化）、后续 125ms；MQ 不可达只丢旁路事件，不影响落库和 WS。
 - 群会话人数与 @ 成员取真实数据（2026-11-28，37921e47）：H5 不再写死「8 人 · 3 人在线」，群显示真实成员数（如「3 人」）、拿不到写「群聊」；单聊按真实在线状态显示在线 / 离线。桌面群头同步显示「3 人」，不再出现 `undefined 人` 或假在线。@ 列表修掉 RuoYi `status` 判断写反（0=正常被当成停用），真实群成员恢复可选。
 - 打开群会话不再 500（2026-11-28，37921e47）：`im_user_session` 唯一键包含软删除行，旧逻辑 insert 撞唯一键后只查有效行，拿到 null 直接 NPE。改为先恢复软删除行，并按 `im_conversation_member` 回填未读数和已读位置；真实群 92 的 `mark-read` 已从 500 恢复为 200。
-- 双端会话「稍后处理」：收起 1 小时，主列表和筛选计数先排除它，底部/左栏只留倒计时与「恢复」；到点自动回列表并至少保留 1 条未读；状态存本机 `xfim.snooze`，刷新不丢，点进会话自动解除。
+- 双端会话「稍后处理」：收起 1 小时，主列表和筛选计数先排除它，底部/左栏只留倒计时与「恢复」；到点自动回列表并至少保留 1 条未读；状态存本机 `itxinfei-im.snooze`，刷新不丢，点进会话自动解除。
 
 ### 11.2 未完成项（按优先级，完成一项就把状态改成「已落地 + 提交号 + 日期」）
 

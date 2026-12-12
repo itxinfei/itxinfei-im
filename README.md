@@ -2,29 +2,29 @@
   <img src="docs/brand/banner.png" alt="心飞 IM · XINFEI IM" width="100%">
 </p>
 
-<h1 align="center">心飞 IM · xfim</h1>
+<h1 align="center">心飞 IM · itxinfei-im</h1>
 
 <h4 align="center">一套 IM 加协同办公的服务端 —— 消息、审批、考勤、云盘、会议，在同一个上下文里</h4>
 
 <p align="center">
   <b>GitHub Pages</b>　
-  <a href="https://itxinfei.github.io/xfim/"><b>🌐 官网</b></a> ·
-  <a href="https://itxinfei.github.io/xfim/demo/admin/"><b>🖥 后台演示</b></a> ·
-  <a href="https://itxinfei.github.io/xfim/demo/app/"><b>📱 移动端</b></a> ·
-  <a href="https://itxinfei.github.io/xfim/demo/desktop/"><b>💻 桌面端</b></a>
+  <a href="https://itxinfei.github.io/itxinfei-im/"><b>🌐 官网</b></a> ·
+  <a href="https://itxinfei.github.io/itxinfei-im/demo/admin/"><b>🖥 后台演示</b></a> ·
+  <a href="https://itxinfei.github.io/itxinfei-im/demo/app/"><b>📱 移动端</b></a> ·
+  <a href="https://itxinfei.github.io/itxinfei-im/demo/desktop/"><b>💻 桌面端</b></a>
 </p>
 
 <p align="center">
   <b>Cloudflare</b>　
-  <a href="https://itxinfei-xfim.pages.dev/xfim/"><b>🌐 官网</b></a> ·
-  <a href="https://itxinfei-xfim.pages.dev/xfim/demo/admin/"><b>🖥 后台演示</b></a> ·
-  <a href="https://itxinfei-xfim.pages.dev/xfim/demo/app/"><b>📱 移动端</b></a> ·
-  <a href="https://itxinfei-xfim.pages.dev/xfim/demo/desktop/"><b>💻 桌面端</b></a>
+  <a href="https://itxinfei-xfim.pages.dev/itxinfei-im/"><b>🌐 官网</b></a> ·
+  <a href="https://itxinfei-xfim.pages.dev/itxinfei-im/demo/admin/"><b>🖥 后台演示</b></a> ·
+  <a href="https://itxinfei-xfim.pages.dev/itxinfei-im/demo/app/"><b>📱 移动端</b></a> ·
+  <a href="https://itxinfei-xfim.pages.dev/itxinfei-im/demo/desktop/"><b>💻 桌面端</b></a>
 </p>
 
 <p align="center">
-  <a href="https://gitee.com/itxinfei/xfim/stargazers"><img src="https://gitee.com/itxinfei/xfim/badge/star.svg?theme=gvp" alt="star"></a>
-  <a href="https://gitee.com/itxinfei/xfim/members"><img src="https://gitee.com/itxinfei/xfim/badge/fork.svg?theme=gvp" alt="fork"></a>
+  <a href="https://gitee.com/itxinfei/im/stargazers"><img src="https://gitee.com/itxinfei/im/badge/star.svg?theme=gvp" alt="star"></a>
+  <a href="https://gitee.com/itxinfei/im/members"><img src="https://gitee.com/itxinfei/im/badge/fork.svg?theme=gvp" alt="fork"></a>
   <img src="https://img.shields.io/badge/JDK-25-orange.svg" alt="jdk">
   <img src="https://img.shields.io/badge/Spring%20Boot-4.0.10-6DB33F.svg?logo=springboot&logoColor=white" alt="spring">
   <img src="https://img.shields.io/badge/WebSocket-realtime-4A90D9.svg?logo=websocket&logoColor=white" alt="ws">
@@ -43,7 +43,7 @@
   <a href="#三技术架构">架构</a> ·
   <a href="#四快速开始">快速开始</a> ·
   <a href="#七常见问题">常见问题</a> ·
-  <a href="https://gitee.com/itxinfei/xfim/releases">版本发布</a>
+  <a href="https://gitee.com/itxinfei/im/releases">版本发布</a>
 </p>
 
 ---
@@ -54,7 +54,7 @@
 
 市面上做 IM 的开源方案不少，多数停在"能发消息"就收工了。真实的企业沟通不是这样的：一条消息经常要把人拉进一个审批、约一个会议室、扔一个文件进去、再补一句语音说明。这些动作散在五个系统里，最后所有人都回到微信群里发 Excel。
 
-xfim 的出发点就是把它们塞进同一个上下文。后端目前铺开 66 个控制器。
+itxinfei-im 的出发点就是把它们塞进同一个上下文。后端目前铺开 66 个控制器。
 
 ## 二、能力矩阵
 
@@ -113,14 +113,14 @@ xfim 的出发点就是把它们塞进同一个上下文。后端目前铺开 66
 ## 三、技术架构
 
 ```
-xfim/
-├── xfim-admin          启动入口、Web 层
-├── xfim-im             业务核心：66 个控制器 + 领域模型 + WebSocket
-├── xfim-framework      安全、拦截器、全局配置
-├── xfim-system         系统管理
-├── xfim-common         通用能力
-├── xfim-quartz         定时任务
-└── xfim-generator      代码生成
+itxinfei-im/
+├── itxinfei-im-admin          启动入口、Web 层
+├── itxinfei-im-im             业务核心：66 个控制器 + 领域模型 + WebSocket
+├── itxinfei-im-framework      安全、拦截器、全局配置
+├── itxinfei-im-system         系统管理
+├── itxinfei-im-common         通用能力
+├── itxinfei-im-quartz         定时任务
+└── itxinfei-im-generator      代码生成
 ```
 
 实时消息走 WebSocket（`ImWebSocketEndpoint`），多实例之间用 Redis 订阅广播（`WebSocketRedisListenerConfig`）——单机扛得住小团队，要横向扩就加节点，不需要改代码。
@@ -146,10 +146,10 @@ xfim/
 
 ```bash
 mvn clean package -DskipTests
-java -jar xfim-admin/target/xfim-admin.jar
+java -jar itxinfei-im-admin/target/itxinfei-im-admin.jar
 ```
 
-数据库和 Redis 在 `xfim-admin/src/main/resources/application.yml`，数据源细节在 `application-druid.yml`，建库脚本在 `sql/`。
+数据库和 Redis 在 `itxinfei-im-admin/src/main/resources/application.yml`，数据源细节在 `application-druid.yml`，建库脚本在 `sql/`。
 
 ## 五、目录说明
 
@@ -157,7 +157,7 @@ java -jar xfim-admin/target/xfim-admin.jar
 |---|---|
 | `docs/`、`doc/`、`prototype/`、`design-artifacts/` | 需求、接口与原型资料，本地保留，不入库 |
 | `archive/legacy-src/` | 改造前旧源码，仅作对照，不参与构建 |
-| `electron/` | PC 客户端外壳，加载 `xfim-web/dist` |
+| `electron/` | PC 客户端外壳，加载 `itxinfei-im-web/dist` |
 
 ## 六、现状
 
@@ -213,7 +213,7 @@ Redis 广播没生效。`WebSocketRedisListenerConfig` 依赖 Redis 的发布订
 
 ## 十一、来源与归属
 
-基于 RuoYi-Vue（MIT，Copyright (c) 2018 RuoYi）二次开发，包名由 `com.ruoyi` 迁至 `com.itxinfei`，模块统一 `xfim-` 前缀。RuoYi 原始代码继续适用其 MIT 许可，归属声明见 [NOTICE](NOTICE)。即时通讯与协同办公模块为原创开发，以 AGPL-3.0 授权；AGPL 的开源义务不追溯至 RuoYi 的 MIT 部分。
+基于 RuoYi-Vue（MIT，Copyright (c) 2018 RuoYi）二次开发，包名由 `com.ruoyi` 迁至 `com.itxinfei`，模块统一 `itxinfei-im-` 前缀。RuoYi 原始代码继续适用其 MIT 许可，归属声明见 [NOTICE](NOTICE)。即时通讯与协同办公模块为原创开发，以 AGPL-3.0 授权；AGPL 的开源义务不追溯至 RuoYi 的 MIT 部分。
 
 ## 十二、交流
 

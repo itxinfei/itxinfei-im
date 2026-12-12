@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.itxinfei.im.im.mapper.ImMessageMentionMapper">
+
+    <resultMap type="com.itxinfei.im.im.domain.ImMessageMention" id="ImMessageMentionResult">
+        <id     property="id"               column="id"                />
+        <result property="messageId"        column="message_id"       />
+        <result property="mentionedUserId"  column="mentioned_user_id"/>
+        <result property="mentionedBy"      column="mentioned_by"     />
+        <result property="mentionType"      column="mention_type"     />
+        <result property="isRead"           column="is_read"          />
+        <result property="createTime"       column="create_time"      />
+    </resultMap>
+
+    <sql id="selectImMessageMentionVo">
+        select id, message_id, mentioned_user_id, mentioned_by, mention_type, is_read, create_time
+        from im_message_mention
+    </sql>
+
+    <!-- 查询消息的所有@提及 -->
+    <select id="selectMentionsByMessageId" resultMap="ImMessageMentionResult">
+        <include refid="selectImMessageMentionVo"/>
+        where message_id = #{messageId}
+        order by create_time desc
+    </select>
+
+    <!-- 查询用户收到的未读@提及 -->
+    <select id="selectUnreadMentions" resultMap="ImMessageMentionResult">
+        <include refid="selectImMessageMentionVo"/>
+        where mentioned_user_id = #{userId}
+          and is_read = 0
+        order by create_time desc
+    </select>
+
+    <!-- 查询用户收到的@提及数量 -->
+    <select id="countUnreadMentions" resultType="int">
+        select count(*)
+        from im_message_mention
+        where mentioned_user_id = #{userId}
+          and is_read = 0
+    </select>
+
+    <!-- 标记@提及为已读 -->
+    <update id="markAsRead">
+        update im_message_mention
+        set is_read = 1
+        where message_id = #{messageId}
+          and mentioned_user_id = #{userId}
+    </update>
+
+    <!-- 批量标记已读，只更新属于当前用户的记录（原 SQL 无归属校验，任何人可把别人的@标已读，已删除） -->
+    <update id="batchMarkAsReadOwned">
+        update im_message_mention
+        set is_read = 1
+        where mentioned_user_id = #{userId}
+          and id in
+        <foreach collection="mentionIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </update>
+
+    <!-- 未读@提及聚合明细：联表消息、发送人、会话，供「@我」列表直接渲染（content 为密文，服务层解密截断） -->
+    <select id="selectUnreadMentionItems" resultType="com.itxinfei.im.im.vo.mention.ImMentionItemVO">
+        select
+            m.id as mentionId,
+            m.message_id as messageId,
+            m.mentioned_by as senderId,
+            m.create_time as createTime,
+            msg.conversation_id as conversationId,
+            msg.message_type as messageType,
+            msg.content as content,
+            msg.is_revoked as isRevoked,
+            u.nick_name as senderName,
+            c.name as conversationName,
+            c.type as conversationType
+        from im_message_mention m
+        inner join im_message msg on msg.id = m.message_id
+        left join sys_user u on u.user_id = m.mentioned_by
+        left join im_conversation c on c.id = msg.conversation_id
+        where m.mentioned_user_id = #{userId}
+          and m.is_read = 0
+          and msg.is_deleted = 0
+        order by m.create_time desc
+        limit #{limit}
+    </select>
+
+    <!-- 查询用户未读@提及所在的会话ID列表 -->
+    <select id="selectUnreadMentionConversationIds" resultType="Long">
+        select distinct msg.conversation_id
+        from im_message_mention m
+        inner join im_message msg on m.message_id = msg.id
+        where m.mentioned_user_id = #{userId}
+          and m.is_read = 0
+    </select>
+
+    <!-- 将会话中用户的所有@提及标记为已读 -->
+    <update id="markAsReadByConversation">
+        update im_message_mention m
+        inner join im_message msg on m.message_id = msg.id
+        set m.is_read = 1
+        where msg.conversation_id = #{conversationId}
+          and m.mentioned_user_id = #{userId}
+          and m.is_read = 0
+    </update>
+
+    <!-- 查询会话中的@提及 -->
+    <select id="selectMentionsByConversation" resultMap="ImMessageMentionResult">
+        select m.*
+        from im_message_mention m
+        inner join im_message msg on m.message_id = msg.id
+        where msg.conversation_id = #{conversationId}
+          and m.mentioned_user_id = #{userId}
+        order by m.create_time desc
+    </select>
+
+</mapper>
