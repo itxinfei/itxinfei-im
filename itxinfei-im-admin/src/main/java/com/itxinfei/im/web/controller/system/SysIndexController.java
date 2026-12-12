@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import com.itxinfei.im.common.config.XfimConfig;
+import com.itxinfei.im.common.config.ImConfig;
 import com.itxinfei.im.common.core.domain.AjaxResult;
 import com.itxinfei.im.common.core.domain.entity.SysUser;
 import com.itxinfei.im.common.utils.SecurityUtils;
@@ -23,7 +23,7 @@ public class SysIndexController
 {
     /** 系统基础配置 */
     @Autowired
-    private XfimConfig xfimConfig;
+    private ImConfig xfimConfig;
 
     @Autowired
     private ISysUserService userService;

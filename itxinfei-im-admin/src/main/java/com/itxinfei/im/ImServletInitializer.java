@@ -8,11 +8,11 @@ import org.springframework.boot.web.servlet.support.SpringBootServletInitializer
  * 
  * @author itxinfei
  */
-public class XfimServletInitializer extends SpringBootServletInitializer
+public class ImServletInitializer extends SpringBootServletInitializer
 {
     @Override
     protected SpringApplicationBuilder configure(SpringApplicationBuilder application)
     {
-        return application.sources(XfimApplication.class);
+        return application.sources(ImApplication.class);
     }
 }

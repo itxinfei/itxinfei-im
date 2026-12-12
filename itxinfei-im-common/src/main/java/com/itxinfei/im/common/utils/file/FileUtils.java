@@ -14,7 +14,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.ArrayUtils;
-import com.itxinfei.im.common.config.XfimConfig;
+import com.itxinfei.im.common.config.ImConfig;
 import com.itxinfei.im.common.constant.Constants;
 import com.itxinfei.im.common.utils.DateUtils;
 import com.itxinfei.im.common.utils.StringUtils;
@@ -74,7 +74,7 @@ public class FileUtils
      */
     public static String writeImportBytes(byte[] data) throws IOException
     {
-        return writeBytes(data, XfimConfig.getImportPath());
+        return writeBytes(data, ImConfig.getImportPath());
     }
 
     /**

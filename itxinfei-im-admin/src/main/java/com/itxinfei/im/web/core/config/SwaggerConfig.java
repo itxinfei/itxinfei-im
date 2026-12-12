@@ -3,7 +3,7 @@ package com.itxinfei.im.web.core.config;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import com.itxinfei.im.common.config.XfimConfig;
+import com.itxinfei.im.common.config.ImConfig;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Contact;
@@ -21,7 +21,7 @@ public class SwaggerConfig
 {
     /** 系统基础配置 */
     @Autowired
-    private XfimConfig xfimConfig;
+    private ImConfig xfimConfig;
     
     /**
      * 自定义的 OpenAPI 对象
