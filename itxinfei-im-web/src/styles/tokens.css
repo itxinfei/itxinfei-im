@@ -1,14 +1,14 @@
 /**
  * 心飞 IM 设计 Token —— 网页端入口
  *
- * 颜色 / 背景 / 描边 / 语义色的**唯一真源**在 itxinfei-im-tokens.css（由 design/tokens.json 生成），
+ * 颜色 / 背景 / 描边 / 语义色的**唯一真源**在 xfim-tokens.css（由 design/tokens.json 生成），
  * 本文件只保留 web 端独有的字号、间距、圆角、尺寸阶梯。
  *
  * 写新代码请直接用统一命名：var(--xf-brand) / var(--xf-space-3) / var(--xf-fs-base)。
- * 存量 --dt-* 是兼容别名（颜色类已在 itxinfei-im-tokens.css 里指向 --xf-*），不必再新增。
+ * 存量 --dt-* 是兼容别名（颜色类已在 xfim-tokens.css 里指向 --xf-*），不必再新增。
  */
 
-@import './itxinfei-im-tokens.css';
+@import './xfim-tokens.css';
 
 :root {
   /* 字号（五级，禁止半像素） */
