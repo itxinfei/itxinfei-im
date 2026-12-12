@@ -103,7 +103,7 @@ function New-Header {
 
 $tokens = Read-Tokens (Join-Path $PSScriptRoot 'tokens.json')
 
-# ---------------- 1. xfim-web（桌面/网页，px） ----------------
+# ---------------- 1. itxinfei-im-web（桌面/网页，px） ----------------
 # web 存量写在 tokens.css 的 --dt-*，这里把颜色/背景/描边别名为统一值；
 # 尺寸类（space/radius/fs/shadow）保持 web 原定义，避免既有布局位移。
 $webAlias = [ordered]@{
@@ -149,7 +149,7 @@ $webAlias = [ordered]@{
   '--dt-av-7'           = 'av-7'
   '--dt-av-8'           = 'av-8'
 }
-$webContent = (New-Header 'xfim-web') + (Build-TokenBlock $tokens ':root' $false) + "`n" +
+$webContent = (New-Header 'itxinfei-im-web') + (Build-TokenBlock $tokens ':root' $false) + "`n" +
   "/* 存量 --dt-* 别名（颜色/背景/描边收敛到统一值；尺寸类不别名，防止既有布局位移） */`n" +
   (Build-AliasBlock $webAlias ':root') + "`n" +
   @"
@@ -164,9 +164,9 @@ $webContent = (New-Header 'xfim-web') + (Build-TokenBlock $tokens ':root' $false
   --el-fill-color-blank: var(--xf-bg-card);
 }
 "@
-Write-Out (Join-Path $root 'xfim-web/src/styles/xfim-tokens.css') $webContent
+Write-Out (Join-Path $root 'itxinfei-im-web/src/styles/itxinfei-im-tokens.css') $webContent
 
-# ---------------- 2. xfim-admin-ui（管理端，px） ----------------
+# ---------------- 2. itxinfei-im-admin-ui（管理端，px） ----------------
 $adminAlias = [ordered]@{
   '--c-brand'       = 'brand'
   '--c-brand-600'   = 'brand-hover'
@@ -190,10 +190,10 @@ $adminAlias = [ordered]@{
   '--bd-1'          = 'border'
   '--bd-2'          = 'border-light'
 }
-$adminContent = (New-Header 'xfim-admin-ui') + (Build-TokenBlock $tokens ':root' $false) + "`n" +
+$adminContent = (New-Header 'itxinfei-im-admin-ui') + (Build-TokenBlock $tokens ':root' $false) + "`n" +
   "/* 存量 --c-* / --t-* / --bg-* / --bd-* 别名（只收颜色，间距与圆角阶梯保持各自现状） */`n" +
   (Build-AliasBlock $adminAlias ':root') + "`n"
-Write-Out (Join-Path $root 'xfim-admin-ui/src/styles/xfim-tokens.css') $adminContent
+Write-Out (Join-Path $root 'itxinfei-im-admin-ui/src/styles/itxinfei-im-tokens.css') $adminContent
 
 # ---------------- 3. prototype（静态原型，px） ----------------
 $protoAlias = [ordered]@{
@@ -227,9 +227,9 @@ $protoAlias = [ordered]@{
 $protoContent = (New-Header 'prototype') + (Build-TokenBlock $tokens ':root' $false) + "`n" +
   "/* 存量 --dt-* 别名（原型是评审基准，语义与 web 端分开映射） */`n" +
   (Build-AliasBlock $protoAlias ':root') + "`n"
-Write-Out (Join-Path $root 'prototype/xfim-tokens.css') $protoContent
+Write-Out (Join-Path $root 'prototype/itxinfei-im-tokens.css') $protoContent
 
-# ---------------- 4. xfim-uniapp（H5/App，rpx） ----------------
+# ---------------- 4. itxinfei-im-uniapp（H5/App，rpx） ----------------
 # uniapp 的 token 挂在 page/.xf-app 上（小程序/H5 根节点），:root 在小程序端不生效
 $appAlias = [ordered]@{
   '--c-brand'        = 'brand'
@@ -263,10 +263,10 @@ $appAlias = [ordered]@{
   '--c-gold'         = 'gold'
   '--c-gold-light'   = 'gold-light'
 }
-$appContent = (New-Header 'xfim-uniapp') + (Build-TokenBlock $tokens 'page, .xf-app' $true) + "`n" +
+$appContent = (New-Header 'itxinfei-im-uniapp') + (Build-TokenBlock $tokens 'page, .xf-app' $true) + "`n" +
   "/* 存量 --c-* / --t-* / --bg-* / --bd-* 别名（rpx 端点，只收颜色） */`n" +
   (Build-AliasBlock $appAlias 'page, .xf-app') + "`n"
-Write-Out (Join-Path $root 'xfim-uniapp/src/styles/xfim-tokens.scss') $appContent
+Write-Out (Join-Path $root 'itxinfei-im-uniapp/src/styles/itxinfei-im-tokens.scss') $appContent
 
 Write-Host ''
 Write-Host '同步完成：4 端 token 文件已刷新（真源 design/tokens.json）' -ForegroundColor Green

@@ -10,7 +10,7 @@
   "scripts": {
     "start": "electron .",
     "dev": "electron . --dev",
-    "build:web": "npm --prefix ../xfim-web run build",
+    "build:web": "npm --prefix ../itxinfei-im-web run build",
     "pack:dir": "npm run build:web && electron-builder --dir",
     "dist:win": "npm run build:web && electron-builder --win"
   },
@@ -22,7 +22,7 @@
     "electron-builder": "^26.0.12"
   },
   "build": {
-    "appId": "com.itxinfei.xfim",
+    "appId": "com.itxinfei.im",
     "productName": "心飞 IM",
     "copyright": "Copyright © 2026 itxinfei",
     "asar": true,
@@ -37,7 +37,7 @@
     ],
     "extraResources": [
       {
-        "from": "../xfim-web/dist",
+        "from": "../itxinfei-im-web/dist",
         "to": "web"
       }
     ],

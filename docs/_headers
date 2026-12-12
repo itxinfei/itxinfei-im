@@ -4,79 +4,79 @@
 #       带内容哈希的 js/css/图片每次访问都要重新协商，弱网体验差。这里按扩展名给长缓存，HTML 保持短缓存。
 # 约束：_headers 每条 URL 只允许一个 *，且 * 贪婪匹配任意层级；因此用「目录 + 扩展名」表达，
 #       禁止 /demo/*/assets/* 这类多星规则（不报错但不生效）。规则上限 100 条。
-# 说明：_redirects 会把 /xfim/** 内部重写到 /**，两套前缀各写一份，避免匹配落空。
+# 说明：_redirects 会把 /itxinfei-im/** 内部重写到 /**，两套前缀各写一份，避免匹配落空。
 
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
 
 # 演示端静态资源（后台 + 各端 App，任意子目录）
-/xfim/demo/*.js
+/itxinfei-im/demo/*.js
 /itxinfei-im/demo/*.js
   Cache-Control: public, max-age=31536000, immutable
 /demo/*.js
   Cache-Control: public, max-age=31536000, immutable
-/xfim/demo/*.css
+/itxinfei-im/demo/*.css
 /itxinfei-im/demo/*.css
   Cache-Control: public, max-age=31536000, immutable
 /demo/*.css
   Cache-Control: public, max-age=31536000, immutable
-/xfim/demo/*.png
+/itxinfei-im/demo/*.png
 /itxinfei-im/demo/*.png
   Cache-Control: public, max-age=31536000, immutable
 /demo/*.png
   Cache-Control: public, max-age=31536000, immutable
-/xfim/demo/*.jpg
+/itxinfei-im/demo/*.jpg
 /itxinfei-im/demo/*.jpg
   Cache-Control: public, max-age=31536000, immutable
 /demo/*.jpg
   Cache-Control: public, max-age=31536000, immutable
-/xfim/demo/*.jpeg
+/itxinfei-im/demo/*.jpeg
 /itxinfei-im/demo/*.jpeg
   Cache-Control: public, max-age=31536000, immutable
 /demo/*.jpeg
   Cache-Control: public, max-age=31536000, immutable
-/xfim/demo/*.svg
+/itxinfei-im/demo/*.svg
 /itxinfei-im/demo/*.svg
   Cache-Control: public, max-age=31536000, immutable
 /demo/*.svg
   Cache-Control: public, max-age=31536000, immutable
-/xfim/demo/*.webp
+/itxinfei-im/demo/*.webp
 /itxinfei-im/demo/*.webp
   Cache-Control: public, max-age=31536000, immutable
 /demo/*.webp
   Cache-Control: public, max-age=31536000, immutable
-/xfim/demo/*.gif
+/itxinfei-im/demo/*.gif
 /itxinfei-im/demo/*.gif
   Cache-Control: public, max-age=31536000, immutable
 /demo/*.gif
   Cache-Control: public, max-age=31536000, immutable
-/xfim/demo/*.ico
+/itxinfei-im/demo/*.ico
 /itxinfei-im/demo/*.ico
   Cache-Control: public, max-age=31536000, immutable
 /demo/*.ico
   Cache-Control: public, max-age=31536000, immutable
-/xfim/demo/*.woff
+/itxinfei-im/demo/*.woff
 /itxinfei-im/demo/*.woff
   Cache-Control: public, max-age=31536000, immutable
 /demo/*.woff
   Cache-Control: public, max-age=31536000, immutable
-/xfim/demo/*.woff2
+/itxinfei-im/demo/*.woff2
 /itxinfei-im/demo/*.woff2
   Cache-Control: public, max-age=31536000, immutable
 /demo/*.woff2
   Cache-Control: public, max-age=31536000, immutable
-/xfim/demo/*.ttf
+/itxinfei-im/demo/*.ttf
 /itxinfei-im/demo/*.ttf
   Cache-Control: public, max-age=31536000, immutable
 /demo/*.ttf
   Cache-Control: public, max-age=31536000, immutable
-/xfim/demo/*.eot
+/itxinfei-im/demo/*.eot
 /itxinfei-im/demo/*.eot
   Cache-Control: public, max-age=31536000, immutable
 /demo/*.eot
   Cache-Control: public, max-age=31536000, immutable
-/xfim/demo/*.map
+/itxinfei-im/demo/*.map
 /itxinfei-im/demo/*.map
   Cache-Control: public, max-age=31536000, immutable
 /demo/*.map
@@ -89,7 +89,7 @@
   Cache-Control: public, max-age=604800
 
 # HTML 保持短缓存，发版即生效
-/xfim/*.html
+/itxinfei-im/*.html
 /itxinfei-im/*.html
   Cache-Control: public, max-age=0, must-revalidate
 /*.html
@@ -102,14 +102,14 @@
 # 门禁脚本与二维码不带内容哈希，禁止长缓存
 # Cloudflare Pages：多条规则命中时 Cache-Control 以逗号拼接会冲突，必须 ! Cache-Control 先摘再设，
 # 且窄规则放在上面按扩展名长缓存的规则之后
-/xfim/demo/assets/gate/*.js
+/itxinfei-im/demo/assets/gate/*.js
 /itxinfei-im/demo/assets/gate/*.js
   ! Cache-Control
   Cache-Control: public, max-age=0, must-revalidate
 /demo/assets/gate/*.js
   ! Cache-Control
   Cache-Control: public, max-age=0, must-revalidate
-/xfim/demo/assets/gate/*.jpg
+/itxinfei-im/demo/assets/gate/*.jpg
 /itxinfei-im/demo/assets/gate/*.jpg
   ! Cache-Control
   Cache-Control: public, max-age=0, must-revalidate

@@ -1,0 +1,86 @@
+/* 设计令牌 —— 管理端入口
+   颜色/语义色真源：itxinfei-im-tokens.css（生成自 design/tokens.json，勿手改）
+   本文件只保留管理端独有的间距/圆角/字号阶梯与结构尺寸，页面里禁止写死颜色。
+   新代码统一写 var(--xf-brand) 这类统一命名。 */
+@use './itxinfei-im-tokens.css';
+
+:root {
+  /* 间距：只用 6/12/18/24/36/48 */
+  --sp-1: 6px;
+  --sp-2: 12px;
+  --sp-3: 18px;
+  --sp-4: 24px;
+  --sp-5: 36px;
+  --sp-6: 48px;
+
+  /* 圆角：8/12/16/24/full */
+  --r-1: var(--xf-radius-lg);
+  --r-2: var(--xf-radius-xl);
+  --r-3: var(--xf-radius-2xl);
+  --r-4: 24px;
+  --r-full: var(--xf-radius-full);
+
+  /* 字号：12/13/14/16/20/24/32 */
+  --fs-1: var(--xf-fs-xs);
+  --fs-2: var(--xf-fs-sm);
+  --fs-3: var(--xf-fs-base);
+  --fs-4: var(--xf-fs-md);
+  --fs-5: var(--xf-fs-xl);
+  --fs-6: var(--xf-fs-2xl);
+  --fs-7: 32px;
+
+  /* 多层阴影 */
+  --sd-1: var(--xf-shadow-1);
+  --sd-2: var(--xf-shadow-2);
+  --sd-3: var(--xf-shadow-3);
+  --sd-brand: 0 8px 24px -8px var(--xf-brand-glow);
+
+  /* 装饰渐变与语义浅描边：由语义色派生混白，组件里不再出现 #2a8bff / #cfe1ff 这类字面值 */
+  --grad-brand: linear-gradient(135deg, color-mix(in srgb, var(--xf-brand) 92%, #fff), var(--xf-brand));
+  --grad-brand-logo: linear-gradient(
+    135deg,
+    var(--xf-brand-300),
+    var(--xf-brand) 60%,
+    color-mix(in srgb, var(--xf-brand) 45%, var(--xf-purple))
+  );
+  --grad-violet: linear-gradient(135deg, color-mix(in srgb, var(--xf-purple) 75%, #fff), var(--xf-purple));
+  --grad-success: linear-gradient(135deg, color-mix(in srgb, var(--xf-av-3) 74%, #fff), var(--xf-av-3));
+  --grad-warn: linear-gradient(135deg, color-mix(in srgb, var(--xf-av-4) 74%, #fff), var(--xf-av-4));
+  --grad-danger: linear-gradient(135deg, color-mix(in srgb, var(--xf-danger) 74%, #fff), var(--xf-danger));
+  --grad-neutral: linear-gradient(135deg, color-mix(in srgb, var(--xf-text-secondary) 55%, #fff), var(--xf-text-secondary));
+  --line-brand: color-mix(in srgb, var(--xf-brand) 24%, #fff);
+  --line-danger: color-mix(in srgb, var(--xf-danger) 26%, #fff);
+  --bg-brand-ghost: color-mix(in srgb, var(--xf-brand) 3%, #fff);
+
+  /* 深色语义文字：浅底上的警示/成功/紫色小字，用语义色压暗到能过对比度又不刺眼 */
+  --text-danger: color-mix(in srgb, var(--xf-danger) 78%, var(--xf-text-primary));
+  --text-danger-deep: color-mix(in srgb, var(--xf-danger) 55%, var(--xf-text-primary));
+  --text-warn: color-mix(in srgb, var(--xf-warning) 72%, var(--xf-text-primary));
+  --text-success: color-mix(in srgb, var(--xf-av-3) 78%, var(--xf-text-primary));
+  --text-violet: color-mix(in srgb, var(--xf-purple) 70%, var(--xf-text-primary));
+  --text-brand-strong: color-mix(in srgb, var(--xf-brand-hover) 62%, var(--xf-text-primary));
+
+  /* 登录页深色主视觉：纯色藏青底 + 工程网格。深色皮肤的色值只允许待在这一段 */
+  --hero-bg: #0d2247;
+  --hero-accent: #9dc4ff;
+  --hero-text: #e2ecff;
+  --hero-label: #d6e4ff;
+  --hero-grid: rgba(255, 255, 255, 0.045);
+  --hero-vignette: rgba(2, 8, 20, 0.45);
+  --hero-title-grad: linear-gradient(96deg, #ffffff 20%, #cfe0ff 62%, #a8c6ff 100%);
+
+  /* 结构 */
+  --h-top: 64px;
+  --w-side: 248px;
+  --w-page: 1440px;
+
+  --font: var(--xf-font);
+}
+
+/* 1366 及以下的笔记本上，248px 侧栏吃掉近两成屏宽，右下表格区只剩 802px；
+   侧栏收 40px，表格区回到 842，用户页不用横滚也够排 */
+@media (max-width: 1366px) {
+  :root {
+    --w-side: 208px;
+  }
+}

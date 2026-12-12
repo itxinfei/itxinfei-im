@@ -1,0 +1,169 @@
+/* ============================================================
+   心飞前端设计 Token —— 生成文件，禁止手改
+   真源：design/tokens.json    生成：design/sync-tokens.ps1
+   目标：itxinfei-im-web
+   改色/改间距/改圆角只改真源，然后重跑脚本；四端会一起变。
+   ============================================================ */
+:root {
+  /* 品牌与语义色 */
+  --xf-brand: #1b7dff;
+  --xf-brand-hover: #0f6ae0;
+  --xf-brand-active: #0a57ba;
+  --xf-brand-light: #eaf3ff;
+  --xf-brand-300: #66aaff;
+  --xf-brand-glow: rgba(27, 125, 255, 0.16);
+  --xf-text-primary: #1f2329;
+  --xf-text-regular: #4e5969;
+  --xf-text-secondary: #86909c;
+  --xf-text-tertiary: #c9cdd4;
+  --xf-text-inverse: #ffffff;
+  --xf-bg-body: #f5f6f7;
+  --xf-bg-panel: #ffffff;
+  --xf-bg-soft: #f7f8fa;
+  --xf-bg-card: #ffffff;
+  --xf-bg-hover: #f2f3f5;
+  --xf-bg-active: #eaf3ff;
+  --xf-bg-sidebar: #f2f3f5;
+  --xf-bg-chip: #f2f4f8;
+  --xf-bg-mask: rgba(15, 23, 42, 0.45);
+  --xf-bg-viewer: rgba(0, 0, 0, 0.72);
+  --xf-border: #e5e6eb;
+  --xf-border-light: #f2f3f5;
+  --xf-success: #00b42a;
+  --xf-success-light: #e8ffea;
+  --xf-warning: #ff7d00;
+  --xf-warning-light: #fff7e8;
+  --xf-danger: #f53f3f;
+  --xf-danger-light: #ffece8;
+  --xf-unread: #f53f3f;
+  --xf-purple: #7e5bff;
+  --xf-purple-light: #f2eeff;
+  --xf-cyan: #14c0d8;
+  --xf-cyan-light: #e6f8fb;
+  --xf-pink: #f0497a;
+  --xf-pink-light: #ffeef3;
+  --xf-gold: #b17d28;
+  --xf-gold-light: #fdf4e6;
+  --xf-av-1: #4a72cc;
+  --xf-av-2: #7a68c4;
+  --xf-av-3: #2f9b6e;
+  --xf-av-4: #c8803c;
+  --xf-av-5: #2f95a3;
+  --xf-av-6: #c96a88;
+  --xf-av-7: #8f6cbd;
+  --xf-av-8: #a8905a;
+  --xf-av-9: #a25ddc;
+  --xf-av-10: #c19635;
+  /* 间距 4/8/12/16/24/32/36/48 */
+  --xf-space-1: 4px;
+  --xf-space-2: 8px;
+  --xf-space-3: 12px;
+  --xf-space-4: 16px;
+  --xf-space-5: 24px;
+  --xf-space-6: 32px;
+  --xf-space-7: 36px;
+  --xf-space-8: 48px;
+  --xf-radius-sm: 4px;
+  --xf-radius-md: 6px;
+  --xf-radius-lg: 8px;
+  --xf-radius-xl: 12px;
+  --xf-radius-2xl: 16px;
+  --xf-radius-bubble: 12px;
+  --xf-radius-bubble-notch: 4px;
+  --xf-radius-full: 9999px;
+  /* 字号 12/13/14/16/18/20/24 */
+  --xf-fs-xs: 12px;
+  --xf-fs-sm: 13px;
+  --xf-fs-base: 14px;
+  --xf-fs-md: 16px;
+  --xf-fs-lg: 18px;
+  --xf-fs-xl: 20px;
+  --xf-fs-2xl: 24px;
+  --xf-lh-tight: 1.25;
+  --xf-lh-normal: 1.5;
+  --xf-lh-loose: 1.7;
+  --xf-fw-regular: 400;
+  --xf-fw-medium: 500;
+  --xf-fw-semibold: 600;
+  --xf-shadow-1: 0 1px 2px rgba(31, 35, 41, 0.06);
+  --xf-shadow-2: 0 4px 16px rgba(31, 35, 41, 0.1);
+  --xf-shadow-3: 0 12px 32px rgba(31, 35, 41, 0.16);
+  /* 结构尺寸 */
+  --xf-size-header-h: 56px;
+  --xf-size-row-h: 48px;
+  --xf-size-control-h: 36px;
+  --xf-size-control-h-sm: 32px;
+  --xf-size-toolbar-h: 44px;
+  --xf-size-rail-w: 56px;
+  --xf-size-panel-w: 260px;
+  --xf-size-avatar-sm: 24px;
+  --xf-size-avatar-md: 32px;
+  --xf-size-avatar-lg: 40px;
+  --xf-size-avatar-xl: 56px;
+  --xf-size-avatar-chat: 36px;
+  --xf-ease: cubic-bezier(0.2, 0, 0.2, 1);
+  --xf-duration-fast: 120ms;
+  --xf-duration-base: 200ms;
+  --xf-font: 'AlibabaPuHuiTi', 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+  --xf-font-mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
+  --xf-z-panel: 10;
+  --xf-z-sticky: 100;
+  --xf-z-modal: 1000;
+  --xf-z-toast: 2000;
+}
+
+/* 存量 --dt-* 别名（颜色/背景/描边收敛到统一值；尺寸类不别名，防止既有布局位移） */
+:root {
+  --dt-av-1: var(--xf-av-1);
+  --dt-av-2: var(--xf-av-2);
+  --dt-av-3: var(--xf-av-3);
+  --dt-av-4: var(--xf-av-4);
+  --dt-av-5: var(--xf-av-5);
+  --dt-av-6: var(--xf-av-6);
+  --dt-av-7: var(--xf-av-7);
+  --dt-av-8: var(--xf-av-8);
+  --dt-bg-active: var(--xf-bg-active);
+  --dt-bg-body: var(--xf-bg-body);
+  --dt-bg-card: var(--xf-bg-card);
+  --dt-bg-hover: var(--xf-bg-hover);
+  --dt-bg-mask: var(--xf-bg-mask);
+  --dt-bg-panel: var(--xf-bg-soft);
+  --dt-bg-sidebar: var(--xf-bg-sidebar);
+  --dt-bg-viewer: var(--xf-bg-viewer);
+  --dt-border: var(--xf-border);
+  --dt-border-light: var(--xf-border-light);
+  --dt-brand: var(--xf-brand);
+  --dt-brand-active: var(--xf-brand-active);
+  --dt-brand-glow: var(--xf-brand-glow);
+  --dt-brand-hover: var(--xf-brand-hover);
+  --dt-brand-light: var(--xf-brand-light);
+  --dt-brown: var(--xf-gold);
+  --dt-brown-light: var(--xf-gold-light);
+  --dt-danger: var(--xf-danger);
+  --dt-danger-light: var(--xf-danger-light);
+  --dt-pink: var(--xf-pink);
+  --dt-pink-light: var(--xf-pink-light);
+  --dt-purple: var(--xf-purple);
+  --dt-purple-light: var(--xf-purple-light);
+  --dt-success: var(--xf-success);
+  --dt-success-light: var(--xf-success-light);
+  --dt-text-inverse: var(--xf-text-inverse);
+  --dt-text-primary: var(--xf-text-primary);
+  --dt-text-regular: var(--xf-text-regular);
+  --dt-text-secondary: var(--xf-text-secondary);
+  --dt-text-tertiary: var(--xf-text-tertiary);
+  --dt-unread: var(--xf-unread);
+  --dt-warning: var(--xf-warning);
+  --dt-warning-light: var(--xf-warning-light);
+}
+
+/* Element Plus 主题对齐 */
+:root {
+  --el-color-primary: var(--xf-brand);
+  --el-border-radius-base: var(--xf-radius-md);
+  --el-font-size-base: var(--xf-fs-base);
+  --el-text-color-primary: var(--xf-text-primary);
+  --el-text-color-regular: var(--xf-text-regular);
+  --el-border-color: var(--xf-border);
+  --el-fill-color-blank: var(--xf-bg-card);
+}

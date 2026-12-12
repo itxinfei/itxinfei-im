@@ -16,17 +16,17 @@ const fs = require('fs');
 const { pathToFileURL } = require('url');
 
 // Electron 用 file:// 直接打开 Vite 产物时，<script type="module" crossorigin> 会被 CORS 拦成白屏。
-// 因此注册自定义 app:// 协议，从 xfim-web/dist 提供资源。
+// 因此注册自定义 app:// 协议，从 itxinfei-im-web/dist 提供资源。
 protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }
 ]);
 
-// 开发时读同仓库 xfim-web/dist；打包后构建产物放在 resources/web
+// 开发时读同仓库 itxinfei-im-web/dist；打包后构建产物放在 resources/web
 const DIST_DIR = app.isPackaged
   ? path.join(process.resourcesPath, 'web')
-  : path.join(__dirname, '..', 'xfim-web', 'dist');
+  : path.join(__dirname, '..', 'itxinfei-im-web', 'dist');
 const ICON_PATH = path.join(__dirname, 'icon.png');
-// 与 xfim-web/vite.config.ts 的 server.port 保持一致（strictPort:false，被占用时会漂移）
+// 与 itxinfei-im-web/vite.config.ts 的 server.port 保持一致（strictPort:false，被占用时会漂移）
 const DEV_SERVER = 'http://localhost:5173';
 
 /** 后端地址：环境变量优先，其次 --api=http://host:port，默认本机 8080 */
@@ -46,7 +46,7 @@ function isApiPath(pathname) {
 }
 
 /**
- * app:// 页面里的 fetch('/login') 会落到 app://xfim/login，找不到文件。
+ * app:// 页面里的 fetch('/login') 会落到 app://itxinfei-im/login，找不到文件。
  * 这里把后端接口同源代理到 XFIM_API_URL，既修掉 404，也避免 app:// 跨域 CORS。
  */
 async function proxyApi(request, url) {
@@ -85,9 +85,9 @@ if (!gotLock) {
 
   app.whenReady().then(() => {
     // Windows 通知/任务栏归组依赖 AppUserModelID，不设会显示成 electron.app.Electron
-    if (process.platform === 'win32') app.setAppUserModelId('com.itxinfei.xfim');
+    if (process.platform === 'win32') app.setAppUserModelId('com.itxinfei.im');
 
-    // app:// 协议：后端接口走代理，其余映射到 xfim-web/dist 静态文件
+    // app:// 协议：后端接口走代理，其余映射到 itxinfei-im-web/dist 静态文件
     protocol.handle('app', async (request) => {
       const url = new URL(request.url);
       if (isApiPath(url.pathname)) return proxyApi(request, url);
@@ -150,7 +150,7 @@ function createWindow() {
   if (devUrl) {
     mainWindow.loadURL(devUrl);
   } else if (fs.existsSync(distIndex)) {
-    mainWindow.loadURL('app://xfim/index.html#/chat');
+    mainWindow.loadURL('app://itxinfei-im/index.html#/chat');
   } else {
     // 兜底：Vue 尚未构建时仍可打开静态原型，避免壳打不开
     mainWindow.loadFile(path.join(__dirname, '..', 'prototype', 'index.html'));

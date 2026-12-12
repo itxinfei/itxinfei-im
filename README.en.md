@@ -1,10 +1,10 @@
-# xfim · Xinfei IM
+# itxinfei-im · Xinfei IM
 
 [简体中文](README.md) · **English**
 
 <p>
-  <a href="https://gitee.com/itxinfei/xfim/stargazers"><img src="https://gitee.com/itxinfei/xfim/badge/star.svg?theme=gvp" alt="star"></a>
-  <a href="https://gitee.com/itxinfei/xfim/members"><img src="https://gitee.com/itxinfei/xfim/badge/fork.svg?theme=gvp" alt="fork"></a>
+  <a href="https://gitee.com/itxinfei/im/stargazers"><img src="https://gitee.com/itxinfei/im/badge/star.svg?theme=gvp" alt="star"></a>
+  <a href="https://gitee.com/itxinfei/im/members"><img src="https://gitee.com/itxinfei/im/badge/fork.svg?theme=gvp" alt="fork"></a>
   <img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="License">
   <img src="https://img.shields.io/badge/status-backend%20ready%20%2F%20UI%20prototype-yellow" alt="Status">
   <img src="https://img.shields.io/badge/business-IM%20%7C%20collaboration-important" alt="Business">
@@ -20,7 +20,7 @@ An IM plus collaboration server. Messaging and groups are the base; approvals, a
 
 Plenty of open-source IM stops at "it can send messages". Real workplace communication doesn't work that way: a single message routinely needs to pull people into an approval, book a meeting room, drop in a file, and add a voice note. Spread that across five systems and everyone ends up posting spreadsheets in a group chat instead.
 
-xfim starts from the opposite end — putting all of it in one context.
+itxinfei-im starts from the opposite end — putting all of it in one context.
 
 ## 1. Capabilities
 
@@ -57,13 +57,13 @@ Users, roles, menus, dictionaries, departments, scheduled jobs and code generati
 ## 2. Architecture
 
 ```
-xfim-admin        entry point, web layer
-xfim-im           business core: 66 controllers, domain model, WebSocket
-xfim-framework    security, interceptors, global config
-xfim-system       system management
-xfim-common       shared utilities
-xfim-quartz       scheduled jobs
-xfim-generator    code generation
+itxinfei-im-admin        entry point, web layer
+itxinfei-im-im           business core: 66 controllers, domain model, WebSocket
+itxinfei-im-framework    security, interceptors, global config
+itxinfei-im-system       system management
+itxinfei-im-common       shared utilities
+itxinfei-im-quartz       scheduled jobs
+itxinfei-im-generator    code generation
 ```
 
 Realtime messaging runs over WebSocket (`ImWebSocketEndpoint`); multiple instances broadcast through Redis pub/sub (`WebSocketRedisListenerConfig`). A single node handles a small team; scale out by adding nodes, no code change needed.
@@ -83,10 +83,10 @@ Realtime messaging runs over WebSocket (`ImWebSocketEndpoint`); multiple instanc
 
 ```bash
 mvn clean package -DskipTests
-java -jar xfim-admin/target/xfim-admin.jar
+java -jar itxinfei-im-admin/target/itxinfei-im-admin.jar
 ```
 
-Database and Redis are configured in `xfim-admin/src/main/resources/application.yml`; datasource details in `application-druid.yml`; schema scripts under `sql/`.
+Database and Redis are configured in `itxinfei-im-admin/src/main/resources/application.yml`; datasource details in `application-druid.yml`; schema scripts under `sql/`.
 
 ## 4. Status
 
@@ -107,7 +107,7 @@ Original code is under **AGPL-3.0** (OSI-approved). It is dual-licensed: free to
 
 ## 6. Provenance
 
-Built on RuoYi-Vue (MIT, Copyright (c) 2018 RuoYi). Package renamed from `com.ruoyi` to `com.itxinfei`, modules prefixed `xfim-`. RuoYi code retains its MIT license; see [NOTICE](NOTICE). The IM and collaboration modules are original work.
+Built on RuoYi-Vue (MIT, Copyright (c) 2018 RuoYi). Package renamed from `com.ruoyi` to `com.itxinfei`, modules prefixed `itxinfei-im-`. RuoYi code retains its MIT license; see [NOTICE](NOTICE). The IM and collaboration modules are original work.
 
 ## 7. Contact
 

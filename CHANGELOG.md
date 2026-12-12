@@ -39,7 +39,7 @@
 - feat(uniapp): TabBar 未读角标改按会话真实未读汇总；消息四档筛选与 DING 两页签空态分文案；资料页视频通话改为「暂未开放」明确提示
 - feat(P2.3): 用户域切换若依 SysUser 并下线 im_user
 - feat(P2.2): 迁移 IM controller/service/config 并切换若依认证
-- feat(P2.1): 新建 xfim-im 模块并迁移 IM 数据层（domain/dto/vo/mapper/XML）
+- feat(P2.1): 新建 itxinfei-im-im 模块并迁移 IM 数据层（domain/dto/vo/mapper/XML）
 - feat(P2.0): ORM 统一到 MyBatis-Plus（POC 定案）
 - 用户体系打通 - sys_user 扩展 IM 字段并迁移 im_user 数据
 
@@ -74,7 +74,7 @@
 - 品牌统一，README 改为心飞 IM
 - 许可协议由 MIT 调整为 BUSL-1.1，补 NOTICE 保留 RuoYi 归属
 - 静态原型页面纳入版本控制（禁止删除）
-- 项目改名 心飞IM(xfim) — 包名 com.itxinfei / 模块 xfim-* / 类名 Xfim*
+- 项目改名 心飞IM(itxinfei-im) — 包名 com.itxinfei / 模块 itxinfei-im-* / 类名 Xfim*
 - 若依基座 JDK 升级到 25
 - 迁移到 RuoYi-Vue 基座（Spring Boot 4.1.2）
 

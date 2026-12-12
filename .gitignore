@@ -67,7 +67,7 @@ nbdist/
 /back.log
 /back.err
 /back.out
-xfim-web/dev*.err
+itxinfei-im-web/dev*.err
 
 # 本地调试产物：截图、审计脚本、命令输出
 /.tmp/
@@ -75,32 +75,32 @@ xfim-web/dev*.err
 AGENTS.md.bak-*
 
 ######################################################################
-# 前端工程（xfim-web）
+# 前端工程（itxinfei-im-web）
 
-xfim-web/node_modules/
-xfim-web/dist/
+itxinfei-im-web/node_modules/
+itxinfei-im-web/dist/
 *.tsbuildinfo
 
 ######################################################################
-# 移动端工程（xfim-uniapp）
+# 移动端工程（itxinfei-im-uniapp）
 
-xfim-uniapp/node_modules/
-xfim-uniapp/dist/
-xfim-uniapp/unpackage/
-xfim-uniapp/h5-dev*.log
-xfim-uniapp/playwright-report/
-xfim-uniapp/test-results/
-xfim-uniapp/blob-report/
+itxinfei-im-uniapp/node_modules/
+itxinfei-im-uniapp/dist/
+itxinfei-im-uniapp/unpackage/
+itxinfei-im-uniapp/h5-dev*.log
+itxinfei-im-uniapp/playwright-report/
+itxinfei-im-uniapp/test-results/
+itxinfei-im-uniapp/blob-report/
 # 本地临时截图/审计脚本
-xfim-uniapp/scripts/adm-*.cjs
+itxinfei-im-uniapp/scripts/adm-*.cjs
 
 ######################################################################
-# 管理后台工程（xfim-admin-ui）
+# 管理后台工程（itxinfei-im-admin-ui）
 
-xfim-admin-ui/node_modules/
-xfim-admin-ui/dist/
-xfim-admin-ui/shots/
-xfim-admin-ui/scripts/shots/
+itxinfei-im-admin-ui/node_modules/
+itxinfei-im-admin-ui/dist/
+itxinfei-im-admin-ui/shots/
+itxinfei-im-admin-ui/scripts/shots/
 
 ### 本地环境变量 ###
 .env
