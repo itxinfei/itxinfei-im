@@ -24,7 +24,6 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <java.version>25</java.version>
-        <spring-boot.version>4.0.10</spring-boot.version>
         <mybatis-plus.version>3.5.18.1</mybatis-plus.version>
         <druid.version>1.2.28</druid.version>
         <pagehelper.boot.version>4.1.1</pagehelper.boot.version>
@@ -228,7 +227,6 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
-                <version>${spring-boot.version}</version>
             </plugin>
             <!-- 构建门禁：原由私有父 POM 提供，改为继承官方 parent 后在根 POM 显式声明 -->
             <plugin>
