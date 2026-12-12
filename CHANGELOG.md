@@ -74,7 +74,7 @@
 - 品牌统一，README 改为心飞 IM
 - 许可协议由 MIT 调整为 BUSL-1.1，补 NOTICE 保留 RuoYi 归属
 - 静态原型页面纳入版本控制（禁止删除）
-- 项目改名 心飞IM(itxinfei-im) — 包名 com.itxinfei / 模块 itxinfei-im-* / 类名 Xfim*
+- 项目改名 心飞IM(itxinfei-im) — 包名 com.itxinfei / 模块 itxinfei-im-* / 类名 Im*
 - 若依基座 JDK 升级到 25
 - 迁移到 RuoYi-Vue 基座（Spring Boot 4.1.2）
 

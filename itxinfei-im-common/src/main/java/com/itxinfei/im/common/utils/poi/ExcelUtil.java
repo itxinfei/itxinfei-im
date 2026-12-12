@@ -74,7 +74,7 @@ import com.itxinfei.im.common.annotation.Excel;
 import com.itxinfei.im.common.annotation.Excel.ColumnType;
 import com.itxinfei.im.common.annotation.Excel.Type;
 import com.itxinfei.im.common.annotation.Excels;
-import com.itxinfei.im.common.config.XfimConfig;
+import com.itxinfei.im.common.config.ImConfig;
 import com.itxinfei.im.common.core.domain.AjaxResult;
 import com.itxinfei.im.common.core.text.Convert;
 import com.itxinfei.im.common.exception.UtilException;
@@ -1621,7 +1621,7 @@ public class ExcelUtil<T>
      */
     public String getAbsoluteFile(String filename)
     {
-        String downloadPath = XfimConfig.getDownloadPath() + filename;
+        String downloadPath = ImConfig.getDownloadPath() + filename;
         File desc = new File(downloadPath);
         if (!desc.getParentFile().exists())
         {

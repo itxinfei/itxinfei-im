@@ -10,12 +10,12 @@ import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
  * @author itxinfei
  */
 @SpringBootApplication(exclude = { DataSourceAutoConfiguration.class })
-public class XfimApplication
+public class ImApplication
 {
     public static void main(String[] args)
     {
         // System.setProperty("spring.devtools.restart.enabled", "false");
-        SpringApplication.run(XfimApplication.class, args);
+        SpringApplication.run(ImApplication.class, args);
         System.out.println("(♥◠‿◠)ﾉﾞ  心飞IM启动成功   ლ(´ڡ`ლ)ﾞ  \n" +
                 " .-------.       ____     __        \n" +
                 " |  _ _   \\      \\   \\   /  /    \n" +

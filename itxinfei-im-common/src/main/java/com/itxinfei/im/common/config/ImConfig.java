@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @ConfigurationProperties(prefix = "itxinfei-im")
-public class XfimConfig
+public class ImConfig
 {
     /** 项目名称 */
     private String name;
@@ -67,7 +67,7 @@ public class XfimConfig
 
     public void setProfile(String profile)
     {
-        XfimConfig.profile = profile;
+        ImConfig.profile = profile;
     }
 
     public static boolean isAddressEnabled()
@@ -77,7 +77,7 @@ public class XfimConfig
 
     public void setAddressEnabled(boolean addressEnabled)
     {
-        XfimConfig.addressEnabled = addressEnabled;
+        ImConfig.addressEnabled = addressEnabled;
     }
 
     public static String getCaptchaType() {
@@ -85,7 +85,7 @@ public class XfimConfig
     }
 
     public void setCaptchaType(String captchaType) {
-        XfimConfig.captchaType = captchaType;
+        ImConfig.captchaType = captchaType;
     }
 
     /**
