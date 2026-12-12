@@ -13,7 +13,7 @@ const DIR = __dirname
 
 /** playwright 装在同仓库的 uniapp 工程里，缺 NODE_PATH 时自动补上 */
 if (!process.env.NODE_PATH) {
-  const cand = path.resolve(DIR, '../../xfim-uniapp/node_modules')
+  const cand = path.resolve(DIR, '../../itxinfei-im-uniapp/node_modules')
   if (fs.existsSync(cand)) process.env.NODE_PATH = cand
 }
 

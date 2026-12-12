@@ -32,11 +32,11 @@ const SHOTS = process.env.SHOTS || require('path').join(__dirname, 'shots')
   const errShort = (await page.locator('.err').innerText()).trim()
   ok('短密码由接口层拒绝', errShort.includes('至少 6 位'), errShort)
 
-  await page.locator('input').nth(1).fill('xfim@2026')
+  await page.locator('input').nth(1).fill('itxinfei-im@2026')
   await page.locator('.submit').click()
   await page.waitForURL('**/dashboard', { timeout: 8000 }).catch(() => {})
   ok('登录成功跳概览', page.url().endsWith('/dashboard'), page.url())
-  const token = await page.evaluate(() => localStorage.getItem('xfim-admin.token'))
+  const token = await page.evaluate(() => localStorage.getItem('itxinfei-im-admin.token'))
   ok('token 已写入 localStorage', !!token && token.startsWith('mock-'), token ? token.slice(0, 12) + '...' : 'null')
 
   /* ---------- 消息审计走接口层 ---------- */

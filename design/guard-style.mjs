@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url'
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
 const baselinePath = join(root, 'design', 'style-baseline.json')
-const projects = ['xfim-admin-ui', 'xfim-web', 'xfim-uniapp']
+const projects = ['itxinfei-im-admin-ui', 'itxinfei-im-web', 'itxinfei-im-uniapp']
 const glob = 'src/**/*.{vue,scss,css,ts}'
 
 function lint(project) {
