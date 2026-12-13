@@ -23,8 +23,8 @@
 </p>
 
 <p align="center">
-  <a href="https://gitee.com/itxinfei/im/stargazers"><img src="https://gitee.com/itxinfei/im/badge/star.svg?theme=gvp" alt="star"></a>
-  <a href="https://gitee.com/itxinfei/im/members"><img src="https://gitee.com/itxinfei/im/badge/fork.svg?theme=gvp" alt="fork"></a>
+  <a href="https://gitee.com/itxinfei/itxinfei-im/stargazers"><img src="https://gitee.com/itxinfei/itxinfei-im/badge/star.svg?theme=gvp" alt="star"></a>
+  <a href="https://gitee.com/itxinfei/itxinfei-im/members"><img src="https://gitee.com/itxinfei/itxinfei-im/badge/fork.svg?theme=gvp" alt="fork"></a>
   <img src="https://img.shields.io/badge/JDK-25-orange.svg" alt="jdk">
   <img src="https://img.shields.io/badge/Spring%20Boot-4.0.10-6DB33F.svg?logo=springboot&logoColor=white" alt="spring">
   <img src="https://img.shields.io/badge/WebSocket-realtime-4A90D9.svg?logo=websocket&logoColor=white" alt="ws">
@@ -43,7 +43,7 @@
   <a href="#三技术架构">架构</a> ·
   <a href="#四快速开始">快速开始</a> ·
   <a href="#七常见问题">常见问题</a> ·
-  <a href="https://gitee.com/itxinfei/im/releases">版本发布</a>
+  <a href="https://gitee.com/itxinfei/itxinfei-im/releases">版本发布</a>
 </p>
 
 ---
