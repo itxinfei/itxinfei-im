@@ -144,4 +144,17 @@
 
     </dependencies>
 
+    <build>
+        <plugins>
+            <!-- 公共库不参与 Boot repackage，否则 jar 变成 BOOT-INF 结构，其他模块无法作为依赖编译 -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <skip>true</skip>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
 </project>
