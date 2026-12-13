@@ -30,7 +30,7 @@ npm start
 
 ```powershell
 # 环境变量
-$env:XFIM_API_URL='http://192.168.20.88:8080'; npm start
+$env:ITXINFEI_IM_API_URL='http://192.168.20.88:8080'; npm start
 
 # 或命令行参数
 npm start -- --api=http://192.168.20.88:8080
