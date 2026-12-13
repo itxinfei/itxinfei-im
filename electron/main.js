@@ -32,7 +32,7 @@ const DEV_SERVER = 'http://localhost:5173';
 /** 后端地址：环境变量优先，其次 --api=http://host:port，默认本机 8080 */
 function readApiTarget() {
   const fromArg = process.argv.find((a) => a.startsWith('--api='))?.slice('--api='.length);
-  return (process.env.XFIM_API_URL || fromArg || 'http://localhost:8080').replace(/\/+$/, '');
+  return (process.env.ITXINFEI_IM_API_URL || fromArg || 'http://localhost:8080').replace(/\/+$/, '');
 }
 const API_TARGET = readApiTarget();
 
@@ -47,7 +47,7 @@ function isApiPath(pathname) {
 
 /**
  * app:// 页面里的 fetch('/login') 会落到 app://itxinfei-im/login，找不到文件。
- * 这里把后端接口同源代理到 XFIM_API_URL，既修掉 404，也避免 app:// 跨域 CORS。
+ * 这里把后端接口同源代理到 ITXINFEI_IM_API_URL，既修掉 404，也避免 app:// 跨域 CORS。
  */
 async function proxyApi(request, url) {
   const target = API_TARGET + url.pathname + url.search;
