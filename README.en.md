@@ -3,8 +3,8 @@
 [简体中文](README.md) · **English**
 
 <p>
-  <a href="https://gitee.com/itxinfei/im/stargazers"><img src="https://gitee.com/itxinfei/im/badge/star.svg?theme=gvp" alt="star"></a>
-  <a href="https://gitee.com/itxinfei/im/members"><img src="https://gitee.com/itxinfei/im/badge/fork.svg?theme=gvp" alt="fork"></a>
+  <a href="https://gitee.com/itxinfei/itxinfei-im/stargazers"><img src="https://gitee.com/itxinfei/itxinfei-im/badge/star.svg?theme=gvp" alt="star"></a>
+  <a href="https://gitee.com/itxinfei/itxinfei-im/members"><img src="https://gitee.com/itxinfei/itxinfei-im/badge/fork.svg?theme=gvp" alt="fork"></a>
   <img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="License">
   <img src="https://img.shields.io/badge/status-backend%20ready%20%2F%20UI%20prototype-yellow" alt="Status">
   <img src="https://img.shields.io/badge/business-IM%20%7C%20collaboration-important" alt="Business">
