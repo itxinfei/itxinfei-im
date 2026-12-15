@@ -16,10 +16,10 @@
 
 <p align="center">
   <b>Cloudflare</b>　
-  <a href="https://itxinfei-im.pages.dev/itxinfei-im/"><b>🌐 官网</b></a> ·
-  <a href="https://itxinfei-im.pages.dev/itxinfei-im/demo/admin/"><b>🖥 后台演示</b></a> ·
-  <a href="https://itxinfei-im.pages.dev/itxinfei-im/demo/app/"><b>📱 移动端</b></a> ·
-  <a href="https://itxinfei-im.pages.dev/itxinfei-im/demo/desktop/"><b>💻 桌面端</b></a>
+  <a href="https://itxinfei-im.pages.dev/"><b>🌐 官网</b></a> ·
+  <a href="https://itxinfei-im.pages.dev/demo/admin/"><b>🖥 后台演示</b></a> ·
+  <a href="https://itxinfei-im.pages.dev/demo/app/"><b>📱 移动端</b></a> ·
+  <a href="https://itxinfei-im.pages.dev/demo/desktop/"><b>💻 桌面端</b></a>
 </p>
 
 <p align="center">
@@ -55,6 +55,15 @@
 市面上做 IM 的开源方案不少，多数停在"能发消息"就收工了。真实的企业沟通不是这样的：一条消息经常要把人拉进一个审批、约一个会议室、扔一个文件进去、再补一句语音说明。这些动作散在五个系统里，最后所有人都回到微信群里发 Excel。
 
 itxinfei-im 的出发点就是把它们塞进同一个上下文。后端目前铺开 66 个控制器。
+
+## 60 秒看懂：痛点 → 系统怎么解
+
+| 你关心的 | itxinfei-im 怎么解 |
+| --- | --- |
+| 消息、审批、考勤、云盘、会议散在五个系统 | 塞进同一个上下文，一条消息可拉起审批、约会议、挂文件 |
+| 团队沟通最后都回到群里发 Excel | 审批、汇报、考勤在 IM 上下文里直接完成 |
+| 实时消息多实例部署难扩展 | WebSocket + Redis 订阅广播，加节点即可横向扩 |
+| 企业要自托管、不想按连接数付费 | 开源服务端，自己部署，无连接数授权 |
 
 ## 二、能力矩阵
 
@@ -138,6 +147,14 @@ itxinfei-im/
 
 > 版本基线（2026-11-24 冻结）：后端 Spring Boot **4.0.10** / JDK 25。**禁止回退到 4.1.1/4.1.2**，也禁止擅自改到 4.2.x（4.2.0 刚 GA、Spring Cloud 2026.0 仍 RC）。详细基线见 docs/需求文档/21-前后端组件与技术锁定清单.md §2.1（该 docs/ 目录当前未纳入版本库）。
 
+## 关键数字
+
+以下数字来自本 README 结构描述与技术栈表，可核对（结构统计，非压测数据）：
+
+- 业务核心 **66 个控制器**
+- **7** 个后端模块（admin / im / framework / system / common / quartz / generator）
+- 实时通道 **WebSocket** + **Redis** 广播；技术基线 **Spring Boot 4.0.10 / JDK 25**
+
 ## 四、快速开始
 
 1. 准备 JDK 25、MySQL 8、Redis
@@ -195,6 +212,13 @@ Redis 广播没生效。`WebSocketRedisListenerConfig` 依赖 Redis 的发布订
 - **M4**：音视频增强、AI 能力落地
 
 没有具体日期。这是个副业项目，排期按空闲时间走，写死时间只会变成空头承诺。
+
+## 边界与限制
+
+- 在线演示为 mock 数据；音视频会议、云盘等能力依赖外部服务与配置，仓库不含真实密钥。
+- 未附压测报告与性能数字；上文数字是结构统计，不是并发/承载能力数据。
+- 这是副业项目，排期按空闲时间走（见路线图），不承诺交付日期。
+- 项目用于学习与二次开发参考，生产部署前需自行完成安全审计。
 
 ## 九、参与贡献
 
