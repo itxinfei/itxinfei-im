@@ -213,6 +213,52 @@ Redis 广播没生效。`WebSocketRedisListenerConfig` 依赖 Redis 的发布订
 
 没有具体日期。这是个副业项目，排期按空闲时间走，写死时间只会变成空头承诺。
 
+## 界面截图
+
+> 以下为仓库自带在线演示站（`docs/demo/`，静态演示数据，不对接真实后端）的真实运行截图，2026-12-15 用 Chrome 实拍，未做修饰。
+
+<div align="center">
+<img src="docs/screenshots/demo-admin-01.png" alt="管理后台 · 工作台" width="100%">
+</div>
+
+<p align="center"><sub>管理后台 · 工作台</sub></p>
+
+<div align="center">
+<img src="docs/screenshots/demo-admin-02.png" alt="管理后台 · 用户管理" width="100%">
+</div>
+
+<p align="center"><sub>管理后台 · 用户管理</sub></p>
+
+<div align="center">
+<img src="docs/screenshots/demo-admin-03.png" alt="管理后台 · 群组管理" width="100%">
+</div>
+
+<p align="center"><sub>管理后台 · 群组管理</sub></p>
+
+<div align="center">
+<img src="docs/screenshots/demo-admin-04.png" alt="管理后台 · 内容安全" width="100%">
+</div>
+
+<p align="center"><sub>管理后台 · 内容安全</sub></p>
+
+<div align="center">
+<img src="docs/site/shots/admin.png" alt="配置中心" width="100%">
+</div>
+
+<p align="center"><sub>配置中心</sub></p>
+
+<div align="center">
+<img src="docs/site/shots/workbench.png" alt="工作台" width="100%">
+</div>
+
+<p align="center"><sub>工作台</sub></p>
+
+<div align="center">
+<img src="docs/site/shots/calendar.png" alt="日程" width="100%">
+</div>
+
+<p align="center"><sub>日程</sub></p>
+
 ## 边界与限制
 
 - 在线演示为 mock 数据；音视频会议、云盘等能力依赖外部服务与配置，仓库不含真实密钥。
