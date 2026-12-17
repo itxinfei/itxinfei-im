@@ -1,10 +1,11 @@
+<p align="center"><img src="docs/brand/banner.png" alt="心飞 IM · ITXINFEI IM" width="100%"/></p>
+
+<h1 align="center">心飞 IM</h1>
+
 <p align="center">
-  <img src="docs/brand/banner.png" alt="心飞 IM · XINFEI IM" width="100%">
+  <b>一套 IM 加协同办公的服务端：消息、审批、考勤、云盘、会议在同一个上下文里</b><br/>
+  基于 RuoYi-Vue 二次开发，后端 Spring Boot 4.0.10 / JDK 25；自有 IM 与协同办公模块以 AGPL-3.0 双许可发布
 </p>
-
-<h1 align="center">心飞 IM · itxinfei-im</h1>
-
-<h4 align="center">一套 IM 加协同办公的服务端 —— 消息、审批、考勤、云盘、会议，在同一个上下文里</h4>
 
 <p align="center">
   <b>GitHub Pages</b>　
@@ -23,19 +24,25 @@
 </p>
 
 <p align="center">
-  <a href="https://gitee.com/itxinfei/itxinfei-im/stargazers"><img src="https://gitee.com/itxinfei/itxinfei-im/badge/star.svg?theme=gvp" alt="star"></a>
-  <a href="https://gitee.com/itxinfei/itxinfei-im/members"><img src="https://gitee.com/itxinfei/itxinfei-im/badge/fork.svg?theme=gvp" alt="fork"></a>
-  <img src="https://img.shields.io/badge/JDK-25-orange.svg" alt="jdk">
-  <img src="https://img.shields.io/badge/Spring%20Boot-4.0.10-6DB33F.svg?logo=springboot&logoColor=white" alt="spring">
-  <img src="https://img.shields.io/badge/WebSocket-realtime-4A90D9.svg?logo=websocket&logoColor=white" alt="ws">
-  <img src="https://img.shields.io/badge/Redis-broadcast-DC382D.svg?logo=redis&logoColor=white" alt="redis">
-  <img src="https://img.shields.io/badge/%E4%B8%9A%E5%8A%A1-IM%20%7C%20%E5%8D%8F%E5%90%8C%E5%8A%9E%E5%85%AC-important.svg" alt="business">
-  <img src="https://img.shields.io/badge/license-AGPL--3.0-blue.svg" alt="license">
+  <a href="https://gitee.com/itxinfei/itxinfei-im" target="_blank">Gitee</a> ·
+  <a href="https://github.com/itxinfei/itxinfei-im" target="_blank">GitHub</a> ·
+  <a href="https://gitee.com/itxinfei/itxinfei-im/releases">版本发布</a>
 </p>
 
 <p align="center">
-  <b>简体中文</b> · <a href="README.en.md">English</a>
+  <a href="https://gitee.com/itxinfei/itxinfei-im/stargazers"><img src="https://gitee.com/itxinfei/itxinfei-im/badge/star.svg?theme=gvp" alt="star"></a>
+  <a href="https://gitee.com/itxinfei/itxinfei-im/members"><img src="https://gitee.com/itxinfei/itxinfei-im/badge/fork.svg?theme=gvp" alt="fork"></a>
 </p>
+
+<p align="center">
+  <img src="docs/badges/jdk.svg" alt="Java 25"/>
+  <img src="docs/badges/spring-boot.svg" alt="Spring Boot 4.0.10"/>
+  <img src="https://img.shields.io/badge/license-AGPL--3.0-blue.svg" alt="License AGPL-3.0"/>
+</p>
+
+<p align="center"><b>简体中文</b> · <a href="README.en.md">English</a></p>
+
+<p align="center"><sub>演示站为静态 mock 数据，不对接真实后端；入口访问码 <code>itxinfei</code>（Cloudflare 与 GitHub Pages 一致），演示账号 <code>admin / 123456</code> 已预填。完整后端需按「快速开始」本地部署；桌面端为 Electron 外壳、加载 Web 前端。GitHub Pages 为备用镜像。</sub></p>
 
 <p align="center">
   <a href="#一这是什么">这是什么</a> ·
