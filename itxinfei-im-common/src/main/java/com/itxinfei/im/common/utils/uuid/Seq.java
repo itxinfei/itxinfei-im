@@ -5,7 +5,7 @@ import com.itxinfei.im.common.utils.DateUtils;
 import com.itxinfei.im.common.utils.StringUtils;
 
 /**
- * @author itxinfei 序列生成类
+ * @author itxinfei
  */
 public class Seq
 {
