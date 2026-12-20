@@ -209,6 +209,19 @@ npm start
 - [README.en.md](README.en.md)：English README；[CHANGELOG.md](CHANGELOG.md)：版本变更。
 - 仓库：[Gitee](https://gitee.com/itxinfei/itxinfei-im) · [GitHub](https://github.com/itxinfei/itxinfei-im) · [Releases](https://gitee.com/itxinfei/itxinfei-im/releases)。
 
+- [17-接口与入口清单.md](docs/17-接口与入口清单.md)
+- [33-API接口设计.md](docs/33-API接口设计.md)
+- [50-部署指南.md](docs/50-部署指南.md)
+- [77-虚拟机中间件部署实测.md](docs/77-虚拟机中间件部署实测.md)
+- [java-api-optimization-report.md](docs/java-api-optimization-report.md)
+- [01-系统上下文与部署架构.md](docs/架构设计/01-系统上下文与部署架构.md)
+- [06-RESTful-API设计.md](docs/架构设计/06-RESTful-API设计.md)
+- [10-Docker部署与DevOps.md](docs/架构设计/10-Docker部署与DevOps.md)
+- [12-API完整请求响应JSON示例.md](docs/架构设计/12-API完整请求响应JSON示例.md)
+- [16-部署与环境搭建.md](docs/需求文档/16-部署与环境搭建.md)
+- [24-RESTful_API_端点清单.md](docs/需求文档/24-RESTful_API_端点清单.md)
+- [26-信创部署验证清单.md](docs/需求文档/26-信创部署验证清单.md)
+
 ## 边界与限制
 
 - **演示为静态 mock**：IM 实时消息、群组、会议、云盘、审批流等在演示站均由模拟数据驱动；真实能力需部署后端、MySQL / Redis / RabbitMQ / ES / RustFS 等中间件并完成客户端联调。
