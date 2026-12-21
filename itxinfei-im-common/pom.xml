@@ -47,16 +47,10 @@
             <artifactId>mybatis-plus-jsqlparser-5.2</artifactId>
         </dependency>
 
-        <!-- PageHelper：若依既有分页机制，与 MP 共存；排除其传递的原生 starter，避免双 SqlSessionFactory -->
+        <!-- PageHelper：若依既有分页机制，规范改用纯库（拦截器在 MybatisPlusConfig 手动注册） -->
         <dependency>
             <groupId>com.github.pagehelper</groupId>
-            <artifactId>pagehelper-spring-boot-starter</artifactId>
-            <exclusions>
-                <exclusion>
-                    <groupId>org.mybatis.spring.boot</groupId>
-                    <artifactId>mybatis-spring-boot-starter</artifactId>
-                </exclusion>
-            </exclusions>
+            <artifactId>pagehelper</artifactId>
         </dependency>
 
         <!-- 自定义验证注解 -->

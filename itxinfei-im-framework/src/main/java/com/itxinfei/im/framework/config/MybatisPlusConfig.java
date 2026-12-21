@@ -4,7 +4,9 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Properties;
 import javax.sql.DataSource;
+import com.github.pagehelper.PageInterceptor;
 import com.baomidou.mybatisplus.annotation.DbType;
 import com.baomidou.mybatisplus.core.config.GlobalConfig;
 import com.baomidou.mybatisplus.core.injector.DefaultSqlInjector;
@@ -69,7 +71,8 @@ public class MybatisPlusConfig
         MybatisSqlSessionFactoryBean factory = new MybatisSqlSessionFactoryBean();
         factory.setDataSource(dataSource);
         factory.setGlobalConfig(globalConfig);
-        factory.setPlugins(interceptor);
+        // MP 拦截器负责 IPage 分页；PageHelper 拦截器负责若依既有的 PageHelper.startPage/orderBy 链路，两者并存
+        factory.setPlugins(interceptor, buildPageHelperInterceptor());
 
         String typeAliasesPackage = env.getProperty("mybatis-plus.type-aliases-package");
         if (StringUtils.hasText(typeAliasesPackage))
@@ -89,6 +92,22 @@ public class MybatisPlusConfig
             factory.setConfigLocation(new DefaultResourceLoader().getResource(configLocation));
         }
         return factory;
+    }
+
+    /**
+     * PageHelper 分页拦截器：规范禁用 pagehelper-spring-boot-starter，改为手动注册。
+     * 属性与若依默认口径一致，可由 application.yml 的 pagehelper.* 覆盖。
+     */
+    private org.apache.ibatis.plugin.Interceptor buildPageHelperInterceptor()
+    {
+        PageInterceptor interceptor = new PageInterceptor();
+        Properties props = new Properties();
+        props.setProperty("helperDialect", env.getProperty("pagehelper.helperDialect", "mysql"));
+        props.setProperty("reasonable", env.getProperty("pagehelper.reasonable", "true"));
+        props.setProperty("supportMethodsArguments", env.getProperty("pagehelper.supportMethodsArguments", "false"));
+        props.setProperty("params", env.getProperty("pagehelper.params", "count=countSql"));
+        interceptor.setProperties(props);
+        return interceptor;
     }
 
     /**

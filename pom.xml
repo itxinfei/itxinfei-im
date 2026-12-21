@@ -26,7 +26,7 @@
         <java.version>25</java.version>
         <mybatis-plus.version>3.5.18.1</mybatis-plus.version>
         <druid.version>1.2.28</druid.version>
-        <pagehelper.boot.version>4.1.1</pagehelper.boot.version>
+        <pagehelper.version>6.1.1</pagehelper.version>
         <yauaa.version>8.3.0</yauaa.version>
         <kaptcha.version>2.3.3</kaptcha.version>
         <fastjson.version>2.0.66</fastjson.version>
@@ -85,11 +85,11 @@
                 <version>${mybatis-plus.version}</version>
             </dependency>
 
-            <!-- PageHelper：若依既有分页机制（与 MP 共存） -->
+            <!-- PageHelper：若依既有分页机制（与 MP 共存），规范只用纯库 -->
             <dependency>
                 <groupId>com.github.pagehelper</groupId>
-                <artifactId>pagehelper-spring-boot-starter</artifactId>
-                <version>${pagehelper.boot.version}</version>
+                <artifactId>pagehelper</artifactId>
+                <version>${pagehelper.version}</version>
             </dependency>
 
             <!-- 获取系统信息 -->
