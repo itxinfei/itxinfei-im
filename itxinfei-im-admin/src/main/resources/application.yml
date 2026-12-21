@@ -118,7 +118,7 @@ token:
   # 令牌自定义标识
   header: Authorization
   # 令牌密钥
-  secret: abcdefghijklmnopqrstuvwxyz
+  secret: ${JWT_SECRET:please-change-me-32bytes-min}
   # 令牌有效期（默认30分钟）
   expireTime: 30
 
@@ -174,8 +174,8 @@ file:
     type: ${FILE_STORAGE_TYPE:minio}
     minio:
       endpoint: http://192.168.20.88:9000
-      access-key: minioadmin
-      secret-key: itxinfei123
+      access-key: ${MINIO_ACCESS_KEY:change-me}
+      secret-key: ${MINIO_SECRET_KEY:change-me}
       bucket: itxinfei-im
       # 浏览器可直连的地址，留空则复用 endpoint
       public-endpoint: http://192.168.20.88:9000
@@ -251,7 +251,7 @@ im:
     neo4j:
       uri: ${NEO4J_URI:bolt://192.168.20.88:7687}
       username: neo4j
-      password: ${NEO4J_PASSWORD:itxinfei123}
+      password: ${NEO4J_PASSWORD:change-me}
       enabled: false
     influx:
       url: ${INFLUX_URL:http://192.168.20.88:8181}
