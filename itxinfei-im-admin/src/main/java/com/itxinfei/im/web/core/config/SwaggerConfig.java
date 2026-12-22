@@ -21,7 +21,7 @@ public class SwaggerConfig
 {
     /** 系统基础配置 */
     @Autowired
-    private ImConfig xfimConfig;
+    private ImConfig itxinfeiImConfig;
     
     /**
      * 自定义的 OpenAPI 对象
@@ -57,8 +57,8 @@ public class SwaggerConfig
             // 描述
             .description("描述：用于管理集团旗下公司的人员信息,具体包括XXX,XXX模块...")
             // 作者信息
-            .contact(new Contact().name(xfimConfig.getName()))
+            .contact(new Contact().name(itxinfeiImConfig.getName()))
             // 版本
-            .version("版本号:" + xfimConfig.getVersion());
+            .version("版本号:" + itxinfeiImConfig.getVersion());
     }
 }

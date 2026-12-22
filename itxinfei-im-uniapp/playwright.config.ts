@@ -19,7 +19,7 @@ export default defineConfig({
     ['html', { outputFolder: 'playwright-report', open: 'never' }],
   ],
   use: {
-    baseURL: process.env.XFIM_BASE ?? 'http://127.0.0.1:5175',
+    baseURL: process.env.ITXINFEI_IM_BASE ?? 'http://127.0.0.1:5175',
     channel: 'chrome',
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 2,
@@ -30,8 +30,8 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
   },
-  // 默认跑 dev 源码；设置 XFIM_BASE 时改为验证已构建的 dist 产物
-  webServer: process.env.XFIM_BASE
+  // 默认跑 dev 源码；设置 ITXINFEI_IM_BASE 时改为验证已构建的 dist 产物
+  webServer: process.env.ITXINFEI_IM_BASE
     ? {
         command: 'node scripts/serve-dist.mjs 5176',
         url: 'http://127.0.0.1:5176',

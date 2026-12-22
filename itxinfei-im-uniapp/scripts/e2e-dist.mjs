@@ -26,7 +26,7 @@ try {
   await run('npm', ['run', 'build:h5'])
   console.log('② 对 dist 跑 e2e …')
   await run('npx', ['playwright', 'test', ...process.argv.slice(2)], {
-    XFIM_BASE: 'http://127.0.0.1:5176',
+    ITXINFEI_IM_BASE: 'http://127.0.0.1:5176',
   })
 } catch (e) {
   console.error(String(e.message ?? e))

@@ -203,7 +203,7 @@ function confirmQuit() {
 
 /* 「添加」不再是空提示：生成邀请码并复制，用户能直接发给同事 */
 function invite() {
-  const code = `XFIM-${id.value}-8K2M9Q`
+  const code = `ITXINFEI-${id.value}-8K2M9Q`
   uni.setClipboardData({
     data: `邀请你加入「${groupName.value}」，邀请码：${code}`,
     success: () => showToast({ title: '邀请码已复制', icon: 'success' }),
