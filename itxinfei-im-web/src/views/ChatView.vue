@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useStore } from 'vuex'
+import { useUiStore } from '@/store'
 import DAvatar from '@/components/base/DAvatar.vue'
 import DButton from '@/components/base/DButton.vue'
 import DModal from '@/components/base/DModal.vue'
@@ -13,15 +13,14 @@ import { messagesOf, sessions as seedSessions, TODAY, type ChatMessage, type Ses
 import { USE_MOCK, authApi, chatApi, contactApi, dingApi, fileApi, fileKindOfName, mapMessage, mentionApi, realtime, type CreateConversationInput, type MentionItem, type MentionableUser, type RealtimeStatus } from '@/api'
 import { getToken, UploadCanceledError } from '@/api/http'
 import type { DingItem, ConversationMember } from '@/api/types'
-import type { RootState } from '@/store'
 import { pendingSessionId, rememberSessionMeta, setCurrentUserId } from '@/realtime/desktopNotification'
 import { setUnreadTotal } from '@/realtime/unread'
 
-const store = useStore<RootState>()
+const uiStore = useUiStore()
 const route = useRoute()
 const router = useRouter()
 
-const activeId = computed(() => store.state.ui.activeSessionId)
+const activeId = computed(() => uiStore.activeSessionId)
 /** 稍后处理只在本机持久化：清缓存/换设备会丢，但不影响后端会话本身 */
 const SNOOZE_KEY = 'itxinfei-im.snooze'
 const SNOOZE_MS = 60 * 60 * 1000
@@ -163,7 +162,7 @@ async function refreshSessions(): Promise<void> {
     sessionList.value = list
     rememberSessionMeta(list)
     if (!list.some((s) => s.id === activeId.value)) {
-      store.commit('ui/SET_ACTIVE_SESSION', list[0].id)
+      uiStore.setActiveSession(list[0].id)
     }
   } catch (e) {
     console.warn('[chat] 刷新会话列表失败', e)
@@ -1050,7 +1049,7 @@ function select(id: string) {
     delete s.snoozeUntil
     persistSnooze()
   }
-  store.commit('ui/SET_ACTIVE_SESSION', id)
+  uiStore.setActiveSession(id)
 }
 
 /** 置顶：本地先切，接口失败回滚（pinned 分组由 computed 自动重排） */

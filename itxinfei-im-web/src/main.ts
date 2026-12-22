@@ -2,7 +2,7 @@ import { createApp } from 'vue'
 
 import App from './App.vue'
 import router from './router'
-import store from './store'
+import { createPinia } from 'pinia'
 import '@/styles/global.css'
 
 /**
@@ -13,7 +13,7 @@ import '@/styles/global.css'
 const app = createApp(App)
 
 app.use(router)
-app.use(store)
+app.use(createPinia())
 
 // Electron 壳：窗口有系统按钮覆盖层，页面右上角要留出安全区
 if ((window as unknown as { electronAPI?: unknown }).electronAPI) {

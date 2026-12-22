@@ -1,15 +1,13 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { useStore } from 'vuex'
+import { useUiStore } from '@/store'
 import DAvatar from '@/components/base/DAvatar.vue'
 import DButton from '@/components/base/DButton.vue'
 import DIcon from '@/components/base/DIcon.vue'
 import { COMPANY, DEPARTMENTS, MY_GROUPS, type Department, type Person } from '@/mock/org'
 import { sessions } from '@/mock'
 import { USE_MOCK, chatApi, contactApi } from '@/api'
-import type { RootState } from '@/store'
-
 type Tab = 'org' | 'groups'
 type GroupCard = (typeof MY_GROUPS)[number]
 const tab = ref<Tab>('org')
@@ -81,11 +79,11 @@ function selectGroup(g: GroupCard) {
 
 /* 群组卡片 → 直接进入会话 */
 const router = useRouter()
-const store = useStore<RootState>()
+const uiStore = useUiStore()
 
 function enterGroup(name: string) {
   const s = sessions.find((x) => x.name === name)
-  if (s) store.commit('ui/SET_ACTIVE_SESSION', s.id)
+  if (s) uiStore.setActiveSession(s.id)
   router.push('/chat')
 }
 
@@ -120,7 +118,7 @@ async function messagePerson(person: Person): Promise<void> {
       const created = await chatApi.create({ type: 'PRIVATE', targetId: person.id })
       sessionId = created.id
     }
-    store.commit('ui/SET_ACTIVE_SESSION', sessionId)
+    uiStore.setActiveSession(sessionId)
     router.push('/chat')
   } catch (e) {
     console.warn('[contacts] 发起会话失败', e)
