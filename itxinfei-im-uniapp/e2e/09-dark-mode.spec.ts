@@ -149,7 +149,7 @@ test.describe('深色模式 · 旧版本键迁移', () => {
 
     await app.page.evaluate(() => {
       localStorage.clear()
-      localStorage.setItem('xf-theme-dark', '1') // 上一版用户手动打开的深色
+      localStorage.setItem('itxinfei-theme-dark', '1') // 上一版用户手动打开的深色
     })
     await app.page.reload({ waitUntil: 'networkidle' })
     await app.page.waitForSelector('.row', { timeout: 15000 })
@@ -162,8 +162,8 @@ test.describe('深色模式 · 旧版本键迁移', () => {
     await expect(sw(app, '深色模式'), '迁移后深色开关应为开').toHaveClass(/x-switch--on/)
 
     const stored = await app.page.evaluate(() => ({
-      mode: localStorage.getItem('xf-theme-mode'),
-      legacy: localStorage.getItem('xf-theme-dark'),
+      mode: localStorage.getItem('itxinfei-theme-mode'),
+      legacy: localStorage.getItem('itxinfei-theme-dark'),
     }))
     expect(stored.mode, '新键应写入 dark').toBe('dark')
     expect(stored.legacy, '旧键迁移后应被删除').toBeNull()
@@ -175,7 +175,7 @@ test.describe('深色模式 · 旧版本键迁移', () => {
 
     await app.page.evaluate(() => {
       localStorage.clear()
-      localStorage.setItem('xf-theme-dark', '0') // 上一版用户明确没开深色
+      localStorage.setItem('itxinfei-theme-dark', '0') // 上一版用户明确没开深色
     })
     await app.page.reload({ waitUntil: 'networkidle' })
     await app.page.waitForSelector('.row', { timeout: 15000 })
@@ -183,7 +183,7 @@ test.describe('深色模式 · 旧版本键迁移', () => {
 
     expect(await rootClass(app), '系统暗色下也不能把用户选的亮色改掉').not.toContain('xf-app--dark')
     expect(await css(app.page, '.xf-app', 'background-color')).toBe(BG_BODY_LIGHT)
-    expect(await app.page.evaluate(() => localStorage.getItem('xf-theme-mode'))).toBe('light')
+    expect(await app.page.evaluate(() => localStorage.getItem('itxinfei-theme-mode'))).toBe('light')
   })
 })
 
@@ -199,7 +199,7 @@ test.describe('深色模式 · 首帧底色', () => {
     await openPrefs(app)
     await app.page.evaluate(() => {
       localStorage.clear()
-      localStorage.setItem('xf-theme-mode', 'dark')
+      localStorage.setItem('itxinfei-theme-mode', 'dark')
     })
     await app.page.reload({ waitUntil: 'domcontentloaded' })
 
@@ -214,7 +214,7 @@ test.describe('深色模式 · 首帧底色', () => {
     await openPrefs(app)
     await app.page.evaluate(() => {
       localStorage.clear()
-      localStorage.setItem('xf-theme-dark', '1')
+      localStorage.setItem('itxinfei-theme-dark', '1')
     })
     await app.page.reload({ waitUntil: 'domcontentloaded' })
 

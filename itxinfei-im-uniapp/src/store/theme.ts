@@ -10,10 +10,10 @@ import { computed, ref } from 'vue'
 
 export type ThemeMode = 'light' | 'dark' | 'system'
 
-const KEY = 'xf-theme-mode'
+const KEY = 'itxinfei-theme-mode'
 
 /** 旧版本只有「深色模式」一个布尔开关，读写的是 '1' / '0' */
-const LEGACY_KEY = 'xf-theme-dark'
+const LEGACY_KEY = 'itxinfei-theme-dark'
 
 /** 用户选择，默认跟随系统 */
 export const mode = ref<ThemeMode>('system')

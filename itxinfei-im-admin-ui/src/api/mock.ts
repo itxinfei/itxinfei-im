@@ -788,25 +788,25 @@ const mockApiRaw = {
 }
 
 /* ---------------- 故障注入（仅开发环境生效） -------------
-   验错误态用的开关：`localStorage.xf_fail = 'all'` 或写具体方法名
-   （如 `'userList,mailList'`），地址栏也认 `?xf_fail=all`。
+   验错误态用的开关：`localStorage.itxinfei_fail = 'all'` 或写具体方法名
+   （如 `'userList,mailList'`），地址栏也认 `?itxinfei_fail=all`。
    命中的 mock 方法直接抛「接口异常」，页面必须给出错误态 + 重试，不许白屏。
    生产构建里 faultList() 恒为空，这段代码等于不存在。 */
 function faultList(): string[] {
   if (!import.meta.env.DEV) return []
-  const spec = new URLSearchParams(location.search).get('xf_fail') ?? localStorage.getItem('xf_fail') ?? ''
+  const spec = new URLSearchParams(location.search).get('itxinfei_fail') ?? localStorage.getItem('itxinfei_fail') ?? ''
   return spec
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean)
 }
 
-/* 数据量注入（仅 DEV）：`localStorage.xf_rows = 200` 就把列表类返回值撑到 200 条，
+/* 数据量注入（仅 DEV）：`localStorage.itxinfei_rows = 200` 就把列表类返回值撑到 200 条，
    用来验「超多数据」下表头吸顶、横向滚动、分页器页码折叠。
    克隆出来的行 id 加后缀，避免 Vue 的 key 重复；非数组或没有 id 的返回值原样放过。 */
 function rowTarget(): number {
   if (!import.meta.env.DEV) return 0
-  return Number(localStorage.getItem('xf_rows') ?? 0) || 0
+  return Number(localStorage.getItem('itxinfei_rows') ?? 0) || 0
 }
 
 /** 只有「列表」类接口能被撑大；组织树（orgTree）被撑大只会长出重复的根部门 */
