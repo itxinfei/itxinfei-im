@@ -19,7 +19,7 @@
   },
   "devDependencies": {
     "electron": "45.5.0",
-    "electron-builder": "^26.0.12"
+    "electron-builder": "26.0.12"
   },
   "build": {
     "appId": "com.itxinfei.im",
