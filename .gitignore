@@ -50,9 +50,8 @@ nbdist/
 !*/build/*.html
 !*/build/*.xml
 
-# 迁移备份与临时基座
+# 迁移备份
 /archive/
-/.ruoyi-base/
 
 # 本地资料（文件留在工作区，不入库、不上传）
 /prototype/
