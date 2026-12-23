@@ -288,7 +288,7 @@ public class ImGroupController {
         String nonce = UUID.randomUUID().toString().replace("-", "").substring(0, 16);
         long expireTime = System.currentTimeMillis() + 24 * 60 * 60 * 1000; // 24小时过期
         String sign = generateQrCodeSign(id, nonce, expireTime);
-        String qrContent = String.format("ruoyi-im://join-group?g=%d&n=%s&e=%d&s=%s", id, nonce, expireTime, sign);
+        String qrContent = String.format("itxinfei-im://join-group?g=%d&n=%s&e=%d&s=%s", id, nonce, expireTime, sign);
         
         try {
             QRCodeWriter qrCodeWriter = new QRCodeWriter();
@@ -312,7 +312,7 @@ public class ImGroupController {
     private String generateQrCodeSign(Long groupId, String nonce, long expireTime) {
         try {
             // 使用固定的签名密钥（实际项目中应该从配置中读取）
-            String secret = "ruoyi-im-qrcode-secret-key-2026";
+            String secret = "itxinfei-im-qrcode-secret-key-2026";
             String data = groupId + nonce + expireTime;
             
             Mac mac = Mac.getInstance("HmacSHA256");
@@ -343,7 +343,7 @@ public class ImGroupController {
             }
             
             // 使用固定的签名密钥（实际项目中应该从配置中读取）
-            String secret = "ruoyi-im-qrcode-secret-key-2026";
+            String secret = "itxinfei-im-qrcode-secret-key-2026";
             String data = groupId + nonce + expireTime;
             
             Mac mac = Mac.getInstance("HmacSHA256");

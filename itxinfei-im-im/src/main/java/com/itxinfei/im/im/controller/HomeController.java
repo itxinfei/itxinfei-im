@@ -22,7 +22,7 @@ import java.util.Map;
 @RequestMapping("/")
 public class HomeController {
 
-    @Value("${spring.application.name:ruoyi-im-api}")
+    @Value("${spring.application.name:itxinfei-im-api}")
     private String applicationName;
 
     @Value("${app.env:prod}")
@@ -45,9 +45,9 @@ public class HomeController {
         homeInfo.put("applicationName", applicationName);
         homeInfo.put("environment", environment);
         homeInfo.put("securityEnabled", securityEnabled);
-        homeInfo.put("description", "RuoYi IM 即时通讯系统");
+        homeInfo.put("description", "心飞 IM 即时通讯系统");
         homeInfo.put("version", "1.0.0");
-        homeInfo.put("author", "RuoYi");
+        homeInfo.put("author", "itxinfei");
         
         return Result.success(homeInfo);
     }

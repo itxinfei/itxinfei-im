@@ -71,7 +71,7 @@ public class ImBackupServiceImpl implements ImBackupService {
     @Value("${backup.path:/tmp/im-backup}")
     private String backupPath;
 
-    @Value("${spring.datasource.url:jdbc:mysql://localhost:3306/ruoyi-im}")
+    @Value("${spring.datasource.url:jdbc:mysql://localhost:3306/itxinfei-im}")
     private String datasourceUrl;
 
     @Value("${spring.datasource.username:root}")
@@ -480,7 +480,7 @@ public class ImBackupServiceImpl implements ImBackupService {
             }
             return lastPart;
         }
-        return "ruoyi-im";
+        return "itxinfei-im";
     }
 
     /**
