@@ -949,7 +949,7 @@ public class ExcelUtil<T>
         style.setAlignment(HorizontalAlignment.CENTER);
         style.setVerticalAlignment(VerticalAlignment.CENTER);
         Font titleFont = wb.createFont();
-        titleFont.setFontName("Arial");
+        titleFont.setFontName("Noto Sans SC");
         titleFont.setFontHeightInPoints((short) 16);
         titleFont.setBold(true);
         style.setFont(titleFont);
@@ -969,7 +969,7 @@ public class ExcelUtil<T>
         style.setBorderBottom(BorderStyle.THIN);
         style.setBottomBorderColor(IndexedColors.GREY_50_PERCENT.getIndex());
         Font dataFont = wb.createFont();
-        dataFont.setFontName("Arial");
+        dataFont.setFontName("Noto Sans SC");
         dataFont.setFontHeightInPoints((short) 10);
         style.setFont(dataFont);
         styles.put("data", style);
@@ -979,7 +979,7 @@ public class ExcelUtil<T>
         style.setVerticalAlignment(VerticalAlignment.CENTER);
         style.setDataFormat(dataFormat.getFormat("######0.00"));
         Font totalFont = wb.createFont();
-        totalFont.setFontName("Arial");
+        totalFont.setFontName("Noto Sans SC");
         totalFont.setFontHeightInPoints((short) 10);
         style.setFont(totalFont);
         styles.put("total", style);
@@ -1013,7 +1013,7 @@ public class ExcelUtil<T>
                 style.setFillForegroundColor(excel.headerBackgroundColor().getIndex());
                 style.setFillPattern(FillPatternType.SOLID_FOREGROUND);
                 Font headerFont = wb.createFont();
-                headerFont.setFontName("Arial");
+                headerFont.setFontName("Noto Sans SC");
                 headerFont.setFontHeightInPoints((short) 10);
                 headerFont.setBold(true);
                 headerFont.setColor(excel.headerColor().getIndex());
@@ -1086,7 +1086,7 @@ public class ExcelUtil<T>
             style.setFillForegroundColor(excel.backgroundColor().getIndex());
             style.setWrapText(excel.wrapText());
             Font dataFont = wb.createFont();
-            dataFont.setFontName("Arial");
+            dataFont.setFontName("Noto Sans SC");
             dataFont.setFontHeightInPoints((short) 10);
             dataFont.setColor(excel.color().getIndex());
             style.setFont(dataFont);
