@@ -14,7 +14,7 @@ import java.util.Map;
 /**
  * Kafka 生产者配置
  *
- * <p>Boot 4.1.3 的自动配置会给 producer 注入
+ * <p>Boot 4.0.10 的自动配置会给 producer 注入
  * {@code sasl.oauthbearer.jwt.retriever.class=DefaultJwtRetriever}，而本地 kafka-clients
  * 中没有该类，发送时会抛 ConfigException。这里直接构建原生 KafkaProducer 绕过自动配置，
  * 消费端仍复用 Boot 的 @KafkaListener 容器。</p>
