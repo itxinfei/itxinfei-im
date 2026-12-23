@@ -105,11 +105,18 @@
             <version>${zxing.version}</version>
         </dependency>
 
-        <!-- MinIO 对象存储 SDK（Boot BOM 不含，独立版本） -->
+        <!-- MinIO 对象存储 SDK（Boot BOM 不含，版本由根 POM minio.version 统一管理） -->
         <dependency>
             <groupId>io.minio</groupId>
             <artifactId>minio</artifactId>
-            <version>8.5.17</version>
+            <version>${minio.version}</version>
+        </dependency>
+
+        <!-- minio 8.6.0 传递 okhttp 5.x（Kotlin 多平台），其 JVM 实现工件 okhttp-jvm 不会被自动带入，需显式声明 -->
+        <dependency>
+            <groupId>com.squareup.okhttp3</groupId>
+            <artifactId>okhttp-jvm</artifactId>
+            <version>5.1.0</version>
         </dependency>
 
         <!-- Elasticsearch Java 客户端（与服务端 9.5.7 严格同版本，JSON-P 实现由客户端传递 parsson 1.1.9） -->
