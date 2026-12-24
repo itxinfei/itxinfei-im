@@ -5,8 +5,8 @@
         <h1>云盘与文件</h1>
       </div>
       <div class="pg-head__act">
-        <button class="btn btn--ghost" :disabled="!expiredCount" @click="cleanExpired"><XIcon name="refresh" :size="15" /> 清理过期文件{{ expiredCount ? ` (${expiredCount})` : "" }}</button>
-        <button class="btn btn--primary" @click="openUpload"><XIcon name="upload" :size="15" color="var(--xf-text-inverse)" /> 上传文件</button>
+        <el-button plain :disabled="!expiredCount" @click="cleanExpired"><XIcon name="refresh" :size="15" /> 清理过期文件{{ expiredCount ? ` (${expiredCount})` : "" }}</el-button>
+        <el-button type="primary" @click="openUpload"><XIcon name="upload" :size="15" color="var(--xf-text-inverse)" /> 上传文件</el-button>
       </div>
     </header>
 
@@ -22,10 +22,9 @@
     </section>
 
     <div class="card toolbar">
-      <label class="search">
-        <XIcon name="search" :size="16" color="var(--t-4)" />
-        <input v-model="kw" placeholder="搜索文件名 / 上传人 / 文件 ID" />
-      </label>
+      <el-input v-model="kw" class="search-el" placeholder="搜索文件名 / 上传人 / 文件 ID" clearable>
+        <template #prefix><XIcon name="search" :size="16" color="var(--t-4)" /></template>
+      </el-input>
 
       <div class="tabs">
         <button v-for="t in typeTabs" :key="t.key" :class="{ 'is-on': type === t.key }" @click="type = t.key">
@@ -44,70 +43,64 @@
     </div>
 
     <div class="card">
+      <span id="files-tbl-cap" class="sr-only">文件列表</span>
       <div class="table-wrap" role="region" tabindex="0" aria-labelledby="files-tbl-cap">
-      <table class="table">
-        <caption id="files-tbl-cap" class="sr-only">文件列表</caption>
-        <thead>
-          <tr>
-            <th class="w-id">文件 ID</th>
-            <th>文件名</th>
-            <th class="w-where">所属</th>
-            <th class="w-by">上传人</th>
-            <SortTh cls="w-size" label="大小" k="size" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('size')" />
-            <th class="w-type">类型</th>
-            <SortTh cls="w-at" label="上传时间" k="at" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('at')" />
-            <th class="w-st">状态</th>
-            <th class="w-act">操作</th>
-          </tr>
-        </thead>
-        <tbody>
-                    <tr v-if="loading">
-            <td colspan="9">
-              <div class="loading" role="status">加载中…</div>
-            </td>
-          </tr>
-          <tr v-else-if="failed">
-            <td colspan="9">
-              <div class="empty">
-                <XIcon name="alert" :size="30" color="var(--t-4)" />
-                <p>没取到数据</p>
-                <button class="btn btn--sm btn--ghost" @click="load">重试</button>
-              </div>
-            </td>
-          </tr><tr v-for="f in paged" :key="f.id" @click="open(f)">
-            <td class="mono muted">{{ f.id }}</td>
-            <td>
+        <XTable class="clickable" :data="paged" :loading="loading" row-key="id" @row-click="open">
+          <el-table-column label="文件 ID" width="128">
+            <template #default="{ row }"><span class="mono muted">{{ row.id }}</span></template>
+          </el-table-column>
+          <el-table-column label="文件名" min-width="260">
+            <template #default="{ row }">
               <div class="fname">
-                <span class="fic" :class="`is-${f.type}`">
-                  <XIcon :name="typeIcon(f.type)" :size="15" :color="typeColor(f.type)" />
+                <span class="fic" :class="`is-${row.type}`">
+                  <XIcon :name="typeIcon(row.type)" :size="15" :color="typeColor(row.type)" />
                 </span>
-                <span class="fname__t">{{ f.name }}</span>
+                <span class="fname__t">{{ row.name }}</span>
               </div>
-            </td>
-            <td class="muted w-where"><span class="ell">{{ f.where }}</span></td>
-            <td class="muted">{{ f.by }}</td>
-            <td class="mono muted num">{{ f.size }}</td>
-            <td class="muted w-type">{{ typeText(f.type) }}</td>
-            <td class="mono muted">{{ f.at.slice(5, 16) }}</td>
-            <td><span class="status" :class="`is-${f.status}`"><i />{{ statusText(f.status) }}</span></td>
-            <td>
+            </template>
+          </el-table-column>
+          <el-table-column label="所属" width="140">
+            <template #default="{ row }"><span class="muted ell">{{ row.where }}</span></template>
+          </el-table-column>
+          <el-table-column label="上传人" width="104">
+            <template #default="{ row }"><span class="muted">{{ row.by }}</span></template>
+          </el-table-column>
+          <el-table-column width="96" align="right">
+            <template #header><SortTh label="大小" k="size" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('size')" /></template>
+            <template #default="{ row }"><span class="mono muted num">{{ row.size }}</span></template>
+          </el-table-column>
+          <el-table-column label="类型" width="88">
+            <template #default="{ row }"><span class="muted">{{ typeText(row.type) }}</span></template>
+          </el-table-column>
+          <el-table-column width="116">
+            <template #header><SortTh label="上传时间" k="at" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('at')" /></template>
+            <template #default="{ row }"><span class="mono muted">{{ row.at.slice(5, 16) }}</span></template>
+          </el-table-column>
+          <el-table-column label="状态" width="88">
+            <template #default="{ row }"><span class="status" :class="`is-${row.status}`"><i />{{ statusText(row.status) }}</span></template>
+          </el-table-column>
+          <el-table-column label="操作" width="104">
+            <template #default="{ row }">
               <div class="acts">
-                <button class="linkbtn" @click.stop="open(f)">详情</button>
-                <button class="linkbtn is-muted" @click.stop><XIcon name="more" :size="14" /></button>
+                <el-button link type="primary" @click.stop="open(row)">详情</el-button>
+                <el-button link type="primary" class="is-muted" @click.stop><XIcon name="more" :size="14" /></el-button>
               </div>
-            </td>
-          </tr>
-          <tr v-if="!loading && !failed && !paged.length">
-            <td colspan="9">
-              <div class="empty">
-                <XIcon name="folder" :size="30" color="var(--t-4)" />
-                <p>没有匹配的文件</p>
-                <button class="btn btn--sm btn--ghost" @click="reset">清空筛选</button>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+            </template>
+          </el-table-column>
+
+          <template #empty>
+            <div v-if="failed" class="empty">
+              <XIcon name="alert" :size="30" color="var(--t-4)" />
+              <p>没取到数据</p>
+              <el-button plain size="small" @click="load">重试</el-button>
+            </div>
+            <div v-else class="empty">
+              <XIcon name="folder" :size="30" color="var(--t-4)" />
+              <p>没有匹配的文件</p>
+              <el-button plain size="small" @click="reset">清空筛选</el-button>
+            </div>
+          </template>
+        </XTable>
       </div>
 
       <Pager :total="total" :page="page" :pages="pages" :size="size" @size="setSize" @page="setPage" />
@@ -129,7 +122,7 @@
             <b>{{ upFile.name }}</b>
             <span>{{ fmtSize(upFile.size) }} · {{ typeText(upType) }}</span>
           </div>
-          <button class="linkbtn" @click="pickEl?.click()">重选</button>
+          <el-button link type="primary" @click="pickEl?.click()">重选</el-button>
         </div>
 
         <div class="upbar" v-if="upPct > 0">
@@ -137,35 +130,29 @@
           <span>{{ upPct }}%</span>
         </div>
 
-        <label class="up__fm">
+        <div class="up__fm">
           <span class="up__lb">存到</span>
-          <div class="sel">
-            <select v-model="upWhere" class="field">
-              <option value="personal">个人空间</option>
-              <option value="group">群组空间</option>
-            </select>
-            <XIcon name="chevronDown" :size="14" color="var(--t-3)" class="sel__ic" />
-          </div>
-        </label>
+          <el-select v-model="upWhere" class="sel-el">
+            <el-option value="personal" label="个人空间" />
+            <el-option value="group" label="群组空间" />
+          </el-select>
+        </div>
 
-        <label v-if="upWhere === 'group'" class="up__fm">
+        <div v-if="upWhere === 'group'" class="up__fm">
           <span class="up__lb">群组</span>
-          <div class="sel">
-            <select v-model="upGroupId" class="field">
-              <option value="">选一个群</option>
-              <option v-for="g in groupOpts" :key="g.id" :value="g.id">{{ g.name }}</option>
-            </select>
-            <XIcon name="chevronDown" :size="14" color="var(--t-3)" class="sel__ic" />
-          </div>
-        </label>
+          <el-select v-model="upGroupId" class="sel-el" placeholder="选一个群">
+            <el-option value="" label="选一个群" />
+            <el-option v-for="g in groupOpts" :key="g.id" :value="g.id" :label="g.name" />
+          </el-select>
+        </div>
       </template>
 
       <template #footer>
-        <button class="btn btn--ghost" @click="closeUpload">取消</button>
+        <el-button plain @click="closeUpload">取消</el-button>
         <span class="grow" />
-        <button class="btn btn--primary" :disabled="upBusy || !upFile" @click="doUpload">
+        <el-button type="primary" :disabled="upBusy || !upFile" @click="doUpload">
           {{ upBusy ? '上传中…' : '开始上传' }}
-        </button>
+        </el-button>
       </template>
     </XDrawer>
 
@@ -224,10 +211,10 @@
       </div>
 
       <template #footer>
-        <button class="btn btn--ghost" :disabled="dlBusy" @click="downloadFile"><XIcon name="download" :size="14" /> {{ dlBusy ? '下载中…' : '下载' }}</button>
+        <el-button plain :disabled="dlBusy" @click="downloadFile"><XIcon name="download" :size="14" /> {{ dlBusy ? '下载中…' : '下载' }}</el-button>
         <span class="grow" />
-        <button class="btn btn--ghost" @click="shareFile">生成分享链接</button>
-        <button class="btn btn--ghost is-danger" :disabled="cur?.status === 'deleted'" @click="dialog = true">删除文件</button>
+        <el-button plain @click="shareFile">生成分享链接</el-button>
+        <el-button plain class="is-danger" :disabled="cur?.status === 'deleted'" @click="dialog = true">删除文件</el-button>
       </template>
     </XDrawer>
 
@@ -243,6 +230,7 @@
 </template>
 
 <script setup lang="ts">
+import XTable from '@/components/XTable.vue'
 import { useFilterQuery } from '@/composables/useFilterQuery'
 import { useTable, sizeToMB } from '@/composables/useTable'
 import Pager from '@/components/Pager.vue'

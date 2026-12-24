@@ -1,10 +1,9 @@
 <template>
   <div class="wrap">
     <div class="card toolbar">
-      <label class="search">
-        <XIcon name="search" :size="16" color="var(--t-4)" />
-        <input v-model="kw" placeholder="搜索消息内容 / 发送人 / 消息 ID" />
-      </label>
+      <el-input v-model="kw" class="search-el" placeholder="搜索消息内容 / 发送人 / 消息 ID" clearable>
+        <template #prefix><XIcon name="search" :size="16" color="var(--t-4)" /></template>
+      </el-input>
 
       <div class="tabs">
         <button v-for="t in typeTabs" :key="t.key" :class="{ 'is-on': type === t.key }" @click="type = t.key">
@@ -27,86 +26,76 @@
         <span class="bulk__n">
           已选 <b>{{ sel.count.value }}</b> 条
         </span>
-        <button class="btn btn--sm btn--primary" :disabled="bulkBusy" @click="bulkMarkRisk">
+        <el-button type="primary" size="small" :disabled="bulkBusy" @click="bulkMarkRisk">
           <XIcon name="alert" :size="13" /> {{ bulkBusy ? '标记中…' : '标记风险' }}
-        </button>
-        <button class="btn btn--sm btn--ghost" @click="sel.clear()">取消选择</button>
+        </el-button>
+        <el-button plain size="small" @click="sel.clear()">取消选择</el-button>
       </div>
 
+      <span id="msgs-tbl-cap" class="sr-only">消息审计列表</span>
       <div class="table-wrap" role="region" tabindex="0" aria-labelledby="msgs-tbl-cap">
-      <table class="table">
-        <caption id="msgs-tbl-cap" class="sr-only">消息审计列表</caption>
-        <thead>
-          <tr>
-            <th class="w-check">
-              <XCheck
-                label="全选当前页"
-                :checked="sel.allOn.value"
-                :mixed="sel.partOn.value"
-                @toggle="sel.toggleAll()"
-              />
-            </th>
-            <th>内容</th>
-            <th class="w-from">发送人</th>
-            <th class="w-conv">会话</th>
-            <th class="w-type">类型</th>
-            <SortTh cls="w-at" label="时间" k="at" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('at')" />
-            <th class="w-st">状态</th>
-            <th class="w-act">操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="m in paged" :key="m.id" :class="{ 'is-picked': sel.has(m.id) }" @click="open(m)">
-            <td class="w-check">
-              <XCheck :label="`选择这条消息 ${m.id}`" :checked="sel.has(m.id)" @toggle="sel.toggle(m.id)" />
-            </td>
-            <td>
+        <XTable
+          class="clickable"
+          :data="paged"
+          :loading="loading"
+          row-key="id"
+          :row-class-name="(row: any) => (sel.has(row.id) ? 'is-picked' : '')"
+          @row-click="open"
+        >
+          <el-table-column width="52">
+            <template #header>
+              <XCheck label="全选当前页" :checked="sel.allOn.value" :mixed="sel.partOn.value" @toggle="sel.toggleAll()" />
+            </template>
+            <template #default="{ row }"><XCheck :label="`选择这条消息 ${row.id}`" :checked="sel.has(row.id)" @toggle="sel.toggle(row.id)" /></template>
+          </el-table-column>
+          <el-table-column label="内容" min-width="260">
+            <template #default="{ row }">
               <div class="cell">
-                <span class="cell__txt">{{ m.text }}</span>
-                <span v-if="m.status === 'risk'" class="hit">敏感词命中</span>
+                <span class="cell__txt">{{ row.text }}</span>
+                <span v-if="row.status === 'risk'" class="hit">敏感词命中</span>
               </div>
-            </td>
-            <td class="strong clip" :title="m.from">{{ m.from }}</td>
-            <td class="w-conv"><span class="ell" :title="m.conv">{{ m.conv }}</span></td>
-            <td>
+            </template>
+          </el-table-column>
+          <el-table-column label="发送人" width="128">
+            <template #default="{ row }"><span class="strong clip" :title="row.from">{{ row.from }}</span></template>
+          </el-table-column>
+          <el-table-column label="会话" width="160">
+            <template #default="{ row }"><span class="ell" :title="row.conv">{{ row.conv }}</span></template>
+          </el-table-column>
+          <el-table-column label="类型" width="96">
+            <template #default="{ row }">
               <span class="kind">
-                <XIcon :name="typeIcon(m.type)" :size="13" color="var(--t-3)" />
-                {{ typeText(m.type) }}
+                <XIcon :name="typeIcon(row.type)" :size="13" color="var(--t-3)" />
+                {{ typeText(row.type) }}
               </span>
-            </td>
-            <td class="mono muted">{{ m.at.slice(5, 16) }}</td>
-            <td><span class="status" :class="`is-${m.status}`"><i />{{ statusText(m.status) }}</span></td>
-            <td>
-              <div class="acts">
-                <button class="linkbtn" @click.stop="open(m)">详情</button>
-              </div>
-            </td>
-          </tr>
-          <tr v-if="loading">
-            <td colspan="8">
-              <div class="loading" role="status">加载中…</div>
-            </td>
-          </tr>
-          <tr v-else-if="failed">
-            <td colspan="8">
-              <div class="empty">
-                <XIcon name="alert" :size="30" color="var(--t-4)" />
-                <p>没取到消息列表</p>
-                <button class="btn btn--sm btn--ghost" @click="load">重试</button>
-              </div>
-            </td>
-          </tr>
-          <tr v-else-if="!paged.length">
-            <td colspan="8">
-              <div class="empty">
-                <XIcon name="search" :size="30" color="var(--t-4)" />
-                <p>没有匹配的消息</p>
-                <button class="btn btn--sm btn--ghost" @click="reset">清空筛选</button>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+            </template>
+          </el-table-column>
+          <el-table-column width="116">
+            <template #header><SortTh label="时间" k="at" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('at')" /></template>
+            <template #default="{ row }"><span class="mono muted">{{ row.at.slice(5, 16) }}</span></template>
+          </el-table-column>
+          <el-table-column label="状态" width="92">
+            <template #default="{ row }"><span class="status" :class="`is-${row.status}`"><i />{{ statusText(row.status) }}</span></template>
+          </el-table-column>
+          <el-table-column label="操作" width="84">
+            <template #default="{ row }">
+              <div class="acts"><el-button link type="primary" @click.stop="open(row)">详情</el-button></div>
+            </template>
+          </el-table-column>
+
+          <template #empty>
+            <div v-if="failed" class="empty">
+              <XIcon name="alert" :size="30" color="var(--t-4)" />
+              <p>没取到消息列表</p>
+              <el-button plain size="small" @click="load">重试</el-button>
+            </div>
+            <div v-else class="empty">
+              <XIcon name="search" :size="30" color="var(--t-4)" />
+              <p>没有匹配的消息</p>
+              <el-button plain size="small" @click="reset">清空筛选</el-button>
+            </div>
+          </template>
+        </XTable>
       </div>
 
       <Pager :total="total" :page="page" :pages="pages" :size="size" @size="setSize" @page="setPage" />
@@ -175,18 +164,19 @@
       </div>
 
       <template #footer>
-        <button class="btn btn--ghost" @click="copyText">复制原文</button>
+        <el-button plain @click="copyText">复制原文</el-button>
         <span class="grow" />
-        <button class="btn btn--ghost is-danger" :disabled="cur?.status === 'risk'" @click="markRisk">
+        <el-button plain class="is-danger" :disabled="cur?.status === 'risk'" @click="markRisk">
           {{ cur?.status === 'risk' ? '已标记风险' : '标记风险' }}
-        </button>
-        <button class="btn btn--primary" @click="exportOne">导出该条</button>
+        </el-button>
+        <el-button type="primary" @click="exportOne">导出该条</el-button>
       </template>
     </XDrawer>
   </div>
 </template>
 
 <script setup lang="ts">
+import XTable from '@/components/XTable.vue'
 import { useFilterQuery } from '@/composables/useFilterQuery'
 import { computed, onMounted, ref, watch } from 'vue'
 import XIcon from '@/components/XIcon.vue'

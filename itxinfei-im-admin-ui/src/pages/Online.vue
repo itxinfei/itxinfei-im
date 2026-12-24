@@ -5,8 +5,8 @@
         <h1>在线用户</h1>
       </div>
       <div class="pg-head__act">
-        <button class="btn btn--ghost" @click="refreshOnline"><XIcon name="refresh" :size="15" /> 刷新</button>
-        <button class="btn btn--ghost is-danger" :disabled="!list.length" @click="allDialog = true">全部下线</button>
+        <el-button plain @click="refreshOnline"><XIcon name="refresh" :size="15" /> 刷新</el-button>
+        <el-button plain class="is-danger" :disabled="!list.length" @click="allDialog = true">全部下线</el-button>
       </div>
     </header>
 
@@ -22,10 +22,9 @@
     </section>
 
     <div class="card toolbar">
-      <label class="search">
-        <XIcon name="search" :size="16" color="var(--t-4)" />
-        <input v-model="kw" placeholder="搜索姓名 / 部门 / IP" />
-      </label>
+      <el-input v-model="kw" class="search-el" placeholder="搜索姓名 / 部门 / IP" clearable>
+        <template #prefix><XIcon name="search" :size="16" color="var(--t-4)" /></template>
+      </el-input>
 
       <div class="tabs">
         <button v-for="t in clientTabs" :key="t.key" :class="{ 'is-on': client === t.key }" @click="client = t.key">
@@ -42,68 +41,60 @@
     </div>
 
     <div class="card">
+      <span id="online-tbl-cap" class="sr-only">在线用户列表</span>
       <div class="table-wrap" role="region" tabindex="0" aria-labelledby="online-tbl-cap">
-      <table class="table">
-        <caption id="online-tbl-cap" class="sr-only">在线用户列表</caption>
-        <thead>
-          <tr>
-            <th class="w-user">用户</th>
-            <th class="w-ip">IP 地址</th>
-            <th class="w-place">登录地</th>
-            <th class="w-client">终端</th>
-            <SortTh cls="w-at" label="登录时间" k="at" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('at')" />
-            <SortTh cls="w-last" label="最后活跃" k="last" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('last')" />
-            <th class="w-act">操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="u in paged" :key="u.id" @click="open(u)">
-            <td>
+        <XTable class="clickable" :data="paged" :loading="loading" row-key="id" @row-click="open">
+          <el-table-column label="用户" min-width="230">
+            <template #default="{ row }">
               <div class="who">
-                <XAvatar :name="u.name" :size="30" />
+                <XAvatar :name="row.name" :size="30" />
                 <div class="who__t">
-                  <b>{{ u.name }}</b>
-                  <span>{{ u.dept }}</span>
+                  <b>{{ row.name }}</b>
+                  <span>{{ row.dept }}</span>
                 </div>
-                <span v-if="u.abnormal" class="tag tag--danger">异地</span>
+                <span v-if="row.abnormal" class="tag tag--danger">异地</span>
               </div>
-            </td>
-            <td class="mono muted">{{ u.ip }}</td>
-            <td class="muted">{{ u.place }}</td>
-            <td><span class="tag tag--neutral">{{ u.ver }}</span></td>
-            <td class="mono muted">{{ u.at.slice(5, 16) }}</td>
-            <td class="mono muted">{{ u.last }}</td>
-            <td>
+            </template>
+          </el-table-column>
+          <el-table-column label="IP 地址" width="126">
+            <template #default="{ row }"><span class="mono muted">{{ row.ip }}</span></template>
+          </el-table-column>
+          <el-table-column label="登录地" width="110">
+            <template #default="{ row }"><span class="muted">{{ row.place }}</span></template>
+          </el-table-column>
+          <el-table-column label="终端" width="92">
+            <template #default="{ row }"><span class="tag tag--neutral">{{ row.ver }}</span></template>
+          </el-table-column>
+          <el-table-column width="116">
+            <template #header><SortTh label="登录时间" k="at" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('at')" /></template>
+            <template #default="{ row }"><span class="mono muted">{{ row.at.slice(5, 16) }}</span></template>
+          </el-table-column>
+          <el-table-column width="116">
+            <template #header><SortTh label="最后活跃" k="last" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('last')" /></template>
+            <template #default="{ row }"><span class="mono muted">{{ row.last }}</span></template>
+          </el-table-column>
+          <el-table-column label="操作" width="110">
+            <template #default="{ row }">
               <div class="acts">
-                <button class="linkbtn" @click.stop="open(u)">详情</button>
-                <button class="linkbtn is-muted" @click.stop="askKick(u)">下线</button>
+                <el-button link type="primary" @click.stop="open(row)">详情</el-button>
+                <el-button link type="primary" class="is-muted" @click.stop="askKick(row)">下线</el-button>
               </div>
-            </td>
-          </tr>
-                    <tr v-if="loading">
-            <td colspan="7">
-              <div class="loading" role="status">加载中…</div>
-            </td>
-          </tr>
-          <tr v-else-if="failed">
-            <td colspan="7">
-              <div class="empty">
-                <XIcon name="alert" :size="30" color="var(--t-4)" />
-                <p>没取到数据</p>
-                <button class="btn btn--sm btn--ghost" @click="load">重试</button>
-              </div>
-            </td>
-          </tr><tr v-if="!loading && !failed && !paged.length">
-            <td colspan="7">
-              <div class="empty">
-                <XIcon name="globe" :size="30" color="var(--t-4)" />
-                <p>{{ list.length ? '没有匹配的在线用户' : '当前没有在线用户' }}</p>
-                <button v-if="list.length" class="btn btn--sm btn--ghost" @click="reset">清空筛选</button>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+            </template>
+          </el-table-column>
+
+          <template #empty>
+            <div v-if="failed" class="empty">
+              <XIcon name="alert" :size="30" color="var(--t-4)" />
+              <p>没取到数据</p>
+              <el-button plain size="small" @click="load">重试</el-button>
+            </div>
+            <div v-else class="empty">
+              <XIcon name="globe" :size="30" color="var(--t-4)" />
+              <p>{{ list.length ? '没有匹配的在线用户' : '当前没有在线用户' }}</p>
+              <el-button v-if="list.length" plain size="small" @click="reset">清空筛选</el-button>
+            </div>
+          </template>
+        </XTable>
       </div>
 
       <Pager :total="total" :page="page" :pages="pages" :size="size" @size="setSize" @page="setPage" />
@@ -152,9 +143,9 @@
       </div>
 
       <template #footer>
-        <button class="btn btn--ghost" @click="toast('已发送提醒消息')">发消息提醒</button>
+        <el-button plain @click="toast('已发送提醒消息')">发消息提醒</el-button>
         <span class="grow" />
-        <button class="btn btn--ghost is-danger" @click="askKick(cur!)">强制下线</button>
+        <el-button plain class="is-danger" @click="askKick(cur!)">强制下线</el-button>
       </template>
     </XDrawer>
 
@@ -179,6 +170,7 @@
 </template>
 
 <script setup lang="ts">
+import XTable from '@/components/XTable.vue'
 import { useFilterQuery } from '@/composables/useFilterQuery'
 import { useTable, relMinutes } from '@/composables/useTable'
 import Pager from '@/components/Pager.vue'

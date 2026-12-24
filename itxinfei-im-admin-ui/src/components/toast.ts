@@ -1,25 +1,16 @@
-import { reactive } from 'vue'
+import { ElMessage } from 'element-plus'
 
 export type ToastTone = 'success' | 'warn' | 'danger' | 'info'
 
-export type ToastItem = {
-  id: number
-  text: string
-  tone: ToastTone
-}
-
-export const toastState = reactive<{ items: ToastItem[] }>({ items: [] })
-
 let seq = 0
 
-/** 轻提示，2.6s 自动消失；同时最多保留 3 条 */
-export function toast(text: string, tone: ToastTone = 'success', duration = 2600) {
+/** 轻提示：统一走 Element Plus ElMessage，自动消失 */
+export function toast(text: string, tone: ToastTone = 'success', duration = 2600): number {
   const id = ++seq
-  toastState.items.push({ id, text, tone })
-  if (toastState.items.length > 3) toastState.items.shift()
-  window.setTimeout(() => {
-    const i = toastState.items.findIndex((t) => t.id === id)
-    if (i > -1) toastState.items.splice(i, 1)
-  }, duration)
+  ElMessage({
+    message: text,
+    type: tone === 'warn' ? 'warning' : tone === 'danger' ? 'error' : tone,
+    duration,
+  })
   return id
 }

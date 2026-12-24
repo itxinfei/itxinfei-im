@@ -5,8 +5,8 @@
         <h1>用户管理</h1>
       </div>
       <div class="pg-head__act">
-        <button class="btn btn--ghost" @click="openImport"><XIcon name="upload" :size="15" /> 批量导入</button>
-        <button class="btn btn--primary" @click="openNew"><XIcon name="plus" :size="15" color="var(--xf-text-inverse)" /> 新增用户</button>
+        <el-button plain @click="openImport"><XIcon name="upload" :size="15" /> 批量导入</el-button>
+        <el-button type="primary" @click="openNew"><XIcon name="plus" :size="15" color="var(--xf-text-inverse)" /> 新增用户</el-button>
       </div>
     </header>
 
@@ -14,7 +14,7 @@
       <aside class="card dept">
         <div class="dept__head">
           <span>组织架构</span>
-          <button class="ibtn" title="按最新用户数据重算部门人数" @click="refreshDepts"><XIcon name="refresh" :size="15" /></button>
+          <el-button text circle title="按最新用户数据重算部门人数" @click="refreshDepts"><XIcon name="refresh" :size="15" /></el-button>
         </div>
         <ul v-if="depts.length" class="dept__list">
           <li
@@ -43,10 +43,9 @@
 
       <section class="card main">
         <div class="bar">
-          <label class="search">
-            <XIcon name="search" :size="16" color="var(--t-4)" />
-            <input v-model="kw" placeholder="搜索姓名 / 手机号 / 工号" />
-          </label>
+          <el-input v-model="kw" class="search-el" placeholder="搜索姓名 / 手机号 / 工号" clearable>
+            <template #prefix><XIcon name="search" :size="16" color="var(--t-4)" /></template>
+          </el-input>
           <div class="tabs">
             <button v-for="s in statusTabs" :key="s.key" :class="{ 'is-on': status === s.key }" @click="status = s.key">
               {{ s.label }}
@@ -57,79 +56,75 @@
 
         <div v-if="sel.count.value" class="bulk">
           <span class="bulk__n">已选 <b>{{ sel.count.value }}</b> 位</span>
-          <button class="btn btn--sm btn--ghost is-danger" :disabled="bulkBusy" @click="bulkSetStatus('disabled')">
+          <el-button plain size="small" class="is-danger" :disabled="bulkBusy" @click="bulkSetStatus('disabled')">
             停用
-          </button>
-          <button class="btn btn--sm btn--ghost" :disabled="bulkBusy" @click="bulkSetStatus('active')">启用</button>
-          <button class="btn btn--sm btn--ghost" @click="sel.clear()">取消选择</button>
+          </el-button>
+          <el-button plain size="small" :disabled="bulkBusy" @click="bulkSetStatus('active')">启用</el-button>
+          <el-button plain size="small" @click="sel.clear()">取消选择</el-button>
         </div>
 
+        <span id="users-tbl-cap" class="sr-only">用户列表</span>
         <div class="tbl-scroll table-wrap" role="region" tabindex="0" aria-labelledby="users-tbl-cap">
-        <table class="table">
-          <caption id="users-tbl-cap" class="sr-only">用户列表</caption>
-          <thead>
-            <tr>
-              <th class="w-check">
-                <XCheck label="全选当前页" :checked="sel.allOn.value" :mixed="sel.partOn.value" @toggle="sel.toggleAll()" />
-              </th>
-              <th class="w-usr">用户</th>
-              <th class="w-dept">部门</th>
-              <th>角色</th>
-              <th>手机号</th>
-              <SortTh label="入职日期" k="joined" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('joined')" />
-              <th class="w-status">状态</th>
-              <th class="w-act">操作</th>
-            </tr>
-          </thead>
-          <tbody>
-                      <tr v-if="loading">
-            <td colspan="8">
-              <div class="loading" role="status">加载中…</div>
-            </td>
-          </tr>
-          <tr v-else-if="failed">
-            <td colspan="8">
-              <div class="empty">
-                <XIcon name="alert" :size="30" color="var(--t-4)" />
-                <p>没取到数据</p>
-                <button class="btn btn--sm btn--ghost" @click="load">重试</button>
-              </div>
-            </td>
-          </tr><tr v-for="u in paged" :key="u.id" :class="{ 'is-picked': sel.has(u.id) }" @click="openDrawer(u)">
-              <td class="w-check">
-                <XCheck :label="`选择 ${u.name}`" :checked="sel.has(u.id)" @toggle="sel.toggle(u.id)" />
-              </td>
-              <td>
+          <XTable
+            class="clickable"
+            :data="paged"
+            :loading="loading"
+            row-key="id"
+            :row-class-name="(row: any) => (sel.has(row.id) ? 'is-picked' : '')"
+            @row-click="openDrawer"
+          >
+            <el-table-column width="52">
+              <template #header><XCheck label="全选当前页" :checked="sel.allOn.value" :mixed="sel.partOn.value" @toggle="sel.toggleAll()" /></template>
+              <template #default="{ row }"><XCheck :label="`选择 ${row.name}`" :checked="sel.has(row.id)" @toggle="sel.toggle(row.id)" /></template>
+            </el-table-column>
+            <el-table-column label="用户" min-width="230">
+              <template #default="{ row }">
                 <div class="usr">
-                  <XAvatar :name="u.name" :seed="u.id" :size="34" />
+                  <XAvatar :name="row.name" :seed="row.id" :size="34" />
                   <div class="usr__meta">
-                    <span class="usr__name clip" :title="u.name">{{ u.name }}</span>
-                    <span class="usr__id mono">{{ u.id }}</span>
+                    <span class="usr__name clip" :title="row.name">{{ row.name }}</span>
+                    <span class="usr__id mono">{{ row.id }}</span>
                   </div>
                 </div>
-              </td>
-              <td class="muted clip" :title="u.dept">{{ u.dept }}</td>
-              <td><span class="tag tag--neutral">{{ u.role }}</span></td>
-              <td class="mono muted">{{ u.phone }}</td>
-              <td class="mono muted">{{ u.joined }}</td>
-              <td><span class="status" :class="`is-${u.status}`"><i />{{ statusText(u.status) }}</span></td>
-              <td>
+              </template>
+            </el-table-column>
+            <el-table-column label="部门" width="132">
+              <template #default="{ row }"><span class="muted clip" :title="row.dept">{{ row.dept }}</span></template>
+            </el-table-column>
+            <el-table-column label="角色" width="96">
+              <template #default="{ row }"><span class="tag tag--neutral">{{ row.role }}</span></template>
+            </el-table-column>
+            <el-table-column label="手机号" width="128">
+              <template #default="{ row }"><span class="mono muted">{{ row.phone }}</span></template>
+            </el-table-column>
+            <el-table-column width="116">
+              <template #header><SortTh label="入职日期" k="joined" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('joined')" /></template>
+              <template #default="{ row }"><span class="mono muted">{{ row.joined }}</span></template>
+            </el-table-column>
+            <el-table-column label="状态" width="92">
+              <template #default="{ row }"><span class="status" :class="`is-${row.status}`"><i />{{ statusText(row.status) }}</span></template>
+            </el-table-column>
+            <el-table-column label="操作" width="110">
+              <template #default="{ row }">
                 <div class="acts">
-                  <button class="linkbtn" @click.stop="openDrawer(u)">编辑</button>
-                  <button class="linkbtn is-muted" @click.stop>更多</button>
+                  <el-button link type="primary" @click.stop="openDrawer(row)">编辑</el-button>
+                  <el-button link type="primary" class="is-muted" @click.stop>更多</el-button>
                 </div>
-              </td>
-            </tr>
-            <tr v-if="!loading && !failed && !sorted.length">
-              <td colspan="8">
-                <div class="empty">
-                  <XIcon name="users" :size="30" color="var(--t-4)" />
-                  <p>该筛选条件下没有用户</p>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+              </template>
+            </el-table-column>
+
+            <template #empty>
+              <div v-if="failed" class="empty">
+                <XIcon name="alert" :size="30" color="var(--t-4)" />
+                <p>没取到数据</p>
+                <el-button plain size="small" @click="load">重试</el-button>
+              </div>
+              <div v-else class="empty">
+                <XIcon name="users" :size="30" color="var(--t-4)" />
+                <p>该筛选条件下没有用户</p>
+              </div>
+            </template>
+          </XTable>
         </div>
 
         <Pager :total="total" :page="page" :pages="pages" :size="size" :size-options="sizeOptions" unit="位" @size="setSize" @page="setPage" />
@@ -167,7 +162,7 @@
         <section class="blk">
           <div class="blk__head">
             <h4>可访问模块</h4>
-            <button class="linkbtn" @click="gotoRoles">调整权限</button>
+            <el-button link type="primary" @click="gotoRoles">调整权限</el-button>
           </div>
           <div class="perms">
             <span v-for="m in MODULES[cur.role] ?? ['会话管理']" :key="m" class="tag tag--brand">{{ m }}</span>
@@ -214,9 +209,9 @@
         <form v-else class="form" @submit.prevent="saveEdit">
           <label class="fm">
             <span class="fm__lb">姓名</span>
-            <input
+            <el-input
               v-model="form.name"
-              class="field"
+              class="field-el"
               :class="{ 'is-err': errors.name }"
               placeholder="请输入真实姓名"
               @input="errors.name && checkOne('name')"
@@ -227,33 +222,26 @@
 
           <label class="fm">
             <span class="fm__lb">部门</span>
-            <div class="sel">
-              <select v-model="form.dept" class="field" :class="{ 'is-err': errors.dept }" @change="checkOne('dept')">
-                <option v-for="d in deptOptions" :key="d" :value="d">{{ d }}</option>
-              </select>
-              <XIcon name="chevronDown" :size="14" color="var(--t-3)" class="sel__ic" />
-            </div>
+            <el-select v-model="form.dept" class="sel-el" :class="{ 'is-err': errors.dept }" @change="checkOne('dept')">
+              <el-option v-for="d in deptOptions" :key="d" :value="d" :label="d" />
+            </el-select>
             <span v-if="errors.dept" class="fm__err">{{ errors.dept }}</span>
           </label>
 
           <label class="fm">
             <span class="fm__lb">角色</span>
-            <div class="sel">
-              <select v-model="form.role" class="field">
-                <option v-for="r in roleOptions" :key="r" :value="r">{{ r }}</option>
-              </select>
-              <XIcon name="chevronDown" :size="14" color="var(--t-3)" class="sel__ic" />
-            </div>
+            <el-select v-model="form.role" class="sel-el">
+              <el-option v-for="r in roleOptions" :key="r" :value="r" :label="r" />
+            </el-select>
           </label>
 
           <label class="fm">
             <span class="fm__lb">手机号</span>
-            <input
+            <el-input
               v-model="form.phone"
-              class="field"
+              class="field-el"
               :class="{ 'is-err': errors.phone }"
               maxlength="11"
-              inputmode="numeric"
               placeholder="11 位手机号"
               @input="errors.phone && checkOne('phone')"
               @blur="checkOne('phone')"
@@ -267,17 +255,17 @@
 
       <template #footer>
         <template v-if="!editing">
-          <button class="btn btn--ghost" @click="pwdDialog = true">重置密码</button>
+          <el-button plain @click="pwdDialog = true">重置密码</el-button>
           <span class="grow" />
-          <button class="btn btn--ghost is-danger" @click="dialog = true">
+          <el-button plain class="is-danger" @click="dialog = true">
             {{ cur?.status === 'active' ? '停用账号' : '启用账号' }}
-          </button>
-          <button class="btn btn--primary" @click="startEdit">编辑资料</button>
+          </el-button>
+          <el-button type="primary" @click="startEdit">编辑资料</el-button>
         </template>
         <template v-else>
-          <button class="btn btn--ghost" @click="cancelEdit">取消</button>
+          <el-button plain @click="cancelEdit">取消</el-button>
           <span class="grow" />
-          <button class="btn btn--primary" @click="saveEdit">保存资料</button>
+          <el-button type="primary" @click="saveEdit">保存资料</el-button>
         </template>
       </template>
     </XDrawer>
@@ -309,9 +297,9 @@
       <form class="form" @submit.prevent="createUser">
         <label class="fm">
           <span class="fm__lb">姓名</span>
-          <input
+          <el-input
             v-model="form.name"
-            class="field"
+            class="field-el"
             :class="{ 'is-err': errors.name }"
             placeholder="请输入真实姓名"
             @input="errors.name && checkOne('name')"
@@ -322,34 +310,27 @@
 
         <label class="fm">
           <span class="fm__lb">部门</span>
-          <div class="sel">
-            <select v-model="form.dept" class="field" :class="{ 'is-err': errors.dept }" @change="checkOne('dept')">
-              <option value="">请选择</option>
-              <option v-for="d in deptOptions" :key="d" :value="d">{{ d }}</option>
-            </select>
-            <XIcon name="chevronDown" :size="14" color="var(--t-3)" class="sel__ic" />
-          </div>
+          <el-select v-model="form.dept" class="sel-el" :class="{ 'is-err': errors.dept }" @change="checkOne('dept')">
+            <el-option value="" label="请选择" />
+            <el-option v-for="d in deptOptions" :key="d" :value="d" :label="d" />
+          </el-select>
           <span v-if="errors.dept" class="fm__err">{{ errors.dept }}</span>
         </label>
 
         <label class="fm">
           <span class="fm__lb">角色</span>
-          <div class="sel">
-            <select v-model="form.role" class="field">
-              <option v-for="r in roleOptions" :key="r" :value="r">{{ r }}</option>
-            </select>
-            <XIcon name="chevronDown" :size="14" color="var(--t-3)" class="sel__ic" />
-          </div>
+          <el-select v-model="form.role" class="sel-el">
+            <el-option v-for="r in roleOptions" :key="r" :value="r" :label="r" />
+          </el-select>
         </label>
 
         <label class="fm">
           <span class="fm__lb">手机号</span>
-          <input
+          <el-input
             v-model="form.phone"
-            class="field"
+            class="field-el"
             :class="{ 'is-err': errors.phone }"
             maxlength="11"
-            inputmode="numeric"
             placeholder="11 位手机号，用来收激活短信"
             @input="errors.phone && checkOne('phone')"
             @blur="checkOne('phone')"
@@ -360,17 +341,17 @@
         <p class="form__tip">保存后会发激活短信，员工点链接设置密码即可登录。</p>
       </form>
       <template #footer>
-        <button class="btn btn--ghost" @click="newUserDrawer = false">取消</button>
+        <el-button plain @click="newUserDrawer = false">取消</el-button>
         <span class="grow" />
-        <button class="btn btn--primary" @click="createUser">新增并发送激活</button>
+        <el-button type="primary" @click="createUser">新增并发送激活</el-button>
       </template>
     </XDrawer>
 
     <XDrawer v-model="impOpen" title="批量导入用户" subtitle="先校验，再导入" :width="760">
       <div class="imp">
         <div class="imp__bar">
-          <button class="btn btn--sm btn--ghost" @click="downloadTpl"><XIcon name="download" :size="14" /> 下载模板</button>
-          <button class="btn btn--sm btn--primary" @click="pickFile"><XIcon name="upload" :size="14" color="var(--xf-text-inverse)" /> 选择文件</button>
+          <el-button plain size="small" @click="downloadTpl"><XIcon name="download" :size="14" /> 下载模板</el-button>
+          <el-button type="primary" size="small" @click="pickFile"><XIcon name="upload" :size="14" color="var(--xf-text-inverse)" /> 选择文件</el-button>
           <input ref="fileInput" type="file" accept=".csv,text/csv" class="imp__file" @change="onFile" />
           <span v-if="impFile" class="imp__name mono">{{ impFile }}</span>
           <span class="grow" />
@@ -378,32 +359,30 @@
         </div>
 
         <div v-if="impRows.length" class="table-wrap" role="region" tabindex="0" aria-labelledby="users-imp-cap">
-        <table class="table table--imp">
-          <caption id="users-imp-cap" class="sr-only">用户导入预览</caption>
-          <thead>
-            <tr>
-              <th class="w-i">#</th>
-              <th class="w-name">姓名</th>
-              <th>部门</th>
-              <th class="w-role">角色</th>
-              <th class="w-tel">手机号</th>
-              <th class="w-chk">校验</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="r in impRows" :key="r.idx" :class="{ 'is-bad': r.err }">
-              <td class="mono muted">{{ r.idx }}</td>
-              <td>{{ r.name || '—' }}</td>
-              <td><span class="imp__dept">{{ r.dept || '—' }}</span></td>
-              <td class="muted">{{ r.role || '普通成员' }}</td>
-              <td class="mono muted">{{ r.phone || '—' }}</td>
-              <td>
-                <span v-if="r.err" class="imp__err">{{ r.err }}</span>
+          <span id="users-imp-cap" class="sr-only">用户导入预览</span>
+          <XTable :data="impRows" row-key="idx" :row-class-name="impRowClass">
+            <el-table-column label="#" width="64">
+              <template #default="{ row }"><span class="mono muted">{{ row.idx }}</span></template>
+            </el-table-column>
+            <el-table-column label="姓名" min-width="110">
+              <template #default="{ row }">{{ row.name || '—' }}</template>
+            </el-table-column>
+            <el-table-column label="部门" min-width="120">
+              <template #default="{ row }"><span class="imp__dept">{{ row.dept || '—' }}</span></template>
+            </el-table-column>
+            <el-table-column label="角色" min-width="110">
+              <template #default="{ row }"><span class="muted">{{ row.role || '普通成员' }}</span></template>
+            </el-table-column>
+            <el-table-column label="手机号" min-width="130">
+              <template #default="{ row }"><span class="mono muted">{{ row.phone || '—' }}</span></template>
+            </el-table-column>
+            <el-table-column label="校验" min-width="150">
+              <template #default="{ row }">
+                <span v-if="row.err" class="imp__err">{{ row.err }}</span>
                 <span v-else class="status is-success"><i />可导入</span>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+              </template>
+            </el-table-column>
+          </XTable>
         </div>
 
         <div v-else class="empty empty--imp">
@@ -412,15 +391,16 @@
         </div>
       </div>
       <template #footer>
-        <button class="btn btn--ghost" @click="impOpen = false">取消</button>
+        <el-button plain @click="impOpen = false">取消</el-button>
         <span class="grow" />
-        <button class="btn btn--primary" :disabled="!impGood || impBusy" @click="doImport">导入 {{ impGood }} 条</button>
+        <el-button type="primary" :disabled="!impGood || impBusy" @click="doImport">导入 {{ impGood }} 条</el-button>
       </template>
     </XDrawer>
   </div>
 </template>
 
 <script setup lang="ts">
+import XTable from '@/components/XTable.vue'
 import { useFilterQuery } from '@/composables/useFilterQuery'
 import { useTable } from '@/composables/useTable'
 import { useSelection } from '@/composables/useSelection'
@@ -631,6 +611,10 @@ interface ImpRow {
 
 const impGood = computed(() => impRows.value.filter((r) => !r.err).length)
 const impBad = computed(() => impRows.value.filter((r) => r.err).length)
+
+function impRowClass({ row }: { row: ImpRow }): string {
+  return row.err ? 'is-bad' : ''
+}
 
 /** 部门树展开成「全路径」和「名称 → 路径」，导入表的部门列两种写法都认 */
 const deptIndex = computed(() => {

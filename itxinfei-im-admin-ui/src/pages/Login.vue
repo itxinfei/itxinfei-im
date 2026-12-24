@@ -42,49 +42,50 @@
 
         <div class="field-wrap">
           <label class="lbl" for="login-account">账号</label>
-          <div class="inp" :class="{ 'is-err': err && !form.account }">
-            <XIcon name="user" :size="16" color="var(--t-4)" />
-            <input id="login-account" v-model.trim="form.account" placeholder="请输入账号 / 工号" @keyup.enter="submit" />
-          </div>
+          <el-input
+            id="login-account"
+            v-model.trim="form.account"
+            class="inp-el"
+            :class="{ 'is-err': err && !form.account }"
+            placeholder="请输入账号 / 工号"
+            @keyup.enter="submit"
+          >
+            <template #prefix><XIcon name="user" :size="16" color="var(--t-4)" /></template>
+          </el-input>
         </div>
 
         <div class="field-wrap">
           <label class="lbl" for="login-password">密码</label>
-          <div class="inp" :class="{ 'is-err': err && !form.password }">
-            <XIcon name="lock" :size="16" color="var(--t-4)" />
-            <input
-              id="login-password"
-              v-model.trim="form.password"
-              :type="show ? 'text' : 'password'"
-              placeholder="请输入密码"
-              @keyup.enter="submit"
-            />
-            <button class="eye" :aria-label="show ? '隐藏密码' : '显示密码'" :title="show ? '隐藏' : '显示'" @click="show = !show">
-              <XIcon :name="show ? 'eyeOff' : 'eye'" :size="16" color="var(--t-4)" />
-            </button>
-          </div>
+          <el-input
+            id="login-password"
+            v-model.trim="form.password"
+            class="inp-el"
+            :class="{ 'is-err': err && !form.password }"
+            type="password"
+            show-password
+            placeholder="请输入密码"
+            @keyup.enter="submit"
+          >
+            <template #prefix><XIcon name="lock" :size="16" color="var(--t-4)" /></template>
+          </el-input>
         </div>
 
         <div class="row">
-          <label class="check">
-            <input v-model="remember" type="checkbox" />
-            <span>记住账号</span>
-          </label>
-          <button class="linkbtn" @click="toast('找管理员重置，或点登录页的找回入口', 'info')">忘记密码？</button>
+          <el-checkbox v-model="remember" class="check-el">记住账号</el-checkbox>
+          <el-button link type="primary" @click="toast('找管理员重置，或点登录页的找回入口', 'info')">忘记密码？</el-button>
         </div>
 
         <p v-if="err" class="err"><XIcon name="alert" :size="14" color="var(--c-danger)" /> {{ err }}</p>
 
-        <button class="submit" :disabled="loading" @click="submit">
-          <span v-if="loading" class="spin" />
+        <el-button class="submit-el" type="primary" :loading="loading" :disabled="loading" @click="submit">
           {{ loading ? '正在登录…' : '登 录' }}
-        </button>
+        </el-button>
 
         <div class="divider"><span>或</span></div>
 
         <div class="alt">
-          <button class="btn btn--ghost alt__btn" @click="toast('正在跳转企业统一身份', 'info')"><XIcon name="globe" :size="15" /> 企业 SSO 登录</button>
-          <button class="btn btn--ghost alt__btn" @click="fillDemo">填入体验账号</button>
+          <el-button plain class="alt__btn" @click="toast('正在跳转企业统一身份', 'info')"><XIcon name="globe" :size="15" /> 企业 SSO 登录</el-button>
+          <el-button plain class="alt__btn" @click="fillDemo">填入体验账号</el-button>
         </div>
 
         <p class="foot">登录即表示同意《服务条款》与《隐私政策》。如遇账号异常请联系 IT 服务台。</p>
@@ -103,7 +104,6 @@ import { authApi, setToken } from '@/api'
 const router = useRouter()
 const form = reactive({ account: 'admin', password: 'itxinfei-im@2026' })
 const remember = ref(true)
-const show = ref(false)
 const loading = ref(false)
 const err = ref('')
 

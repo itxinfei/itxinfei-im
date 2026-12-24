@@ -1,0 +1,90 @@
+/* Element Plus 主题对齐 —— 管理端
+   口径：组件库主题只改它自己的 --el-* 变量（DESIGN.md §7.2），
+   取值全部指向 --xf-* 令牌，不写裸色值。真源仍是 design/tokens.json。 */
+@use './tokens.scss';
+
+:root {
+  /* 主色与语义色：浅色档用 color-mix 由主色混白派生，深色档用品牌 active/文字压暗 */
+  --el-color-primary: var(--xf-brand);
+  --el-color-primary-light-3: color-mix(in srgb, var(--xf-brand) 72%, #fff);
+  --el-color-primary-light-5: color-mix(in srgb, var(--xf-brand) 48%, #fff);
+  --el-color-primary-light-7: color-mix(in srgb, var(--xf-brand) 26%, #fff);
+  --el-color-primary-light-8: color-mix(in srgb, var(--xf-brand) 16%, #fff);
+  --el-color-primary-light-9: var(--xf-brand-light);
+  --el-color-primary-dark-2: var(--xf-brand-active);
+
+  --el-color-success: var(--xf-success);
+  --el-color-success-light-3: color-mix(in srgb, var(--xf-success) 72%, #fff);
+  --el-color-success-light-5: color-mix(in srgb, var(--xf-success) 48%, #fff);
+  --el-color-success-light-7: color-mix(in srgb, var(--xf-success) 26%, #fff);
+  --el-color-success-light-8: color-mix(in srgb, var(--xf-success) 16%, #fff);
+  --el-color-success-light-9: var(--xf-success-light);
+  --el-color-success-dark-2: color-mix(in srgb, var(--xf-success) 82%, var(--xf-text-primary));
+
+  --el-color-warning: var(--xf-warning);
+  --el-color-warning-light-3: color-mix(in srgb, var(--xf-warning) 72%, #fff);
+  --el-color-warning-light-5: color-mix(in srgb, var(--xf-warning) 48%, #fff);
+  --el-color-warning-light-7: color-mix(in srgb, var(--xf-warning) 26%, #fff);
+  --el-color-warning-light-8: color-mix(in srgb, var(--xf-warning) 16%, #fff);
+  --el-color-warning-light-9: var(--xf-warning-light);
+  --el-color-warning-dark-2: color-mix(in srgb, var(--xf-warning) 82%, var(--xf-text-primary));
+
+  --el-color-danger: var(--xf-danger);
+  --el-color-danger-light-3: color-mix(in srgb, var(--xf-danger) 72%, #fff);
+  --el-color-danger-light-5: color-mix(in srgb, var(--xf-danger) 48%, #fff);
+  --el-color-danger-light-7: color-mix(in srgb, var(--xf-danger) 26%, #fff);
+  --el-color-danger-light-8: color-mix(in srgb, var(--xf-danger) 16%, #fff);
+  --el-color-danger-light-9: var(--xf-danger-light);
+  --el-color-danger-dark-2: color-mix(in srgb, var(--xf-danger) 82%, var(--xf-text-primary));
+
+  --el-color-error: var(--xf-danger);
+  --el-color-info: var(--xf-text-secondary);
+
+  /* 文本 / 占位 / 禁用 */
+  --el-text-color-primary: var(--xf-text-primary);
+  --el-text-color-regular: var(--xf-text-regular);
+  --el-text-color-secondary: var(--xf-text-secondary);
+  --el-text-color-placeholder: var(--xf-text-tertiary);
+  --el-text-color-disabled: var(--xf-text-tertiary);
+
+  /* 描边 */
+  --el-border-color: var(--xf-border);
+  --el-border-color-light: var(--xf-border-light);
+  --el-border-color-lighter: var(--xf-border-light);
+  --el-border-color-extra-light: var(--xf-border-light);
+  --el-border-color-dark: var(--xf-border);
+  --el-border-color-darker: var(--xf-border);
+  --el-border-radius-base: var(--xf-radius-md);
+  --el-border-radius-small: var(--xf-radius-sm);
+  --el-border-radius-round: var(--xf-radius-full);
+  --el-border-radius-circle: 50%;
+
+  /* 填充 */
+  --el-fill-color: var(--xf-bg-hover);
+  --el-fill-color-light: var(--xf-bg-soft);
+  --el-fill-color-lighter: var(--xf-bg-soft);
+  --el-fill-color-extra-light: var(--xf-bg-soft);
+  --el-fill-color-dark: var(--xf-bg-hover);
+  --el-fill-color-darker: var(--xf-bg-hover);
+  --el-fill-color-blank: var(--xf-bg-card);
+
+  /* 字体 / 尺寸 / 阴影 / 层级 */
+  --el-font-family: var(--xf-font);
+  --el-font-size-base: var(--xf-fs-base);
+  --el-font-size-small: var(--xf-fs-xs);
+  --el-font-size-medium: var(--xf-fs-md);
+  --el-font-size-large: var(--xf-fs-lg);
+  --el-component-size: var(--xf-size-control-h);
+  --el-component-size-small: var(--xf-size-control-h-sm);
+  --el-box-shadow: var(--xf-shadow-2);
+  --el-box-shadow-light: var(--xf-shadow-1);
+  --el-bg-color: var(--xf-bg-card);
+  --el-bg-color-page: var(--xf-bg-body);
+  --el-bg-color-overlay: var(--xf-bg-card);
+  --el-disabled-bg-color: var(--xf-bg-soft);
+  --el-disabled-border-color: var(--xf-border);
+  --el-disabled-text-color: var(--xf-text-tertiary);
+  --el-overlay-color: var(--xf-bg-mask);
+  --el-color-white: var(--xf-bg-card);
+  --el-color-black: var(--xf-text-primary);
+}

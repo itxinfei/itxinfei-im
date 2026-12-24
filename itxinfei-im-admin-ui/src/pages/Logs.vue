@@ -5,10 +5,10 @@
         <h1>操作日志</h1>
       </div>
       <div class="pg-head__act">
-        <button class="btn btn--ghost" @click="refreshLogs"><XIcon name="refresh" :size="15" /> 刷新</button>
-        <button class="btn btn--primary" @click="toast('日志已导出为 CSV', 'success')">
+        <el-button plain @click="refreshLogs"><XIcon name="refresh" :size="15" /> 刷新</el-button>
+        <el-button type="primary" @click="toast('日志已导出为 CSV', 'success')">
           <XIcon name="download" :size="15" color="var(--xf-text-inverse)" /> 导出日志
-        </button>
+        </el-button>
       </div>
     </header>
 
@@ -24,10 +24,9 @@
     </section>
 
     <div class="card toolbar">
-      <label class="search">
-        <XIcon name="search" :size="16" color="var(--t-4)" />
-        <input v-model="kw" placeholder="搜索操作人 / 操作内容 / 接口路径" />
-      </label>
+      <el-input v-model="kw" class="search-el" placeholder="搜索操作人 / 操作内容 / 接口路径" clearable>
+        <template #prefix><XIcon name="search" :size="16" color="var(--t-4)" /></template>
+      </el-input>
 
       <div class="tabs">
         <button v-for="t in resultTabs" :key="t.key" :class="{ 'is-on': result === t.key }" @click="result = t.key">
@@ -44,65 +43,58 @@
     </div>
 
     <div class="card">
+      <span id="logs-tbl-cap" class="sr-only">操作日志</span>
       <div class="table-wrap" role="region" tabindex="0" aria-labelledby="logs-tbl-cap">
-      <table class="table">
-        <caption id="logs-tbl-cap" class="sr-only">操作日志</caption>
-        <thead>
-          <tr>
-            <SortTh cls="w-at" label="时间" k="at" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('at')" />
-            <th class="w-who">操作人</th>
-            <th class="w-mod">模块</th>
-            <th>操作内容</th>
-            <th class="w-res">结果</th>
-            <th class="w-ip">IP 地址</th>
-            <SortTh cls="w-ms" label="耗时" k="ms" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('ms')" />
-            <th class="w-act">操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="l in paged" :key="l.id" @click="open(l)">
-            <td class="mono muted">{{ l.at.slice(5, 16) }}</td>
-            <td>
+        <XTable class="clickable" :data="paged" :loading="loading" row-key="id" @row-click="open">
+          <el-table-column width="116">
+            <template #header><SortTh label="时间" k="at" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('at')" /></template>
+            <template #default="{ row }"><span class="mono muted">{{ row.at.slice(5, 16) }}</span></template>
+          </el-table-column>
+          <el-table-column label="操作人" width="148">
+            <template #default="{ row }">
               <div class="who">
-                <b>{{ l.who }}</b>
-                <span>{{ l.dept }}</span>
+                <b>{{ row.who }}</b>
+                <span>{{ row.dept }}</span>
               </div>
-            </td>
-            <td><span class="tag" :class="`tag--${modTone(l.mod)}`">{{ l.mod }}</span></td>
-            <td class="act clip" :title="l.act">{{ l.act }}</td>
-            <td><span class="status" :class="l.result === 'success' ? 'is-success' : 'is-danger'"><i />{{ l.result === 'success' ? '成功' : '失败' }}</span></td>
-            <td class="mono muted">{{ l.ip }}</td>
-            <td class="mono num w-ms" :class="{ 'is-slow': l.ms > 500 }">{{ l.ms }} ms</td>
-            <td>
-              <div class="acts">
-                <button class="linkbtn" @click.stop="open(l)">详情</button>
-              </div>
-            </td>
-          </tr>
-                    <tr v-if="loading">
-            <td colspan="8">
-              <div class="loading" role="status">加载中…</div>
-            </td>
-          </tr>
-          <tr v-else-if="failed">
-            <td colspan="8">
-              <div class="empty">
-                <XIcon name="alert" :size="30" color="var(--t-4)" />
-                <p>没取到数据</p>
-                <button class="btn btn--sm btn--ghost" @click="load">重试</button>
-              </div>
-            </td>
-          </tr><tr v-if="!loading && !failed && !paged.length">
-            <td colspan="8">
-              <div class="empty">
-                <XIcon name="list" :size="30" color="var(--t-4)" />
-                <p>没有匹配的操作记录</p>
-                <button class="btn btn--sm btn--ghost" @click="reset">清空筛选</button>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+            </template>
+          </el-table-column>
+          <el-table-column label="模块" width="78">
+            <template #default="{ row }"><span class="tag" :class="`tag--${modTone(row.mod)}`">{{ row.mod }}</span></template>
+          </el-table-column>
+          <el-table-column label="操作内容" min-width="220">
+            <template #default="{ row }"><span class="act clip" :title="row.act">{{ row.act }}</span></template>
+          </el-table-column>
+          <el-table-column label="结果" width="92">
+            <template #default="{ row }">
+              <span class="status" :class="row.result === 'success' ? 'is-success' : 'is-danger'"><i />{{ row.result === 'success' ? '成功' : '失败' }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="IP 地址" width="126">
+            <template #default="{ row }"><span class="mono muted">{{ row.ip }}</span></template>
+          </el-table-column>
+          <el-table-column width="96" align="right">
+            <template #header><SortTh label="耗时" k="ms" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('ms')" /></template>
+            <template #default="{ row }"><span class="mono" :class="{ 'is-slow': row.ms > 500 }">{{ row.ms }} ms</span></template>
+          </el-table-column>
+          <el-table-column label="操作" width="84">
+            <template #default="{ row }">
+              <div class="acts"><el-button link type="primary" @click.stop="open(row)">详情</el-button></div>
+            </template>
+          </el-table-column>
+
+          <template #empty>
+            <div v-if="failed" class="empty">
+              <XIcon name="alert" :size="30" color="var(--t-4)" />
+              <p>没取到数据</p>
+              <el-button plain size="small" @click="load">重试</el-button>
+            </div>
+            <div v-else class="empty">
+              <XIcon name="list" :size="30" color="var(--t-4)" />
+              <p>没有匹配的操作记录</p>
+              <el-button plain size="small" @click="reset">清空筛选</el-button>
+            </div>
+          </template>
+        </XTable>
       </div>
 
       <Pager :total="total" :page="page" :pages="pages" :size="size" @size="setSize" @page="setPage" />
@@ -159,15 +151,16 @@
       </div>
 
       <template #footer>
-        <button class="btn btn--ghost" @click="toast('请求已复制')">复制请求</button>
+        <el-button plain @click="toast('请求已复制')">复制请求</el-button>
         <span class="grow" />
-        <button class="btn btn--ghost" @click="filterByWho">查看该用户的操作</button>
+        <el-button plain @click="filterByWho">查看该用户的操作</el-button>
       </template>
     </XDrawer>
   </div>
 </template>
 
 <script setup lang="ts">
+import XTable from '@/components/XTable.vue'
 import { useFilterQuery } from '@/composables/useFilterQuery'
 import { useTable } from '@/composables/useTable'
 import Pager from '@/components/Pager.vue'

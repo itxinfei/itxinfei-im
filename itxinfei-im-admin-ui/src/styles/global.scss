@@ -1227,3 +1227,124 @@ svg {
   padding: 56px 0;
   gap: 10px;
 }
+
+/* ---------------------------------------------------------------
+   Element Plus 表格：与管理端既有 .table 视觉对齐
+   （表头浅品牌底、行高、描边、悬浮、文本字号全部走 --xf-* 令牌）
+--------------------------------------------------------------- */
+.el-table {
+  --el-table-border-color: var(--xf-border-light);
+  --el-table-header-bg-color: color-mix(in srgb, var(--xf-brand) 3%, var(--xf-bg-soft));
+  --el-table-row-hover-bg-color: color-mix(in srgb, var(--xf-brand) 4%, #fff);
+  --el-table-current-row-bg-color: color-mix(in srgb, var(--xf-brand) 4%, #fff);
+  --el-table-header-text-color: var(--xf-text-regular);
+  --el-table-text-color: var(--xf-text-regular);
+  font-size: var(--fs-3);
+}
+
+.el-table th.el-table__cell {
+  height: 44px;
+  padding: 0 12px;
+  font-size: var(--fs-1);
+  font-weight: 600;
+  color: var(--t-2);
+}
+
+.el-table td.el-table__cell {
+  height: 64px;
+  padding: 0 12px;
+  font-size: var(--fs-3);
+  color: var(--t-2);
+}
+
+.el-table th.el-table__cell:first-child,
+.el-table td.el-table__cell:first-child {
+  padding-left: var(--sp-4);
+}
+
+.el-table th.el-table__cell:last-child,
+.el-table td.el-table__cell:last-child {
+  padding-right: var(--sp-4);
+}
+
+.el-table.clickable .el-table__row {
+  cursor: pointer;
+}
+
+/* 可排序列头（SortTh）在 el-table 表头里的形态 */
+.el-table th.el-table__cell .th--sort {
+  display: inline-flex;
+  align-items: center;
+}
+
+.el-table .el-table__empty-text {
+  color: var(--t-3);
+}
+
+/* ---------------------------------------------------------------
+   工具栏搜索框（el-input）：沿用原 .search 的 34px 高 / 10px 圆角 /
+   柔底 + 聚焦品牌环，避免每个页面各写一套
+--------------------------------------------------------------- */
+.search-el {
+  width: 288px;
+  flex: none;
+  --el-component-size: 34px;
+  --el-border-radius-base: 10px;
+}
+
+.search-el .el-input__wrapper {
+  background: var(--bg-soft);
+  box-shadow: inset 0 0 0 1px transparent;
+  transition: background 0.2s, box-shadow 0.2s;
+}
+
+.search-el .el-input__wrapper:hover {
+  background: var(--bg-soft);
+}
+
+.search-el .el-input__wrapper.is-focus {
+  background: #fff;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--xf-brand) 40%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--xf-brand) 10%, transparent);
+}
+
+.search-el .el-input__inner {
+  font-size: var(--fs-2);
+  color: var(--t-1);
+}
+
+.search-el .el-input__prefix-inner > :last-child {
+  margin-right: 6px;
+}
+
+/* ---------------------------------------------------------------
+   表单控件（el-input / el-select）通用形态：
+   宽度撑满、错误态红描边，避免逐页重复写
+--------------------------------------------------------------- */
+.field-el,
+.sel-el {
+  width: 100%;
+}
+
+.inp-el,
+.submit-el {
+  width: 100%;
+}
+
+.field-el.is-err .el-input__wrapper,
+.inp-el.is-err .el-input__wrapper {
+  box-shadow: inset 0 0 0 1px var(--c-danger);
+  background: #fff;
+}
+
+.field-el.is-err .el-input__wrapper.is-focus,
+.inp-el.is-err .el-input__wrapper.is-focus {
+  box-shadow:
+    inset 0 0 0 1px var(--c-danger),
+    0 0 0 3px color-mix(in srgb, var(--c-danger) 12%, transparent);
+}
+
+.sel-el.is-err .el-select__wrapper {
+  box-shadow: inset 0 0 0 1px var(--c-danger);
+}

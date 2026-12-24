@@ -5,8 +5,8 @@
         <h1>DING 管理</h1>
       </div>
       <div class="pg-head__act">
-        <button class="btn btn--ghost" @click="exportDings"><XIcon name="download" :size="15" /> 导出记录</button>
-        <button class="btn btn--primary" @click="newDrawer = true"><XIcon name="plus" :size="15" color="var(--xf-text-inverse)" /> 新建 DING</button>
+        <el-button plain @click="exportDings"><XIcon name="download" :size="15" /> 导出记录</el-button>
+        <el-button type="primary" @click="newDrawer = true"><XIcon name="plus" :size="15" color="var(--xf-text-inverse)" /> 新建 DING</el-button>
       </div>
     </header>
 
@@ -22,10 +22,9 @@
     </section>
 
     <div class="card toolbar">
-      <label class="search">
-        <XIcon name="search" :size="16" color="var(--t-4)" />
-        <input v-model="kw" placeholder="搜索事项 / 发起方 / DING 编号" />
-      </label>
+      <el-input v-model="kw" class="search-el" placeholder="搜索事项 / 发起方 / DING 编号" clearable>
+        <template #prefix><XIcon name="search" :size="16" color="var(--t-4)" /></template>
+      </el-input>
 
       <div class="tabs">
         <button v-for="t in statusTabs" :key="t.key" :class="{ 'is-on': status === t.key }" @click="status = t.key">
@@ -44,85 +43,84 @@
     <div class="card">
       <div v-if="sel.count.value" class="bulk">
         <span class="bulk__n">已选 <b>{{ sel.count.value }}</b> 条</span>
-        <button class="btn btn--sm btn--primary" :disabled="bulkBusy || !urgableCount" @click="bulkUrge">
+        <el-button type="primary" size="small" :disabled="bulkBusy || !urgableCount" @click="bulkUrge">
           <XIcon name="bell" :size="13" /> {{ bulkBusy ? '催办中…' : `催办 ${urgableCount} 条` }}
-        </button>
-        <button class="btn btn--sm btn--ghost" @click="sel.clear()">取消选择</button>
+        </el-button>
+        <el-button plain size="small" @click="sel.clear()">取消选择</el-button>
         <span v-if="urgableCount < sel.count.value" class="bulk__tip">
           已确认和已撤回的不会重复催办
         </span>
       </div>
 
+      <span id="ding-tbl-cap" class="sr-only">DING 消息列表</span>
       <div class="table-wrap" role="region" tabindex="0" aria-labelledby="ding-tbl-cap">
-      <table class="table">
-        <caption id="ding-tbl-cap" class="sr-only">DING 消息列表</caption>
-        <thead>
-          <tr>
-            <th class="w-check">
-              <XCheck label="全选当前页" :checked="sel.allOn.value" :mixed="sel.partOn.value" @toggle="sel.toggleAll()" />
-            </th>
-            <th class="w-id">编号</th>
-            <th>事项</th>
-            <th class="w-from">发起方</th>
-            <th class="w-to">接收方</th>
-            <th class="w-lv">级别</th>
-            <th class="w-ch">触达</th>
-            <th class="w-cf">确认</th>
-            <th class="w-st">状态</th>
-            <SortTh cls="w-tm" label="发送时间" k="sentAt" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('sentAt')" />
-            <th class="w-act">操作</th>
-          </tr>
-        </thead>
-        <tbody>
-                    <tr v-if="loading">
-            <td colspan="11">
-              <div class="loading" role="status">加载中…</div>
-            </td>
-          </tr>
-          <tr v-else-if="failed">
-            <td colspan="11">
-              <div class="empty">
-                <XIcon name="alert" :size="30" color="var(--t-4)" />
-                <p>没取到数据</p>
-                <button class="btn btn--sm btn--ghost" @click="load">重试</button>
-              </div>
-            </td>
-          </tr><tr v-for="d in paged" :key="d.id" :class="{ 'is-picked': sel.has(d.id) }" @click="open(d)">
-            <td class="w-check">
-              <XCheck :label="`选择 ${d.title}`" :checked="sel.has(d.id)" @toggle="sel.toggle(d.id)" />
-            </td>
-            <td class="mono muted">{{ d.id }}</td>
-            <td class="strong ell" :title="d.title">{{ d.title }}</td>
-            <td class="muted clip" :title="d.from">{{ d.from }}</td>
-            <td class="muted clip" :title="d.to">{{ d.to }}</td>
-            <td><span class="tag" :class="`tag--${levelTone(d.level)}`">{{ d.level }}</span></td>
-            <td class="w-ch"><span class="ch">{{ d.channel }}</span></td>
-            <td class="w-cf">
+        <XTable
+          class="clickable"
+          :data="paged"
+          :loading="loading"
+          row-key="id"
+          :row-class-name="(row: any) => (sel.has(row.id) ? 'is-picked' : '')"
+          @row-click="open"
+        >
+          <el-table-column width="52">
+            <template #header><XCheck label="全选当前页" :checked="sel.allOn.value" :mixed="sel.partOn.value" @toggle="sel.toggleAll()" /></template>
+            <template #default="{ row }"><XCheck :label="`选择 ${row.title}`" :checked="sel.has(row.id)" @toggle="sel.toggle(row.id)" /></template>
+          </el-table-column>
+          <el-table-column label="编号" width="96">
+            <template #default="{ row }"><span class="mono muted">{{ row.id }}</span></template>
+          </el-table-column>
+          <el-table-column label="事项" min-width="200">
+            <template #default="{ row }"><span class="strong ell" :title="row.title">{{ row.title }}</span></template>
+          </el-table-column>
+          <el-table-column label="发起方" width="104">
+            <template #default="{ row }"><span class="muted clip" :title="row.from">{{ row.from }}</span></template>
+          </el-table-column>
+          <el-table-column label="接收方" width="104">
+            <template #default="{ row }"><span class="muted clip" :title="row.to">{{ row.to }}</span></template>
+          </el-table-column>
+          <el-table-column label="级别" width="72">
+            <template #default="{ row }"><span class="tag" :class="`tag--${levelTone(row.level)}`">{{ row.level }}</span></template>
+          </el-table-column>
+          <el-table-column label="触达" width="92">
+            <template #default="{ row }"><span class="ch">{{ row.channel }}</span></template>
+          </el-table-column>
+          <el-table-column label="确认" width="112">
+            <template #default="{ row }">
               <div class="cf">
-                <span class="mono">{{ d.confirmed }}/{{ d.receivers }}</span>
-                <span class="bar"><i :style="{ width: `${(d.confirmed / d.receivers) * 100}%`, background: barColor(d) }" /></span>
+                <span class="mono">{{ row.confirmed }}/{{ row.receivers }}</span>
+                <span class="bar"><i :style="{ width: `${(row.confirmed / row.receivers) * 100}%`, background: barColor(row) }" /></span>
               </div>
-            </td>
-            <td><span class="status" :class="`is-${d.status}`"><i />{{ statusText(d.status) }}</span></td>
-            <td class="mono muted">{{ d.sentAt }}</td>
-            <td>
+            </template>
+          </el-table-column>
+          <el-table-column label="状态" width="88">
+            <template #default="{ row }"><span class="status" :class="`is-${row.status}`"><i />{{ statusText(row.status) }}</span></template>
+          </el-table-column>
+          <el-table-column width="116">
+            <template #header><SortTh label="发送时间" k="sentAt" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('sentAt')" /></template>
+            <template #default="{ row }"><span class="mono muted">{{ row.sentAt }}</span></template>
+          </el-table-column>
+          <el-table-column label="操作" width="104">
+            <template #default="{ row }">
               <div class="acts">
-                <button class="linkbtn" @click.stop="open(d)">详情</button>
-                <button class="linkbtn is-muted" @click.stop><XIcon name="more" :size="14" /></button>
+                <el-button link type="primary" @click.stop="open(row)">详情</el-button>
+                <el-button link type="primary" class="is-muted" @click.stop><XIcon name="more" :size="14" /></el-button>
               </div>
-            </td>
-          </tr>
-          <tr v-if="!loading && !failed && !paged.length">
-            <td colspan="11">
-              <div class="empty">
-                <XIcon name="bell" :size="30" color="var(--t-4)" />
-                <p>该筛选条件下没有 DING</p>
-                <button class="btn btn--sm btn--ghost" @click="reset">清空筛选</button>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+            </template>
+          </el-table-column>
+
+          <template #empty>
+            <div v-if="failed" class="empty">
+              <XIcon name="alert" :size="30" color="var(--t-4)" />
+              <p>没取到数据</p>
+              <el-button plain size="small" @click="load">重试</el-button>
+            </div>
+            <div v-else class="empty">
+              <XIcon name="bell" :size="30" color="var(--t-4)" />
+              <p>该筛选条件下没有 DING</p>
+              <el-button plain size="small" @click="reset">清空筛选</el-button>
+            </div>
+          </template>
+        </XTable>
       </div>
 
       <Pager :total="total" :page="page" :pages="pages" :size="size" @size="setSize" @page="setPage" />
@@ -211,22 +209,16 @@
       </div>
 
       <template #footer>
-        <button class="btn btn--ghost" @click="copyDing">复制 DING 内容</button>
+        <el-button plain @click="copyDing">复制 DING 内容</el-button>
         <span class="grow" />
-        <button
-          class="btn btn--ghost is-danger"
-          :disabled="cur?.status === 'revoked'"
-          @click="revokeDialog = true"
-        >
+        <el-button plain class="is-danger" :disabled="cur?.status === 'revoked'"
+          @click="revokeDialog = true">
           撤回 DING
-        </button>
-        <button
-          class="btn btn--primary"
-          :disabled="cur?.status === 'confirmed' || cur?.status === 'revoked'"
-          @click="urge"
-        >
+        </el-button>
+        <el-button type="primary" :disabled="cur?.status === 'confirmed' || cur?.status === 'revoked'"
+          @click="urge">
           再次催办
-        </button>
+        </el-button>
       </template>
     </XDrawer>
 
@@ -243,7 +235,7 @@
     <XDrawer v-model="newDrawer" title="新建 DING" subtitle="发出去就按级别追确认" :width="460">
       <div class="pub">
         <div class="pub__lb">事项</div>
-        <input v-model="df.title" class="field pub__in" maxlength="30" placeholder="例如：生产库主从延迟告警" />
+        <el-input v-model="df.title" class="pub__in" maxlength="30" show-word-limit placeholder="例如：生产库主从延迟告警" />
 
         <div class="pub__lb">级别</div>
         <div class="chips">
@@ -259,7 +251,7 @@
         </div>
 
         <div class="pub__lb pub__lb--gap">接收方</div>
-        <input v-model="df.to" class="field pub__in" maxlength="40" placeholder="人名用顿号隔开，或写「技术中心 6 人」" />
+        <el-input v-model="df.to" class="pub__in" maxlength="40" show-word-limit placeholder="人名用顿号隔开，或写「技术中心 6 人」" />
 
         <div class="pub__lb">触达方式</div>
         <div class="chips">
@@ -278,15 +270,16 @@
         <p v-else class="pub__tip">{{ levelTip }}</p>
       </div>
       <template #footer>
-        <button class="btn btn--ghost" @click="newDrawer = false">取消</button>
+        <el-button plain @click="newDrawer = false">取消</el-button>
         <span class="grow" />
-        <button class="btn btn--primary" @click="createDing">立即发送</button>
+        <el-button type="primary" @click="createDing">立即发送</el-button>
       </template>
     </XDrawer>
   </div>
 </template>
 
 <script setup lang="ts">
+import XTable from '@/components/XTable.vue'
 import { useFilterQuery } from '@/composables/useFilterQuery'
 import { useTable } from '@/composables/useTable'
 import { useSelection } from '@/composables/useSelection'

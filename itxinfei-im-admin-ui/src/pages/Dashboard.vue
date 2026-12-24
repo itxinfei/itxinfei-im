@@ -8,15 +8,15 @@
         <div class="seg">
           <button v-for="r in ranges" :key="r" :class="{ 'is-on': range === r }" @click="range = r">{{ r }}</button>
         </div>
-        <button class="btn btn--ghost" @click="exportDaily"><XIcon name="download" :size="15" /> 导出日报</button>
-        <button class="btn btn--primary" @click="refresh"><XIcon name="refresh" :size="15" color="var(--xf-text-inverse)" /> 刷新数据</button>
+        <el-button plain @click="exportDaily"><XIcon name="download" :size="15" /> 导出日报</el-button>
+        <el-button type="primary" @click="refresh"><XIcon name="refresh" :size="15" color="var(--xf-text-inverse)" /> 刷新数据</el-button>
       </div>
     </header>
 
     <div v-if="overviewFailed" class="alert" role="alert">
       <XIcon name="alert" :size="16" color="var(--c-danger)" />
       <p>概览接口没取到数据，下面显示的是本地示例数值，不是实时统计。</p>
-      <button class="btn btn--sm btn--ghost" @click="load">重试</button>
+      <el-button plain size="small" @click="load">重试</el-button>
     </div>
 
     <section class="kpis">
@@ -73,32 +73,38 @@
           </div>
           <router-link to="/ding" class="link">全部 DING <XIcon name="chevronRight" :size="13" color="var(--c-brand)" /></router-link>
         </div>
+        <span id="dash-tbl-cap" class="sr-only">DING 概览</span>
         <div class="table-wrap" role="region" tabindex="0" aria-labelledby="dash-tbl-cap">
-        <table class="table">
-          <caption id="dash-tbl-cap" class="sr-only">DING 概览</caption>
-          <thead>
-            <tr>
-              <th>编号</th>
-              <th>事项</th>
-              <th>发起方</th>
-              <th>接收方</th>
-              <th>级别</th>
-              <th>状态</th>
-              <th>时间</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="d in overview.dings" :key="d.id">
-              <td class="mono muted">{{ d.id }}</td>
-              <td class="strong clip" :title="d.title">{{ d.title }}</td>
-              <td>{{ d.from }}</td>
-              <td class="muted">{{ d.to }}</td>
-              <td><span class="tag" :class="`tag--${d.level === 'P0' ? 'danger' : d.level === 'P1' ? 'warn' : 'neutral'}`">{{ d.level }}</span></td>
-              <td><span class="tag" :class="`tag--${statusTone(d.status)}`">{{ statusText(d.status) }}</span></td>
-              <td class="muted mono">{{ d.time }}</td>
-            </tr>
-          </tbody>
-        </table>
+          <XTable :data="overview.dings" row-key="id">
+            <el-table-column label="编号" width="96">
+              <template #default="{ row }"><span class="mono muted">{{ row.id }}</span></template>
+            </el-table-column>
+            <el-table-column label="事项" min-width="200">
+              <template #default="{ row }"><span class="strong clip" :title="row.title">{{ row.title }}</span></template>
+            </el-table-column>
+            <el-table-column label="发起方" width="110">
+              <template #default="{ row }">{{ row.from }}</template>
+            </el-table-column>
+            <el-table-column label="接收方" width="110">
+              <template #default="{ row }"><span class="muted">{{ row.to }}</span></template>
+            </el-table-column>
+            <el-table-column label="级别" width="72">
+              <template #default="{ row }"><span class="tag" :class="`tag--${row.level === 'P0' ? 'danger' : row.level === 'P1' ? 'warn' : 'neutral'}`">{{ row.level }}</span></template>
+            </el-table-column>
+            <el-table-column label="状态" width="96">
+              <template #default="{ row }"><span class="tag" :class="`tag--${statusTone(row.status)}`">{{ statusText(row.status) }}</span></template>
+            </el-table-column>
+            <el-table-column label="时间" width="116">
+              <template #default="{ row }"><span class="muted mono">{{ row.time }}</span></template>
+            </el-table-column>
+
+            <template #empty>
+              <div class="empty">
+                <XIcon name="list" :size="30" color="var(--t-4)" />
+                <p>没有待办的 DING 事项</p>
+              </div>
+            </template>
+          </XTable>
         </div>
       </div>
 
@@ -149,6 +155,7 @@
 </template>
 
 <script setup lang="ts">
+import XTable from '@/components/XTable.vue'
 import { useFilterQuery } from '@/composables/useFilterQuery'
 import { computed, onMounted, ref } from 'vue'
 import XIcon from '@/components/XIcon.vue'

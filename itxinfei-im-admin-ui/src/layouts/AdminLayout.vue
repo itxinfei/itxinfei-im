@@ -109,11 +109,11 @@
             </Transition>
           </div>
 
-          <button class="ibtn" title="帮助中心"><XIcon name="book" :size="18" /></button>
-          <button class="ibtn" title="通知">
+          <el-button text circle title="帮助中心"><XIcon name="book" :size="18" /></el-button>
+          <el-button text circle title="通知">
             <XIcon name="bell" :size="18" />
             <span class="ibtn__dot" />
-          </button>
+          </el-button>
           <span class="top__sep" />
           <div class="pilot">
             <XAvatar name="张启明" :size="30" />

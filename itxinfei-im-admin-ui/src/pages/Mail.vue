@@ -5,7 +5,7 @@
         <h1>邮件服务</h1>
       </div>
       <div class="pg-head__act">
-        <button class="btn btn--ghost" @click="toast('投递队列已刷新', 'success')"><XIcon name="refresh" :size="15" /> 刷新队列</button>
+        <el-button plain @click="toast('投递队列已刷新', 'success')"><XIcon name="refresh" :size="15" /> 刷新队列</el-button>
       </div>
     </header>
 
@@ -21,10 +21,9 @@
     </section>
 
     <div class="card toolbar">
-      <label class="search">
-        <XIcon name="search" :size="16" color="var(--t-4)" />
-        <input v-model="kw" placeholder="搜索主题 / 收件人 / 邮件 ID" />
-      </label>
+      <el-input v-model="kw" class="search-el" placeholder="搜索主题 / 收件人 / 邮件 ID" clearable>
+        <template #prefix><XIcon name="search" :size="16" color="var(--t-4)" /></template>
+      </el-input>
 
       <div class="tabs">
         <button v-for="t in statusTabs" :key="t.key" :class="{ 'is-on': st === t.key }" @click="st = t.key">
@@ -43,71 +42,60 @@
     </div>
 
     <div class="card">
+      <span id="mail-tbl-cap" class="sr-only">邮件列表</span>
       <div class="table-wrap" role="region" tabindex="0" aria-labelledby="mail-tbl-cap">
-      <table class="table">
-        <caption id="mail-tbl-cap" class="sr-only">邮件列表</caption>
-        <thead>
-          <tr>
-            <th>主题</th>
-            <th class="w-to">收件人</th>
-            <th class="w-tg">触发来源</th>
-            <th class="w-rd">送达</th>
-            <th class="w-st">状态</th>
-            <SortTh cls="w-at" label="发送时间" k="at" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('at')" />
-            <th class="w-act">操作</th>
-          </tr>
-        </thead>
-        <tbody>
-                    <tr v-if="loading">
-            <td colspan="7">
-              <div class="loading" role="status">加载中…</div>
-            </td>
-          </tr>
-          <tr v-else-if="failed">
-            <td colspan="7">
-              <div class="empty">
-                <XIcon name="alert" :size="30" color="var(--t-4)" />
-                <p>没取到数据</p>
-                <button class="btn btn--sm btn--ghost" @click="load">重试</button>
-              </div>
-            </td>
-          </tr><tr v-for="m in paged" :key="m.id" @click="open(m)">
-            <td>
+        <XTable class="clickable" :data="paged" :loading="loading" row-key="id" @row-click="open">
+          <el-table-column label="主题" min-width="260">
+            <template #default="{ row }">
               <div class="mname">
-                <span class="mic" :class="`is-${m.trigger}`">
-                  <XIcon :name="triggerIcon(m.trigger)" :size="15" :color="triggerColor(m.trigger)" />
+                <span class="mic" :class="`is-${row.trigger}`">
+                  <XIcon :name="triggerIcon(row.trigger)" :size="15" :color="triggerColor(row.trigger)" />
                 </span>
-                <span class="mname__t clip" :title="m.subject">{{ m.subject }}</span>
-                <XIcon v-if="m.attach" name="file" :size="13" color="var(--t-4)" />
+                <span class="mname__t clip" :title="row.subject">{{ row.subject }}</span>
+                <XIcon v-if="row.attach" name="file" :size="13" color="var(--t-4)" />
               </div>
-            </td>
-            <td class="muted"><span class="ell" :title="m.to">{{ m.to }}</span></td>
-            <td><span class="tag" :class="`tag--${triggerTag(m.trigger)}`">{{ triggerText(m.trigger) }}</span></td>
-            <td>
+            </template>
+          </el-table-column>
+          <el-table-column label="收件人" width="170">
+            <template #default="{ row }"><span class="muted ell" :title="row.to">{{ row.to }}</span></template>
+          </el-table-column>
+          <el-table-column label="触发来源" width="104">
+            <template #default="{ row }"><span class="tag" :class="`tag--${triggerTag(row.trigger)}`">{{ triggerText(row.trigger) }}</span></template>
+          </el-table-column>
+          <el-table-column label="送达" width="128">
+            <template #default="{ row }">
               <div class="rd">
-                <span class="mono">{{ m.read }}/{{ m.total }}</span>
-                <span class="rd__bar"><i :style="{ width: pct(m) + '%' }" /></span>
+                <span class="mono">{{ row.read }}/{{ row.total }}</span>
+                <span class="rd__bar"><i :style="{ width: pct(row) + '%' }" /></span>
               </div>
-            </td>
-            <td><span class="status" :class="`is-${statusTone(m.status)}`"><i />{{ statusText(m.status) }}</span></td>
-            <td class="mono muted">{{ m.at.slice(5, 16) }}</td>
-            <td>
-              <div class="acts">
-                <button class="linkbtn" @click.stop="open(m)">详情</button>
-              </div>
-            </td>
-          </tr>
-          <tr v-if="!loading && !failed && !paged.length">
-            <td colspan="7">
-              <div class="empty">
-                <XIcon name="mail" :size="30" color="var(--t-4)" />
-                <p>没有匹配的邮件</p>
-                <button class="btn btn--sm btn--ghost" @click="reset">清空筛选</button>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+            </template>
+          </el-table-column>
+          <el-table-column label="状态" width="92">
+            <template #default="{ row }"><span class="status" :class="`is-${statusTone(row.status)}`"><i />{{ statusText(row.status) }}</span></template>
+          </el-table-column>
+          <el-table-column width="116">
+            <template #header><SortTh label="发送时间" k="at" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('at')" /></template>
+            <template #default="{ row }"><span class="mono muted">{{ row.at.slice(5, 16) }}</span></template>
+          </el-table-column>
+          <el-table-column label="操作" width="84">
+            <template #default="{ row }">
+              <div class="acts"><el-button link type="primary" @click.stop="open(row)">详情</el-button></div>
+            </template>
+          </el-table-column>
+
+          <template #empty>
+            <div v-if="failed" class="empty">
+              <XIcon name="alert" :size="30" color="var(--t-4)" />
+              <p>没取到数据</p>
+              <el-button plain size="small" @click="load">重试</el-button>
+            </div>
+            <div v-else class="empty">
+              <XIcon name="mail" :size="30" color="var(--t-4)" />
+              <p>没有匹配的邮件</p>
+              <el-button plain size="small" @click="reset">清空筛选</el-button>
+            </div>
+          </template>
+        </XTable>
       </div>
 
       <Pager :total="total" :page="page" :pages="pages" :size="size" @size="setSize" @page="setPage" />
@@ -195,21 +183,19 @@
       </div>
 
       <template #footer>
-        <button class="btn btn--ghost" @click="toast('已生成 .eml 文件', 'success')"><XIcon name="download" :size="14" /> 下载 .eml</button>
+        <el-button plain @click="toast('已生成 .eml 文件', 'success')"><XIcon name="download" :size="14" /> 下载 .eml</el-button>
         <span class="grow" />
-        <button
-          class="btn"
-          :class="cur?.status === 'failed' ? 'btn--primary' : 'btn--ghost'"
-          @click="resend"
-        >
+        <el-button :class="cur?.status === 'failed' ? 'btn--primary' : 'btn--ghost'"
+          @click="resend">
           <XIcon name="refresh" :size="14" /> {{ cur?.status === 'failed' ? '重新发送' : '再次投递' }}
-        </button>
+        </el-button>
       </template>
     </XDrawer>
   </div>
 </template>
 
 <script setup lang="ts">
+import XTable from '@/components/XTable.vue'
 import { useFilterQuery } from '@/composables/useFilterQuery'
 import { useTable } from '@/composables/useTable'
 import Pager from '@/components/Pager.vue'

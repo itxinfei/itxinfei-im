@@ -13,7 +13,10 @@
     "types": ["vite/client", "node"],
     "baseUrl": ".",
     "ignoreDeprecations": "6.0",
-    "paths": { "@/*": ["src/*"] }
+    "paths": {
+      "@/*": ["src/*"],
+      "@element-plus/icons-vue": ["./node_modules/@element-plus/icons-vue/dist/types/index.d.ts"]
+    }
   },
   "include": ["src/**/*.ts", "src/**/*.vue", "vite.config.ts"]
 }

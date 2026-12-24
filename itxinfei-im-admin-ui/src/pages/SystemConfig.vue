@@ -6,19 +6,16 @@
         <p class="pg-head__sub">平台级参数与开关，保存后即时下发全部端</p>
       </div>
       <div class="pg-head__act">
-        <button class="btn btn--ghost" type="button" :disabled="!dirty || saving" @click="askDiscard">
+        <el-button plain native-type="button" :disabled="!dirty || saving" @click="askDiscard">
           <XIcon name="refresh" :size="15" />
           放弃更改
-        </button>
-        <button
-          class="btn btn--primary"
-          type="button"
-          :disabled="!dirty || errors.length > 0 || saving"
+        </el-button>
+        <el-button type="primary" native-type="button" :disabled="!dirty || errors.length> 0 || saving"
           @click="save"
         >
           <XIcon name="check" :size="15" color="var(--xf-text-inverse)" />
           {{ saving ? '保存中…' : dirty ? `保存更改（${dirtyCount}）` : '保存更改' }}
-        </button>
+        </el-button>
       </div>
     </header>
 
@@ -55,9 +52,9 @@
         <b>配置读取失败</b>
         <span>{{ loadError }}</span>
       </div>
-      <button class="btn btn--ghost" type="button" @click="load">
+      <el-button plain native-type="button" @click="load">
         <XIcon name="refresh" :size="15" /> 重试
-      </button>
+      </el-button>
     </div>
 
     <div v-else class="cfg">
@@ -105,17 +102,11 @@
               <span>新注册与改密时校验，存量用户在下次改密时生效</span>
             </div>
             <div class="row__ct">
-              <div class="tabs" role="group" aria-label="密码复杂度">
-                <button
-                  v-for="o in PWD_LEVELS"
-                  :key="o.v"
-                  type="button"
-                  :class="{ 'is-on': cfg.security.passwordLevel === o.v }"
-                  @click="cfg.security.passwordLevel = o.v"
-                >
+              <el-radio-group v-model="cfg.security.passwordLevel" class="seg" aria-label="密码复杂度">
+                <el-radio-button v-for="o in PWD_LEVELS" :key="o.v" :value="o.v">
                   {{ o.label }}
-                </button>
-              </div>
+                </el-radio-button>
+              </el-radio-group>
               <p class="hint">{{ pwdHint }}</p>
             </div>
           </div>
@@ -126,10 +117,15 @@
               <span>同一账号连续失败达到阈值后锁定 30 分钟</span>
             </div>
             <div class="row__ct">
-              <div class="num">
-                <button type="button" aria-label="减少" @click="stepLogin(-1)">−</button>
-                <input v-model.number="cfg.security.loginFailLimit" type="number" min="3" max="10" />
-                <button type="button" aria-label="增加" @click="stepLogin(1)">+</button>
+              <div class="num-row">
+                <el-input-number
+                  v-model="cfg.security.loginFailLimit"
+                  :min="3"
+                  :max="10"
+                  :step="1"
+                  controls-position="right"
+                  class="num-el"
+                />
                 <span class="unit">次</span>
               </div>
               <p class="hint">可设 3–10 次，低于 3 次容易误锁正常用户</p>
@@ -142,17 +138,11 @@
               <span>超时后需要重新登录，移动端不受此限制</span>
             </div>
             <div class="row__ct">
-              <div class="chips" role="group" aria-label="会话有效期">
-                <button
-                  v-for="o in SESSION_OPTS"
-                  :key="o.v"
-                  type="button"
-                  :class="{ 'is-on': cfg.security.sessionMinutes === o.v }"
-                  @click="cfg.security.sessionMinutes = o.v"
-                >
+              <el-radio-group v-model="cfg.security.sessionMinutes" class="seg" aria-label="会话有效期">
+                <el-radio-button v-for="o in SESSION_OPTS" :key="o.v" :value="o.v">
                   {{ o.label }}
-                </button>
-              </div>
+                </el-radio-button>
+              </el-radio-group>
             </div>
           </div>
 
@@ -162,16 +152,7 @@
               <span>管理员异地登录时额外校验手机号后四位</span>
             </div>
             <div class="row__ct row__ct--sw">
-              <button
-                class="sw"
-                :class="{ 'is-on': cfg.security.require2fa }"
-                type="button"
-                role="switch"
-                :aria-checked="cfg.security.require2fa"
-                @click="cfg.security.require2fa = !cfg.security.require2fa"
-              >
-                <i />
-              </button>
+              <el-switch v-model="cfg.security.require2fa" />
               <span class="swtx">{{ cfg.security.require2fa ? '已开启' : '已关闭' }}</span>
             </div>
           </div>
@@ -182,16 +163,7 @@
               <span>页面平铺当前登录人姓名与工号，截图可溯源</span>
             </div>
             <div class="row__ct row__ct--sw">
-              <button
-                class="sw"
-                :class="{ 'is-on': cfg.security.watermark }"
-                type="button"
-                role="switch"
-                :aria-checked="cfg.security.watermark"
-                @click="cfg.security.watermark = !cfg.security.watermark"
-              >
-                <i />
-              </button>
+              <el-switch v-model="cfg.security.watermark" />
               <span class="swtx">{{ cfg.security.watermark ? '已开启' : '已关闭' }}</span>
             </div>
           </div>
@@ -213,10 +185,10 @@
               <span>超出后客户端在上传前直接拦截，不再浪费流量</span>
             </div>
             <div class="row__ct">
-              <label class="inp">
-                <input v-model.number="cfg.file.maxMb" type="number" min="1" max="2048" />
+              <div class="num-row">
+                <el-input-number v-model="cfg.file.maxMb" :min="1" :max="2048" :step="1" controls-position="right" class="num-el" />
                 <span class="unit">MB</span>
-              </label>
+              </div>
               <p class="hint">建议 100 MB；超过 500 MB 时移动端弱网失败率明显上升</p>
             </div>
           </div>
@@ -227,16 +199,16 @@
               <span>未勾选的格式一律拒绝，大小写不敏感</span>
             </div>
             <div class="row__ct">
-              <div class="chips" role="group" aria-label="允许的文件格式">
-                <button
+              <div class="chips chips--tags" role="group" aria-label="允许的文件格式">
+                <el-check-tag
                   v-for="f in FORMAT_OPTS"
                   :key="f"
-                  type="button"
-                  :class="{ 'is-on': cfg.file.formats.includes(f) }"
-                  @click="toggleFormat(f)"
+                  :checked="cfg.file.formats.includes(f)"
+                  class="fmt-tag"
+                  @change="toggleFormat(f)"
                 >
                   {{ f.toUpperCase() }}
-                </button>
+                </el-check-tag>
               </div>
               <p class="hint">已选 {{ cfg.file.formats.length }} 种；可执行文件与脚本永久禁止</p>
             </div>
@@ -248,10 +220,10 @@
               <span>到期后进入回收站，再由清理任务物理删除</span>
             </div>
             <div class="row__ct">
-              <label class="inp">
-                <input v-model.number="cfg.file.keepDays" type="number" min="7" max="3650" />
+              <div class="num-row">
+                <el-input-number v-model="cfg.file.keepDays" :min="7" :max="3650" :step="1" controls-position="right" class="num-el" />
                 <span class="unit">天</span>
-              </label>
+              </div>
               <p class="hint">审计要求至少 90 天，设为 0 会导致合规检查不通过</p>
             </div>
           </div>
@@ -262,10 +234,10 @@
               <span>全部用户文件总量上限，按组织汇总计算</span>
             </div>
             <div class="row__ct">
-              <label class="inp">
-                <input v-model.number="cfg.file.quotaGb" type="number" min="10" max="5000" />
+              <div class="num-row">
+                <el-input-number v-model="cfg.file.quotaGb" :min="10" :max="5000" :step="1" controls-position="right" class="num-el" />
                 <span class="unit">GB</span>
-              </label>
+              </div>
               <p class="hint">当前已用 62.4 GB，占用 {{ quotaPct }}%</p>
             </div>
           </div>
@@ -287,10 +259,10 @@
               <span>纯文本字符数，含表情与换行</span>
             </div>
             <div class="row__ct">
-              <label class="inp">
-                <input v-model.number="cfg.message.maxLength" type="number" min="1" max="10000" />
+              <div class="num-row">
+                <el-input-number v-model="cfg.message.maxLength" :min="1" :max="10000" :step="1" controls-position="right" class="num-el" />
                 <span class="unit">字符</span>
-              </label>
+              </div>
               <p class="hint">超过 5000 字符建议改用文件发送，避免长消息阻塞会话列表</p>
             </div>
           </div>
@@ -301,17 +273,11 @@
               <span>超过时限只能由管理员在审计页强制撤回</span>
             </div>
             <div class="row__ct">
-              <div class="chips" role="group" aria-label="消息撤回时限">
-                <button
-                  v-for="o in RECALL_OPTS"
-                  :key="o.v"
-                  type="button"
-                  :class="{ 'is-on': cfg.message.recallMinutes === o.v }"
-                  @click="cfg.message.recallMinutes = o.v"
-                >
+              <el-radio-group v-model="cfg.message.recallMinutes" class="seg" aria-label="消息撤回时限">
+                <el-radio-button v-for="o in RECALL_OPTS" :key="o.v" :value="o.v">
                   {{ o.label }}
-                </button>
-              </div>
+                </el-radio-button>
+              </el-radio-group>
               <p class="hint">当前 {{ cfg.message.recallMinutes }} 分钟；0 表示仅发送后 30 秒内可撤回</p>
             </div>
           </div>
@@ -322,10 +288,10 @@
               <span>原图超过上限时客户端自动压缩再发送</span>
             </div>
             <div class="row__ct">
-              <label class="inp">
-                <input v-model.number="cfg.message.imageMb" type="number" min="1" max="50" />
+              <div class="num-row">
+                <el-input-number v-model="cfg.message.imageMb" :min="1" :max="50" :step="1" controls-position="right" class="num-el" />
                 <span class="unit">MB</span>
-              </label>
+              </div>
               <p class="hint">聊天图片不计入文件配额，单独按会话留存 30 天</p>
             </div>
           </div>
@@ -347,10 +313,10 @@
               <span>含群主与管理员，达到上限后只能新建群</span>
             </div>
             <div class="row__ct">
-              <label class="inp">
-                <input v-model.number="cfg.group.maxMembers" type="number" min="10" max="2000" />
+              <div class="num-row">
+                <el-input-number v-model="cfg.group.maxMembers" :min="10" :max="2000" :step="1" controls-position="right" class="num-el" />
                 <span class="unit">人</span>
-              </label>
+              </div>
               <p class="hint">超过 500 人的群建议开启「仅管理员发言」</p>
             </div>
           </div>
@@ -361,22 +327,10 @@
               <span>关闭全员建群后，普通成员只能加入已有群</span>
             </div>
             <div class="row__ct">
-              <div class="tabs" role="group" aria-label="建群权限">
-                <button
-                  type="button"
-                  :class="{ 'is-on': cfg.group.createPolicy === 'all' }"
-                  @click="cfg.group.createPolicy = 'all'"
-                >
-                  全员可建
-                </button>
-                <button
-                  type="button"
-                  :class="{ 'is-on': cfg.group.createPolicy === 'admin' }"
-                  @click="cfg.group.createPolicy = 'admin'"
-                >
-                  仅管理员
-                </button>
-              </div>
+              <el-radio-group v-model="cfg.group.createPolicy" class="seg" aria-label="建群权限">
+                <el-radio-button value="all">全员可建</el-radio-button>
+                <el-radio-button value="admin">仅管理员</el-radio-button>
+              </el-radio-group>
             </div>
           </div>
 
@@ -386,16 +340,7 @@
               <span>允许群主发布公告，并置顶在会话顶部</span>
             </div>
             <div class="row__ct row__ct--sw">
-              <button
-                class="sw"
-                :class="{ 'is-on': cfg.group.allowAnnouncement }"
-                type="button"
-                role="switch"
-                :aria-checked="cfg.group.allowAnnouncement"
-                @click="cfg.group.allowAnnouncement = !cfg.group.allowAnnouncement"
-              >
-                <i />
-              </button>
+              <el-switch v-model="cfg.group.allowAnnouncement" />
               <span class="swtx">{{ cfg.group.allowAnnouncement ? '已开启' : '已关闭' }}</span>
             </div>
           </div>
@@ -406,16 +351,7 @@
               <span>关闭后，企业外账号无法被邀请，已在外部的成员保留只读</span>
             </div>
             <div class="row__ct row__ct--sw">
-              <button
-                class="sw"
-                :class="{ 'is-on': cfg.group.allowExternal }"
-                type="button"
-                role="switch"
-                :aria-checked="cfg.group.allowExternal"
-                @click="cfg.group.allowExternal = !cfg.group.allowExternal"
-              >
-                <i />
-              </button>
+              <el-switch v-model="cfg.group.allowExternal" />
               <span class="swtx">{{ cfg.group.allowExternal ? '已开启' : '已关闭' }}</span>
             </div>
           </div>
@@ -438,17 +374,11 @@
                 <b>{{ f.label }}</b>
                 <span>{{ f.desc }}</span>
               </div>
-              <button
-                class="sw"
-                :class="{ 'is-on': cfg.features[f.key] }"
-                type="button"
-                role="switch"
-                :aria-checked="cfg.features[f.key]"
+              <el-switch
+                :model-value="cfg.features[f.key]"
                 :aria-label="f.label"
-                @click="toggleFeature(f.key)"
-              >
-                <i />
-              </button>
+                @change="toggleFeature(f.key)"
+              />
             </div>
           </div>
 
@@ -471,16 +401,7 @@
               <span>关闭后全部客户端隐藏 AI 入口，已有会话摘要仍可查看</span>
             </div>
             <div class="row__ct row__ct--sw">
-              <button
-                class="sw"
-                :class="{ 'is-on': cfg.ai.enabled }"
-                type="button"
-                role="switch"
-                :aria-checked="cfg.ai.enabled"
-                @click="cfg.ai.enabled = !cfg.ai.enabled"
-              >
-                <i />
-              </button>
+              <el-switch v-model="cfg.ai.enabled" />
               <span class="swtx">{{ cfg.ai.enabled ? '已开启' : '已关闭' }}</span>
             </div>
           </div>
@@ -492,10 +413,9 @@
                 <span>OpenAI 兼容协议，内网地址不要带末尾斜杠</span>
               </div>
               <div class="row__ct">
-                <input
+                <el-input
                   v-model.trim="cfg.ai.baseUrl"
-                  class="field w-full"
-                  type="url"
+                  class="field-el w-full"
                   placeholder="http://ai.internal:8000/v1"
                 />
               </div>
@@ -507,7 +427,7 @@
                 <span>与推理服务注册名一致，切换后新会话生效</span>
               </div>
               <div class="row__ct">
-                <input v-model.trim="cfg.ai.model" class="field w-full" type="text" placeholder="qwen2.5-72b-instruct" />
+                <el-input v-model.trim="cfg.ai.model" class="field-el w-full" placeholder="qwen2.5-72b-instruct" />
               </div>
             </div>
 
@@ -517,19 +437,13 @@
                 <span>只写不读，后端加密存储，页面上始终脱敏</span>
               </div>
               <div class="row__ct">
-                <div class="key">
-                  <input
-                    v-model="cfg.ai.apiKey"
-                    class="field w-full"
-                    :type="keyShown ? 'text' : 'password'"
-                    autocomplete="off"
-                    placeholder="sk-…"
-                  />
-                  <button class="btn btn--ghost key__eye" type="button" @click="keyShown = !keyShown">
-                    <XIcon :name="keyShown ? 'eyeOff' : 'eye'" :size="15" />
-                    {{ keyShown ? '隐藏' : '显示' }}
-                  </button>
-                </div>
+                <el-input
+                  v-model="cfg.ai.apiKey"
+                  class="field-el w-full key-el"
+                  autocomplete="off"
+                  show-password
+                  placeholder="sk-…"
+                />
               </div>
             </div>
 
@@ -539,17 +453,11 @@
                 <span>越低越稳定，越高越发散；摘要类任务建议 0.3</span>
               </div>
               <div class="row__ct">
-                <div class="chips" role="group" aria-label="回答温度">
-                  <button
-                    v-for="o in TEMP_OPTS"
-                    :key="o.v"
-                    type="button"
-                    :class="{ 'is-on': cfg.ai.temperature === o.v }"
-                    @click="cfg.ai.temperature = o.v"
-                  >
-                    {{ o.label }}
-                  </button>
-                </div>
+              <el-radio-group v-model="cfg.ai.temperature" class="seg" aria-label="回答温度">
+                <el-radio-button v-for="o in TEMP_OPTS" :key="o.v" :value="o.v">
+                  {{ o.label }}
+                </el-radio-button>
+              </el-radio-group>
               </div>
             </div>
           </div>
@@ -573,7 +481,7 @@
               <span>最多 40 字，列表里超长会截断</span>
             </div>
             <div class="row__ct">
-              <input v-model.trim="cfg.notice.title" class="field w-full" type="text" maxlength="40" placeholder="例如：11 月版本升级维护通知" />
+              <el-input v-model.trim="cfg.notice.title" class="field-el w-full" maxlength="40" placeholder="例如：11 月版本升级维护通知" />
               <p class="hint">{{ cfg.notice.title.length }} / 40</p>
             </div>
           </div>
@@ -584,10 +492,11 @@
               <span>纯文本，换行保留；不支持富文本与外链</span>
             </div>
             <div class="row__ct">
-              <textarea
+              <el-input
                 v-model="cfg.notice.content"
-                class="field field--area"
-                rows="5"
+                class="field-el area-el"
+                type="textarea"
+                :rows="5"
                 maxlength="500"
                 placeholder="写清楚时间、影响范围与需要用户做什么"
               />
@@ -601,17 +510,11 @@
               <span>按角色过滤，普通成员看不到仅管理员的公告</span>
             </div>
             <div class="row__ct">
-              <div class="tabs" role="group" aria-label="公告下发范围">
-                <button
-                  v-for="s in SCOPES"
-                  :key="s.v"
-                  type="button"
-                  :class="{ 'is-on': cfg.notice.scope === s.v }"
-                  @click="cfg.notice.scope = s.v"
-                >
+              <el-radio-group v-model="cfg.notice.scope" class="seg" aria-label="公告下发范围">
+                <el-radio-button v-for="s in SCOPES" :key="s.v" :value="s.v">
                   {{ s.label }}
-                </button>
-              </div>
+                </el-radio-button>
+              </el-radio-group>
             </div>
           </div>
 
@@ -621,7 +524,13 @@
               <span>留空则发布后立即推送，到点自动下线</span>
             </div>
             <div class="row__ct">
-              <input v-model="cfg.notice.publishAt" class="field" type="datetime-local" />
+              <el-date-picker
+                v-model="cfg.notice.publishAt"
+                class="field-el pub-at"
+                type="datetime"
+                value-format="YYYY-MM-DDTHH:mm"
+                placeholder="留空则立即推送"
+              />
               <p class="hint">展示时长固定 24 小时，可随时手动下线</p>
             </div>
           </div>
@@ -632,16 +541,7 @@
               <span>开关只控制是否上线，草稿仍保留在当前页面</span>
             </div>
             <div class="row__ct row__ct--sw">
-              <button
-                class="sw"
-                :class="{ 'is-on': cfg.notice.active }"
-                type="button"
-                role="switch"
-                :aria-checked="cfg.notice.active"
-                @click="cfg.notice.active = !cfg.notice.active"
-              >
-                <i />
-              </button>
+              <el-switch v-model="cfg.notice.active" />
               <span class="swtx">{{ cfg.notice.active ? '已发布' : '草稿' }}</span>
             </div>
           </div>
@@ -666,17 +566,17 @@
         <b>{{ dirtyCount }} 个分组有未保存改动</b>
         <span>{{ dirtyLabels }}</span>
       </div>
-      <button class="btn btn--ghost" type="button" :disabled="saving" @click="askDiscard">放弃</button>
-      <button class="btn btn--primary" type="button" :disabled="errors.length > 0 || saving" @click="save">
+      <el-button plain native-type="button" :disabled="saving" @click="askDiscard">放弃</el-button>
+      <el-button type="primary" native-type="button" :disabled="errors.length> 0 || saving" @click="save">
         <XIcon name="check" :size="15" color="var(--xf-text-inverse)" />
         {{ saving ? '保存中…' : '保存并下发' }}
-      </button>
+      </el-button>
     </div>
 
     <XDialog
       v-model="discardOpen"
       title="放弃未保存的改动？"
-      :desc="`将恢复到 ${cfg.meta.updatedAt} 保存的版本，${dirtyCount} 个分组的改动会丢失。`"
+      :desc="discardDesc"
       confirm-text="放弃更改"
       @confirm="doDiscard"
     />
@@ -749,7 +649,6 @@ const loading = ref(true)
 const loadError = ref('')
 const saving = ref(false)
 const discardOpen = ref(false)
-const keyShown = ref(false)
 
 function snapshot(): string {
   return JSON.stringify(cfg)
@@ -783,6 +682,9 @@ const dirtyKeys = computed<SectionKey[]>(() => {
   return b ? TABS.filter((t) => JSON.stringify(cfg[t.key]) !== JSON.stringify(b[t.key])).map((t) => t.key) : []
 })
 const dirtyCount = computed(() => dirtyKeys.value.length)
+const discardDesc = computed(
+  () => `将恢复到 ${cfg.meta.updatedAt} 保存的版本，${dirtyCount.value} 个分组的改动会丢失。`,
+)
 const dirtyLabels = computed(() =>
   TABS.filter((t) => dirtyKeys.value.includes(t.key))
     .map((t) => t.label)
@@ -832,10 +734,6 @@ const errors = computed<ErrorItem[]>(() => {
     out.push({ key: 'notice', text: '发布公告时必须填写正文' })
   return out
 })
-
-function stepLogin(delta: number) {
-  cfg.security.loginFailLimit = Math.min(10, Math.max(3, Number(cfg.security.loginFailLimit || 5) + delta))
-}
 
 function toggleFormat(f: string) {
   const i = cfg.file.formats.indexOf(f)
@@ -1271,6 +1169,30 @@ async function save() {
 .inp .unit {
   font-size: var(--fs-1);
   color: var(--t-4);
+}
+
+/* Element Plus 控件适配 */
+.num-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.num-el {
+  width: 132px;
+}
+
+.area-el {
+  max-width: 560px;
+}
+
+.pub-at {
+  width: 220px;
+}
+
+.seg.el-radio-group {
+  flex-wrap: wrap;
+  gap: var(--sp-1);
 }
 
 .w-full {

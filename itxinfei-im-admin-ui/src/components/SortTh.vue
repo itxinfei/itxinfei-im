@@ -19,11 +19,12 @@ const emit = defineEmits<{ (e: 'sort'): void }>()
 </script>
 
 <template>
-  <th :class="[cls, 'th--sort']" @click="emit('sort')">
+  <!-- 表头排序单元格：在 el-table 的 #header 插槽里使用 -->
+  <span :class="[cls, 'th--sort']" @click="emit('sort')">
     {{ label }}
     <span class="th__ar" :class="{ 'is-on': sortKey === k }">
       <i class="u" :class="{ 'is-act': sortKey === k && sortDir === 'asc' }" />
       <i class="d" :class="{ 'is-act': sortKey === k && sortDir === 'desc' }" />
     </span>
-  </th>
+  </span>
 </template>

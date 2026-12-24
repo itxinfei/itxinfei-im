@@ -5,8 +5,8 @@
         <h1>群组与公告</h1>
       </div>
       <div class="pg-head__act">
-        <button class="btn btn--ghost" @click="exportGroups"><XIcon name="download" :size="15" /> 导出群清单</button>
-        <button class="btn btn--primary" @click="newGroupDrawer = true"><XIcon name="plus" :size="15" color="var(--xf-text-inverse)" /> 新建群组</button>
+        <el-button plain @click="exportGroups"><XIcon name="download" :size="15" /> 导出群清单</el-button>
+        <el-button type="primary" @click="newGroupDrawer = true"><XIcon name="plus" :size="15" color="var(--xf-text-inverse)" /> 新建群组</el-button>
       </div>
     </header>
 
@@ -22,10 +22,9 @@
     </section>
 
     <div class="card toolbar">
-      <label class="search">
-        <XIcon name="search" :size="16" color="var(--t-4)" />
-        <input v-model="kw" placeholder="搜索群名称 / 群主 / 群号" />
-      </label>
+      <el-input v-model="kw" class="search-el" placeholder="搜索群名称 / 群主 / 群号" clearable>
+        <template #prefix><XIcon name="search" :size="16" color="var(--t-4)" /></template>
+      </el-input>
 
       <div class="tabs">
         <button v-for="t in typeTabs" :key="t.key" :class="{ 'is-on': type === t.key }" @click="type = t.key">
@@ -44,68 +43,62 @@
     </div>
 
     <div class="card">
+      <span id="groups-tbl-cap" class="sr-only">群组列表</span>
       <div class="table-wrap" role="region" tabindex="0" aria-labelledby="groups-tbl-cap">
-      <table class="table">
-        <caption id="groups-tbl-cap" class="sr-only">群组列表</caption>
-        <thead>
-          <tr>
-            <th class="w-id">群号</th>
-            <th>群名称</th>
-            <th class="w-owner">群主</th>
-            <SortTh cls="w-mem" label="成员" k="members" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('members')" />
-            <th class="w-type">类型</th>
-            <th class="w-an">公告</th>
-            <th class="w-pol">发言策略</th>
-            <SortTh cls="w-at" label="创建时间" k="createdAt" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('createdAt')" />
-            <th class="w-act">操作</th>
-          </tr>
-        </thead>
-        <tbody>
-                    <tr v-if="loading">
-            <td colspan="9">
-              <div class="loading" role="status">加载中…</div>
-            </td>
-          </tr>
-          <tr v-else-if="failed">
-            <td colspan="9">
-              <div class="empty">
-                <XIcon name="alert" :size="30" color="var(--t-4)" />
-                <p>没取到数据</p>
-                <button class="btn btn--sm btn--ghost" @click="load">重试</button>
-              </div>
-            </td>
-          </tr><tr v-for="g in paged" :key="g.id" @click="open(g)">
-            <td class="mono muted">{{ g.id }}</td>
-            <td>
+        <XTable class="clickable" :data="paged" :loading="loading" row-key="id" @row-click="open">
+          <el-table-column label="群号" width="104">
+            <template #default="{ row }"><span class="mono muted">{{ row.id }}</span></template>
+          </el-table-column>
+          <el-table-column label="群名称" min-width="220">
+            <template #default="{ row }">
               <div class="gname">
-                <XAvatar :name="g.name" :seed="g.id" :size="30" square />
-                <span class="gname__t">{{ g.name }}</span>
+                <XAvatar :name="row.name" :seed="row.id" :size="30" square />
+                <span class="gname__t">{{ row.name }}</span>
               </div>
-            </td>
-            <td class="muted">{{ g.owner }}</td>
-            <td class="mono muted num">{{ g.members }}</td>
-            <td><span class="tag" :class="`tag--${typeTone(g.type)}`">{{ typeText(g.type) }}</span></td>
-            <td class="mono muted num">{{ g.announcements || '—' }}</td>
-            <td><span class="pol" :class="{ 'is-mute': g.policy !== '未禁言' }">{{ g.policy }}</span></td>
-            <td class="mono muted">{{ g.createdAt }}</td>
-            <td>
+            </template>
+          </el-table-column>
+          <el-table-column label="群主" width="96">
+            <template #default="{ row }"><span class="muted">{{ row.owner }}</span></template>
+          </el-table-column>
+          <el-table-column width="88" align="right">
+            <template #header><SortTh label="成员" k="members" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('members')" /></template>
+            <template #default="{ row }"><span class="mono muted num">{{ row.members }}</span></template>
+          </el-table-column>
+          <el-table-column label="类型" width="88">
+            <template #default="{ row }"><span class="tag" :class="`tag--${typeTone(row.type)}`">{{ typeText(row.type) }}</span></template>
+          </el-table-column>
+          <el-table-column label="公告" width="72" align="right">
+            <template #default="{ row }"><span class="mono muted num">{{ row.announcements || '—' }}</span></template>
+          </el-table-column>
+          <el-table-column label="发言策略" width="104">
+            <template #default="{ row }"><span class="pol" :class="{ 'is-mute': row.policy !== '未禁言' }">{{ row.policy }}</span></template>
+          </el-table-column>
+          <el-table-column width="116">
+            <template #header><SortTh label="创建时间" k="createdAt" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('createdAt')" /></template>
+            <template #default="{ row }"><span class="mono muted">{{ row.createdAt }}</span></template>
+          </el-table-column>
+          <el-table-column label="操作" width="104">
+            <template #default="{ row }">
               <div class="acts">
-                <button class="linkbtn" @click.stop="open(g)">详情</button>
-                <button class="linkbtn is-muted" @click.stop><XIcon name="more" :size="14" /></button>
+                <el-button link type="primary" @click.stop="open(row)">详情</el-button>
+                <el-button link type="primary" class="is-muted" @click.stop><XIcon name="more" :size="14" /></el-button>
               </div>
-            </td>
-          </tr>
-          <tr v-if="!loading && !failed && !paged.length">
-            <td colspan="9">
-              <div class="empty">
-                <XIcon name="users" :size="30" color="var(--t-4)" />
-                <p>没有匹配的群组</p>
-                <button class="btn btn--sm btn--ghost" @click="reset">清空筛选</button>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+            </template>
+          </el-table-column>
+
+          <template #empty>
+            <div v-if="failed" class="empty">
+              <XIcon name="alert" :size="30" color="var(--t-4)" />
+              <p>没取到数据</p>
+              <el-button plain size="small" @click="load">重试</el-button>
+            </div>
+            <div v-else class="empty">
+              <XIcon name="users" :size="30" color="var(--t-4)" />
+              <p>没有匹配的群组</p>
+              <el-button plain size="small" @click="reset">清空筛选</el-button>
+            </div>
+          </template>
+        </XTable>
       </div>
 
       <Pager :total="total" :page="page" :pages="pages" :size="size" @size="setSize" @page="setPage" />
@@ -138,7 +131,7 @@
         <section class="blk">
           <div class="blk__head">
             <h4>最近公告</h4>
-            <button class="linkbtn" @click="toast(`共 ${cur.announcements} 条公告，这里显示最近 3 条`, 'info')">全部 {{ cur.announcements }} 条</button>
+            <el-button link type="primary" @click="toast(`共 ${cur.announcements} 条公告，这里显示最近 3 条`, 'info')">全部 {{ cur.announcements }} 条</el-button>
           </div>
           <ul v-if="curAnns.length" class="an">
             <li v-for="a in curAnns" :key="a.title">
@@ -168,10 +161,10 @@
       </div>
 
       <template #footer>
-        <button class="btn btn--ghost" @click="memDrawer = true">成员管理</button>
+        <el-button plain @click="memDrawer = true">成员管理</el-button>
         <span class="grow" />
-        <button class="btn btn--ghost is-danger" @click="dialog = true">解散群组</button>
-        <button class="btn btn--primary" @click="openPub">发布公告</button>
+        <el-button plain class="is-danger" @click="dialog = true">解散群组</el-button>
+        <el-button type="primary" @click="openPub">发布公告</el-button>
       </template>
     </XDrawer>
 
@@ -179,7 +172,7 @@
     <XDrawer v-model="newGroupDrawer" title="新建群组" subtitle="建好后在客户端拉人进群" :width="460">
       <div class="pub">
         <div class="pub__lb">群名称</div>
-        <input v-model="gf.name" class="field pub__in" maxlength="24" placeholder="例如：华东区 Q4 冲刺群" />
+        <el-input v-model="gf.name" class="pub__in" maxlength="24" show-word-limit placeholder="例如：华东区 Q4 冲刺群" />
 
         <div class="pub__lb">群类型</div>
         <div class="chips">
@@ -195,22 +188,22 @@
         </div>
 
         <div class="pub__lb pub__lb--gap">初始成员数</div>
-        <input v-model.number="gf.members" class="field pub__in" type="number" min="3" max="500" />
+        <el-input-number v-model="gf.members" class="pub__in" :min="3" :max="500" :step="1" controls-position="right" />
 
         <div class="pub__row">
           <div class="pub__rt">
             <b>默认全员禁言</b>
             <span>只允许群主和管理员发言，适合公告型群</span>
           </div>
-          <button class="sw" :class="{ 'is-on': gf.muted }" @click="gf.muted = !gf.muted"><i /></button>
+          <el-switch v-model="gf.muted" />
         </div>
 
         <p v-if="gfErr" class="pub__err">{{ gfErr }}</p>
       </div>
       <template #footer>
-        <button class="btn btn--ghost" @click="newGroupDrawer = false">取消</button>
+        <el-button plain @click="newGroupDrawer = false">取消</el-button>
         <span class="grow" />
-        <button class="btn btn--primary" @click="createGroup">创建群组</button>
+        <el-button type="primary" @click="createGroup">创建群组</el-button>
       </template>
     </XDrawer>
 
@@ -218,26 +211,25 @@
     <XDrawer v-model="pubDrawer" title="发布公告" :subtitle="cur ? cur.name : ''" :width="480">
       <div class="pub">
         <div class="pub__lb">公告标题</div>
-        <input v-model="pubTitle" class="field pub__in" maxlength="40" placeholder="本周工作重点与排期确认" />
+        <el-input v-model="pubTitle" class="pub__in" maxlength="40" show-word-limit placeholder="本周工作重点与排期确认" />
 
         <div class="pub__lb">正文</div>
-        <textarea
+        <el-input
           v-model="pubBody"
           class="pub__ta"
-          rows="6"
+          type="textarea"
+          :rows="6"
           maxlength="500"
+          show-word-limit
           placeholder="写清楚要谁做什么、什么时候截止。群公告会置顶在会话里。"
         />
-        <div class="pub__cnt">{{ pubBody.length }}/500</div>
 
         <div class="pub__row">
           <div class="pub__rt">
             <b>同时发一条 DING</b>
             <span>未设置免打扰的 {{ cur?.members }} 位成员会收到提醒</span>
           </div>
-          <button class="sw" :class="{ 'is-on': pubDing }" @click="pubDing = !pubDing">
-            <i />
-          </button>
+          <el-switch v-model="pubDing" />
         </div>
 
         <p v-if="pubErr" class="pub__err">{{ pubErr }}</p>
@@ -245,23 +237,23 @@
       </div>
 
       <template #footer>
-        <button class="btn btn--ghost" @click="pubDrawer = false">取消</button>
+        <el-button plain @click="pubDrawer = false">取消</el-button>
         <span class="grow" />
-        <button class="btn btn--primary" @click="publish">发布公告</button>
+        <el-button type="primary" @click="publish">发布公告</el-button>
       </template>
     </XDrawer>
 
     <!-- 成员管理 -->
     <XDrawer v-model="memDrawer" title="成员管理" :subtitle="cur ? `${cur.name} · ${cur.members} 人` : ''" :width="480">
       <div class="mm">
-        <button v-if="!memPick" class="mm__add" @click="openPick">
+        <el-button v-if="!memPick" class="mm__add" text bg @click="openPick">
           <XIcon name="plus" :size="14" /> 添加成员
-        </button>
+        </el-button>
 
         <div v-else class="mpick">
           <div class="mpick__head">
             <span>从通讯录选人</span>
-            <button class="linkbtn" @click="memPick = false">收起</button>
+            <el-button link type="primary" @click="memPick = false">收起</el-button>
           </div>
           <ul class="mpick__list">
             <li v-for="c in candView" :key="c.id" :class="{ 'is-on': isPicked(c.id) }">
@@ -274,25 +266,24 @@
             </li>
           </ul>
           <p v-if="cands.length > CAND_PREVIEW" class="mpick__more">
-            <button class="linkbtn" @click="candOpen = !candOpen">
+            <el-button link type="primary" @click="candOpen = !candOpen">
               {{ candOpen ? '收起' : `还有 ${cands.length - CAND_PREVIEW} 位，展开全部` }}
-            </button>
+            </el-button>
           </p>
           <p v-if="!cands.length" class="mpick__empty">通讯录里的人都已在群里了</p>
           <div v-else class="mpick__act">
-            <button class="linkbtn" @click="pickAll">{{ allPicked ? '取消全选' : '全选' }}</button>
+            <el-button link type="primary" @click="pickAll">{{ allPicked ? '取消全选' : '全选' }}</el-button>
             <span class="mpick__n">已选 {{ picks.length }} 位</span>
-            <button class="btn btn--sm btn--primary" :disabled="!picks.length || memBusy" @click="addMany">
+            <el-button type="primary" size="small" :disabled="!picks.length || memBusy" @click="addMany">
               {{ memBusy ? '加入中…' : picks.length ? `加入 ${picks.length} 位` : '加入' }}
-            </button>
+            </el-button>
           </div>
         </div>
 
         <div class="mm__bar">
-          <label class="search">
-            <XIcon name="search" :size="15" color="var(--t-3)" />
-            <input v-model="memKw" placeholder="搜索成员姓名 / 部门" />
-          </label>
+          <el-input v-model="memKw" class="search-el" placeholder="搜索成员姓名 / 部门" clearable>
+            <template #prefix><XIcon name="search" :size="15" color="var(--t-3)" /></template>
+          </el-input>
           <div class="chips">
             <button
               v-for="r in memRoles"
@@ -309,7 +300,7 @@
         <div v-if="memLoading" class="loading" role="status">正在拉取成员…</div>
         <div v-else-if="memFailed" class="alert" role="alert">
           <p>没取到成员数据，这里的空不是「该群没有成员」</p>
-          <button class="linkbtn" @click="loadMembers">重试</button>
+          <el-button link type="primary" @click="loadMembers">重试</el-button>
         </div>
         <ul v-else class="mlist">
           <li v-for="m in memFiltered" :key="m.name">
@@ -319,13 +310,10 @@
               <span>{{ m.dept }} · 加入于 {{ m.at }}</span>
             </div>
             <span class="tag" :class="`tag--${roleTone(m.role)}`">{{ m.role }}</span>
-            <button
-              class="linkbtn"
-              :disabled="m.role === '群主' || memBusy"
-              @click="removeMem(m)"
-            >
+            <el-button link type="primary" :disabled="m.role === '群主' || memBusy"
+              @click="removeMem(m)">
               移出
-            </button>
+            </el-button>
           </li>
         </ul>
         <div v-if="!memLoading && !memFailed && !memFiltered.length" class="empty">
@@ -335,7 +323,7 @@
 
       <template #footer>
         <span class="grow" />
-        <button class="btn btn--ghost" @click="memDrawer = false">关闭</button>
+        <el-button plain @click="memDrawer = false">关闭</el-button>
       </template>
     </XDrawer>
 
@@ -351,6 +339,7 @@
 </template>
 
 <script setup lang="ts">
+import XTable from '@/components/XTable.vue'
 import { useFilterQuery } from '@/composables/useFilterQuery'
 import { useTable } from '@/composables/useTable'
 import Pager from '@/components/Pager.vue'

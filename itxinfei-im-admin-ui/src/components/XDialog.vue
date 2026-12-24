@@ -1,27 +1,35 @@
 <template>
-  <Teleport to="body">
-    <Transition name="dlg">
-      <div v-if="modelValue" class="dlg" @mousedown.self="cancel">
-        <div class="dlg__box" role="dialog" aria-modal="true">
-          <span class="dlg__ic" :class="`is-${tone}`">
-            <XIcon
-              :name="tone === 'danger' ? 'alert' : 'checkCircle'"
-              :size="20"
-              color="var(--xf-text-inverse)"
-            />
-          </span>
-          <h3>{{ title }}</h3>
-          <p>{{ desc }}</p>
-          <footer class="dlg__act">
-            <button class="btn btn--ghost" @click="cancel">取消</button>
-            <button class="btn" :class="tone === 'danger' ? 'btn--danger' : 'btn--primary'" @click="confirm">
-              {{ confirmText }}
-            </button>
-          </footer>
-        </div>
+  <!-- 确认弹窗统一用 Element Plus el-dialog，对外 props / 事件保持不变 -->
+  <el-dialog
+    :model-value="modelValue"
+    :width="'400px'"
+    :show-close="false"
+    append-to-body
+    class="xf-dialog"
+    @update:model-value="(v: boolean) => emit('update:modelValue', v)"
+    @close="cancel"
+  >
+    <div class="dlg__box">
+      <span class="dlg__ic" :class="`is-${tone}`">
+        <XIcon
+          :name="tone === 'danger' ? 'alert' : 'checkCircle'"
+          :size="20"
+          color="var(--xf-text-inverse)"
+        />
+      </span>
+      <h3>{{ title }}</h3>
+      <p>{{ desc }}</p>
+    </div>
+
+    <template #footer>
+      <div class="dlg__act">
+        <el-button class="xf-dlg-btn" @click="cancel">取消</el-button>
+        <el-button class="xf-dlg-btn" :type="tone === 'danger' ? 'danger' : 'primary'" @click="confirm">
+          {{ confirmText }}
+        </el-button>
       </div>
-    </Transition>
-  </Teleport>
+    </template>
+  </el-dialog>
 </template>
 
 <script setup lang="ts">
@@ -50,25 +58,7 @@ function confirm() {
 </script>
 
 <style scoped>
-.dlg {
-  position: fixed;
-  inset: 0;
-  z-index: 70;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--sp-4);
-  background: var(--xf-bg-mask);
-  backdrop-filter: blur(3px);
-}
-
 .dlg__box {
-  width: 100%;
-  max-width: 400px;
-  padding: 26px var(--sp-4) var(--sp-4);
-  border-radius: var(--r-3);
-  background: var(--xf-bg-card);
-  box-shadow: 0 28px 60px -20px color-mix(in srgb, var(--xf-text-primary) 42%, transparent);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -109,34 +99,14 @@ function confirm() {
 }
 
 .dlg__act {
-  width: 100%;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
-  margin-top: var(--sp-4);
+  width: 100%;
 }
 
-.dlg__act .btn {
-  height: 38px;
-  justify-content: center;
-}
-
-.dlg-enter-active,
-.dlg-leave-active {
-  transition: opacity 0.18s ease;
-}
-
-.dlg-enter-from,
-.dlg-leave-to {
-  opacity: 0;
-}
-
-.dlg-enter-active .dlg__box {
-  transition: transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1);
-}
-
-.dlg-enter-from .dlg__box,
-.dlg-leave-to .dlg__box {
-  transform: scale(0.96) translateY(6px);
+.xf-dlg-btn {
+  width: 100%;
+  margin-left: 0;
 }
 </style>

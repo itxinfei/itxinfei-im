@@ -5,8 +5,8 @@
         <h1>组织架构</h1>
       </div>
       <div class="pg-head__act">
-        <button class="btn btn--ghost" @click="openImp"><XIcon name="upload" :size="15" /> 批量导入</button>
-        <button class="btn btn--primary" @click="openCreate(tree[0]?.id ?? '')"><XIcon name="plus" :size="15" /> 新建部门</button>
+        <el-button plain @click="openImp"><XIcon name="upload" :size="15" /> 批量导入</el-button>
+        <el-button type="primary" @click="openCreate(tree[0]?.id ?? '')"><XIcon name="plus" :size="15" /> 新建部门</el-button>
       </div>
     </header>
 
@@ -27,10 +27,9 @@
           <h3>部门结构</h3>
           <span class="muted">{{ deptTotal }} 个部门</span>
         </div>
-        <label class="search tree__search">
-          <XIcon name="search" :size="15" color="var(--t-4)" />
-          <input v-model="tkw" placeholder="搜索部门" />
-        </label>
+        <el-input v-model="tkw" class="search-el tree__search" placeholder="搜索部门" clearable>
+          <template #prefix><XIcon name="search" :size="15" color="var(--t-4)" /></template>
+        </el-input>
 
         <ul class="tnodes">
           <li
@@ -68,8 +67,8 @@
             </p>
           </div>
           <div class="dhead__act">
-            <button class="btn btn--sm btn--ghost" @click="openEdit(sel.id)"><XIcon name="sliders" :size="14" /> 部门设置</button>
-            <button class="btn btn--sm btn--primary" @click="openCreate(sel.id)"><XIcon name="plus" :size="14" /> 子部门</button>
+            <el-button plain size="small" @click="openEdit(sel.id)"><XIcon name="sliders" :size="14" /> 部门设置</el-button>
+            <el-button type="primary" size="small" @click="openCreate(sel.id)"><XIcon name="plus" :size="14" /> 子部门</el-button>
           </div>
         </div>
 
@@ -82,55 +81,47 @@
           </button>
         </div>
 
+        <span id="org-mem-cap" class="sr-only">组织成员列表</span>
         <div v-if="tab === 'members'" class="table-wrap" role="region" tabindex="0" aria-labelledby="org-mem-cap">
-        <table class="table">
-          <caption id="org-mem-cap" class="sr-only">组织成员列表</caption>
-          <thead>
-            <tr>
-              <th>成员</th>
-              <th class="w-post">岗位</th>
-              <th class="w-phone">手机号</th>
-              <SortTh cls="w-at" label="入职时间" k="at" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('at')" />
-              <th class="w-st">状态</th>
-              <th class="w-act">操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-if="staffFailed">
-              <td colspan="6">
-                <div class="empty">
-                  <p>没取到成员数据</p>
-                  <button class="btn btn--sm btn--ghost" @click="loadStaff">重试</button>
-                </div>
-              </td>
-            </tr>
-            <tr v-else-if="!sortedMem.length">
-              <td colspan="6">
-                <div class="empty"><p>该部门还没有成员，等待成员调入</p></div>
-              </td>
-            </tr>
-            <tr v-for="m in pagedMem" :key="m.id" @click="openMem(m)">
-              <td>
+          <XTable class="clickable" :data="pagedMem" row-key="id" @row-click="openMem">
+            <el-table-column label="成员" min-width="230">
+              <template #default="{ row }">
                 <div class="mem">
-                  <XAvatar :name="m.name" :size="30" :seed="m.id" />
+                  <XAvatar :name="row.name" :size="30" :seed="row.id" />
                   <div class="mem__txt">
-                    <b>{{ m.name }}<span v-if="m.name === sel.head" class="tag tag--brand lead">主管</span></b>
-                    <i class="mono">{{ m.id }}</i>
+                    <b>{{ row.name }}<span v-if="row.name === sel.head" class="tag tag--brand lead">主管</span></b>
+                    <i class="mono">{{ row.id }}</i>
                   </div>
                 </div>
-              </td>
-              <td class="muted">{{ m.post }}</td>
-              <td class="mono muted w-phone">{{ m.phone }}</td>
-              <td class="mono muted w-at">{{ m.at }}</td>
-              <td><span class="status" :class="`is-${m.state === '在职' ? 'success' : 'warn'}`"><i />{{ m.state }}</span></td>
-              <td>
-                <div class="acts">
-                  <button class="linkbtn" @click.stop="openMem(m)">详情</button>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+              </template>
+            </el-table-column>
+            <el-table-column label="岗位" width="128">
+              <template #default="{ row }"><span class="muted">{{ row.post }}</span></template>
+            </el-table-column>
+            <el-table-column label="手机号" width="128">
+              <template #default="{ row }"><span class="mono muted">{{ row.phone }}</span></template>
+            </el-table-column>
+            <el-table-column width="116">
+              <template #header><SortTh label="入职时间" k="at" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('at')" /></template>
+              <template #default="{ row }"><span class="mono muted">{{ row.at }}</span></template>
+            </el-table-column>
+            <el-table-column label="状态" width="92">
+              <template #default="{ row }"><span class="status" :class="`is-${row.state === '在职' ? 'success' : 'warn'}`"><i />{{ row.state }}</span></template>
+            </el-table-column>
+            <el-table-column label="操作" width="84">
+              <template #default="{ row }">
+                <div class="acts"><el-button link type="primary" @click.stop="openMem(row)">详情</el-button></div>
+              </template>
+            </el-table-column>
+
+            <template #empty>
+              <div v-if="staffFailed" class="empty">
+                <p>没取到成员数据</p>
+                <el-button plain size="small" @click="loadStaff">重试</el-button>
+              </div>
+              <div v-else class="empty"><p>该部门还没有成员，等待成员调入</p></div>
+            </template>
+          </XTable>
         </div>
 
         <div v-else class="subs">
@@ -197,13 +188,10 @@
             <span class="blk__sub">保存后立即生效</span>
           </div>
           <div class="post-row">
-            <label class="field field--sel">
-              <select v-model="draftPost">
-                <option v-for="p in postOptions" :key="p" :value="p">{{ p }}</option>
-              </select>
-              <XIcon name="chevronDown" :size="14" color="var(--t-3)" />
-            </label>
-            <button class="btn btn--sm btn--primary" :disabled="draftPost === curMem.post || memBusy" @click="savePost">保存岗位</button>
+            <el-select v-model="draftPost" class="sel-el field--sel">
+              <el-option v-for="p in postOptions" :key="p" :value="p" :label="p" />
+            </el-select>
+            <el-button type="primary" size="small" :disabled="draftPost === curMem.post || memBusy" @click="savePost">保存岗位</el-button>
           </div>
         </section>
 
@@ -223,16 +211,13 @@
       </div>
 
       <template #footer>
-        <button class="btn btn--ghost" @click="toast('已打开成员档案', 'info')"><XIcon name="file" :size="14" /> 查看档案</button>
+        <el-button plain @click="toast('已打开成员档案', 'info')"><XIcon name="file" :size="14" /> 查看档案</el-button>
         <span class="grow" />
-        <button
-          class="btn"
-          :class="curMem?.name === sel.head ? 'btn--ghost' : 'btn--primary'"
+        <el-button :class="curMem?.name === sel.head ? 'btn--ghost' : 'btn--primary'"
           :disabled="curMem?.name === sel.head || memBusy"
-          @click="setHead"
-        >
+          @click="setHead">
           <XIcon name="shield" :size="14" /> {{ curMem?.name === sel.head ? '当前主管' : '设为主管' }}
-        </button>
+        </el-button>
       </template>
     </XDrawer>
 
@@ -245,11 +230,12 @@
       <div class="dfm">
         <div class="fm">
           <span class="fm__lb">部门名称</span>
-          <input
+          <el-input
             v-model="deptForm.name"
-            class="field"
+            class="field-el"
             :class="{ 'is-err': deptErr }"
             maxlength="20"
+            show-word-limit
             placeholder="如：内容运营"
             @input="deptErr = ''"
           />
@@ -257,26 +243,23 @@
         </div>
         <div v-if="deptMode === 'create'" class="fm">
           <span class="fm__lb">上级部门</span>
-          <label class="field field--sel">
-            <select v-model="deptForm.parentId">
-              <option v-for="p in parentOptions" :key="p.id" :value="p.id">{{ p.label }}</option>
-            </select>
-            <XIcon name="chevronDown" :size="14" color="var(--t-3)" />
-          </label>
+          <el-select v-model="deptForm.parentId" class="sel-el field--sel">
+            <el-option v-for="p in parentOptions" :key="p.id" :value="p.id" :label="p.label" />
+          </el-select>
         </div>
         <div class="fm">
           <span class="fm__lb">负责人</span>
-          <input v-model="deptForm.head" class="field" placeholder="姓名，留空则待指定" />
+          <el-input v-model="deptForm.head" class="field-el" placeholder="姓名，留空则待指定" />
         </div>
         <p class="form__tip">保存后部门树、用户管理的部门筛选和部门人数一起更新。</p>
       </div>
       <template #footer>
-        <button v-if="deptMode === 'edit'" class="btn btn--ghost del" @click="askDelete">
+        <el-button plain class="del" v-if="deptMode === 'edit'" @click="askDelete">
           <XIcon name="trash" :size="14" /> 删除部门
-        </button>
+        </el-button>
         <span class="grow" />
-        <button class="btn btn--ghost" @click="deptDrawer = false">取消</button>
-        <button class="btn btn--primary" :disabled="saving" @click="submitDept">{{ deptMode === 'create' ? '创建部门' : '保存' }}</button>
+        <el-button plain @click="deptDrawer = false">取消</el-button>
+        <el-button type="primary" :disabled="saving" @click="submitDept">{{ deptMode === 'create' ? '创建部门' : '保存' }}</el-button>
       </template>
     </XDrawer>
 
@@ -285,10 +268,10 @@
     <XDrawer v-model="impOpen" title="批量导入部门" :width="700">
       <div class="imp">
         <div class="imp__bar">
-          <button class="btn btn--sm btn--ghost" @click="downloadTpl"><XIcon name="download" :size="14" /> 下载模板</button>
-          <button class="btn btn--sm btn--primary" @click="impFileInput?.click()">
+          <el-button plain size="small" @click="downloadTpl"><XIcon name="download" :size="14" /> 下载模板</el-button>
+          <el-button type="primary" size="small" @click="impFileInput?.click()">
             <XIcon name="upload" :size="14" color="var(--xf-text-inverse)" /> 选择文件
-          </button>
+          </el-button>
           <input ref="impFileInput" type="file" accept=".csv,text/csv" class="imp__file" @change="onImpFile" />
           <span v-if="impFileName" class="imp__name mono">{{ impFileName }}</span>
           <span class="grow" />
@@ -296,30 +279,27 @@
         </div>
 
         <div v-if="impRows.length" class="table-wrap" role="region" tabindex="0" aria-labelledby="org-imp-cap">
-        <table class="table table--imp">
-          <caption id="org-imp-cap" class="sr-only">导入预览</caption>
-          <thead>
-            <tr>
-              <th class="w-i">#</th>
-              <th>部门名称</th>
-              <th>上级部门</th>
-              <th class="w-head">负责人</th>
-              <th class="w-chk">校验</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="r in impRows" :key="r.idx" :class="{ 'is-bad': r.err }">
-              <td class="mono muted">{{ r.idx }}</td>
-              <td>{{ r.name || '—' }}</td>
-              <td class="muted"><span class="imp__dept">{{ r.parent || '—' }}</span></td>
-              <td class="muted">{{ r.head || '待指定' }}</td>
-              <td>
-                <span v-if="r.err" class="imp__err">{{ r.err }}</span>
+          <span id="org-imp-cap" class="sr-only">导入预览</span>
+          <XTable :data="impRows" row-key="idx" :row-class-name="impRowClass">
+            <el-table-column label="#" width="64">
+              <template #default="{ row }"><span class="mono muted">{{ row.idx }}</span></template>
+            </el-table-column>
+            <el-table-column label="部门名称" min-width="140">
+              <template #default="{ row }">{{ row.name || '—' }}</template>
+            </el-table-column>
+            <el-table-column label="上级部门" min-width="120">
+              <template #default="{ row }"><span class="muted"><span class="imp__dept">{{ row.parent || '—' }}</span></span></template>
+            </el-table-column>
+            <el-table-column label="负责人" min-width="100">
+              <template #default="{ row }"><span class="muted">{{ row.head || '待指定' }}</span></template>
+            </el-table-column>
+            <el-table-column label="校验" min-width="140">
+              <template #default="{ row }">
+                <span v-if="row.err" class="imp__err">{{ row.err }}</span>
                 <span v-else class="status is-success"><i />可导入</span>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+              </template>
+            </el-table-column>
+          </XTable>
         </div>
 
         <div v-else class="empty empty--imp">
@@ -329,17 +309,18 @@
       </div>
 
       <template #footer>
-        <button class="btn btn--ghost" @click="impOpen = false">取消</button>
+        <el-button plain @click="impOpen = false">取消</el-button>
         <span class="grow" />
-        <button class="btn btn--primary" :disabled="!impGood || impBusy" @click="doImp">
+        <el-button type="primary" :disabled="!impGood || impBusy" @click="doImp">
           {{ impBusy ? '导入中…' : `导入 ${impGood} 条` }}
-        </button>
+        </el-button>
       </template>
     </XDrawer>
   </div>
 </template>
 
 <script setup lang="ts">
+import XTable from '@/components/XTable.vue'
 import { useFilterQuery } from '@/composables/useFilterQuery'
 import { useTable } from '@/composables/useTable'
 import SortTh from '@/components/SortTh.vue'
@@ -725,6 +706,10 @@ const contactNames = ref<string[]>([])
 
 const impGood = computed(() => impRows.value.filter((r) => !r.err).length)
 const impBad = computed(() => impRows.value.filter((r) => r.err).length)
+
+function impRowClass({ row }: { row: ImpRow }): string {
+  return row.err ? 'is-bad' : ''
+}
 
 const normPath = (s: string) => s.replace(/\s+/g, '').replace(/／/g, '/')
 

@@ -1,8 +1,8 @@
 /* 设计令牌 —— 管理端入口
-   颜色/语义色真源：itxinfei-im-tokens.css（生成自 design/tokens.json，勿手改）
+   颜色/语义色真源：im-tokens.css（生成自 design/tokens.json，勿手改）
    本文件只保留管理端独有的间距/圆角/字号阶梯与结构尺寸，页面里禁止写死颜色。
    新代码统一写 var(--xf-brand) 这类统一命名。 */
-@use './itxinfei-im-tokens.css';
+@use './im-tokens.css';
 
 :root {
   /* 间距：只用 6/12/18/24/36/48 */

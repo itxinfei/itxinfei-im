@@ -5,12 +5,12 @@
         <h1>角色权限</h1>
       </div>
       <div class="pg-head__act">
-        <button class="btn btn--ghost" @click="toast('授权清单已导出', 'success')">
+        <el-button plain @click="toast('授权清单已导出', 'success')">
           <XIcon name="download" :size="15" /> 导出授权清单
-        </button>
-        <button class="btn btn--primary" @click="openCreate">
+        </el-button>
+        <el-button type="primary" @click="openCreate">
           <XIcon name="plus" :size="15" color="var(--xf-text-inverse)" /> 新建角色
-        </button>
+        </el-button>
       </div>
     </header>
 
@@ -26,10 +26,9 @@
     </section>
 
     <div class="card toolbar">
-      <label class="search">
-        <XIcon name="search" :size="16" color="var(--t-4)" />
-        <input v-model="kw" placeholder="搜索角色名称 / 编码" />
-      </label>
+      <el-input v-model="kw" class="search-el" placeholder="搜索角色名称 / 编码" clearable>
+        <template #prefix><XIcon name="search" :size="16" color="var(--t-4)" /></template>
+      </el-input>
 
       <div class="tabs">
         <button v-for="t in statusTabs" :key="t.key" :class="{ 'is-on': status === t.key }" @click="status = t.key">
@@ -48,76 +47,69 @@
     </div>
 
     <div class="card">
+      <span id="roles-tbl-cap" class="sr-only">角色权限列表</span>
       <div class="table-wrap" role="region" tabindex="0" aria-labelledby="roles-tbl-cap">
-      <table class="table">
-        <caption id="roles-tbl-cap" class="sr-only">角色权限列表</caption>
-        <thead>
-          <tr>
-            <th class="w-name">角色</th>
-            <th class="w-code">编码</th>
-            <SortTh cls="w-mem" label="成员" k="members" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('members')" />
-            <th class="w-scope">数据范围</th>
-            <th class="w-perm">权限项</th>
-            <th class="w-st">状态</th>
-            <SortTh cls="w-at" label="最近修改" k="at" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('at')" />
-            <th class="w-act">操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="r in paged" :key="r.id" @click="open(r)">
-            <td>
+        <XTable class="clickable" :data="paged" :loading="loading" row-key="id" @row-click="open">
+          <el-table-column label="角色" min-width="200">
+            <template #default="{ row }">
               <div class="rname">
-                <span class="rname__ic" :class="{ 'is-builtin': r.builtin }">
+                <span class="rname__ic" :class="{ 'is-builtin': row.builtin }">
                   <XIcon name="shield" :size="15" />
                 </span>
-                <span class="rname__t">{{ r.name }}</span>
-                <span v-if="r.builtin" class="tag tag--brand">内置</span>
+                <span class="rname__t">{{ row.name }}</span>
+                <span v-if="row.builtin" class="tag tag--brand">内置</span>
               </div>
-            </td>
-            <td class="mono muted">{{ r.code }}</td>
-            <td class="mono muted">{{ r.members }} 人</td>
-            <td><span class="tag" :class="`tag--${scopeTone(r.scope)}`">{{ scopeText(r.scope) }}</span></td>
-            <td>
+            </template>
+          </el-table-column>
+          <el-table-column label="编码" width="128">
+            <template #default="{ row }"><span class="mono muted">{{ row.code }}</span></template>
+          </el-table-column>
+          <el-table-column width="92" align="right">
+            <template #header><SortTh label="成员" k="members" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('members')" /></template>
+            <template #default="{ row }"><span class="mono muted">{{ row.members }} 人</span></template>
+          </el-table-column>
+          <el-table-column label="数据范围" width="104">
+            <template #default="{ row }"><span class="tag" :class="`tag--${scopeTone(row.scope)}`">{{ scopeText(row.scope) }}</span></template>
+          </el-table-column>
+          <el-table-column label="权限项" width="136">
+            <template #default="{ row }">
               <div class="permbar">
-                <span class="mono">{{ r.perms }}/40</span>
-                <span class="bar"><i :style="{ width: `${(r.perms / 40) * 100}%` }" /></span>
+                <span class="mono">{{ row.perms }}/40</span>
+                <span class="bar"><i :style="{ width: `${(row.perms / 40) * 100}%` }" /></span>
               </div>
-            </td>
-            <td><span class="status" :class="r.status === 'on' ? 'is-success' : 'is-neutral'"><i />{{ r.status === 'on' ? '启用' : '停用' }}</span></td>
-            <td class="mono muted">{{ r.at.slice(0, 10) }}</td>
-            <td>
+            </template>
+          </el-table-column>
+          <el-table-column label="状态" width="88">
+            <template #default="{ row }"><span class="status" :class="row.status === 'on' ? 'is-success' : 'is-neutral'"><i />{{ row.status === 'on' ? '启用' : '停用' }}</span></template>
+          </el-table-column>
+          <el-table-column width="116">
+            <template #header><SortTh label="最近修改" k="at" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('at')" /></template>
+            <template #default="{ row }"><span class="mono muted">{{ row.at.slice(0, 10) }}</span></template>
+          </el-table-column>
+          <el-table-column label="操作" width="132">
+            <template #default="{ row }">
               <div class="acts">
-                <button class="linkbtn" @click.stop="open(r)">详情</button>
-                <button class="linkbtn is-muted" :disabled="r.builtin" @click.stop="toggle(r)">
-                  {{ r.status === 'on' ? '停用' : '启用' }}
-                </button>
+                <el-button link type="primary" @click.stop="open(row)">详情</el-button>
+                <el-button link type="primary" class="is-muted" :disabled="row.builtin" @click.stop="toggle(row)">
+                  {{ row.status === 'on' ? '停用' : '启用' }}
+                </el-button>
               </div>
-            </td>
-          </tr>
-                    <tr v-if="loading">
-            <td colspan="8">
-              <div class="loading" role="status">加载中…</div>
-            </td>
-          </tr>
-          <tr v-else-if="failed">
-            <td colspan="8">
-              <div class="empty">
-                <XIcon name="alert" :size="30" color="var(--t-4)" />
-                <p>没取到数据</p>
-                <button class="btn btn--sm btn--ghost" @click="load">重试</button>
-              </div>
-            </td>
-          </tr><tr v-if="!loading && !failed && !paged.length">
-            <td colspan="8">
-              <div class="empty">
-                <XIcon name="shield" :size="30" color="var(--t-4)" />
-                <p>没有匹配的角色</p>
-                <button class="btn btn--sm btn--ghost" @click="reset">清空筛选</button>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+            </template>
+          </el-table-column>
+
+          <template #empty>
+            <div v-if="failed" class="empty">
+              <XIcon name="alert" :size="30" color="var(--t-4)" />
+              <p>没取到数据</p>
+              <el-button plain size="small" @click="load">重试</el-button>
+            </div>
+            <div v-else class="empty">
+              <XIcon name="shield" :size="30" color="var(--t-4)" />
+              <p>没有匹配的角色</p>
+              <el-button plain size="small" @click="reset">清空筛选</el-button>
+            </div>
+          </template>
+        </XTable>
       </div>
 
       <Pager :total="total" :page="page" :pages="pages" :size="size" unit="个" @size="setSize" @page="setPage" />
@@ -180,7 +172,7 @@
             </div>
             <span v-if="cur.members > 5" class="mem__more">+{{ cur.members - 5 }}</span>
             <span v-else class="grow" />
-            <button class="linkbtn" @click="toast('成员已全部列出')">查看全部</button>
+            <el-button link type="primary" @click="toast('成员已全部列出')">查看全部</el-button>
           </div>
           <div v-else class="empty empty--sm">
             <p>还没有人使用这个角色</p>
@@ -189,12 +181,12 @@
       </div>
 
       <template #footer>
-        <button class="btn btn--ghost is-danger" :disabled="cur?.builtin" @click="toggle(cur!)">
+        <el-button plain class="is-danger" :disabled="cur?.builtin" @click="toggle(cur!)">
           {{ cur?.status === 'on' ? '停用角色' : '启用角色' }}
-        </button>
+        </el-button>
         <span class="grow" />
-        <button class="btn btn--ghost" @click="toast('已打开成员选择器')">分配成员</button>
-        <button class="btn btn--primary" @click="toast(`「${cur?.name}」权限已保存`, 'success')">保存权限</button>
+        <el-button plain @click="toast('已打开成员选择器')">分配成员</el-button>
+        <el-button type="primary" @click="toast(`「${cur?.name}」权限已保存`, 'success')">保存权限</el-button>
       </template>
     </XDrawer>
 
@@ -203,13 +195,13 @@
       <div class="frm">
         <label class="frm__row">
           <span class="frm__k">角色名称</span>
-          <input v-model="form.name" class="field" placeholder="例如：华东运营主管" maxlength="12" @input="checkName" />
+          <el-input v-model="form.name" class="field-el" placeholder="例如：华东运营主管" maxlength="12" @input="checkName" />
           <span v-if="err.name" class="frm__err">{{ err.name }}</span>
         </label>
 
         <label class="frm__row">
           <span class="frm__k">角色编码</span>
-          <input v-model="form.code" class="field" placeholder="小写字母、数字、下划线" maxlength="20" @input="checkCode" />
+          <el-input v-model="form.code" class="field-el" placeholder="小写字母、数字、下划线" maxlength="20" @input="checkCode" />
           <span v-if="err.code" class="frm__err">{{ err.code }}</span>
         </label>
 
@@ -239,20 +231,21 @@
 
         <label class="frm__row">
           <span class="frm__k">说明</span>
-          <input v-model="form.note" class="field" placeholder="一句话说清这个角色能做什么" maxlength="40" />
+          <el-input v-model="form.note" class="field-el" placeholder="一句话说清这个角色能做什么" maxlength="40" show-word-limit />
         </label>
       </div>
 
       <template #footer>
-        <button class="btn btn--ghost" @click="createDrawer = false">取消</button>
+        <el-button plain @click="createDrawer = false">取消</el-button>
         <span class="grow" />
-        <button class="btn btn--primary" @click="submitCreate">创建角色</button>
+        <el-button type="primary" @click="submitCreate">创建角色</el-button>
       </template>
     </XDrawer>
   </div>
 </template>
 
 <script setup lang="ts">
+import XTable from '@/components/XTable.vue'
 import { useFilterQuery } from '@/composables/useFilterQuery'
 import { useTable } from '@/composables/useTable'
 import Pager from '@/components/Pager.vue'

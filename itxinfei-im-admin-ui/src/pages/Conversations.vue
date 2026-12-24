@@ -5,17 +5,15 @@
         <h1>会话管理</h1>
       </div>
       <div class="pg-head__act">
-        <button class="btn btn--ghost" @click="exportAll"><XIcon name="download" :size="15" /> 导出</button>
-        <button class="btn btn--primary" @click="newDrawer = true"><XIcon name="plus" :size="15" color="var(--xf-text-inverse)" /> 新建群会话</button>
+        <el-button plain @click="exportAll"><XIcon name="download" :size="15" /> 导出</el-button>
+        <el-button type="primary" @click="newDrawer = true"><XIcon name="plus" :size="15" color="var(--xf-text-inverse)" /> 新建群会话</el-button>
       </div>
     </header>
 
     <div class="card toolbar">
-      <label class="search">
-        <XIcon name="search" :size="16" color="var(--t-4)" />
-        <input v-model="kw" placeholder="搜索会话名称 / 群主 / ID" />
-        <button v-if="kw" class="search__clear" @click="kw = ''"><XIcon name="close" :size="13" /></button>
-      </label>
+      <el-input v-model="kw" class="search-el" placeholder="搜索会话名称 / 群主 / ID" clearable>
+        <template #prefix><XIcon name="search" :size="16" color="var(--t-4)" /></template>
+      </el-input>
 
       <div class="tabs">
         <button v-for="t in typeTabs" :key="t.key" :class="{ 'is-on': type === t.key }" @click="type = t.key">
@@ -26,87 +24,89 @@
 
       <span class="grow" />
 
-      <button class="ibtn" title="刷新" @click="reset"><XIcon name="refresh" :size="16" /></button>
+      <el-button text circle title="刷新" @click="reset"><XIcon name="refresh" :size="16" /></el-button>
     </div>
 
     <div v-if="selected.size" class="batch">
       <XIcon name="checkCircle" :size="15" color="var(--c-brand)" />
       <span>已选 <b>{{ selected.size }}</b> 个会话</span>
-      <button class="btn btn--sm btn--ghost" @click="exportSelected">批量导出</button>
-      <button class="btn btn--sm btn--ghost is-danger" @click="askDissolve('batch')">解散会话</button>
-      <button class="linkbtn" @click="clearSel">取消选择</button>
+      <el-button plain size="small" @click="exportSelected">批量导出</el-button>
+      <el-button plain size="small" class="is-danger" @click="askDissolve('batch')">解散会话</el-button>
+      <el-button link type="primary" @click="clearSel">取消选择</el-button>
     </div>
 
     <div class="card">
+      <span id="conv-tbl-cap" class="sr-only">会话列表</span>
       <div class="table-wrap" role="region" tabindex="0" aria-labelledby="conv-tbl-cap">
-      <table class="table">
-        <caption id="conv-tbl-cap" class="sr-only">会话列表</caption>
-        <thead>
-          <tr>
-            <th class="w-check">
-              <input type="checkbox" :checked="allChecked" @change="toggleAll" />
-            </th>
-            <th>会话</th>
-            <th class="w-type">类型</th>
-            <th class="w-num">成员</th>
-            <SortTh cls="w-num" label="消息量" k="messages" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('messages')" />
-            <th>群主</th>
-            <SortTh label="最近活跃" k="last" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('last')" />
-            <th class="w-status">状态</th>
-            <th class="w-act">操作</th>
-          </tr>
-        </thead>
-        <tbody>
-                    <tr v-if="loading">
-            <td :colspan="9">
-              <div class="loading" role="status">加载中…</div>
-            </td>
-          </tr>
-          <tr v-else-if="failed">
-            <td :colspan="9">
-              <div class="empty">
-                <XIcon name="alert" :size="30" color="var(--t-4)" />
-                <p>没取到数据</p>
-                <button class="btn btn--sm btn--ghost" @click="load">重试</button>
-              </div>
-            </td>
-          </tr><tr v-for="c in paged" :key="c.id" :class="{ 'is-sel': selected.has(c.id) }" @click="openDrawer(c)">
-            <td class="w-check"><input type="checkbox" :checked="selected.has(c.id)" @click.stop @change="toggleRow(c.id)" /></td>
-            <td>
+        <XTable
+          class="clickable"
+          :data="paged"
+          :loading="loading"
+          row-key="id"
+          :row-class-name="(row: any) => (selected.has(row.id) ? 'is-sel' : '')"
+          @row-click="openDrawer"
+        >
+          <el-table-column width="52">
+            <template #header>
+              <XCheck label="全选当前页" :checked="allChecked" :mixed="selected.size > 0 && !allChecked" @toggle="toggleAll" />
+            </template>
+            <template #default="{ row }"><XCheck :label="`选择会话 ${row.id}`" :checked="selected.has(row.id)" @toggle="toggleRow(row.id)" /></template>
+          </el-table-column>
+          <el-table-column label="会话" min-width="240">
+            <template #default="{ row }">
               <div class="conv">
-                <span class="conv__ic" :class="`is-${c.type}`">
-                  <XIcon :name="typeIcon(c.type)" :size="17" color="var(--xf-text-inverse)" />
+                <span class="conv__ic" :class="`is-${row.type}`">
+                  <XIcon :name="typeIcon(row.type)" :size="17" color="var(--xf-text-inverse)" />
                 </span>
                 <div class="conv__meta">
-                  <span class="conv__name">{{ c.name }}</span>
-                  <span class="conv__id mono">{{ c.id }}</span>
+                  <span class="conv__name">{{ row.name }}</span>
+                  <span class="conv__id mono">{{ row.id }}</span>
                 </div>
               </div>
-            </td>
-            <td><span class="tag" :class="`tag--${typeTone(c.type)}`">{{ typeText(c.type) }}</span></td>
-            <td class="num">{{ c.members }}</td>
-            <td class="num">{{ c.messages.toLocaleString() }}</td>
-            <td class="muted">{{ c.owner }}</td>
-            <td class="muted">{{ c.last }}</td>
-            <td><span class="status" :class="`is-${c.status}`"><i />{{ statusText(c.status) }}</span></td>
-            <td>
+            </template>
+          </el-table-column>
+          <el-table-column label="类型" width="92">
+            <template #default="{ row }"><span class="tag" :class="`tag--${typeTone(row.type)}`">{{ typeText(row.type) }}</span></template>
+          </el-table-column>
+          <el-table-column label="成员" width="76" align="right">
+            <template #default="{ row }"><span class="num">{{ row.members }}</span></template>
+          </el-table-column>
+          <el-table-column width="104" align="right">
+            <template #header><SortTh label="消息量" k="messages" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('messages')" /></template>
+            <template #default="{ row }"><span class="num">{{ row.messages.toLocaleString() }}</span></template>
+          </el-table-column>
+          <el-table-column label="群主" width="100">
+            <template #default="{ row }"><span class="muted">{{ row.owner }}</span></template>
+          </el-table-column>
+          <el-table-column width="120">
+            <template #header><SortTh label="最近活跃" k="last" :sort-key="sortKey" :sort-dir="sortDir" @sort="sortBy('last')" /></template>
+            <template #default="{ row }"><span class="muted">{{ row.last }}</span></template>
+          </el-table-column>
+          <el-table-column label="状态" width="96">
+            <template #default="{ row }"><span class="status" :class="`is-${row.status}`"><i />{{ statusText(row.status) }}</span></template>
+          </el-table-column>
+          <el-table-column label="操作" width="104">
+            <template #default="{ row }">
               <div class="acts">
-                <button class="linkbtn" @click.stop="openDrawer(c)">详情</button>
-                <button class="linkbtn is-muted" @click.stop><XIcon name="more" :size="14" /></button>
+                <el-button link type="primary" @click.stop="openDrawer(row)">详情</el-button>
+                <el-button link type="primary" class="is-muted" @click.stop><XIcon name="more" :size="14" /></el-button>
               </div>
-            </td>
-          </tr>
-          <tr v-if="!loading && !failed && !paged.length">
-            <td :colspan="9">
-              <div class="empty">
-                <XIcon name="search" :size="30" color="var(--t-4)" />
-                <p>没有匹配的会话</p>
-                <button class="btn btn--sm btn--ghost" @click="reset">清空筛选条件</button>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+            </template>
+          </el-table-column>
+
+          <template #empty>
+            <div v-if="failed" class="empty">
+              <XIcon name="alert" :size="30" color="var(--t-4)" />
+              <p>没取到数据</p>
+              <el-button plain size="small" @click="load">重试</el-button>
+            </div>
+            <div v-else class="empty">
+              <XIcon name="search" :size="30" color="var(--t-4)" />
+              <p>没有匹配的会话</p>
+              <el-button plain size="small" @click="reset">清空筛选条件</el-button>
+            </div>
+          </template>
+        </XTable>
       </div>
 
       <Pager :total="total" :page="page" :pages="pages" :size="size" @size="setSize" @page="setPage" />
@@ -152,7 +152,7 @@
         <section class="blk">
           <div class="blk__head">
             <h4>成员</h4>
-            <button class="linkbtn" @click="toast(`共 ${cur?.members} 位成员，这里显示最近活跃的 6 位`, 'info')">管理成员</button>
+            <el-button link type="primary" @click="toast(`共 ${cur?.members} 位成员，这里显示最近活跃的 6 位`, 'info')">管理成员</el-button>
           </div>
           <ul class="mem">
             <li v-for="m in members" :key="m.name">
@@ -169,10 +169,10 @@
       </div>
 
       <template #footer>
-        <button class="btn btn--ghost" @click="exportConv">导出记录</button>
+        <el-button plain @click="exportConv">导出记录</el-button>
         <span class="grow" />
-        <button class="btn btn--ghost is-danger" @click="askDissolve('one')">解散会话</button>
-        <button class="btn btn--primary" @click="goMessages">进入管理</button>
+        <el-button plain class="is-danger" @click="askDissolve('one')">解散会话</el-button>
+        <el-button type="primary" @click="goMessages">进入管理</el-button>
       </template>
     </XDrawer>
 
@@ -189,28 +189,29 @@
     <XDrawer v-model="newDrawer" title="新建群会话" subtitle="建好之后成员会被自动拉进来" :width="460">
       <div class="pub">
         <div class="pub__lb">群名称</div>
-        <input v-model="nf.name" class="field pub__in" maxlength="20" placeholder="例如：华东区 Q4 冲刺群" />
+        <el-input v-model="nf.name" class="pub__in" maxlength="20" show-word-limit placeholder="例如：华东区 Q4 冲刺群" />
         <div class="pub__lb">初始成员数</div>
-        <input v-model.number="nf.members" class="field pub__in" type="number" min="2" max="500" />
+        <el-input-number v-model="nf.members" class="pub__in" :min="2" :max="500" :step="1" controls-position="right" />
         <div class="pub__row">
           <div class="pub__rt">
             <b>允许外部联系人</b>
             <span>打开后可邀请供应商、客户，消息仍留痕</span>
           </div>
-          <button class="sw" :class="{ 'is-on': nf.external }" @click="nf.external = !nf.external"><i /></button>
+          <el-switch v-model="nf.external" />
         </div>
         <p v-if="nfErr" class="pub__err">{{ nfErr }}</p>
       </div>
       <template #footer>
-        <button class="btn btn--ghost" @click="newDrawer = false">取消</button>
+        <el-button plain @click="newDrawer = false">取消</el-button>
         <span class="grow" />
-        <button class="btn btn--primary" @click="createConv">创建群会话</button>
+        <el-button type="primary" @click="createConv">创建群会话</el-button>
       </template>
     </XDrawer>
   </div>
 </template>
 
 <script setup lang="ts">
+import XTable from '@/components/XTable.vue'
 import { useFilterQuery } from '@/composables/useFilterQuery'
 import { useTable, relMinutes } from '@/composables/useTable'
 import Pager from '@/components/Pager.vue'
@@ -222,6 +223,7 @@ import XAvatar from '@/components/XAvatar.vue'
 import LineChart from '@/components/LineChart.vue'
 import XDrawer from '@/components/XDrawer.vue'
 import XDialog from '@/components/XDialog.vue'
+import XCheck from '@/components/XCheck.vue'
 import { toast } from '@/components/toast'
 import { cssToken } from '@/components/cssToken'
 import { downloadText, exportCsv } from '@/components/download'
