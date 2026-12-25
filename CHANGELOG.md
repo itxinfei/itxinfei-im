@@ -2,6 +2,38 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/)，版本号遵循语义化版本。
 
+## v3.10.0（2026-12-25）
+
+### 新增
+
+- feat: im 移动端升级 vue3.5 + vite8 + TS，对齐 uni-app alpha-50401
+
+### 修复
+
+- fix: 令牌文件统一为设计系统真名 itxinfei-im-tokens（对齐 sync-tokens 与 DESIGN.md）
+- fix: minio 收口到根 POM 属性 8.6.0，补 okhttp-jvm 5.1.0（5.x 多平台拆分后需显式声明）
+- fix: 首页元信息、加群协议、备份默认库、调度器名与初始化数据去 RuoYi 标识
+
+### 文档与维护
+
+- docs: 官网与演示链接切换到 Cloudflare Pages
+- chore: 补齐开源协作基建（CODEOWNERS / dependabot / 行为准则）
+- docs(readme): 开头点明克隆后跑不起来是正常的，避免重复提问
+- build: 加 .mvn/jvm.config 抑制 lombok 在 JDK25 的 Unsafe 弃用告警
+- refactor: im 管理端由自研组件切换为 Element Plus，主题经 --el-* 映射到设计令牌
+- docs: Kafka 生产者注释版本口径统一为 Boot 4.0.10
+- style: 字体栈统一 Noto Sans SC 优先，清理商业字体声明
+- style: 全站字体改用免费可商用的思源黑体（Noto Sans SC），清除商业字体声明
+- chore: 清理不存在的 .ruoyi-base 死忽略规则
+- refactor: 清理旧代号，主题与故障注入本地键统一现名
+- chore: 同步 lockfile（依赖去 ^/~ 钉版后）
+- chore: 前端依赖去 ^/~，钉精确版本
+- refactor: 清理旧代号，配置标识符与 E2E 常量统一现名
+- refactor: im-web 状态管理 Vuex 迁移 Pinia（移除无消费者的 infoPanel/railCompact 死状态）
+- refactor: pagehelper starter 换纯库 6.1.1，MybatisPlusConfig 手动注册 PageInterceptor
+- chore(security): SCA 依赖版本对齐（httpcore5 5.4.3 / httpclient5 5.6.3 / commons-compress 1.28.0 / poi 6.0.0 / minio 8.6.0 / guava 33.7.2-jre / commons-io 2.22.0 / commons-beanutils 1.11.0 / commons-collections 3.2.2 / httpclient 4.5.14）+ 明文凭据改环境变量注入
+
+
 ## 未发布
 
 ### 构建
