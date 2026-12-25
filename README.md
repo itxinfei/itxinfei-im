@@ -9,10 +9,10 @@
 
 <p align="center">
   <b>GitHub Pages</b>　
-  <a href="https://itxinfei.github.io/itxinfei-im/"><b>🌐 官网</b></a> ·
-  <a href="https://itxinfei.github.io/itxinfei-im/demo/admin/"><b>🖥 后台演示</b></a> ·
-  <a href="https://itxinfei.github.io/itxinfei-im/demo/app/"><b>📱 移动端</b></a> ·
-  <a href="https://itxinfei.github.io/itxinfei-im/demo/desktop/"><b>💻 桌面端</b></a>
+  <a href="https://itxinfei-im.pages.dev/"><b>🌐 官网</b></a> ·
+  <a href="https://itxinfei-im.pages.dev/demo/admin/"><b>🖥 后台演示</b></a> ·
+  <a href="https://itxinfei-im.pages.dev/demo/app/"><b>📱 移动端</b></a> ·
+  <a href="https://itxinfei-im.pages.dev/demo/desktop/"><b>💻 桌面端</b></a>
 </p>
 
 <p align="center">
@@ -97,9 +97,9 @@
 
 在线演示站为静态 mock 数据（`docs/demo/`），不对接真实后端；仓库 `docs/screenshots/` 附有演示截图，可在 `docs/screenshots/` 目录查看。
 
-- 管理后台：[GitHub Pages](https://itxinfei.github.io/itxinfei-im/demo/admin/) · [Cloudflare](https://itxinfei-im.pages.dev/demo/admin/)
-- 移动端：[GitHub Pages](https://itxinfei.github.io/itxinfei-im/demo/app/) · [Cloudflare](https://itxinfei-im.pages.dev/demo/app/)
-- 桌面端：[GitHub Pages](https://itxinfei.github.io/itxinfei-im/demo/desktop/) · [Cloudflare](https://itxinfei-im.pages.dev/demo/desktop/)
+- 管理后台：[GitHub Pages](https://itxinfei-im.pages.dev/demo/admin/) · [Cloudflare](https://itxinfei-im.pages.dev/demo/admin/)
+- 移动端：[GitHub Pages](https://itxinfei-im.pages.dev/demo/app/) · [Cloudflare](https://itxinfei-im.pages.dev/demo/app/)
+- 桌面端：[GitHub Pages](https://itxinfei-im.pages.dev/demo/desktop/) · [Cloudflare](https://itxinfei-im.pages.dev/demo/desktop/)
 
 > 演示站访问码统一为 `itxinfei`，演示账号 `admin / 123456` 已预填；桌面端演示为 Web 页面形态，真实 Electron 安装包需按「快速启动」构建。
 
@@ -205,11 +205,11 @@ npm start
 
 ### 5. 访问在线演示（无需本地后端）
 
-打开 [GitHub Pages 演示站](https://itxinfei.github.io/itxinfei-im/) 或 [Cloudflare 镜像](https://itxinfei-im.pages.dev/)，输入访问码 `itxinfei`，使用 `admin / 123456` 登录 admin / app / desktop 各端。演示站为静态 mock，不连接本地后端。
+打开 [GitHub Pages 演示站](https://itxinfei-im.pages.dev/) 或 [Cloudflare 镜像](https://itxinfei-im.pages.dev/)，输入访问码 `itxinfei`，使用 `admin / 123456` 登录 admin / app / desktop 各端。演示站为静态 mock，不连接本地后端。
 
 ## 文档与资源
 
-- [项目官网（GitHub Pages）](https://itxinfei.github.io/itxinfei-im/) · [Cloudflare 镜像](https://itxinfei-im.pages.dev/)
+- [项目官网（GitHub Pages）](https://itxinfei-im.pages.dev/) · [Cloudflare 镜像](https://itxinfei-im.pages.dev/)
 - [docs/技术文档/](docs/技术文档/)、[docs/架构设计/](docs/架构设计/)、[docs/需求文档/](docs/需求文档/)：后端与业务设计资料。
 - [docs/demo/](docs/demo/)：admin / app / desktop 三端静态演示站源码。
 - [docs/screenshots/](docs/screenshots/)：演示截图；[docs/badges/](docs/badges/)：本地技术徽章。
@@ -257,7 +257,7 @@ npm start
 ## 常见问题（FAQ）
 
 **1. 演示站怎么进？**
-访问 [GitHub Pages](https://itxinfei.github.io/itxinfei-im/) 或 [Cloudflare 镜像](https://itxinfei-im.pages.dev/)，输入访问码 `itxinfei`，使用 `admin / 123456` 登录；演示数据为静态 mock，刷新后恢复初始状态。
+访问 [GitHub Pages](https://itxinfei-im.pages.dev/) 或 [Cloudflare 镜像](https://itxinfei-im.pages.dev/)，输入访问码 `itxinfei`，使用 `admin / 123456` 登录；演示数据为静态 mock，刷新后恢复初始状态。
 
 **2. `itxinfei-im-admin-ui` 和 `itxinfei-im-web` 有什么区别？**
 前者是**管理后台**工程（Vue 3 + Vite + TypeScript，dev 端口 5180，轻量、未依赖 Element Plus）；后者是 **IM Web 客户端**（Vue 3 + Element Plus + Vuex，dev 端口 5173）。两者独立构建、分别部署。
