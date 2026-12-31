@@ -2,6 +2,12 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/)，版本号遵循语义化版本。
 
+## Unreleased
+
+### 变更
+
+- chore(license): 补记许可证变更——由 BUSL-1.1 改为 GNU Affero General Public License v3.0（AGPL-3.0，另提供商业双许可），`LICENSE` / `NOTICE` / `README` 三方口径以此为准（对应历史提交 `b661e46`，2026-12-02）
+
 ## v3.10.0（2026-12-25）
 
 ### 新增
