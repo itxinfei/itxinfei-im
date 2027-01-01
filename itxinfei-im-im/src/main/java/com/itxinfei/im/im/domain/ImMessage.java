@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
 /**
  * IM消息实体
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_message")
 public class ImMessage extends BaseEntity {

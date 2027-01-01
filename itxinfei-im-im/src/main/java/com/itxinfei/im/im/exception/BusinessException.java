@@ -10,7 +10,7 @@ import lombok.Data;
  *
  * 用于处理业务逻辑错误
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class BusinessException extends RuntimeException {
 

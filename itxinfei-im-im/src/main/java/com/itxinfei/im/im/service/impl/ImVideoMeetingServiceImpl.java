@@ -34,7 +34,7 @@ import java.util.stream.Collectors;
 /**
  * 视频会议服务实现
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 public class ImVideoMeetingServiceImpl implements ImVideoMeetingService {

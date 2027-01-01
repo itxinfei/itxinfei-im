@@ -12,7 +12,7 @@ import com.itxinfei.im.common.core.domain.BaseEntity;
 /**
  * 字典数据表 sys_dict_data
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class SysDictData extends BaseEntity
 {

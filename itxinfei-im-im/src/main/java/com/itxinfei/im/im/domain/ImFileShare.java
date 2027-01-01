@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
  * 文件分享记录实体
  * 记录用户分享的文件信息和访问权限
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_file_share")
 @Data

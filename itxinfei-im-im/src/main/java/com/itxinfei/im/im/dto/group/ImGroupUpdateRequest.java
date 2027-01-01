@@ -10,7 +10,7 @@ import java.io.Serializable;
 /**
  * 群组更新请求
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class ImGroupUpdateRequest implements Serializable {

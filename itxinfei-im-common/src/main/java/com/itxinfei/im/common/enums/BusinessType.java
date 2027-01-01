@@ -3,7 +3,7 @@ package com.itxinfei.im.common.enums;
 /**
  * 业务操作类型
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public enum BusinessType
 {

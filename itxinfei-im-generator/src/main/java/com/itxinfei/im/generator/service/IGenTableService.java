@@ -7,7 +7,7 @@ import com.itxinfei.im.generator.domain.GenTable;
 /**
  * 业务 服务层
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface IGenTableService
 {

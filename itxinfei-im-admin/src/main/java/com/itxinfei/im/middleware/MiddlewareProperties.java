@@ -12,7 +12,7 @@ import java.util.List;
  * <p>host 统一取部署机 192.168.20.88，probes 逐项声明端口与探测方式。
  * tcp 只看端口是否可连；http 会发一次 GET 并按状态码判定。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Component
 @ConfigurationProperties(prefix = "im.middleware")

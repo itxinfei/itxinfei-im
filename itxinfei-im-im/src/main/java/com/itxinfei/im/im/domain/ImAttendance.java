@@ -18,7 +18,7 @@ import java.time.LocalDateTime;
 /**
  * 考勤打卡实体
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_attendance")
 @Data

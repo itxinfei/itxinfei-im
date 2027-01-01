@@ -14,7 +14,7 @@ import com.itxinfei.im.common.utils.ServletUtils;
 /**
  * 防止重复提交拦截器
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Component
 public abstract class RepeatSubmitInterceptor implements HandlerInterceptor

@@ -11,7 +11,7 @@ import java.io.Serializable;
 /**
  * 群组查询请求
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @EqualsAndHashCode(callSuper = false)
 @Data

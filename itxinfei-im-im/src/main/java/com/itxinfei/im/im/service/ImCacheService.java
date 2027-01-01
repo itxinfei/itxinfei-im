@@ -11,7 +11,7 @@ import java.util.concurrent.TimeUnit;
  * IM缓存服务接口
  * 提供统一的缓存操作方法，支持用户、会话、消息等数据的缓存
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ImCacheService {
 

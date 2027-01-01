@@ -14,7 +14,7 @@ import java.util.List;
  *
  * 用于操作会话成员数据
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface ImConversationMemberMapper extends BaseMapper<ImConversationMember> {

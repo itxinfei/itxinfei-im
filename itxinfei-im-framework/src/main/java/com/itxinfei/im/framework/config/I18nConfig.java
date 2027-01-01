@@ -12,7 +12,7 @@ import com.itxinfei.im.common.constant.Constants;
 /**
  * 资源文件配置加载
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Configuration
 public class I18nConfig implements WebMvcConfigurer

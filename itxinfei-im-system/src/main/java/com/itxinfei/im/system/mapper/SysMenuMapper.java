@@ -7,7 +7,7 @@ import com.itxinfei.im.common.core.domain.entity.SysMenu;
 /**
  * 菜单表 数据层
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface SysMenuMapper
 {

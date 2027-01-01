@@ -22,7 +22,7 @@ import java.util.List;
  * <p>直传分片是独立对象（chunks/{uploadId}/part_{n}），任务过期后没人回收会一直占桶空间。
  * 这里按 expire_time 判定，先删桶内分片再删任务记录；已完成任务不受影响。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Component
 public class ImFileChunkCleanupTask {

@@ -13,7 +13,7 @@ import java.io.Serializable;
 /**
  * 分片上传请求DTO
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 

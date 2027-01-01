@@ -12,7 +12,7 @@ import java.util.concurrent.ThreadPoolExecutor;
 /**
  * 线程池配置
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  **/
 @Configuration
 public class ThreadPoolConfig

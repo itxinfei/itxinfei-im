@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * IM消息表情反应Mapper接口
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface ImMessageReactionMapper extends BaseMapper<ImMessageReaction> {

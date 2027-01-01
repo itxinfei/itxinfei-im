@@ -9,7 +9,7 @@ import java.io.Serializable;
 /**
  * 视频会议更新请求DTO
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 

@@ -18,7 +18,7 @@ import java.util.List;
  * 会话控制器
  * 提供会话创建、管理、未读消息统计、会话置顶、免打扰等功能
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 
 @RestController

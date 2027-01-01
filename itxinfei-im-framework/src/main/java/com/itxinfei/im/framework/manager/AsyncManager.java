@@ -9,7 +9,7 @@ import com.itxinfei.im.common.utils.spring.SpringUtils;
 /**
  * 异步任务管理器
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class AsyncManager
 {

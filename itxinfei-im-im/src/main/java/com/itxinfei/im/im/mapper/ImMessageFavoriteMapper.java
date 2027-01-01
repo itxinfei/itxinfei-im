@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * 消息收藏Mapper
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ImMessageFavoriteMapper extends BaseMapper<ImMessageFavorite> {
 

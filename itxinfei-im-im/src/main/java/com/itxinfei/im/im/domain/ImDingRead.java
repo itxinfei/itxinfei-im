@@ -17,7 +17,7 @@ import java.time.LocalDateTime;
  *
  * 用于记录用户对DING消息的已读状态
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_ding_read")
 @Data

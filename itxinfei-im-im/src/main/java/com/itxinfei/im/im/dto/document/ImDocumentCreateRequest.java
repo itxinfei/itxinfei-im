@@ -10,7 +10,7 @@ import jakarta.validation.constraints.NotNull;
 /**
  * 创建文档请求
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class ImDocumentCreateRequest {

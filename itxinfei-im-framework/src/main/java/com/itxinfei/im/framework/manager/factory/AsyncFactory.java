@@ -19,7 +19,7 @@ import com.itxinfei.im.system.service.ISysOperLogService;
 /**
  * 异步工厂（产生任务用）
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class AsyncFactory
 {

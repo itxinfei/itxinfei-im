@@ -9,7 +9,7 @@ import java.util.Set;
 /**
  * IM 用户数据访问（基于若依 sys_user）。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ImSysUserMapper {
 

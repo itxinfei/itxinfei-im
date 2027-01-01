@@ -22,7 +22,7 @@ import com.itxinfei.im.common.utils.ip.IpUtils;
 /**
  * 限流处理
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Aspect
 @Component

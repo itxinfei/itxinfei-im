@@ -18,7 +18,7 @@ import java.time.LocalDateTime;
  * 用于存储用户与会话的关联状态，如置顶、免打扰、未读数、草稿等
  * 优化查询性能，避免关联查询 im_conversation_member
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_user_session")
 @Data

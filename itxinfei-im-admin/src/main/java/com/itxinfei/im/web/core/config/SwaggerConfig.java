@@ -14,7 +14,7 @@ import io.swagger.v3.oas.models.security.SecurityScheme;
 /**
  * Swagger2的接口配置
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Configuration
 public class SwaggerConfig

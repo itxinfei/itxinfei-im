@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 /**
  * 好友视图对象
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class ImFriendVO implements Serializable {

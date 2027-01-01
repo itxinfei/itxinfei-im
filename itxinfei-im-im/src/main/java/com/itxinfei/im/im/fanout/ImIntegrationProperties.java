@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
  *
  * <p>所有通道默认关闭，只在确认需要时逐个开启；关闭时不影响消息发送主流程。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Component

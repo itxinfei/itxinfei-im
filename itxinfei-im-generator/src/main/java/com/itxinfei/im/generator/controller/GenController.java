@@ -34,7 +34,7 @@ import com.itxinfei.im.generator.service.IGenTableService;
 /**
  * 代码生成 操作处理
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @RestController
 @RequestMapping("/tool/gen")

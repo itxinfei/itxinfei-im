@@ -6,7 +6,7 @@ import com.itxinfei.im.system.domain.SysLogininfor;
 /**
  * 系统访问日志情况信息 服务层
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ISysLogininforService
 {

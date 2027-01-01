@@ -13,7 +13,7 @@ import java.util.List;
  *
  * 用于返回部门树形结构数据
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class ImDepartmentTreeVO implements Serializable {

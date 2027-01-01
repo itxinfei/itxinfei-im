@@ -5,7 +5,7 @@ import java.util.Arrays;
 /**
  * 文件上传无效扩展名异常类
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class InvalidExtensionException extends FileUploadException
 {

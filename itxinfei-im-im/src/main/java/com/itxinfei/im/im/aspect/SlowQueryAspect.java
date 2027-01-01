@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
  * 慢查询检测切面
  * 监控方法执行时间，对超过阈值的方法进行记录
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Aspect
 @Component

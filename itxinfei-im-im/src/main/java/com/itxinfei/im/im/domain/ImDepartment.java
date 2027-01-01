@@ -18,7 +18,7 @@ import java.time.LocalDateTime;
  *
  * 用于存储IM系统中的部门组织架构信息，支持树形结构
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_department")
 @EqualsAndHashCode(callSuper = false)

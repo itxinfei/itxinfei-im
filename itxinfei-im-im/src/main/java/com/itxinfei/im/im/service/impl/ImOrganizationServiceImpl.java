@@ -33,7 +33,7 @@ import java.util.stream.Collectors;
 /**
  * 组织架构服务实现
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 public class ImOrganizationServiceImpl implements ImOrganizationService {

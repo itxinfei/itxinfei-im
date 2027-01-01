@@ -3,7 +3,7 @@ package com.itxinfei.im.common.exception.user;
 /**
  * 用户密码不正确或不符合规范异常类
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class UserPasswordNotMatchException extends UserException
 {

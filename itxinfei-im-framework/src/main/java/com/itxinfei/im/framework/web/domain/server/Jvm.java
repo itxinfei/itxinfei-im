@@ -7,7 +7,7 @@ import com.itxinfei.im.common.utils.DateUtils;
 /**
  * JVM相关信息
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class Jvm
 {

@@ -7,7 +7,7 @@ import com.itxinfei.im.im.vo.file.ImFilePreviewInfoVO;
 /**
  * 文件预览服务接口
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ImFilePreviewService {
 

@@ -5,7 +5,7 @@ import com.alibaba.fastjson2.filter.SimplePropertyPreFilter;
 /**
  * 排除JSON敏感属性
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class PropertyPreExcludeFilter extends SimplePropertyPreFilter
 {

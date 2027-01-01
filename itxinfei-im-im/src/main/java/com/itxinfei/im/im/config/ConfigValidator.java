@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
  * 配置验证类
  * 验证所有配置是否正确注入
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Component
 public class ConfigValidator {

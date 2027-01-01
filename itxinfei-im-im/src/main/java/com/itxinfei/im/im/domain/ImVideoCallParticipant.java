@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
  * 视频通话参与者实体
  * 用于支持多人视频通话（最多9人）
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_video_call_participant")
 @Data

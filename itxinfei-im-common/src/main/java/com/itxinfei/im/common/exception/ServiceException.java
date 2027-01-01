@@ -3,7 +3,7 @@ package com.itxinfei.im.common.exception;
 /**
  * 业务异常
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public final class ServiceException extends RuntimeException
 {

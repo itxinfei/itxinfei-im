@@ -15,7 +15,7 @@ import java.util.List;
 /**
  * 消息收藏控制器
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 
 @RestController

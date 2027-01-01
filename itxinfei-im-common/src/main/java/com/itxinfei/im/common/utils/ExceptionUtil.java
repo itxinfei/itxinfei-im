@@ -7,7 +7,7 @@ import org.apache.commons.lang3.exception.ExceptionUtils;
 /**
  * 错误信息处理类。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class ExceptionUtil
 {

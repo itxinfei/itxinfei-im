@@ -10,7 +10,7 @@ import java.io.Serializable;
  * 用户工作状态更新请求DTO
  * 用于更新：工作中、会议中、在线等状态
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class ImUserPresenceUpdateRequest implements Serializable {

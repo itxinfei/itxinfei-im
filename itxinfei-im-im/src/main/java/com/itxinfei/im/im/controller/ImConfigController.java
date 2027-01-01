@@ -16,7 +16,7 @@ import java.util.Map;
  * 用户配置控制器
  * 提供通知设置、隐私设置、通用配置等功能
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 
 @RestController

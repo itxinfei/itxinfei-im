@@ -11,7 +11,7 @@ import java.io.Serializable;
  * 统一响应结果类
  *
  * @param <T> 数据类型
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class Result<T> implements Serializable {

@@ -19,7 +19,7 @@ import java.time.LocalDateTime;
  * 自动获取请求的IP地址和User-Agent信息
  * </p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Component
 public class AuditLogUtil {

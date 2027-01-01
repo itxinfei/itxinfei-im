@@ -7,7 +7,7 @@ import com.itxinfei.im.system.domain.SysUserRole;
 /**
  * 用户与角色关联表 数据层
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface SysUserRoleMapper
 {

@@ -16,7 +16,7 @@ import com.itxinfei.im.common.utils.SecurityUtils;
 /**
  * 数据脱敏序列化过滤
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class SensitiveJsonSerializer extends StdSerializer<String>
 {

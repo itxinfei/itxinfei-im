@@ -17,7 +17,7 @@ import java.text.SimpleDateFormat;
  * - java.util.Date 使用指定格式
  * - 空对象序列化不报错
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Configuration
 public class JacksonConfig {

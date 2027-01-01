@@ -22,7 +22,7 @@ import com.itxinfei.im.framework.web.service.TokenService;
 /**
  * 自定义退出处理类 返回成功
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Configuration
 public class LogoutSuccessHandlerImpl implements LogoutSuccessHandler

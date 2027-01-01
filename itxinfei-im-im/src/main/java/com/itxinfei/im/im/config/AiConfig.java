@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
  * AI大模型配置
  * 支持多种大语言模型：OpenAI、通义千问、文心一言、腾讯混元、讯飞星火
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Component

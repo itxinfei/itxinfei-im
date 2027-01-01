@@ -6,7 +6,7 @@ import com.itxinfei.im.common.utils.DesensitizedUtil;
 /**
  * 脱敏类型
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public enum DesensitizedType
 {

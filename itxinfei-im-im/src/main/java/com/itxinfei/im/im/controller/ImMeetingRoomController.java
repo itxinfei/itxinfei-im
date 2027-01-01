@@ -23,7 +23,7 @@ import java.util.Map;
  * 会议室管理控制器
  * 提供会议室管理、预订、签到等功能
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 
 @RestController

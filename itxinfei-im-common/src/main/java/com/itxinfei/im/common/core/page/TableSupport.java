@@ -6,7 +6,7 @@ import com.itxinfei.im.common.utils.ServletUtils;
 /**
  * 表格数据处理
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class TableSupport
 {

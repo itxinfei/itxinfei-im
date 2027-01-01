@@ -10,7 +10,7 @@ import com.itxinfei.im.framework.web.domain.Server;
 /**
  * 服务器监控
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @RestController
 @RequestMapping("/monitor/server")

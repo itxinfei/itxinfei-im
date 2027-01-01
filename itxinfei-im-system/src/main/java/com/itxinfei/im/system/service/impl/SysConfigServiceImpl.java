@@ -18,7 +18,7 @@ import com.itxinfei.im.system.service.ISysConfigService;
 /**
  * 参数配置 服务层实现
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 public class SysConfigServiceImpl implements ISysConfigService

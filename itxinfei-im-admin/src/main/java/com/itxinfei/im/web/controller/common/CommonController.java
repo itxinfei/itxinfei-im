@@ -23,7 +23,7 @@ import com.itxinfei.im.framework.config.ServerConfig;
 /**
  * 通用请求处理
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @RestController
 @RequestMapping("/common")

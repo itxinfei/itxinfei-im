@@ -30,7 +30,7 @@ import com.itxinfei.im.quartz.util.ScheduleUtils;
 /**
  * 调度任务信息操作处理
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @RestController
 @RequestMapping("/monitor/job")

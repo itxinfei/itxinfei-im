@@ -9,7 +9,7 @@ import java.io.Serializable;
 /**
  * 登录响应VO
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class ImLoginVO implements Serializable {

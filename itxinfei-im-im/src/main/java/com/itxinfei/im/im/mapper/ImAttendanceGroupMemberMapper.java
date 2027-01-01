@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * 考勤组成员Mapper
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface ImAttendanceGroupMemberMapper extends BaseMapper<ImAttendanceGroupMember> {

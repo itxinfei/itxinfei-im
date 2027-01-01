@@ -15,7 +15,7 @@ import com.itxinfei.im.common.constant.Constants;
 /**
  * 构建可重复读取inputStream的request
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class RepeatedlyRequestWrapper extends HttpServletRequestWrapper
 {

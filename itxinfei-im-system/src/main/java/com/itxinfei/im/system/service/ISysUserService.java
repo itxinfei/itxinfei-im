@@ -7,7 +7,7 @@ import com.itxinfei.im.common.core.domain.entity.SysUser;
 /**
  * 用户 业务层
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ISysUserService
 {

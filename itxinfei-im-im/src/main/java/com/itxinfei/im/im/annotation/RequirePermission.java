@@ -10,7 +10,7 @@ import java.lang.annotation.Target;
 /**
  * 要求权限注解
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)

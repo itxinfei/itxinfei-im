@@ -26,7 +26,7 @@ import java.util.Map;
  * <p>索引中存放的是检索用的明文 content（库内仍是密文），仅内网 ES 可见；
  * engine 不是 es 时本 Bean 依然存在，但 {@link #available()} 恒为 false，调用方直接跳过。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 public class ElasticsearchMessageIndexServiceImpl implements ImMessageIndexService {

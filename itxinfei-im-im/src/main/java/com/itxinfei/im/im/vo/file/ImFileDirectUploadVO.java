@@ -11,7 +11,7 @@ import java.io.Serializable;
  * 直接用 fileId / fileUrl 即可；fast=false 时把字节 PUT 到 uploadUrl（method=PUT），
  * 成功后调 /direct-upload/confirm/{fileId} 确认。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class ImFileDirectUploadVO implements Serializable {

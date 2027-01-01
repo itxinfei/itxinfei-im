@@ -8,7 +8,7 @@ import com.itxinfei.im.im.domain.ImMessage;
  * <p>搜索引擎为 MySQL 时全部方法退化为空操作（{@link #available()} 返回 false），
  * 调用方无需判断，直接调用即可。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ImMessageIndexService {
 

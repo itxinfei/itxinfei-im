@@ -3,7 +3,7 @@ package com.itxinfei.im.common.core.domain.model;
 /**
  * 用户登录对象
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class LoginBody
 {

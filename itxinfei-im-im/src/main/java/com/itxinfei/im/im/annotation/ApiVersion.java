@@ -11,7 +11,7 @@ import java.lang.annotation.Target;
  * API版本控制注解
  * 用于标识API接口的版本
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Target({ElementType.METHOD, ElementType.TYPE})
 @Retention(RetentionPolicy.RUNTIME)

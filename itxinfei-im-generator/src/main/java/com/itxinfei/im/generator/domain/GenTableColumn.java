@@ -7,7 +7,7 @@ import com.itxinfei.im.common.utils.StringUtils;
 /**
  * 代码生成业务字段表 gen_table_column
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class GenTableColumn extends BaseEntity
 {

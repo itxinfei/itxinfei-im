@@ -22,7 +22,7 @@ import com.itxinfei.im.quartz.service.ISysJobLogService;
 /**
  * 调度日志操作处理
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @RestController
 @RequestMapping("/monitor/jobLog")

@@ -27,7 +27,7 @@ import java.util.List;
  * 文件控制器
  * 提供文件上传、下载、分享等核心IM功能
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 
 @RestController

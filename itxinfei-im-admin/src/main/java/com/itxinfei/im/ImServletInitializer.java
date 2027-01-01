@@ -6,7 +6,7 @@ import org.springframework.boot.web.servlet.support.SpringBootServletInitializer
 /**
  * web容器中进行部署
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class ImServletInitializer extends SpringBootServletInitializer
 {

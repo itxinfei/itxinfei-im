@@ -12,7 +12,7 @@ import java.time.LocalDateTime;
  *
  * 用于返回部门成员信息
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class ImDepartmentMemberVO implements Serializable {

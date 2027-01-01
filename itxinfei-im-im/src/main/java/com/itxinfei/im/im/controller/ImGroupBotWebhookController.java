@@ -18,7 +18,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * 群机器人 Webhook 接收控制器
  * 供外部系统推送消息到 IM 群组
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @RestController
 @RequestMapping("/api/im/bot/webhook")

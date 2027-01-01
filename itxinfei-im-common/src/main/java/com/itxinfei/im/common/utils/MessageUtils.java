@@ -7,7 +7,7 @@ import com.itxinfei.im.common.utils.spring.SpringUtils;
 /**
  * 获取i18n资源文件
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class MessageUtils
 {

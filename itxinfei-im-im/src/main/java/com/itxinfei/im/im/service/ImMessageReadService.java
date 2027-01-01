@@ -10,7 +10,7 @@ import java.util.List;
 /**
  * 消息已读回执服务
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ImMessageReadService {
 

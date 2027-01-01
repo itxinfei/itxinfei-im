@@ -22,7 +22,7 @@ import java.util.List;
  * 联系人控制器
  * 提供用户搜索、好友申请、好友管理、分组管理等功能
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 
 @RestController

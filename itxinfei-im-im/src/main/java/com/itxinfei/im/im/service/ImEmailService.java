@@ -9,7 +9,7 @@ import java.util.List;
 /**
  * 邮件服务接口
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ImEmailService {
 

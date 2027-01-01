@@ -10,7 +10,7 @@ import java.util.List;
 /**
  * 公告更新请求
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 

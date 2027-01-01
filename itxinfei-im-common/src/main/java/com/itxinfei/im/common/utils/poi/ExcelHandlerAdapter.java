@@ -6,7 +6,7 @@ import org.apache.poi.ss.usermodel.Workbook;
 /**
  * Excel数据格式处理适配器
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ExcelHandlerAdapter
 {

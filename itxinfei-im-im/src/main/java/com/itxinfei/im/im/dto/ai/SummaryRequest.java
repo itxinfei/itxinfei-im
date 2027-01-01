@@ -10,7 +10,7 @@ import java.io.Serializable;
 /**
  * 文档摘要请求DTO
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 

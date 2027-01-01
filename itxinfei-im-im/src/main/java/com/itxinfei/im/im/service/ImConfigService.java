@@ -8,7 +8,7 @@ import java.util.Map;
 /**
  * 用户配置服务接口
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ImConfigService {
 

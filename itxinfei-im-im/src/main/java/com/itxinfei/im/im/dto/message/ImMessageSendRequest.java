@@ -12,7 +12,7 @@ import java.io.Serializable;
 /**
  * 消息发送请求
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class ImMessageSendRequest implements Serializable {

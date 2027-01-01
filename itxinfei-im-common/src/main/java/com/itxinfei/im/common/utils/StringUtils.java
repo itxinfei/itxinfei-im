@@ -14,7 +14,7 @@ import com.itxinfei.im.common.core.text.StrFormatter;
 /**
  * 字符串工具类
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @SuppressWarnings("deprecation")
 public class StringUtils extends org.apache.commons.lang3.StringUtils

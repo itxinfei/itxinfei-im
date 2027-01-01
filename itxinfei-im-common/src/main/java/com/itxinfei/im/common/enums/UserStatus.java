@@ -3,7 +3,7 @@ package com.itxinfei.im.common.enums;
 /**
  * 用户状态
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public enum UserStatus
 {

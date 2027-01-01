@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
 /**
  * 群组公告实体
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_group_announcement")
 @Data

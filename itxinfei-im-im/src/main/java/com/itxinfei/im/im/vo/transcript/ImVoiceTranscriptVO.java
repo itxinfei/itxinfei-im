@@ -11,7 +11,7 @@ import java.time.LocalDateTime;
 /**
  * 语音转文字VO
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 

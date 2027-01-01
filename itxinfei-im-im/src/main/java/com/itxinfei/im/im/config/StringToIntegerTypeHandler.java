@@ -16,7 +16,7 @@ import java.sql.SQLException;
  * 字符串到整数的类型处理器
  * 用于处理数据库中存储为字符串但需要映射为整数的字段
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @MappedJdbcTypes(JdbcType.VARCHAR)
 @MappedTypes(Integer.class)

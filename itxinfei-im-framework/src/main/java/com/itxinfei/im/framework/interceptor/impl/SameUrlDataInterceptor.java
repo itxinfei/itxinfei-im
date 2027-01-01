@@ -20,7 +20,7 @@ import com.itxinfei.im.framework.interceptor.RepeatSubmitInterceptor;
  * 判断请求url和数据是否和上一次相同，
  * 如果和上次相同，则是重复提交表单。 有效时间为10秒内。
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Component
 public class SameUrlDataInterceptor extends RepeatSubmitInterceptor

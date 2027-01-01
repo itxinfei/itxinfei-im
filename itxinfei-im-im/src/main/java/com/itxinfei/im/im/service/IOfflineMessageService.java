@@ -11,7 +11,7 @@ import com.itxinfei.im.im.domain.ImMessage;
  * 确保消息不丢失，提升系统可靠性
  * </p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface IOfflineMessageService {
 

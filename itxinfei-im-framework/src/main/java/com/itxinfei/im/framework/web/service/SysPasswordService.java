@@ -16,7 +16,7 @@ import com.itxinfei.im.framework.security.context.AuthenticationContextHolder;
 /**
  * 登录密码方法
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Component
 public class SysPasswordService

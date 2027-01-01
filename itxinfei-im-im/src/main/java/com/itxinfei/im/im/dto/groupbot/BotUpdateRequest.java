@@ -10,7 +10,7 @@ import java.io.Serializable;
 /**
  * 更新群机器人请求DTO
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 

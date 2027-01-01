@@ -10,7 +10,7 @@ import java.io.InputStream;
  * <p>屏蔽本地磁盘与 MinIO 的差异，业务层只认 objectKey（相对路径，如 2026/11/25/uuid.png）。
  * 由 file.storage.type 决定具体实现：local（默认）/ minio。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ImObjectStorageService {
 

@@ -6,7 +6,7 @@ import com.itxinfei.im.system.domain.SysNotice;
 /**
  * 通知公告表 数据层
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface SysNoticeMapper
 {

@@ -13,7 +13,7 @@ import java.util.List;
 /**
  * 任务详情视图对象
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 

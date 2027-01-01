@@ -7,7 +7,7 @@ import org.quartz.CronExpression;
 /**
  * cron表达式工具类
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  *
  */
 public class CronUtils

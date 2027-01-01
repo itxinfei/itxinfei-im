@@ -9,7 +9,7 @@ import org.apache.ibatis.annotations.Param;
 /**
  * 视频通话Mapper接口
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface ImVideoCallMapper {

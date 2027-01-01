@@ -7,7 +7,7 @@ import java.util.List;
 /**
  * 视频通话服务接口
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ImVideoCallService {
 

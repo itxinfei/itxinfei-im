@@ -7,7 +7,7 @@ import com.itxinfei.im.common.core.domain.entity.SysDept;
 /**
  * 部门管理 服务层
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ISysDeptService
 {

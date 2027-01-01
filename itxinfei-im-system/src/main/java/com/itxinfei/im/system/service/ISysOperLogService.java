@@ -6,7 +6,7 @@ import com.itxinfei.im.system.domain.SysOperLog;
 /**
  * 操作日志 服务层
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ISysOperLogService
 {

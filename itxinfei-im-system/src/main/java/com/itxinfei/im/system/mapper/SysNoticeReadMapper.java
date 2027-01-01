@@ -9,7 +9,7 @@ import com.itxinfei.im.system.domain.SysNoticeRead;
 /**
  * 公告已读记录 数据层
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface SysNoticeReadMapper
 {

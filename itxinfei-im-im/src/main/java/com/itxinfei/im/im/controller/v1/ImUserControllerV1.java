@@ -26,7 +26,7 @@ import java.util.stream.Collectors;
  * 提供用户信息查询、更新、密码修改等用户管理功能
  * 认证相关功能（登录、注册）请使用ImAuthController
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Validated
 @RestController

@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * 跨域配置
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Configuration
 public class CorsConfig implements WebMvcConfigurer {

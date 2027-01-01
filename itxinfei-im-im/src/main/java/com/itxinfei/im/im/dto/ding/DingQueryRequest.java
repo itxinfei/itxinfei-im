@@ -9,7 +9,7 @@ import lombok.EqualsAndHashCode;
 /**
  * DING消息查询请求DTO
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @EqualsAndHashCode(callSuper = true)

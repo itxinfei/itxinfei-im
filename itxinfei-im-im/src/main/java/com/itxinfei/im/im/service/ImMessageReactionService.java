@@ -10,7 +10,7 @@ import java.util.List;
 /**
  * 消息表情反应服务接口
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ImMessageReactionService {
 

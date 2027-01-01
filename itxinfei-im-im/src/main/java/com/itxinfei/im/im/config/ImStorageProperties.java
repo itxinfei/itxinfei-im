@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 /**
  * 对象存储配置（前缀 file.storage）
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Component

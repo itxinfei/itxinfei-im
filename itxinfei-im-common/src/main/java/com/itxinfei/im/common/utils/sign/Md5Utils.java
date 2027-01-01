@@ -8,7 +8,7 @@ import org.slf4j.LoggerFactory;
 /**
  * Md5加密方法
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class Md5Utils
 {

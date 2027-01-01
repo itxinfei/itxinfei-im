@@ -18,7 +18,7 @@ import java.util.List;
  * 群组控制器
  * 提供群组列表、群组详情、成员管理等功能
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @RestController
 @RequestMapping("/api/im/groups")

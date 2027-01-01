@@ -7,7 +7,7 @@ import java.util.List;
 /**
  * 基础Mapper接口
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  * @param <T> 实体类型
  */
 public interface BaseMapper<T> {

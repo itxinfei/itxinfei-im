@@ -19,7 +19,7 @@ import java.util.concurrent.TimeUnit;
  * 
  * 配置异步任务执行的线程池，优化系统性能
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Configuration
 @EnableAsync

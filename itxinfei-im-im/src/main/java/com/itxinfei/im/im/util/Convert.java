@@ -5,7 +5,7 @@ import com.itxinfei.im.common.core.domain.entity.SysUser;
 /**
  * 类型转换工具类
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class Convert {
 

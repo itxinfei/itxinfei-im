@@ -14,7 +14,7 @@ import java.util.Map;
  * 应用中心控制器
  * 提供应用列表、详情、可见性设置等核心功能
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 
 @RestController

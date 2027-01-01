@@ -23,7 +23,7 @@ import java.util.concurrent.*;
  * 支持指数退避策略，避免服务端压力过大
  * </p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 public class ImMessageRetryServiceImpl implements ImMessageRetryService {

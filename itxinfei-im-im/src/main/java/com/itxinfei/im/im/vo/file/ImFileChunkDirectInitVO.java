@@ -13,7 +13,7 @@ import java.util.List;
  * <p>客户端对返回的每片 uploadUrl 直接 PUT 分片字节，全部完成后调用 complete 合并。
  * 上传中断后再次 init（带上 resumeUploadId）只返回缺失分片的地址，实现断点续传。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class ImFileChunkDirectInitVO implements Serializable {

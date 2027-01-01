@@ -11,7 +11,7 @@ import java.util.Map;
 /**
  * 考勤打卡服务接口
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ImAttendanceService {
 

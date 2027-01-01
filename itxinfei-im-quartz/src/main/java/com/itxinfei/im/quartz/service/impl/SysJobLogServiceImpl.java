@@ -10,7 +10,7 @@ import com.itxinfei.im.quartz.service.ISysJobLogService;
 /**
  * 定时任务调度日志信息 服务层
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 public class SysJobLogServiceImpl implements ISysJobLogService

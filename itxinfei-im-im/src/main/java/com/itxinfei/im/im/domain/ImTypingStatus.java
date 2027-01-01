@@ -18,7 +18,7 @@ import java.time.LocalDateTime;
  * 用于实现"对方正在输入"功能
  * 当用户在会话中输入时，更新此表，前端轮询或通过WebSocket推送
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_typing_status")
 @Data

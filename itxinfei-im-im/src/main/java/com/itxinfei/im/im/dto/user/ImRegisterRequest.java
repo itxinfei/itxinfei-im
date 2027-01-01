@@ -13,7 +13,7 @@ import java.io.Serializable;
 /**
  * 用户注册请求
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class ImRegisterRequest implements Serializable {

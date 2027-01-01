@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
 /**
  * 文件资产实体
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_file_asset")
 @Data

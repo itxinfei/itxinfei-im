@@ -32,7 +32,7 @@ import java.util.*;
  * Provides WebSocket message push, user online management, message broadcast
  * Uses the centralized ImWebSocketEndpoint for actual WebSocket connections
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 public class ImMessagePushServiceImpl implements ImMessagePushService {

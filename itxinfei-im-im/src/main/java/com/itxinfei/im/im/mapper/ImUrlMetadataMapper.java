@@ -11,7 +11,7 @@ import java.time.LocalDateTime;
 /**
  * URL 元数据 Mapper 接口
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface ImUrlMetadataMapper {

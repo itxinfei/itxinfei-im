@@ -6,7 +6,7 @@ import java.util.List;
 /**
  * 路由配置信息
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class RouterVo

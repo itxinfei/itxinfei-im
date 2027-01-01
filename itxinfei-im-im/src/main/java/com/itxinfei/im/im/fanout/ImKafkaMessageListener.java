@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
  *
  * <p>默认关闭，需 {@code im.integration.kafka.enabled=true} 才生效。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Component
 @ConditionalOnProperty(name = "im.integration.kafka.enabled", havingValue = "true")

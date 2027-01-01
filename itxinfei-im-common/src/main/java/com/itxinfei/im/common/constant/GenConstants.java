@@ -3,7 +3,7 @@ package com.itxinfei.im.common.constant;
 /**
  * 代码生成通用常量
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class GenConstants
 {

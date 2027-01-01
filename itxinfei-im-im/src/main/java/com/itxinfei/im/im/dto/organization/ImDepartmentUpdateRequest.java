@@ -15,7 +15,7 @@ import java.io.Serializable;
  *
  * 用于接收更新部门的请求参数
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class ImDepartmentUpdateRequest implements Serializable {

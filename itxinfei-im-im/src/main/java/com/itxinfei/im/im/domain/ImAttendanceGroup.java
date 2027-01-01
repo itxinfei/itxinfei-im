@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
  * 考勤组实体
  * 用于管理企业内部的考勤分组和规则配置
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_attendance_group")
 @Data

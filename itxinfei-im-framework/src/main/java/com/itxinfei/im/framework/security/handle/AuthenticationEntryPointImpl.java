@@ -16,7 +16,7 @@ import com.itxinfei.im.common.utils.StringUtils;
 /**
  * 认证失败处理类 返回未授权
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Component
 public class AuthenticationEntryPointImpl implements AuthenticationEntryPoint, Serializable

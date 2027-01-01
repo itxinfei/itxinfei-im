@@ -11,7 +11,7 @@ import java.util.List;
 /**
  * DING消息已读记录Mapper接口
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ImDingReadMapper extends BaseMapper<ImDingRead> {
 

@@ -11,7 +11,7 @@ import java.time.LocalDateTime;
 /**
  * DING已读用户VO
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 

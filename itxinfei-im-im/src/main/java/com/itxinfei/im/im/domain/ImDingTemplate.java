@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
 /**
  * DING模板实体
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_ding_template")
 @Data

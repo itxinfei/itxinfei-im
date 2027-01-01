@@ -14,7 +14,7 @@ import org.springframework.context.annotation.Configuration;
  *
  * <p>默认关闭，需 {@code im.integration.rabbit.enabled=true} 才生效。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Configuration
 @ConditionalOnProperty(name = "im.integration.rabbit.enabled", havingValue = "true")

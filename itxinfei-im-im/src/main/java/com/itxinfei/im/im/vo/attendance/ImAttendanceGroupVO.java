@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * 考勤组VO
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 

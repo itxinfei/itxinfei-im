@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 /**
  * RocketMQ 配置（前缀 im.mq.rocketmq）
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Component

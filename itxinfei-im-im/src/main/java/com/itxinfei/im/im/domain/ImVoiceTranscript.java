@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
 /**
  * 语音消息转文字记录实体
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_voice_transcript")
 @Data

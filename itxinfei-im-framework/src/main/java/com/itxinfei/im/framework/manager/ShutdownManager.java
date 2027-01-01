@@ -8,7 +8,7 @@ import jakarta.annotation.PreDestroy;
 /**
  * 确保应用退出时能关闭后台线程
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Component
 public class ShutdownManager

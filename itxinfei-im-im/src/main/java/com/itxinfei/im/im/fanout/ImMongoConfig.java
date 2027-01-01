@@ -18,7 +18,7 @@ import java.util.List;
 /**
  * MongoDB 配置与归档服务（8.2.12，192.168.20.88:27017）
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Configuration
 @ConditionalOnProperty(name = "im.integration.mongo.enabled", havingValue = "true")

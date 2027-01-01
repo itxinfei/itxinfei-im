@@ -25,7 +25,7 @@ import java.util.Collections;
  * 认证控制器
  * 提供用户登录、注册、获取用户信息、退出等认证相关功能
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 
 @RestController

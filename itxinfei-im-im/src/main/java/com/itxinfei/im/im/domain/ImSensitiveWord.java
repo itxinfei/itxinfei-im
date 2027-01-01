@@ -18,7 +18,7 @@ import java.time.LocalDateTime;
  * 对应数据库表 im_sensitive_word
  * 实际数据库字段：id, word, word_type, level, action, replacement, is_enabled, create_time, update_time
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_sensitive_word")
 @Data

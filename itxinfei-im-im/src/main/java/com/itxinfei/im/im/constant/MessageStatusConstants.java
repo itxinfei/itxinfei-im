@@ -6,7 +6,7 @@ import com.itxinfei.im.common.core.domain.entity.SysUser;
  * 消息状态常量
  * 定义消息类型、会话类型等常量
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public final class MessageStatusConstants {
 

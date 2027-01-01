@@ -5,7 +5,7 @@ import com.itxinfei.im.common.utils.StringUtils;
 /**
  * 分页数据
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class PageDomain
 {

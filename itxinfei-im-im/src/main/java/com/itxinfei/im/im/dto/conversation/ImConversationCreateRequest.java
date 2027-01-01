@@ -11,7 +11,7 @@ import java.util.List;
 /**
  * 会话创建请求
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class ImConversationCreateRequest {

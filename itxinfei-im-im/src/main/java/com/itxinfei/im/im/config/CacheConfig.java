@@ -25,7 +25,7 @@ import java.time.Duration;
  * 缓存配置
  * 优先使用Redis，Redis不可用时回退到本地缓存
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Configuration
 @EnableCaching

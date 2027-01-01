@@ -10,7 +10,7 @@ import jakarta.validation.constraints.NotNull;
 /**
  * 消息反应添加请求DTO
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class ImMessageReactionAddRequest {

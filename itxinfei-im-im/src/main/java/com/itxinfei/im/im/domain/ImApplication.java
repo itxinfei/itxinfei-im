@@ -15,7 +15,7 @@ import java.io.Serializable;
 /**
  * 应用实体
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_application")
 @Data

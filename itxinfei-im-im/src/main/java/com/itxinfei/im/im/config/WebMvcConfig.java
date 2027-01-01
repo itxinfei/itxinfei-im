@@ -15,7 +15,7 @@ import java.io.File;
  *
  * <p>上传目录只在 local 存储模式下暴露为静态资源；minio 模式文件由对象存储直连访问。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Configuration
 public class WebMvcConfig implements WebMvcConfigurer {

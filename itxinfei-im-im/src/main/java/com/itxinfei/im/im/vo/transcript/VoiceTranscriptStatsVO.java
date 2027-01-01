@@ -9,7 +9,7 @@ import java.io.Serializable;
 /**
  * 语音转文字统计结果VO
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class VoiceTranscriptStatsVO implements Serializable {

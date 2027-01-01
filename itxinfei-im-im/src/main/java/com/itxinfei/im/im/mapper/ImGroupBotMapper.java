@@ -11,7 +11,7 @@ import java.util.List;
 /**
  * 群机器人Mapper接口
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ImGroupBotMapper extends BaseMapper<ImGroupBot> {
 

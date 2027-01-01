@@ -6,7 +6,7 @@ import com.itxinfei.im.common.utils.StringUtils;
 /**
  * 基础异常
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class BaseException extends RuntimeException
 {

@@ -6,7 +6,7 @@ import java.io.PrintWriter;
 /**
  * 文件上传异常类
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class FileUploadException extends Exception
 {

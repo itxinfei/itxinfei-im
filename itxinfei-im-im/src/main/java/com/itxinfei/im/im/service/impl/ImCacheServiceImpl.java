@@ -16,7 +16,7 @@ import java.util.concurrent.TimeUnit;
  * IM缓存服务实现
  * 提供统一的缓存操作方法，支持用户、会话、消息等数据的缓存
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 public class ImCacheServiceImpl implements ImCacheService {

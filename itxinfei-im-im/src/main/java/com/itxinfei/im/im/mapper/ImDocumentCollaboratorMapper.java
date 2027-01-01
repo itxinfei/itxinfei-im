@@ -13,7 +13,7 @@ import java.util.List;
 /**
  * 文档协作者Mapper
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface ImDocumentCollaboratorMapper extends BaseMapper<ImDocumentCollaborator> {

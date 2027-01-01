@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * 云盘文件分享Mapper
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface ImCloudFileShareMapper extends BaseMapper<ImCloudFileShare> {

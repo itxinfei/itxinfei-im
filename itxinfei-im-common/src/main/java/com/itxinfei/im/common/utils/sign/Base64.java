@@ -3,7 +3,7 @@ package com.itxinfei.im.common.utils.sign;
 /**
  * Base64工具类
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public final class Base64
 {

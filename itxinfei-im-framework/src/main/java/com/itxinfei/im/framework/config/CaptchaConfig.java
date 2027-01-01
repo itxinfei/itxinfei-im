@@ -10,7 +10,7 @@ import static com.google.code.kaptcha.Constants.*;
 /**
  * 验证码配置
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Configuration
 public class CaptchaConfig

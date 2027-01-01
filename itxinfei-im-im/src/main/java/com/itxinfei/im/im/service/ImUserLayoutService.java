@@ -5,7 +5,7 @@ import com.itxinfei.im.common.core.domain.entity.SysUser;
 /**
  * 用户布局配置服务接口
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ImUserLayoutService {
 

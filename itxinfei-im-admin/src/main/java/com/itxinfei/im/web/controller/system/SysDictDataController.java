@@ -28,7 +28,7 @@ import com.itxinfei.im.system.service.ISysDictTypeService;
 /**
  * 数据字典信息
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @RestController
 @RequestMapping("/system/dict/data")

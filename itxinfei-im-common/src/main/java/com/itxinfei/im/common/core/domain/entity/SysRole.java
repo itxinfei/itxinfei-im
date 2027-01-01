@@ -13,7 +13,7 @@ import com.itxinfei.im.common.core.domain.BaseEntity;
 /**
  * 角色表 sys_role
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class SysRole extends BaseEntity
 {

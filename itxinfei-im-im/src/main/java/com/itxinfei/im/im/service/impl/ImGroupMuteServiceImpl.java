@@ -22,7 +22,7 @@ import java.util.List;
 /**
  * 群组禁言服务实现
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 public class ImGroupMuteServiceImpl implements ImGroupMuteService {

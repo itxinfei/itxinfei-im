@@ -10,7 +10,7 @@ import com.itxinfei.im.system.service.ISysLogininforService;
 /**
  * 系统访问日志情况信息 服务层处理
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 public class SysLogininforServiceImpl implements ISysLogininforService

@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * 操作审计日志Mapper接口
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface ImAuditLogMapper {

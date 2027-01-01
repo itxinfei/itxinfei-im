@@ -13,7 +13,7 @@ import org.slf4j.LoggerFactory;
 /**
  * 通用http工具封装
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class HttpHelper
 {

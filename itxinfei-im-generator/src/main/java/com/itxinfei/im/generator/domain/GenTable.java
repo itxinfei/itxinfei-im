@@ -11,7 +11,7 @@ import com.itxinfei.im.common.utils.StringUtils;
 /**
  * 业务表 gen_table
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class GenTable extends BaseEntity
 {

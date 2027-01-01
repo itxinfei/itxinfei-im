@@ -24,7 +24,7 @@ import java.util.Map;
  * 管理员-数据统计控制器
  * 提供系统数据统计、活跃度分析等功能
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 
 @RestController

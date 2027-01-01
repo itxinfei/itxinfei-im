@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
 /**
  * IM会话实体
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_conversation")
 public class ImConversation extends BaseEntity implements Serializable {

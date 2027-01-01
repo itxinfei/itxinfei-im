@@ -29,7 +29,7 @@ import com.itxinfei.im.system.service.ISysUserService;
 /**
  * 个人信息 业务处理
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @RestController
 @RequestMapping("/system/user/profile")

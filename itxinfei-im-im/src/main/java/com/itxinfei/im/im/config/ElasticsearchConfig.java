@@ -22,7 +22,7 @@ import java.util.List;
  * <p>仅在 {@code im.search.engine=es} 时创建客户端；其余情况搜索走 MySQL。
  * 客户端使用 Elasticsearch Java API Client 9.x 的 Rest5 传输层。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Configuration
 @ConditionalOnProperty(name = "im.search.engine", havingValue = "es")

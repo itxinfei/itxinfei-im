@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 /**
  * IM系统启动完成提示
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Component
 public class ImSystemStartupValidator implements CommandLineRunner {

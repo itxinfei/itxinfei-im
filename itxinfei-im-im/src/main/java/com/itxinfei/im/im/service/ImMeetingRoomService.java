@@ -18,7 +18,7 @@ import java.util.Map;
 /**
  * 会议室管理服务接口
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ImMeetingRoomService {
 

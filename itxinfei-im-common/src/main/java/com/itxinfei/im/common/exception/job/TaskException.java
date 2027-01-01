@@ -3,7 +3,7 @@ package com.itxinfei.im.common.exception.job;
 /**
  * 计划策略异常
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class TaskException extends Exception
 {

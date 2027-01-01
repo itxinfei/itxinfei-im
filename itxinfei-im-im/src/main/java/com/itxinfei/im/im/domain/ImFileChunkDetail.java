@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
 /**
  * 分片文件详情实体
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_file_chunk_detail")
 @Data

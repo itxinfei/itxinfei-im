@@ -23,7 +23,7 @@ import com.itxinfei.im.system.service.ISysConfigService;
 /**
  * 验证码操作处理
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @RestController
 public class CaptchaController

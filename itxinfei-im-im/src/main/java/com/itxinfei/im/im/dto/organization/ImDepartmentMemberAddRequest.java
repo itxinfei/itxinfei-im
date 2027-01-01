@@ -13,7 +13,7 @@ import java.io.Serializable;
  *
  * 用于接收添加部门成员的请求参数
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class ImDepartmentMemberAddRequest implements Serializable {

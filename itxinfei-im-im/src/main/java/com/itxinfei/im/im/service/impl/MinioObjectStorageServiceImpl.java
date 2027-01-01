@@ -35,7 +35,7 @@ import java.util.concurrent.TimeUnit;
  *
  * <p>objectKey 即桶内对象名；bucket 不存在时启动自动创建（失败只告警，不阻塞启动）。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 @ConditionalOnProperty(name = "file.storage.type", havingValue = "minio")

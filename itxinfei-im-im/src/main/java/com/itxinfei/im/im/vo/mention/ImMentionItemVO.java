@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
  * <p>
  * 前端「@我」标签页用这个渲染，不用再按 messageId 二次请求消息详情。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class ImMentionItemVO implements Serializable {

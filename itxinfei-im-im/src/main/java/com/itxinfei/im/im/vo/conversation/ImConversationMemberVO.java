@@ -13,7 +13,7 @@ import java.time.LocalDateTime;
  *
  * 用于返回会话成员信息给前端
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class ImConversationMemberVO implements Serializable {

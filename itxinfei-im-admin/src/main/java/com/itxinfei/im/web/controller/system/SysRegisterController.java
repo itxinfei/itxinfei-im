@@ -14,7 +14,7 @@ import com.itxinfei.im.system.service.ISysConfigService;
 /**
  * 注册验证
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @RestController
 public class SysRegisterController extends BaseController

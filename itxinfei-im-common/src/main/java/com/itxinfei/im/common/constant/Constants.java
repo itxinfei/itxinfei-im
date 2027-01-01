@@ -6,7 +6,7 @@ import io.jsonwebtoken.Claims;
 /**
  * 通用常量信息
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class Constants
 {

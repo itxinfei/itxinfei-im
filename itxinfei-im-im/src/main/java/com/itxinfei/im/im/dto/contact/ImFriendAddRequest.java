@@ -12,7 +12,7 @@ import java.io.Serializable;
 /**
  * 添加好友请求
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class ImFriendAddRequest implements Serializable {

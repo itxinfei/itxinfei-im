@@ -17,7 +17,7 @@ import java.util.Set;
  * 敏感词管理控制器
  * 提供敏感词的增删改查、检测、过滤等功能
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 
 @RestController

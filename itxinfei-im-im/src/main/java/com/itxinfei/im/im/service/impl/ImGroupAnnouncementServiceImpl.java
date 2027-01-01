@@ -19,7 +19,7 @@ import java.util.List;
 /**
  * 群组公告服务实现
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 public class ImGroupAnnouncementServiceImpl implements ImGroupAnnouncementService {

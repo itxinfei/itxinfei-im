@@ -21,7 +21,7 @@ import java.util.Map;
  * 公告管理控制器
  * 提供公告发布、管理、已读统计等功能
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 
 @RestController

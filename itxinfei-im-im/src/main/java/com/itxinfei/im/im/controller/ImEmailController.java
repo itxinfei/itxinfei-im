@@ -13,7 +13,7 @@ import java.util.Map;
 /**
  * 邮件管理控制器
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 
 @RestController

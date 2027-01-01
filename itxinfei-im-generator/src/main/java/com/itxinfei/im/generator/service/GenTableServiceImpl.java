@@ -41,7 +41,7 @@ import com.itxinfei.im.generator.util.VelocityUtils;
 /**
  * 业务 服务层实现
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 public class GenTableServiceImpl implements IGenTableService

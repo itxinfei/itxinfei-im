@@ -8,7 +8,7 @@ import jakarta.validation.ConstraintValidatorContext;
 /**
  * 自定义xss校验注解实现
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class XssValidator implements ConstraintValidator<Xss, String>
 {

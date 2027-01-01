@@ -13,7 +13,7 @@ import com.itxinfei.im.common.utils.spring.SpringUtils;
 /**
  * 字典工具类
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class DictUtils
 {

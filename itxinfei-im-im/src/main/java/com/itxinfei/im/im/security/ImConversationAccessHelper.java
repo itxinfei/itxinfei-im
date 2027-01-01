@@ -14,7 +14,7 @@ import java.util.Set;
  * 会话访问范围辅助：把「当前用户参与的会话」收成一份白名单，
  * 供全局搜索、消息检索等需要跨会话查询的入口做数据隔离。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Component
 public class ImConversationAccessHelper {

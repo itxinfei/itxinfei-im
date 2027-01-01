@@ -9,7 +9,7 @@ import java.io.Serializable;
 /**
  * AI聊天响应VO
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 

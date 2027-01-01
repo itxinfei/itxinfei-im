@@ -13,7 +13,7 @@ import com.itxinfei.im.framework.security.context.PermissionContextHolder;
 /**
  * Im首创 自定义权限实现，ss取自SpringSecurity首字母
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service("ss")
 public class PermissionService

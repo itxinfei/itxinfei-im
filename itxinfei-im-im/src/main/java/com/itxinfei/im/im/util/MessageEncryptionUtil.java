@@ -28,7 +28,7 @@ import java.util.Map;
  * <p>密文格式为 Base64(iv || ciphertext)，本身不携带密钥版本，因此解密时按以下顺序尝试：
  * 调用方指定的版本 → 当前版本 → 密钥环中的其余版本。这样轮换密钥后，旧消息仍可读。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Component
 public class MessageEncryptionUtil {

@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * 视频通话参与者Mapper
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface ImVideoCallParticipantMapper extends BaseMapper<ImVideoCallParticipant> {

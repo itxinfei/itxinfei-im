@@ -11,7 +11,7 @@ import java.util.List;
 /**
  * 邮件Mapper接口
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface ImEmailMapper {

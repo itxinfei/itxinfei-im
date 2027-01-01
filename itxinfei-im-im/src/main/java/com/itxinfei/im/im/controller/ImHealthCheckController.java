@@ -25,7 +25,7 @@ import java.util.Map;
  * 提供系统健康状态检查接口，用于监控和负载均衡器健康探测
  * </p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 
 @RestController

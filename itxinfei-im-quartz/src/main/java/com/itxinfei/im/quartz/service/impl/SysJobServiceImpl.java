@@ -20,7 +20,7 @@ import com.itxinfei.im.quartz.util.ScheduleUtils;
 /**
  * 定时任务调度信息 服务层
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 public class SysJobServiceImpl implements ISysJobService

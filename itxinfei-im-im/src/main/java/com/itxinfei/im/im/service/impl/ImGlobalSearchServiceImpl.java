@@ -27,7 +27,7 @@ import java.util.stream.Collectors;
  * 全局搜索服务实现
  * 整合各个模块的搜索功能，提供统一搜索入口
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 public class ImGlobalSearchServiceImpl implements ImGlobalSearchService {

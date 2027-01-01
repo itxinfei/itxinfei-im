@@ -14,7 +14,7 @@ import java.util.List;
  *
  * 用于操作部门数据
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface ImDepartmentMapper extends BaseMapper<ImDepartment> {

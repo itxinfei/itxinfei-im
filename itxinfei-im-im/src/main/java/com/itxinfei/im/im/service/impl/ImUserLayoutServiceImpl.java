@@ -11,7 +11,7 @@ import org.springframework.stereotype.Service;
 /**
  * 用户布局配置服务实现
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 public class ImUserLayoutServiceImpl implements ImUserLayoutService {

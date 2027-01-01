@@ -12,7 +12,7 @@ import com.itxinfei.im.common.core.domain.BaseEntity;
 /**
  * 岗位表 sys_post
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class SysPost extends BaseEntity
 {

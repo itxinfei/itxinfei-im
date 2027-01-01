@@ -12,7 +12,7 @@ import com.itxinfei.im.system.service.ISysNoticeReadService;
 /**
  * 公告已读记录 服务层实现
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 public class SysNoticeReadServiceImpl implements ISysNoticeReadService

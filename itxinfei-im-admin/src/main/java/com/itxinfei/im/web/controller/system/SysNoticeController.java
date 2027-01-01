@@ -26,7 +26,7 @@ import com.itxinfei.im.system.service.ISysNoticeService;
 /**
  * 公告 信息操作处理
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @RestController
 @RequestMapping("/system/notice")

@@ -12,7 +12,7 @@ import java.time.LocalDateTime;
  * 消息引用VO
  * 用于消息转发、回复等场景的引用信息展示
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 

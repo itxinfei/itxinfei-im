@@ -15,7 +15,7 @@ import java.util.concurrent.TimeUnit;
  * IM分布式锁工具类
  * 基于Redis实现分布式锁，用于保护关键操作
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Component
 public class ImDistributedLock {

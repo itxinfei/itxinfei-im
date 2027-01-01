@@ -22,7 +22,7 @@ import com.itxinfei.im.framework.security.handle.LogoutSuccessHandlerImpl;
 /**
  * spring security配置
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @EnableMethodSecurity(prePostEnabled = true, securedEnabled = true)
 @Configuration

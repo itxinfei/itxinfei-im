@@ -12,7 +12,7 @@ import com.itxinfei.im.common.constant.Constants;
 /**
  * Redis使用FastJson序列化
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class FastJson2JsonRedisSerializer<T> implements RedisSerializer<T>
 {

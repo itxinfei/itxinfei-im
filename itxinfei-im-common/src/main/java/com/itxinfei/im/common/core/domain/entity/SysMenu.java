@@ -12,7 +12,7 @@ import com.itxinfei.im.common.core.domain.BaseEntity;
 /**
  * 菜单权限表 sys_menu
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class SysMenu extends BaseEntity
 {

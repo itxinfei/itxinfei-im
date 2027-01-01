@@ -73,7 +73,7 @@ import java.util.Map;
  * TranslationResponse response = translationService.translate(request);
  * </pre>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 public class ImTranslationServiceImpl implements ImTranslationService {

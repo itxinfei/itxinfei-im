@@ -20,7 +20,7 @@ import java.nio.file.StandardCopyOption;
 /**
  * 本地磁盘存储实现（默认）
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 @ConditionalOnProperty(name = "file.storage.type", havingValue = "local", matchIfMissing = true)

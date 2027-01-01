@@ -19,7 +19,7 @@ import java.util.List;
  * 用于存储群组机器人的配置信息
  * 支持关键词自动回复、定时消息、命令执行等功能
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_group_bot")
 @Data

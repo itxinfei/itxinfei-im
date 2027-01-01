@@ -12,7 +12,7 @@ import com.itxinfei.im.common.utils.http.HttpUtils;
 /**
  * 获取地址类
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class AddressUtils
 {

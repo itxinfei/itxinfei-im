@@ -7,7 +7,7 @@ import org.springframework.jdbc.datasource.lookup.AbstractRoutingDataSource;
 /**
  * 动态数据源
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class DynamicDataSource extends AbstractRoutingDataSource
 {

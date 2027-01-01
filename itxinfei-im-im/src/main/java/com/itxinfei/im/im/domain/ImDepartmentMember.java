@@ -18,7 +18,7 @@ import java.time.LocalDateTime;
  *
  * 用于存储用户与部门的关联关系，支持用户在多个部门
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_department_member")
 @EqualsAndHashCode(callSuper = false)

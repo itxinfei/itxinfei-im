@@ -17,7 +17,7 @@ import java.io.Serializable;
  *
  * 用于存储群机器人的触发规则和回复内容
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_group_bot_rule")
 @Data

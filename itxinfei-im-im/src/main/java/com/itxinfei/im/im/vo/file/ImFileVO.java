@@ -9,7 +9,7 @@ import java.io.Serializable;
 /**
  * 文件信息VO
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 

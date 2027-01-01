@@ -6,7 +6,7 @@ import java.util.List;
 /**
  * Tree基类
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class TreeEntity extends BaseEntity
 {

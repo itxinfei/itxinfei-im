@@ -7,7 +7,7 @@ import com.itxinfei.im.im.vo.transcript.ImVoiceTranscriptVO;
 /**
  * 语音转文字服务接口
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ImVoiceTranscriptService {
 

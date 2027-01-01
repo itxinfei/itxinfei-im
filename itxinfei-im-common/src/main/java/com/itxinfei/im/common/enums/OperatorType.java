@@ -3,7 +3,7 @@ package com.itxinfei.im.common.enums;
 /**
  * 操作人类别
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public enum OperatorType
 {

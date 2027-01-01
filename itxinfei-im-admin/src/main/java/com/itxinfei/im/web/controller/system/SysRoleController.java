@@ -32,7 +32,7 @@ import com.itxinfei.im.system.service.ISysUserService;
 /**
  * 角色信息
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @RestController
 @RequestMapping("/system/role")

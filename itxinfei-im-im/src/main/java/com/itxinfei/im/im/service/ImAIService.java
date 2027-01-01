@@ -10,7 +10,7 @@ import com.itxinfei.im.im.dto.ai.SummaryResponse;
 /**
  * AI助手服务接口
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ImAIService {
 

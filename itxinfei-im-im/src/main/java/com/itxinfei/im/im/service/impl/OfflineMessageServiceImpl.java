@@ -27,7 +27,7 @@ import java.util.concurrent.TimeUnit;
  * 消息保留7天，过期自动清理
  * </p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 public class OfflineMessageServiceImpl implements IOfflineMessageService {

@@ -19,7 +19,7 @@ import com.itxinfei.im.common.xss.Xss;
 /**
  * 用户对象 sys_user
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class SysUser extends BaseEntity
 {

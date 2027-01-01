@@ -13,7 +13,7 @@ import org.springframework.web.multipart.MultipartFile;
 /**
  * 分片上传服务接口
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ImFileChunkUploadService {
 

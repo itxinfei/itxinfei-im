@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
 /**
  * 好友申请实体
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_friend_request")
 @Data

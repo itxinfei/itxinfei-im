@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
 /**
  * 审批表单数据实体
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_approval_form_data")
 @Data

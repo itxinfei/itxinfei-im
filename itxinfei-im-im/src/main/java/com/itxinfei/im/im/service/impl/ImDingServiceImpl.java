@@ -36,7 +36,7 @@ import java.util.stream.Collectors;
 /**
  * DING消息服务实现
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 public class ImDingServiceImpl implements ImDingService {

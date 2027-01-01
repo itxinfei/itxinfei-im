@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
 /**
  * 会议室预订实体类
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_meeting_booking")
 @Data

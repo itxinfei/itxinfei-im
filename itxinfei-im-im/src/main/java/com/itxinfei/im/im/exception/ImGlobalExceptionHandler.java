@@ -28,7 +28,7 @@ import java.util.UUID;
  * 统一处理系统中的各种异常，返回标准化的错误响应
  * 支持错误追踪ID，便于日志关联和问题排查
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @RestControllerAdvice
 @org.springframework.core.annotation.Order(org.springframework.core.Ordered.HIGHEST_PRECEDENCE)

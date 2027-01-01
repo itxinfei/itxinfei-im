@@ -40,7 +40,7 @@ import java.util.Set;
 /**
  * 消息检索实现：Elasticsearch 优先，异常或未启用时自动降级到 MySQL LIKE
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 public class ImMessageSearchServiceImpl implements ImMessageSearchService {

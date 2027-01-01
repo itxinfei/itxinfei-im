@@ -22,7 +22,7 @@ import java.util.concurrent.CompletableFuture;
 /**
  * 中间件连通性探测服务（TCP 探活 / HTTP 探活，并发执行）
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 public class MiddlewareHealthService {

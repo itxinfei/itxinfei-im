@@ -9,7 +9,7 @@ import com.itxinfei.im.im.exception.BusinessException;
  * 业务异常辅助工具类
  * 用于统一抛出BusinessException，减少重复代码
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public final class BusinessExceptionHelper {
 

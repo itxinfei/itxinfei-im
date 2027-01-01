@@ -19,7 +19,7 @@ import java.util.Map;
  * - ADMIN: 可修改基础配置（撤回时限、文件上限、会话过期）
  * - SUPER_ADMIN: 可修改所有配置，包括安全策略
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 
 @RestController

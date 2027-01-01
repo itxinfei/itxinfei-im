@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
 /**
  * IM用户设置实体
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_user_setting")
 @Data

@@ -6,7 +6,7 @@ import org.apache.commons.lang3.builder.ToStringStyle;
 /**
  * 角色和菜单关联 sys_role_menu
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class SysRoleMenu
 {

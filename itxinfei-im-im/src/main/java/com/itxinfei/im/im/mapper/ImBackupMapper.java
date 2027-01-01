@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * 数据备份Mapper接口
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface ImBackupMapper extends BaseMapper<ImBackup> {

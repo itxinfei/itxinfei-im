@@ -6,7 +6,7 @@ import com.itxinfei.im.common.core.domain.entity.SysDictData;
 /**
  * 字典 业务层
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ISysDictDataService
 {

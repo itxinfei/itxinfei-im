@@ -12,7 +12,7 @@ import java.util.Set;
  *
  * Provides WebSocket message push, user online management, message broadcast
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ImMessagePushService {
 

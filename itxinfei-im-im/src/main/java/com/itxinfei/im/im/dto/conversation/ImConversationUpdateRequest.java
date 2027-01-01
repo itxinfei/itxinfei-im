@@ -7,7 +7,7 @@ import lombok.Data;
 /**
  * 会话更新请求参数
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class ImConversationUpdateRequest {

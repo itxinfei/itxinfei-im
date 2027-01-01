@@ -9,7 +9,7 @@ import java.io.Serializable;
 /**
  * 敏感词请求DTO
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class SensitiveWordRequest implements Serializable {

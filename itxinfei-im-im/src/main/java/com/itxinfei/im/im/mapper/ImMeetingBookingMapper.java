@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * 会议室预订Mapper
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ImMeetingBookingMapper extends BaseMapper<ImMeetingBooking> {
 

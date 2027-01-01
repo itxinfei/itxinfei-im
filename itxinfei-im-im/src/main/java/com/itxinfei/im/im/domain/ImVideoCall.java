@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
 /**
  * 视频通话实体
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_video_call")
 @Data

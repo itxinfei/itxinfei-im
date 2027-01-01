@@ -3,7 +3,7 @@ package com.itxinfei.im.common.utils.file;
 /**
  * 媒体类型工具类
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class MimeTypeUtils
 {

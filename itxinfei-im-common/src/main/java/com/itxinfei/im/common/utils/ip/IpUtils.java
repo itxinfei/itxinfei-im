@@ -9,7 +9,7 @@ import com.itxinfei.im.common.utils.StringUtils;
 /**
  * 获取IP方法
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class IpUtils
 {

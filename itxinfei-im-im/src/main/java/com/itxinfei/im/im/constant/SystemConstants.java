@@ -8,7 +8,7 @@ import java.time.format.DateTimeFormatter;
  * 系统级常量
  * 定义日期格式、缓存Key、分页配置、状态码等系统配置常量
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public final class SystemConstants {
 

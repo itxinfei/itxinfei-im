@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * 文档Mapper接口
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface ImDocumentMapper extends BaseMapper<ImDocument> {

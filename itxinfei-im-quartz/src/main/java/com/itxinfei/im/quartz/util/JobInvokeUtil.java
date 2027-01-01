@@ -11,7 +11,7 @@ import com.itxinfei.im.quartz.domain.SysJob;
 /**
  * 任务执行工具
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class JobInvokeUtil
 {

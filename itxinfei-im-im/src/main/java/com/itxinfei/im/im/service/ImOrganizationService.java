@@ -16,7 +16,7 @@ import java.util.List;
  *
  * 用于管理部门组织架构和成员
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ImOrganizationService {
 

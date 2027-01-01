@@ -11,7 +11,7 @@ import java.util.Map;
 /**
  * 消息构建器
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Component
 public class MessageBuilder {

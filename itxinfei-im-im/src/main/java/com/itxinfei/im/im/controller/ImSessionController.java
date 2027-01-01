@@ -19,7 +19,7 @@ import java.util.List;
  *
  * 用于管理用户与会话的关系，包括会话列表、未读消息数、置顶、免打扰等功能
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @RestController
 @RequestMapping("/api/im/session")

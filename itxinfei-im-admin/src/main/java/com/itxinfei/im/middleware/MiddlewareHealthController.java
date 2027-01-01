@@ -14,7 +14,7 @@ import java.util.Map;
  *
  * <p>一次性探测 192.168.20.88 上全部中间件的连通性，便于部署后核对。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @RestController
 @RequestMapping("/api/admin/middleware")

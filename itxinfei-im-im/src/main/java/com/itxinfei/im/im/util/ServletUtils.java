@@ -14,7 +14,7 @@ import jakarta.servlet.http.HttpSession;
 /**
  * 客户端工具类
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class ServletUtils {
 

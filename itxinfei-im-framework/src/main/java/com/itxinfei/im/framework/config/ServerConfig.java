@@ -7,7 +7,7 @@ import com.itxinfei.im.common.utils.ServletUtils;
 /**
  * 服务相关配置
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Component
 public class ServerConfig

@@ -10,7 +10,7 @@ import java.util.Set;
 /**
  * 敏感词检测结果VO
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class SensitiveWordDetectResultVO implements Serializable {

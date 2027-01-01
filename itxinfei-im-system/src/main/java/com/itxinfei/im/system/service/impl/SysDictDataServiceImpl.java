@@ -13,7 +13,7 @@ import com.itxinfei.im.system.service.ISysDictDataService;
 /**
  * 字典 业务层处理
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 public class SysDictDataServiceImpl implements ISysDictDataService

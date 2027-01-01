@@ -10,7 +10,7 @@ import java.util.List;
 /**
  * 应用使用记录Mapper接口
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ImAppUsageMapper {
 

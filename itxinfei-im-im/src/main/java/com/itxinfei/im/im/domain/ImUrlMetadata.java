@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
  * URL 元数据实体
  * 用于存储链接预览信息（标题、描述、缩略图等）
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_url_metadata")
 @Data

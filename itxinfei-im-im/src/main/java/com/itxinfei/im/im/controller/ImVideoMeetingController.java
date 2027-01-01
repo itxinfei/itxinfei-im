@@ -21,7 +21,7 @@ import java.util.Map;
  * 视频会议控制器
  * 提供视频会议创建、管理、参与等功能
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 
 @RestController

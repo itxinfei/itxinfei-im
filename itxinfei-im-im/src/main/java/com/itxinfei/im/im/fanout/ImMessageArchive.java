@@ -7,7 +7,7 @@ import java.time.LocalDateTime;
 /**
  * 历史消息归档文档（MongoDB im_message_archive）
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class ImMessageArchive {

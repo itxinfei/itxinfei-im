@@ -11,7 +11,7 @@ import java.util.List;
 /**
  * 消息Mapper接口
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ImMessageMapper extends BaseMapper<ImMessage> {
 

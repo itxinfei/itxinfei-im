@@ -30,7 +30,7 @@ import java.util.stream.Collectors;
 /**
  * 语音转文字服务实现
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 @Transactional(rollbackFor = Exception.class)

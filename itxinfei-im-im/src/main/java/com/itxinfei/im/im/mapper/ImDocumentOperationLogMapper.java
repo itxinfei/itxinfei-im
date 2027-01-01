@@ -13,7 +13,7 @@ import java.util.List;
 /**
  * 文档操作日志Mapper
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface ImDocumentOperationLogMapper extends BaseMapper<ImDocumentOperationLog> {

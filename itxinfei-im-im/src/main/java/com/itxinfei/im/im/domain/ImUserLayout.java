@@ -16,7 +16,7 @@ import java.io.Serializable;
  * 用户布局配置实体
  * 保存用户的工作台布局自定义设置
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_user_layout")
 @Data

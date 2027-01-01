@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * 分片文件详情Mapper接口
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface ImFileChunkDetailMapper extends BaseMapper<ImFileChunkDetail> {

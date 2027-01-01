@@ -21,7 +21,7 @@ import java.util.List;
  * 用于存储DING强提醒消息，支持应用内强提醒、短信提醒、电话提醒
  * 确保重要消息能够及时触达用户
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_ding_message")
 @Data

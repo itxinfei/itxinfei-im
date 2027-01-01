@@ -11,7 +11,7 @@ import java.io.Serializable;
 /**
  * 修改密码请求
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class ImChangePasswordRequest implements Serializable {

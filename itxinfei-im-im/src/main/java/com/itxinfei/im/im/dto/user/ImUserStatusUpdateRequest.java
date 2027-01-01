@@ -11,7 +11,7 @@ import java.io.Serializable;
 /**
  * 用户状态更新请求DTO
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 

@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
  * 视频会议实体
  * 支持多人视频会议和屏幕共享
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_video_meeting")
 public class ImVideoMeeting implements Serializable {

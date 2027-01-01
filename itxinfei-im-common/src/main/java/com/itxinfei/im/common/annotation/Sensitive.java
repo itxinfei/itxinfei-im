@@ -12,7 +12,7 @@ import com.itxinfei.im.common.enums.DesensitizedType;
 /**
  * 数据脱敏注解
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Retention(RetentionPolicy.RUNTIME)
 @Target({ ElementType.FIELD, ElementType.METHOD })

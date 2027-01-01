@@ -16,7 +16,7 @@ import com.itxinfei.im.quartz.util.CronUtils;
 /**
  * 定时任务调度表 sys_job
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class SysJob extends BaseEntity
 {

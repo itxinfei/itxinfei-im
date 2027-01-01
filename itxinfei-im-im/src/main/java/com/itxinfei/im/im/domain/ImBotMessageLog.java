@@ -19,7 +19,7 @@ import java.time.LocalDateTime;
  *
  * 用于记录机器人触发和回复的日志
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_bot_message_log")
 @Data

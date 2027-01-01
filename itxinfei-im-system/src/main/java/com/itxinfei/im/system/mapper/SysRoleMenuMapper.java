@@ -6,7 +6,7 @@ import com.itxinfei.im.system.domain.SysRoleMenu;
 /**
  * 角色与菜单关联表 数据层
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface SysRoleMenuMapper
 {

@@ -9,7 +9,7 @@ import com.itxinfei.im.im.vo.search.GlobalSearchResultVO;
  * 全局搜索服务接口
  * 提供跨模块的统一搜索功能
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ImGlobalSearchService {
 

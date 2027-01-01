@@ -9,7 +9,7 @@ import java.util.List;
  * 批量操作结果 VO
  * 用于统一返回批量操作的执行结果
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class BatchOperationResult {
 

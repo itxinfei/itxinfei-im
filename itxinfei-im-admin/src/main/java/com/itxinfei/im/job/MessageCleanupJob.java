@@ -19,7 +19,7 @@ import java.util.List;
  * <p>清理「已软删且超过保留期」的消息：先删 ES 索引再删库记录，避免残留可检索的孤儿文档。
  * 任务参数为保留天数（不传默认 30），单次最多处理 {@value #MAX_BATCH} 批以防长任务。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Component
 public class MessageCleanupJob {

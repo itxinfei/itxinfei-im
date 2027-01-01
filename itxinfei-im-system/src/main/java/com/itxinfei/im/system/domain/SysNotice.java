@@ -11,7 +11,7 @@ import com.itxinfei.im.common.xss.Xss;
 /**
  * 通知公告表 sys_notice
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class SysNotice extends BaseEntity
 {

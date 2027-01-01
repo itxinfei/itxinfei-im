@@ -19,7 +19,7 @@ import com.itxinfei.im.framework.web.service.TokenService;
 /**
  * token过滤器 验证token有效性
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Component
 public class JwtAuthenticationTokenFilter extends OncePerRequestFilter

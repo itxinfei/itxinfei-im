@@ -3,7 +3,7 @@ package com.itxinfei.im.common.exception;
 /**
  * 全局异常
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class GlobalException extends RuntimeException
 {

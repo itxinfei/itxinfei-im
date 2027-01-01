@@ -43,7 +43,7 @@ import java.util.stream.Collectors;
 /**
  * 会话服务实现
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 @Transactional(rollbackFor = Exception.class)

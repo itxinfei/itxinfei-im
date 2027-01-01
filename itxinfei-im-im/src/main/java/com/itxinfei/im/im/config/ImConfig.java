@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * IM系统配置
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  * @date 2024-01-01
  */
 @Configuration

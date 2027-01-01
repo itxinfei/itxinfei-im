@@ -8,7 +8,7 @@ import java.lang.annotation.Target;
 /**
  * Excel注解集
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Target(ElementType.FIELD)
 @Retention(RetentionPolicy.RUNTIME)

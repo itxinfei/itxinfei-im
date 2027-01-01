@@ -17,7 +17,7 @@ import java.time.LocalDateTime;
  * 考勤假期实体
  * 用于管理法定假期、调休等
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_attendance_holiday")
 @Data

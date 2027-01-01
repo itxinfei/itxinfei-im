@@ -18,7 +18,7 @@ import java.util.stream.Collectors;
 /**
  * 应用使用记录服务实现
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 public class ImAppUsageServiceImpl implements ImAppUsageService {

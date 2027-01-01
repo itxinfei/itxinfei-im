@@ -21,7 +21,7 @@ import com.itxinfei.im.common.annotation.Anonymous;
 /**
  * 设置Anonymous注解允许匿名访问的url
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Configuration
 public class PermitAllUrlProperties implements InitializingBean, ApplicationContextAware

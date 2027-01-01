@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
  * <p>engine=mysql 时走数据库 LIKE 检索；engine=es 时走 Elasticsearch 9.x，
  * 检索失败或缺配置自动降级回 MySQL。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Component

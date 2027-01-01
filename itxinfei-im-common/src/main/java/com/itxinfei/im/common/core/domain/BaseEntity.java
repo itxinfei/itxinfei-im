@@ -11,7 +11,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 /**
  * Entity基类
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class BaseEntity implements Serializable
 {

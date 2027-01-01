@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * 分片上传初始化响应VO
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 

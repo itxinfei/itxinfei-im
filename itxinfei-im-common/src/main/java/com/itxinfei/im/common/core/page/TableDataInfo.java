@@ -6,7 +6,7 @@ import java.util.List;
 /**
  * 表格分页数据对象
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class TableDataInfo implements Serializable
 {

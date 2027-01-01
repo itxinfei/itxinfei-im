@@ -36,7 +36,7 @@ import java.util.stream.Collectors;
 /**
  * 消息已读回执服务实现
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 public class ImMessageReadServiceImpl implements ImMessageReadService {

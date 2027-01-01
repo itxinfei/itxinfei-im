@@ -13,7 +13,7 @@ import java.util.List;
  * 系统通知控制器
  * 提供系统通知相关接口，包括通知列表查询、已读标记、删除等功能
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 
 @RestController

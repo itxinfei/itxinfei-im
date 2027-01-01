@@ -9,7 +9,7 @@ import java.io.Serializable;
 /**
  * 云盘存储配额VO
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 

@@ -17,7 +17,7 @@ import java.time.LocalDateTime;
  * 用于存储IM系统中的好友关系信息，包括备注、分组、软删除等
  * 使用is_deleted字段实现软删除功能
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_friend")
 @Data

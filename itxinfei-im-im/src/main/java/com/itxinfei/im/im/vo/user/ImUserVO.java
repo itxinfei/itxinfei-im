@@ -11,7 +11,7 @@ import java.time.LocalDateTime;
 /**
  * 用户信息响应VO
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class ImUserVO implements Serializable {

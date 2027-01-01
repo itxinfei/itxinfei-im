@@ -23,7 +23,7 @@ import com.itxinfei.im.system.service.ISysLogininforService;
 /**
  * 系统访问记录
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @RestController
 @RequestMapping("/monitor/logininfor")

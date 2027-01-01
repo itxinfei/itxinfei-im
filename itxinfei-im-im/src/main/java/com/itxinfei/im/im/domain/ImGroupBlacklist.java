@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
 /**
  * IM群组黑名单/禁言实体
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_group_blacklist")
 @Data

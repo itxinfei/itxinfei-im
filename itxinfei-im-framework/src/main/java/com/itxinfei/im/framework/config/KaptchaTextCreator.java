@@ -6,7 +6,7 @@ import com.google.code.kaptcha.text.impl.DefaultTextCreator;
 /**
  * 验证码文本生成器
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class KaptchaTextCreator extends DefaultTextCreator
 {

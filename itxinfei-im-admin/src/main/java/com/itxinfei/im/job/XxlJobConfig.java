@@ -14,7 +14,7 @@ import org.springframework.context.annotation.Configuration;
  * <p>调度中心部署在 192.168.20.88:8086（xxl-job-admin 3.5.0），本应用作为执行器注册，
  * 通过 {@code xxl.job.enabled=true} 开关控制（本地无调度中心时可关闭）。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Configuration
 @ConditionalOnProperty(name = "xxl.job.enabled", havingValue = "true", matchIfMissing = true)

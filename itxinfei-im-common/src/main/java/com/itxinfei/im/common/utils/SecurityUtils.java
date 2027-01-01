@@ -16,7 +16,7 @@ import com.itxinfei.im.common.exception.ServiceException;
 /**
  * 安全服务工具类
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class SecurityUtils
 {

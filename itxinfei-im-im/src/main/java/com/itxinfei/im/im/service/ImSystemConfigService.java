@@ -8,7 +8,7 @@ import java.util.Map;
  * 系统配置服务接口
  * 提供系统级别的配置管理，如消息撤回时间限制等
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ImSystemConfigService {
 

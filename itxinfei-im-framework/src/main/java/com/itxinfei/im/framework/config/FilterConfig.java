@@ -17,7 +17,7 @@ import com.itxinfei.im.common.utils.StringUtils;
 /**
  * Filter配置
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Configuration
 public class FilterConfig

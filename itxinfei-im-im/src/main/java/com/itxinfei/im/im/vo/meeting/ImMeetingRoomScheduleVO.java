@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * 会议室日程视图对象
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 

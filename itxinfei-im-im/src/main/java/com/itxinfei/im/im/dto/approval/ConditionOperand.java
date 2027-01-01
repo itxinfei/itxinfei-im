@@ -11,7 +11,7 @@ import java.io.Serializable;
  *
  * 用于定义条件表达式中的单个操作数
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 

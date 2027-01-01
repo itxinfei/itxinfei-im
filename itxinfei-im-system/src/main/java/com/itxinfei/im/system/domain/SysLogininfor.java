@@ -9,7 +9,7 @@ import com.itxinfei.im.common.core.domain.BaseEntity;
 /**
  * 系统访问记录表 sys_logininfor
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class SysLogininfor extends BaseEntity
 {

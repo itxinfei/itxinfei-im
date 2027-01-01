@@ -14,7 +14,7 @@ import java.util.List;
 /**
  * 公告Mapper
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ImAnnouncementMapper extends BaseMapper<ImAnnouncement> {
 

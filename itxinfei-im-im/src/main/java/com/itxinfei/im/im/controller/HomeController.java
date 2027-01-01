@@ -15,7 +15,7 @@ import java.util.Map;
  * 首页控制器
  * 提供系统首页信息展示
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 
 @RestController

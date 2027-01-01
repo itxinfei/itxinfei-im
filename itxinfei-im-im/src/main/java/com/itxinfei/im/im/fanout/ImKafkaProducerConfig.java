@@ -19,7 +19,7 @@ import java.util.Map;
  * 中没有该类，发送时会抛 ConfigException。这里直接构建原生 KafkaProducer 绕过自动配置，
  * 消费端仍复用 Boot 的 @KafkaListener 容器。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Configuration
 @ConditionalOnProperty(name = "im.integration.kafka.enabled", havingValue = "true")

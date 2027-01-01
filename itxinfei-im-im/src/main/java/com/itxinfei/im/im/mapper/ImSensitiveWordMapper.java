@@ -11,7 +11,7 @@ import java.util.List;
 /**
  * 敏感词Mapper接口
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface ImSensitiveWordMapper {

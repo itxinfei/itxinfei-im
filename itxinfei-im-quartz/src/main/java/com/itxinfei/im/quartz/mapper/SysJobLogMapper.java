@@ -6,7 +6,7 @@ import com.itxinfei.im.quartz.domain.SysJobLog;
 /**
  * 调度任务日志信息 数据层
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface SysJobLogMapper
 {

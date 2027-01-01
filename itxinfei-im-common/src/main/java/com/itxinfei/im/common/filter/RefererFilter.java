@@ -15,7 +15,7 @@ import jakarta.servlet.http.HttpServletResponse;
 /**
  * 防盗链过滤器
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class RefererFilter implements Filter
 {

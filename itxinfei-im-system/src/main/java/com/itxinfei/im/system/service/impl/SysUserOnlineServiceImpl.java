@@ -9,7 +9,7 @@ import com.itxinfei.im.system.service.ISysUserOnlineService;
 /**
  * 在线用户 服务层处理
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 public class SysUserOnlineServiceImpl implements ISysUserOnlineService

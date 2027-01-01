@@ -22,7 +22,7 @@ import java.util.Map;
  * 用户配置服务实现
  * 使用数据库表存储用户配置
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 public class ImConfigServiceImpl implements ImConfigService {

@@ -15,7 +15,7 @@ import java.util.function.Supplier;
  * 缓存防护工具类
  * 提供缓存雪崩、缓存击穿、缓存穿透等防护机制
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Component
 public class CacheProtectionUtil {

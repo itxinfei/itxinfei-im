@@ -18,7 +18,7 @@ import java.time.LocalDateTime;
  * 对应数据库表 im_audit_log
  * 实际数据库字段：id, user_id, operation_type, target_type, target_id, operation_result, error_message, ip_address, user_agent, create_time
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_audit_log")
 @Data

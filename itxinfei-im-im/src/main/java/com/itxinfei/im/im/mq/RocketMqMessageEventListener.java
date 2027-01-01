@@ -15,7 +15,7 @@ import java.util.concurrent.atomic.LongAdder;
 /**
  * 消息事件消费者：记录每条消息事件并累计计数（供离线推送/多实例广播扩展）
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Component
 public class RocketMqMessageEventListener implements MessageListenerConcurrently {

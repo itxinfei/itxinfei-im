@@ -19,7 +19,7 @@ import java.util.List;
  * 文档协作控制器
  * 提供文档协作、在线编辑、操作日志等功能
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 
 @RestController

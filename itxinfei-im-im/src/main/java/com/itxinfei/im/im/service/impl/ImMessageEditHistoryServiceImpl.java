@@ -21,7 +21,7 @@ import java.util.stream.Collectors;
 /**
  * 消息编辑历史服务实现
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 public class ImMessageEditHistoryServiceImpl implements ImMessageEditHistoryService {

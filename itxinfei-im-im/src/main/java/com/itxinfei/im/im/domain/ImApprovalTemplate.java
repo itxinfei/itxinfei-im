@@ -15,7 +15,7 @@ import java.io.Serializable;
 /**
  * 审批模板实体
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_approval_template")
 @Data

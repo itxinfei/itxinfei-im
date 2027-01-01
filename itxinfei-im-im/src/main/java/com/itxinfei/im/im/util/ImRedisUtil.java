@@ -21,7 +21,7 @@ import java.util.function.Supplier;
  * IM Redis工具类
  * 提供缓存、在线状态、分布式锁等功能
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Component
 public class ImRedisUtil {

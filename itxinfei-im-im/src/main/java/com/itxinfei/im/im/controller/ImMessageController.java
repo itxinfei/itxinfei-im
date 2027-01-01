@@ -32,7 +32,7 @@ import java.util.Map;
  * 消息控制器
  * 提供消息发送、消息列表查询、消息撤回、消息已读标记、表情反应等功能
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 
 @Validated

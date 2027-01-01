@@ -21,7 +21,7 @@ import java.util.stream.Collectors;
  * Bean复制工具类
  * 解决项目中大量重复的BeanUtils.copyProperties模式
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class BeanCopyUtil {
 

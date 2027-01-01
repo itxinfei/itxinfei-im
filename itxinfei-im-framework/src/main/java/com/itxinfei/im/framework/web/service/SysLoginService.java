@@ -31,7 +31,7 @@ import com.itxinfei.im.system.service.ISysUserService;
 /**
  * 登录校验方法
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Component
 public class SysLoginService

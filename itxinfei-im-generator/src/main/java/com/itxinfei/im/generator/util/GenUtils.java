@@ -11,7 +11,7 @@ import com.itxinfei.im.generator.domain.GenTableColumn;
 /**
  * 代码生成器 工具类
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class GenUtils
 {

@@ -10,7 +10,7 @@ import com.itxinfei.im.system.service.ISysNoticeService;
 /**
  * 公告 服务层实现
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 public class SysNoticeServiceImpl implements ISysNoticeService

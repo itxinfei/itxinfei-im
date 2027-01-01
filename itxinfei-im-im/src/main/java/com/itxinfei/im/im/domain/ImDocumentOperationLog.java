@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
  * 文档操作日志实体
  * 记录文档的所有编辑操作
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_document_operation_log")
 @Data

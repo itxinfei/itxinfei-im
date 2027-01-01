@@ -9,7 +9,7 @@ import com.itxinfei.im.common.core.domain.BaseEntity;
 /**
  * 操作日志记录表 oper_log
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class SysOperLog extends BaseEntity
 {

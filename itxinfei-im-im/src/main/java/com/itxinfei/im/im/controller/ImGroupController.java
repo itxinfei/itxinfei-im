@@ -31,7 +31,7 @@ import java.util.UUID;
  * 群组控制器
  * 提供群组创建、信息管理、成员管理、权限管理等功能
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 
 @RestController

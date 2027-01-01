@@ -6,7 +6,7 @@ import org.apache.commons.lang3.StringUtils;
 /**
  * 文件类型工具类
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class FileTypeUtils
 {

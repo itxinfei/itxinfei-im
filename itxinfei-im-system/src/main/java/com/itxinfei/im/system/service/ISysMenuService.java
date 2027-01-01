@@ -9,7 +9,7 @@ import com.itxinfei.im.system.domain.vo.RouterVo;
 /**
  * 菜单 业务层
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ISysMenuService
 {

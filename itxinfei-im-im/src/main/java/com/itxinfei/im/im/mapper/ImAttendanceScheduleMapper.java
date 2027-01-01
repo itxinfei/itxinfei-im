@@ -13,7 +13,7 @@ import java.util.List;
 /**
  * 考勤排班Mapper
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface ImAttendanceScheduleMapper extends BaseMapper<ImAttendanceSchedule> {

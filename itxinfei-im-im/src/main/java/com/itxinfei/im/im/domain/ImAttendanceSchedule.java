@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
 /**
  * 考勤排班实体
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_attendance_schedule")
 @Data

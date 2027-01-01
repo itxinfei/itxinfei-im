@@ -6,7 +6,7 @@ import com.itxinfei.im.common.constant.HttpStatus;
 /**
  * 响应信息主体
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class R<T> implements Serializable
 {

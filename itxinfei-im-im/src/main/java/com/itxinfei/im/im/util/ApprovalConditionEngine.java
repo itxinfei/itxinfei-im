@@ -23,7 +23,7 @@ import java.util.regex.Pattern;
  * 支持的逻辑运算：AND、OR、NOT
  * 支持的字段引用：{fieldName}
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Component
 public class ApprovalConditionEngine {

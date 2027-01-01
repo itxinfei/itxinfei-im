@@ -14,7 +14,7 @@ import java.util.Map;
 /**
  * Entity基类
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class BaseEntity implements Serializable {

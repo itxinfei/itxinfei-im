@@ -8,7 +8,7 @@ import jakarta.validation.Validator;
 /**
  * bean对象属性验证
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class BeanValidators
 {

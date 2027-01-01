@@ -7,7 +7,7 @@ import com.itxinfei.im.quartz.domain.SysJob;
 /**
  * 定时任务处理（禁止并发执行）
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  *
  */
 @DisallowConcurrentExecution

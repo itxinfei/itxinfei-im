@@ -10,7 +10,7 @@ import com.itxinfei.im.system.service.ISysOperLogService;
 /**
  * 操作日志 服务层处理
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 public class SysOperLogServiceImpl implements ISysOperLogService

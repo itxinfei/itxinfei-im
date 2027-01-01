@@ -11,7 +11,7 @@ import java.io.Serializable;
  *
  * 用于更新会话成员信息
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class ImConversationMemberUpdateRequest implements Serializable {

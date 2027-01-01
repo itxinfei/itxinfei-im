@@ -3,7 +3,7 @@ package com.itxinfei.im.common.exception.user;
 /**
  * 黑名单IP异常类
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class BlackListException extends UserException
 {

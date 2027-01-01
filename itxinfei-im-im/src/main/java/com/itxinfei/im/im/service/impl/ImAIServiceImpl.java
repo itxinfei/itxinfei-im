@@ -135,7 +135,7 @@ import java.util.concurrent.TimeUnit;
  * ChatResponse response = aiService.chat(request);
  * </pre>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 public class ImAIServiceImpl implements ImAIService {

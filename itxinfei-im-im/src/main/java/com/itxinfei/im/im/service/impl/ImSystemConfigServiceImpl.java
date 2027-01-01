@@ -23,7 +23,7 @@ import java.util.concurrent.TimeUnit;
  * 2. 上传策略：单文件上限、会话过期时长
  * 3. 安全策略：登录失败阈值、密码复杂度级别
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 @Transactional(rollbackFor = Exception.class)

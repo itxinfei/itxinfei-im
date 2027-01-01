@@ -6,7 +6,7 @@ import com.itxinfei.im.common.utils.StringUtils;
 /**
  * 定时任务调度测试
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Component("ryTask")
 public class RyTask

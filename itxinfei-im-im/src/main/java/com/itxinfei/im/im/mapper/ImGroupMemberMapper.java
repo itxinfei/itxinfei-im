@@ -13,7 +13,7 @@ import java.util.Map;
 /**
  * 群组成员Mapper接口
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface ImGroupMemberMapper extends BaseMapper<ImGroupMember> {

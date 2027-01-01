@@ -9,7 +9,7 @@ import java.io.Serializable;
 /**
  * URL元数据VO
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class UrlMetadataVO implements Serializable {

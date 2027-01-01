@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.*;
  * 搜索控制器
  * 提供联系人、群组、消息、文件的全局搜索功能
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @RestController
 @RequestMapping("/api/im/search")

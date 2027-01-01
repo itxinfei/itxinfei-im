@@ -6,7 +6,7 @@ import com.itxinfei.im.system.domain.SysConfig;
 /**
  * 参数配置 数据层
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface SysConfigMapper
 {

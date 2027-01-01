@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
  * 文档协作者实体
  * 记录文档的协作关系和权限
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_document_collaborator")
 @Data

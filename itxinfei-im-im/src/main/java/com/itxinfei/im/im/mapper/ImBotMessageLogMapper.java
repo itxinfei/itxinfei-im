@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * 机器人消息日志Mapper接口
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ImBotMessageLogMapper extends BaseMapper<ImBotMessageLog> {
 

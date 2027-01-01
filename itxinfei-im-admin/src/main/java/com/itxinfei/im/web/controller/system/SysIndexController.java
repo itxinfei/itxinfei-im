@@ -16,7 +16,7 @@ import com.itxinfei.im.system.service.ISysUserService;
 /**
  * 首页
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @RestController
 public class SysIndexController

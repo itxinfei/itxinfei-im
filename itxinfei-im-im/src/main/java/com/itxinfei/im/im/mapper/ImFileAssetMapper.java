@@ -12,7 +12,7 @@ import java.time.LocalDate;
 /**
  * 文件资产Mapper接口
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface ImFileAssetMapper extends BaseMapper<ImFileAsset> {

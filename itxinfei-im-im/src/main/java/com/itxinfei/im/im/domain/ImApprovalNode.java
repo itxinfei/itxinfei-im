@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
  *
  * 用于存储IM系统中的审批节点信息（模板节点定义）
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_approval_node")
 @Data

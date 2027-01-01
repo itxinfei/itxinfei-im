@@ -17,7 +17,7 @@ import java.time.LocalDateTime;
 /**
  * 系统通知实体
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_system_notification")
 @Data

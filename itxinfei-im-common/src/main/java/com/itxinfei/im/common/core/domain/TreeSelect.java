@@ -12,7 +12,7 @@ import com.itxinfei.im.common.utils.StringUtils;
 /**
  * Treeselect树结构实体类
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class TreeSelect implements Serializable
 {

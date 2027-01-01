@@ -31,7 +31,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * 处理客户端的 WebSocket 连接、消息发送、在线状态管理等
  * 支持单聊、群聊、消息推送等功能
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Component
 @ServerEndpoint(value = "/ws/im", configurator = ImWebSocketEndpoint.WebSocketConfigurator.class)

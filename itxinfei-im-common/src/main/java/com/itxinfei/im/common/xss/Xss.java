@@ -10,7 +10,7 @@ import java.lang.annotation.Target;
 /**
  * 自定义xss校验注解
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Retention(RetentionPolicy.RUNTIME)
 @Target(value = { ElementType.METHOD, ElementType.FIELD, ElementType.CONSTRUCTOR, ElementType.PARAMETER })

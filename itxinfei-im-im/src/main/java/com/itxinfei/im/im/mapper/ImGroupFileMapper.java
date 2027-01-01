@@ -16,7 +16,7 @@ import java.util.List;
 /**
  * 群组文件Mapper接口
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface ImGroupFileMapper extends BaseMapper<ImGroupFile> {

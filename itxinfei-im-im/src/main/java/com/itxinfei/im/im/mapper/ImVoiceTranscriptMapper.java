@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * 语音转文字Mapper
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface ImVoiceTranscriptMapper extends BaseMapper<ImVoiceTranscript> {

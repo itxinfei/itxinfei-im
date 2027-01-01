@@ -13,7 +13,7 @@ import com.itxinfei.im.common.core.domain.BaseEntity;
 /**
  * 部门表 sys_dept
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class SysDept extends BaseEntity
 {

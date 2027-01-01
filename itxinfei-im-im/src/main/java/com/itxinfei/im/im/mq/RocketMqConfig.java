@@ -17,7 +17,7 @@ import org.springframework.context.annotation.Configuration;
  * <p>启动失败（NameServer 未就绪、容器被 OOM kill 等）只降级为告警，不让整个 IM 服务起不来：
  * 消息事件本身是可选的旁路能力，不能反噬主链路。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Configuration
 @ConditionalOnProperty(name = "im.mq.rocketmq.enabled", havingValue = "true", matchIfMissing = true)

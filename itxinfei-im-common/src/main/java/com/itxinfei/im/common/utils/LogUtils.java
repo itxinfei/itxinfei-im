@@ -3,7 +3,7 @@ package com.itxinfei.im.common.utils;
 /**
  * 处理并记录日志文件
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class LogUtils
 {

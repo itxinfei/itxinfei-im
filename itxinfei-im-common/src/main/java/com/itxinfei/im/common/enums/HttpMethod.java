@@ -7,7 +7,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * 请求方式
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public enum HttpMethod
 {

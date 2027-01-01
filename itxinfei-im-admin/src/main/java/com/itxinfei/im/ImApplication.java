@@ -7,7 +7,7 @@ import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
 /**
  * 启动程序
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @SpringBootApplication(exclude = { DataSourceAutoConfiguration.class })
 public class ImApplication

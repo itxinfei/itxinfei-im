@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.*;
 /**
  * AI助手控制器
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 
 @RestController

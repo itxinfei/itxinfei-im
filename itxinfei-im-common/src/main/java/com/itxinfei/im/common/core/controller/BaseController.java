@@ -24,7 +24,7 @@ import com.itxinfei.im.common.utils.sql.SqlUtil;
 /**
  * web层通用数据处理
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class BaseController
 {

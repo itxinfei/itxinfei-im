@@ -36,7 +36,7 @@ import com.itxinfei.im.system.domain.SysOperLog;
 /**
  * 操作日志记录处理
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Aspect
 @Component

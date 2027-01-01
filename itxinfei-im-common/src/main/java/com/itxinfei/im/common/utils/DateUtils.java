@@ -14,7 +14,7 @@ import org.apache.commons.lang3.time.DateFormatUtils;
 /**
  * 时间工具类
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @SuppressWarnings("deprecation")
 public class DateUtils extends org.apache.commons.lang3.time.DateUtils

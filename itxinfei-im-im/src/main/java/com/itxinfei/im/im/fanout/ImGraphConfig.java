@@ -12,7 +12,7 @@ import org.springframework.context.annotation.Configuration;
 /**
  * Neo4j 驱动配置（社交关系图）
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Configuration
 @ConditionalOnProperty(name = "im.integration.neo4j.enabled", havingValue = "true", matchIfMissing = true)

@@ -18,7 +18,7 @@ import java.time.LocalDateTime;
  *
  * 用于存储用户的个人配置，如通知设置、隐私设置、通用设置等
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_user_setting")
 @Data

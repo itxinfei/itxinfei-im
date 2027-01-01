@@ -21,7 +21,7 @@ import java.util.List;
  *
  * 提供群机器人的创建、查询、更新、删除等功能
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 
 @RestController

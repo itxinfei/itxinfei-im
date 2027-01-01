@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * 消息标记Mapper
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface ImMessageMarkerMapper extends BaseMapper<ImMessageMarker> {

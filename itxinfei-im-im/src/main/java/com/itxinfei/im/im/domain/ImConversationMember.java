@@ -19,7 +19,7 @@ import java.time.LocalDateTime;
  *
  * 用于存储用户在会话中的状态信息，如未读消息数、是否置顶、是否免打扰等
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_conversation_member")
 @EqualsAndHashCode(callSuper = false)

@@ -15,7 +15,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
  *
  * 监听消息发送事件，在群组消息发送成功后触发机器人自动回复
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Component
 public class BotMessageListener {
@@ -55,7 +55,7 @@ public class BotMessageListener {
     /**
      * 群组消息事件
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      */
     public static class GroupMessageEvent {
         private final Long groupId;

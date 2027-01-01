@@ -16,7 +16,7 @@ import java.util.*;
  * 敏感词过滤服务实现
  * 使用DFA（确定有限状态自动机）算法实现高效敏感词检测
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 public class SensitiveWordServiceImpl implements ISensitiveWordService {

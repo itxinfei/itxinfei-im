@@ -7,7 +7,7 @@ import com.itxinfei.im.common.core.text.Convert;
 /**
  * 权限信息
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class PermissionContextHolder
 {

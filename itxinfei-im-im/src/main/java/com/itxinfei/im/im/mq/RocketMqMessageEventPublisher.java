@@ -23,7 +23,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * 所以这里把实际投递丢给一个有界单线程队列：消息接口只负责入队，RocketMQ 掉线不再拖慢 IM 主链路。
  * 投递失败后 60 秒内直接跳过，避免 broker 长时间不可用时每个事件都白等一次超时。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Component
 public class RocketMqMessageEventPublisher implements ImMessageEventPublisher {

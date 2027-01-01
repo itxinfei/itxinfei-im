@@ -16,7 +16,7 @@ import java.io.Serializable;
  * 应用使用记录实体
  * 跟踪用户对应用的使用历史，用于实现"最近使用"功能
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_app_usage")
 @Data

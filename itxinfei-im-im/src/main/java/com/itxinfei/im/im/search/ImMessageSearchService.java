@@ -7,7 +7,7 @@ import java.time.LocalDateTime;
 /**
  * 消息检索服务（ES 优先，MySQL 兜底）
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ImMessageSearchService {
 

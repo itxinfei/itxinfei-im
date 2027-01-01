@@ -3,7 +3,7 @@ package com.itxinfei.im.common.exception;
 /**
  * 演示模式异常
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class DemoModeException extends RuntimeException
 {

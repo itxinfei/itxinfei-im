@@ -13,7 +13,7 @@ import java.time.LocalDateTime;
 /**
  * 文档分享实体
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @TableName("im_document_share")

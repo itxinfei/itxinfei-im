@@ -18,7 +18,7 @@ import com.itxinfei.im.quartz.service.ISysJobLogService;
 /**
  * 抽象quartz调用
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public abstract class AbstractQuartzJob implements Job
 {

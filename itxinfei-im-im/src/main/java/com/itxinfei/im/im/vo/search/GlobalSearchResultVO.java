@@ -11,7 +11,7 @@ import java.util.Map;
 /**
  * 全局搜索结果VO
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 

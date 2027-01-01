@@ -17,7 +17,7 @@ import com.itxinfei.im.system.service.ISysRoleService;
 /**
  * 用户权限处理
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Component
 public class SysPermissionService

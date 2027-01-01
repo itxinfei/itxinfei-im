@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
 /**
  * 消息@提及实体
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_message_mention")
 @Data

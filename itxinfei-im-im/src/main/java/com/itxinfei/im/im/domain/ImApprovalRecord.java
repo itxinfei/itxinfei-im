@@ -17,7 +17,7 @@ import java.time.LocalDateTime;
  * 包括审批人的操作类型（通过、驳回、转审、加签）、审批意见、操作时间等信息
  * 用于追溯审批流程的完整历史，支持审计和问题排查
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_approval_record")
 @Data

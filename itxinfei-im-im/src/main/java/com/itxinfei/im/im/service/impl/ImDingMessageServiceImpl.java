@@ -39,7 +39,7 @@ import java.util.*;
  * DING消息服务实现
  * 提供DING消息的发送、接收、确认等功能
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 public class ImDingMessageServiceImpl implements ImDingMessageService {

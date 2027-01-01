@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
 /**
  * 公告评论实体类
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_announcement_comment")
 @Data

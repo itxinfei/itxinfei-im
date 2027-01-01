@@ -15,7 +15,7 @@ import java.util.Map;
 /**
  * 社交关系图同步：把「用户参与会话」写入 Neo4j，供关系链路查询
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 public class ImGraphSyncService {

@@ -5,7 +5,7 @@ import com.itxinfei.im.common.utils.StringUtils;
 /**
  * 转义和反转义工具类
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class EscapeUtil
 {

@@ -9,7 +9,7 @@ import java.io.Serializable;
 /**
  * 群组文件统计视图对象
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class ImGroupFileStatisticsVO implements Serializable {

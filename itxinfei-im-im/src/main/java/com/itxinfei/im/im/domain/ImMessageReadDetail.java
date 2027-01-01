@@ -18,7 +18,7 @@ import java.time.LocalDateTime;
  * 用于记录群聊消息的已读人员列表
  * 支持查看每条消息谁已读、谁未读
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_message_read_detail")
 @Data

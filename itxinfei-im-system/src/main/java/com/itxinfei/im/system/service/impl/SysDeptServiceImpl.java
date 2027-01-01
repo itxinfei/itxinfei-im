@@ -24,7 +24,7 @@ import com.itxinfei.im.system.service.ISysDeptService;
 /**
  * 部门管理 服务实现
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 public class SysDeptServiceImpl implements ISysDeptService

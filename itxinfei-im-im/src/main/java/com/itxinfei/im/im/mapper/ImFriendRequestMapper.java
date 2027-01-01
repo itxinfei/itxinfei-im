@@ -10,7 +10,7 @@ import java.util.List;
 /**
  * 好友申请Mapper接口
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ImFriendRequestMapper extends BaseMapper<ImFriendRequest> {
 

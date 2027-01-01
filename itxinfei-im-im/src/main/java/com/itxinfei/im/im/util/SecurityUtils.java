@@ -11,7 +11,7 @@ import com.itxinfei.im.common.core.domain.model.LoginUser;
  * 认证体系已统一到若依（TokenService + Redis + JWT），此类仅保留旧 IM 代码中的方法名，
  * 便于平滑迁移；待 P2.3 用户域适配完成后逐步下线，调用方改为若依 SecurityUtils。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class SecurityUtils
 {

@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * DING消息发送请求DTO
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 

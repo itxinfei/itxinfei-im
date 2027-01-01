@@ -10,7 +10,7 @@ import com.itxinfei.im.generator.mapper.GenTableColumnMapper;
 /**
  * 业务字段 服务层实现
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 public class GenTableColumnServiceImpl implements IGenTableColumnService 

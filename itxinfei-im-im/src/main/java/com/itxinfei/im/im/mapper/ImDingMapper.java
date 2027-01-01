@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * DING消息Mapper接口
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ImDingMapper extends BaseMapper<ImDingMessage> {
 

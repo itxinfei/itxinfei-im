@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * AI聊天请求DTO
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 

@@ -9,7 +9,7 @@ import org.jsoup.safety.Safelist;
  * XSS 清理工具类
  * 提供统一的 XSS 清理方法，避免重复代码
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public final class XssUtil {
 

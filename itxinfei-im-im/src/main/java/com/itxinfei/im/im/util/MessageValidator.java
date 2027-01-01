@@ -20,7 +20,7 @@ import java.util.*;
  * 消息验证器
  * 提供消息内容验证、敏感词检测等功能
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Component
 public class MessageValidator {

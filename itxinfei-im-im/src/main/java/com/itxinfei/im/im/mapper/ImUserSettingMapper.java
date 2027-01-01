@@ -9,7 +9,7 @@ import java.util.List;
 /**
  * 用户设置Mapper接口
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ImUserSettingMapper {
 

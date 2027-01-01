@@ -5,7 +5,7 @@ import com.itxinfei.im.common.core.domain.entity.SysUser;
 /**
  * IM 错误码常量
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class ImErrorCode {
 

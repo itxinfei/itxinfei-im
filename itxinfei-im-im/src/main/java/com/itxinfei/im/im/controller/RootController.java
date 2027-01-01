@@ -15,7 +15,7 @@ import java.util.Map;
  * 根路径控制器
  * 处理一些全局性的兼容接口
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @RestController
 public class RootController {

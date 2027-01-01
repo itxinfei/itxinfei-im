@@ -8,7 +8,7 @@ import com.itxinfei.im.system.domain.SysUserRole;
 /**
  * 角色业务层
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ISysRoleService
 {

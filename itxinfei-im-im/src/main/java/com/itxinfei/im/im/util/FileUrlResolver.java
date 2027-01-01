@@ -17,7 +17,7 @@ import org.springframework.util.StringUtils;
  * <p>库里只存对象键（或已废弃的历史 URL），对外输出时统一定时换出可访问地址：
  * 预签名模式下每次读取现签，避免把带时效的链接落库导致过期后 404。</p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Component
 public class FileUrlResolver {

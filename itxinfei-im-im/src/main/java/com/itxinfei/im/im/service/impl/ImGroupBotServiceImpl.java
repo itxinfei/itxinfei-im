@@ -37,7 +37,7 @@ import java.util.regex.Pattern;
 /**
  * 群机器人服务实现
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 public class ImGroupBotServiceImpl implements ImGroupBotService {

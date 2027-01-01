@@ -26,7 +26,7 @@ import org.springframework.http.MediaType;
 /**
  * 通用http发送方法
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class HttpUtils
 {

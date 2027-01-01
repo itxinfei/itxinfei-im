@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
  * 消息标记实体
  * 用于标记重要消息、设置待办提醒等
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @TableName("im_message_marker")
 @Data

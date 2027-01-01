@@ -30,7 +30,7 @@ import org.springframework.util.StringUtils;
  * 显式声明 {@link MybatisSqlSessionFactoryBean} 以兼容基座既有的 typeAliases/mapperLocations/configLocation 约定，
  * 并通过 {@link GlobalConfig} 启用 BaseMapper 内置方法注入。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Configuration
 public class MybatisPlusConfig
