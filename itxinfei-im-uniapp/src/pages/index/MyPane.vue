@@ -46,7 +46,7 @@
         </view>
       </view>
 
-      <view class="logout">
+      <view class="logout" @tap="logout">
         <text class="logout__txt">退出登录</text>
       </view>
 
@@ -63,6 +63,7 @@ import { showToast, showModal } from '@/ui/feedback'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
 import { me } from '@/store/me'
+import { authApi } from '@/api'
 
 /* 图标统一为中性单色，避免「我的」页出现一列重复蓝方块；页面颜色留给头像与会员标 */
 const ICON_COLOR = 'var(--t-2)'
@@ -117,6 +118,12 @@ function toAbout() {
 
 function toProfile() {
   uni.navigateTo({ url: `/pages/profile/profile?name=${me.name}` })
+}
+
+async function logout() {
+  // 与设置页同一行为：确认后真实清 token / 调后端登出，再回登录页
+  await authApi.logout()
+  uni.reLaunch({ url: '/pages/login/login' })
 }
 </script>
 

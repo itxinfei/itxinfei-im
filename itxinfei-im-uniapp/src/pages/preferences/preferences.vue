@@ -104,6 +104,7 @@ import XIcon from '@/components/XIcon.vue'
 import XSwitch from '@/components/XSwitch.vue'
 import XSheet from '@/components/XSheet.vue'
 import { FONT_LABEL, FONT_LEVELS, fontLabel, fontLevel, setFontLevel, type FontLevel } from '@/store/font'
+import { authApi } from '@/api'
 
 const notify = ref(true)
 const sound = ref(true)
@@ -152,13 +153,16 @@ function clearCache() {
   })
 }
 
-function logout() {
+async function logout() {
   showModal({
     title: '退出登录',
     content: '退出后需要重新登录',
     confirmColor: '#f53f3f',
-    success: (r) => {
-      if (r.confirm) showToast({ title: '已退出', icon: 'success' })
+    success: async (r) => {
+      if (!r.confirm) return
+      // 真实清 token / 调后端登出，再回登录页；失败也要本地退出，不能停在原页
+      await authApi.logout()
+      uni.reLaunch({ url: '/pages/login/login' })
     },
   })
 }
