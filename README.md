@@ -154,6 +154,7 @@ itxinfei-im/
 ### 3. 配置并启动后端
 
 - 修改 `itxinfei-im-admin/src/main/resources/application.yml` 与 `application-druid.yml` 中的数据源、Redis、RabbitMQ、对象存储、ES 等连接信息（默认端口 **8080**、`context-path: /`、`active: druid`）。
+- 对象存储（RustFS，S3）凭据默认是占位值 `change-me`，必须用环境变量 `MINIO_ACCESS_KEY` / `MINIO_SECRET_KEY` 注入真实凭据，否则上传能成功但换取访问地址（预签名）会失败、聊天图片变成裂图。桶名固定为 `itxinfei-im`；**改名 / 换桶必须同步迁移旧桶对象**（2026-12-12 更名时漏迁，历史图片直到 2026-01-02 才从旧桶 `xfim` 复制恢复），只改配置不改数据会让老文件全部 404。
 - 编译与启动：
 
 ```bash
