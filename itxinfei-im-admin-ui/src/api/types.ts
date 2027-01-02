@@ -106,7 +106,7 @@ export interface ConfigSaveResult {
   skipped: string[]
 }
 
-/** 页面首屏与后端缺省值；真实接口只覆盖其中 6 个数值项，其余保持这份基线 */
+/** 真实模式的缺省基线：不含任何演示内容（公告、修改人、密钥一律留空），演示值只放在 api/mock.ts */
 export const DEFAULT_SYSTEM_CONFIG: SystemConfigData = {
   security: { passwordLevel: 3, loginFailLimit: 5, sessionMinutes: 720, require2fa: false, watermark: true },
   file: { maxMb: 100, formats: ['pdf', 'png', 'jpg', 'docx', 'xlsx', 'zip'], keepDays: 90, quotaGb: 200 },
@@ -117,15 +117,15 @@ export const DEFAULT_SYSTEM_CONFIG: SystemConfigData = {
     enabled: true,
     baseUrl: 'http://ai.internal:8000/v1',
     model: 'qwen2.5-72b-instruct',
-    apiKey: 'sk-••••••••3f9a',
+    apiKey: '',
     temperature: 0.7,
   },
   notice: {
-    title: '11 月版本升级维护通知',
-    content: '11 月 28 日 22:00–24:00 进行消息存储升级，期间客户端可正常收发，管理后台只读。',
+    title: '',
+    content: '',
     scope: 'all',
     active: false,
     publishAt: '',
   },
-  meta: { updatedBy: '张启明', updatedAt: '2026-11-22 10:24', version: 'v2.7' },
+  meta: { updatedBy: '', updatedAt: '', version: 'v2.7' },
 }

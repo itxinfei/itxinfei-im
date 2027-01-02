@@ -102,7 +102,8 @@ import { toast } from '@/components/toast'
 import { authApi, setToken } from '@/api'
 
 const router = useRouter()
-const form = reactive({ account: 'admin', password: 'itxinfei-im@2026' })
+/* 默认空表单：体验账号只在点「填入体验账号」时写入，真实模式不预填任何凭据 */
+const form = reactive({ account: '', password: '' })
 const remember = ref(true)
 const loading = ref(false)
 const err = ref('')

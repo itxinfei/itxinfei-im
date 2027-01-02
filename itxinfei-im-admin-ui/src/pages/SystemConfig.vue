@@ -26,7 +26,7 @@
       </div>
       <div class="meta__item">
         <span>最后修改</span>
-        <b>{{ cfg.meta.updatedBy }} · {{ cfg.meta.updatedAt }}</b>
+          <b>{{ [cfg.meta.updatedBy, cfg.meta.updatedAt].filter(Boolean).join(' · ') || '暂无修改记录' }}</b>
       </div>
       <div class="meta__item">
         <span>配置分组</span>

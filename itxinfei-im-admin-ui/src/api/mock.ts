@@ -31,6 +31,19 @@ const wait = (ms = BASE_DELAY) => new Promise<void>((r) => setTimeout(r, ms))
 /** 系统配置在 mock 里存一份内存态，保存后刷新页面仍在（仅当前标签页） */
 let systemConfig: SystemConfigData = JSON.parse(JSON.stringify(DEFAULT_SYSTEM_CONFIG))
 
+/* 演示模式的假配置集中在这里；真实基线 DEFAULT_SYSTEM_CONFIG 保持干净，不被污染 */
+if (USE_MOCK) {
+  systemConfig.notice = {
+    title: '11 月版本升级维护通知',
+    content: '11 月 28 日 22:00–24:00 进行消息存储升级，期间客户端可正常收发，管理后台只读。',
+    scope: 'all',
+    active: true,
+    publishAt: '',
+  }
+  systemConfig.meta = { updatedBy: '张启明', updatedAt: '2026-11-22 10:24', version: 'v2.7' }
+  systemConfig.ai.apiKey = 'sk-••••••••3f9a'
+}
+
 function stamp(): string {
   const d = new Date()
   const p = (n: number) => String(n).padStart(2, '0')

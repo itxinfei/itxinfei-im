@@ -27,7 +27,9 @@
                 <span class="nav__bar" />
                 <XIcon :name="it.icon" :size="18" :color="route.path === it.path ? 'var(--xf-text-inverse)' : 'var(--t-3)'" />
                 <span v-if="!compact" class="nav__label">{{ it.label }}</span>
-                <span v-if="!compact && it.badge" class="nav__badge">{{ it.badge }}</span>
+                <span v-if="!compact && (it.path === '/ding' ? dingBadge : it.badge)" class="nav__badge">{{
+                  it.path === '/ding' ? dingBadge : it.badge
+                }}</span>
               </router-link>
             </li>
           </ul>
@@ -36,10 +38,10 @@
 
       <div class="side__foot">
         <div class="acc">
-          <XAvatar name="张启明" :size="34" />
+          <XAvatar :name="accName || '管理员'" :size="34" />
           <div v-if="!compact" class="acc__meta">
-            <span class="acc__name">张启明</span>
-            <span class="acc__role">超级管理员</span>
+            <span class="acc__name">{{ accName || '管理员' }}</span>
+            <span class="acc__role">{{ accRole || '—' }}</span>
           </div>
           <XIcon v-if="!compact" name="logout" :size="16" color="var(--t-4)" class="acc__out" />
         </div>
@@ -103,7 +105,7 @@
 
                 <div v-else class="cmd__empty">
                   <XIcon name="search" :size="22" color="var(--t-4)" />
-                  <p>换个词试试，比如「张启明」「周会」「设计稿」</p>
+                  <p>换个词试试，比如「同事姓名」「会议」「文档」</p>
                 </div>
               </div>
             </Transition>
@@ -116,8 +118,8 @@
           </el-button>
           <span class="top__sep" />
           <div class="pilot">
-            <XAvatar name="张启明" :size="30" />
-            <span class="pilot__name">张启明</span>
+            <XAvatar :name="accName || '管理员'" :size="30" />
+            <span class="pilot__name">{{ accName || '管理员' }}</span>
             <XIcon name="chevronDown" :size="14" color="var(--t-3)" />
           </div>
         </div>
@@ -138,7 +140,7 @@ import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
 import DemoBanner from '@/components/DemoBanner.vue'
 import { toast } from '@/components/toast'
-import { userApi, groupApi, fileApi, conversationApi } from '@/api'
+import { userApi, groupApi, fileApi, conversationApi, authApi, dingApi, USE_MOCK } from '@/api'
 
 type Hit = { key: string; icon: string; label: string; group: string; path: string; tag?: string }
 
@@ -157,7 +159,7 @@ const menu: Group[] = [
     children: [
       { path: '/conversations', label: '会话管理', icon: 'chat', kw: ['conversation', 'chat', 'huihua'] },
       { path: '/messages', label: '消息审计', icon: 'list', kw: ['message', 'audit', 'xiaoxi'] },
-      { path: '/ding', label: 'DING 管理', icon: 'bell', badge: '37', kw: ['ding', 'urgent'] },
+      { path: '/ding', label: 'DING 管理', icon: 'bell', kw: ['ding', 'urgent'] },
       { path: '/groups', label: '群组与公告', icon: 'users', kw: ['group', 'notice', 'qunzu'] },
       { path: '/files', label: '云盘与文件', icon: 'folder', kw: ['file', 'drive', 'yunpan'] },
       { path: '/mail', label: '邮件服务', icon: 'mail', kw: ['mail', 'email', 'youjian'] },
@@ -186,6 +188,38 @@ const menu: Group[] = [
 const route = useRoute()
 const router = useRouter()
 const compact = ref(false)
+
+/* ---------- 当前登录人：演示模式用本地身份；真实模式从 /getInfo 取，取不到只显示泛称，不编造姓名 ---------- */
+const accName = ref(USE_MOCK ? '张启明' : '')
+const accRole = ref(USE_MOCK ? '超级管理员' : '')
+
+async function loadAccount() {
+  if (USE_MOCK) return
+  try {
+    const info = await authApi.info()
+    const u = (info?.user ?? {}) as Record<string, unknown>
+    const nick = String(u.nickName ?? u.userName ?? u.nickname ?? '')
+    if (nick) accName.value = nick
+    const roles = Array.isArray(u.roles) ? (u.roles as Record<string, unknown>[]) : []
+    const rn = String(roles[0]?.roleName ?? '')
+    if (rn) accRole.value = rn
+  } catch {
+    /* 未登录或后端没这个接口：留空 */
+  }
+}
+
+/* DING 角标：演示模式写死 37；真实模式按后台已发 DING 数量显示，没有就不显示 */
+const dingBadge = ref(USE_MOCK ? '37' : '')
+
+async function loadDingBadge() {
+  if (USE_MOCK) return
+  try {
+    const list = await dingApi.list()
+    dingBadge.value = list.length ? String(list.length) : ''
+  } catch {
+    dingBadge.value = ''
+  }
+}
 
 /* ---------- 侧栏分组折叠：状态存本地，刷新后保持 ---------- */
 const FOLD_KEY = 'itxinfei-im-admin.nav.folds'
@@ -364,6 +398,8 @@ onMounted(() => {
   window.addEventListener('resize', syncWidth)
   window.addEventListener('keydown', onHot)
   document.addEventListener('mousedown', onDocDown)
+  void loadAccount()
+  void loadDingBadge()
 })
 onUnmounted(() => {
   window.removeEventListener('resize', syncWidth)

@@ -417,7 +417,7 @@ import { toast } from '@/components/toast'
 import { exportCsv } from '@/components/download'
 import { parseCsv } from '@/components/csv'
 import { users } from '@/mock'
-import { orgApi, userApi } from '@/api'
+import { orgApi, userApi, USE_MOCK } from '@/api'
 
 const router = useRouter()
 
@@ -725,11 +725,18 @@ async function doImport() {
 }
 
 function downloadTpl() {
-  exportCsv('用户导入模板.csv', ['姓名', '部门', '角色', '手机号'], [
-    ['张三', '技术中心 / IM 平台组', '研发工程师', '13800000000'],
-    ['李四', '产品与设计 / 产品组', '产品经理', '13900000000'],
-  ])
-  toast('模板已下载，填完选文件就能导入', 'success')
+  /* 示例行是演示数据：真实模式只给表头，避免假用户被当成模板内容 */
+  const rows = USE_MOCK
+    ? [
+        ['张三', '技术中心 / IM 平台组', '研发工程师', '13800000000'],
+        ['李四', '产品与设计 / 产品组', '产品经理', '13900000000'],
+      ]
+    : []
+  exportCsv('用户导入模板.csv', ['姓名', '部门', '角色', '手机号'], rows)
+  toast(
+    USE_MOCK ? '模板已下载，填完选文件就能导入' : '模板已下载（仅表头），填完选文件就能导入',
+    'success',
+  )
 }
 
 function openNew() {
