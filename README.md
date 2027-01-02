@@ -149,6 +149,7 @@ itxinfei-im/
 
 - 建库脚本位于 `sql/`：RuoYi 基础库与 IM / 协同业务库（如 `ry-vue-full.sql`、`im.sql`、`im_fixed.sql`、`quartz.sql` 等），增量变更见 `sql/migration/`。
 - 建议先导入全量基础脚本，再按 `sql/migration/` 中的时间顺序执行增量；具体库名、字符集与导入顺序以 `docs/技术文档/` 与脚本头部说明为准。`im.sql` 与 `im_fixed.sql` 内容相近，不要重复导入，优先以全量脚本 + 迁移脚本为准。
+- 全量脚本自带演示数据（虚构员工、机器人账号、演示会话 / 消息 / 审批 / 邮件等）。**正式交付前请再执行 `sql/cleanup-demo-data.sql`**，一键清空演示数据，只保留表结构与 admin 账号；脚本幂等，可重复执行。
 
 ### 3. 配置并启动后端
 
@@ -259,7 +260,7 @@ npm start
 主服务 `itxinfei-im-admin` 默认端口 **8080**、`context-path: /`，激活 `druid` profile；数据源、Redis、RabbitMQ 等连接在 `application.yml` / `application-druid.yml` 中配置，启动前需确保对应中间件可达。
 
 **5. 数据库脚本怎么导入？**
-`sql/` 含 RuoYi 基础库与 IM / 协同业务库，建议先导入全量脚本（如 `ry-vue-full.sql`），再按 `sql/migration/` 时间顺序执行增量；`im.sql` 与 `im_fixed.sql` 内容相近，避免重复导入，具体以 `docs/技术文档/` 为准。
+`sql/` 含 RuoYi 基础库与 IM / 协同业务库，建议先导入全量脚本（如 `ry-vue-full.sql`），再按 `sql/migration/` 时间顺序执行增量；`im.sql` 与 `im_fixed.sql` 内容相近，避免重复导入，具体以 `docs/技术文档/` 为准。全量脚本自带演示数据，正式交付前执行 `sql/cleanup-demo-data.sql` 清除（只留表结构与 admin 账号，幂等可重复）。
 
 **6. AGPL-3.0 和商业许可怎么选？**
 若你的使用符合 AGPL 开源要求（包括通过网络提供服务时开放完整源码），可直接使用 AGPL 版本；若需要闭源商用、不公开衍生作品源码或作为自有交付，应联系作者取得商业许可，详见 [LICENSE-COMMERCIAL.md](LICENSE-COMMERCIAL.md)。
