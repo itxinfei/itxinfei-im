@@ -684,7 +684,7 @@ async function createDing() {
   color: var(--t-2);
 }
 
-.rule :deep(.x-icon) {
+.rule .x-icon {
   flex: none;
   margin-top: 3px;
 }
@@ -1228,7 +1228,7 @@ tr {
   min-width: 0;
 }
 
-.adv :deep(svg) {
+.adv svg {
   flex: none;
   margin-top: 2px;
 }

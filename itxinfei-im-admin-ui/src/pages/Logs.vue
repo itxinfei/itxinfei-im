@@ -407,7 +407,7 @@ function refreshLogs() {
   color: var(--text-danger);
 }
 
-.errbox :deep(svg) {
+.errbox svg {
   flex: none;
   margin-top: 2px;
 }

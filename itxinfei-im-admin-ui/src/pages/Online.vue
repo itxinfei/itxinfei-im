@@ -417,7 +417,7 @@ async function doKickAll() {
   box-shadow: inset 3px 0 0 var(--c-danger);
 }
 
-.warn :deep(svg) {
+.warn svg {
   flex: none;
   margin-top: 2px;
 }

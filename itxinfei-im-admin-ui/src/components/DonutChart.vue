@@ -2,7 +2,7 @@
   <div class="donut">
     <div class="donut__ring">
       <svg viewBox="0 0 120 120" class="donut__svg">
-        <circle cx="60" cy="60" r="46" fill="none" stroke="var(--bg-soft)" stroke-width="14" />
+        <circle cx="60" cy="60" r="46" fill="none" :style="{ stroke: 'var(--bg-soft)' }" stroke-width="14" />
         <circle
           v-for="(seg, i) in arcs"
           :key="i"
