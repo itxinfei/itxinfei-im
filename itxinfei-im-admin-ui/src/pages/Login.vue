@@ -96,12 +96,13 @@
 
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import XIcon from '@/components/XIcon.vue'
 import { toast } from '@/components/toast'
 import { authApi, setToken } from '@/api'
 
 const router = useRouter()
+const route = useRoute()
 /* 默认空表单：体验账号只在点「填入体验账号」时写入，真实模式不预填任何凭据 */
 const form = reactive({ account: '', password: '' })
 const remember = ref(true)
@@ -130,7 +131,9 @@ async function submit() {
   try {
     const res = await authApi.login(form.account, form.password)
     setToken(res.token)
-    router.push('/dashboard')
+    // 守卫把原目标带在 query 上，登录后跳回；只接受站内绝对路径，避免开放重定向
+    const redirect = route.query.redirect
+    router.push(typeof redirect === 'string' && redirect.startsWith('/') ? redirect : '/dashboard')
   } catch (e) {
     // mock 或真实后端抛出来的业务错误，直接显示在表单下方
     err.value = (e as Error).message || '登录没成功'

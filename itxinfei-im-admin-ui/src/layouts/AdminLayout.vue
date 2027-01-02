@@ -43,7 +43,19 @@
             <span class="acc__name">{{ accName || '管理员' }}</span>
             <span class="acc__role">{{ accRole || '—' }}</span>
           </div>
-          <XIcon v-if="!compact" name="logout" :size="16" color="var(--t-4)" class="acc__out" />
+          <XIcon
+            v-if="!compact"
+            name="logout"
+            :size="16"
+            color="var(--t-4)"
+            class="acc__out"
+            role="button"
+            tabindex="0"
+            title="退出登录"
+            aria-label="退出登录"
+            @click="logout"
+            @keydown.enter="logout"
+          />
         </div>
       </div>
     </aside>
@@ -205,6 +217,15 @@ async function loadAccount() {
     if (rn) accRole.value = rn
   } catch {
     /* 未登录或后端没这个接口：留空 */
+  }
+}
+
+/* 退出登录：真实清 token / 调后端登出，再回登录页；登出接口失败也要本地退出 */
+async function logout() {
+  try {
+    await authApi.logout()
+  } finally {
+    router.replace('/login')
   }
 }
 

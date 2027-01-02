@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import AdminLayout from '@/layouts/AdminLayout.vue'
+import { getToken } from '@/api/http'
 
 const routes: RouteRecordRaw[] = [
   { path: '/login', name: 'login', component: () => import('@/pages/Login.vue'), meta: { title: '登录' } },
@@ -40,6 +41,18 @@ const router = createRouter({
   history: createWebHistory(),
   routes,
   scrollBehavior: () => ({ top: 0 }),
+})
+
+/**
+ * 登录态守卫：无 token 一律回登录页，并带上原目标便于登录后跳回。
+ * 此前没有任何 beforeEach，未登录也能直接打开 /users /roles /config /logs。
+ */
+router.beforeEach((to) => {
+  if (to.path === '/login') return true
+  if (!getToken()) {
+    return { path: '/login', query: { redirect: to.fullPath } }
+  }
+  return true
 })
 
 export default router
