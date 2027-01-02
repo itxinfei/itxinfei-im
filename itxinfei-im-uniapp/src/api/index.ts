@@ -59,6 +59,17 @@ function toClock(t?: string) {
   return m ? `${m[1].padStart(2, '0')}:${m[2]}` : ''
 }
 
+/** 后端会话列表的 lastMessage 实际是消息对象（历史类型只声明了 string），这里统一取可展示文本 */
+function summaryOf(raw?: string | Record<string, unknown>): string {
+  if (!raw) return ''
+  if (typeof raw === 'string') return raw
+  const content = raw.content
+  if (typeof content === 'string' && content.trim()) return content
+  const fileName = raw.fileName
+  if (typeof fileName === 'string' && fileName) return `[文件] ${fileName}`
+  return ''
+}
+
 function mapConversation(c: RawConversation): Session {
   const type = String(c.type ?? 1)
   return {
@@ -68,7 +79,7 @@ function mapConversation(c: RawConversation): Session {
     group: type === '2' || type === 'group' || type === 'GROUP',
     memberCount: c.memberCount,
     time: toClock(c.lastTime) || toClock(c.createTime),
-    summary: c.lastMessage || '',
+    summary: summaryOf(c.lastMessage),
     unread: c.unreadCount || 0,
     atMe: !!(c as any).atMe,
     mute: !!(c as any).mute,

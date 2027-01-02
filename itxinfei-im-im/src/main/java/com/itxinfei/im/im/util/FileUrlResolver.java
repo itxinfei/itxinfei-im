@@ -103,6 +103,10 @@ public class FileUrlResolver {
         String url = resolveUrl(rawUrl);
         if (url != null) {
             vo.setFileUrl(url);
+        } else {
+            // 换取失败（如对象存储凭据错误、桶不可达）时清空：
+            // 上面 BeanUtils.copyProperties 已把库里的裸对象键拷进 VO，若原样返回，前端会当成相对路径解析成裂图
+            vo.setFileUrl(null);
         }
         if (!StringUtils.hasText(vo.getFileType()) && StringUtils.hasText(vo.getFileName())) {
             vo.setFileType(inferFileType(vo.getFileName()));

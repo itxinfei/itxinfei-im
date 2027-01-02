@@ -39,7 +39,8 @@ export interface RawConversation {
   type?: number | string
   avatar?: string
   memberCount?: number
-  lastMessage?: string
+  /** 后端可能回消息对象而不是字符串，见 api/index.ts summaryOf */
+  lastMessage?: string | Record<string, unknown>
   lastTime?: string
   unreadCount?: number
   createTime?: string

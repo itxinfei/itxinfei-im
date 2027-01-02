@@ -6,7 +6,7 @@ import { USE_MOCK, authApi } from '@/api'
 
 const router = useRouter()
 const username = ref(USE_MOCK ? 'zhangsan' : 'admin')
-const password = ref(USE_MOCK ? '123456' : 'admin123')
+const password = ref(USE_MOCK ? '123456' : 'itxinfei-im@2026')
 const loading = ref(false)
 const error = ref('')
 
@@ -64,7 +64,7 @@ async function submit() {
       </form>
 
       <p class="hint">
-        {{ USE_MOCK ? '演示模式：默认账号 zhangsan / 123456' : '默认账号 admin / admin123' }}
+        {{ USE_MOCK ? '演示模式：默认账号 zhangsan / 123456' : '默认账号 admin / itxinfei-im@2026' }}
       </p>
     </div>
   </div>
