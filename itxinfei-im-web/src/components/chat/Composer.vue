@@ -185,18 +185,18 @@ function onBlur(): void {
 }
 
 const tools = [
-  { key: 'bold', label: '加粗', icon: 'M6 4h8a4 4 0 0 1 0 8H6zM6 12h9a4 4 0 0 1 0 8H6z' },
-  { key: 'italic', label: '斜体', icon: 'M19 4h-9M14 20H5M15 4L9 20' },
-  { key: 'code', label: '代码块', icon: 'M16 18l6-6-6-6M8 6L2 12l6 6' },
-  { key: 'emoji', label: '表情', icon: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 1 0-20zM8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01' },
-  { key: 'mention', label: '提及', icon: 'M12 2a10 10 0 1 0 10 10M12 2a10 10 0 0 1 10 10M12 8v4M8 12h8' },
-  { key: 'image', label: '图片', icon: 'M3 3h18v18H3zM8.5 8.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zM21 15l-5-5-9 9' },
-  { key: 'attach', label: '附件', icon: 'M21.4 11l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5' },
-  { key: 'voice', label: '语音', icon: 'M12 2a3 3 0 0 1 3 3v6a3 3 0 1 1-6 0V5a3 3 0 0 1 3-3zM19 10v1a7 7 0 0 1-14 0v-1M12 19v3' },
-  { key: 'video', label: '视频', icon: 'M23 7l-7 5 7 5V7zM3 5h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z' },
-  { key: 'ai', label: 'AI 妙记', icon: 'M12 3l2.4 6.2L21 11l-6.6 1.8L12 19l-2.4-6.2L3 11l6.6-1.8z' },
-  { key: 'calendar', label: '日程', icon: 'M3 4h18v18H3zM16 2v4M8 2v4M3 10h18' },
-  { key: 'todo', label: '待办', icon: 'M9 11l3 3 8-8M4 4h16v16H4z' },
+  { key: 'bold', label: '加粗', icon: 'M6 4h8a4 4 0 0 1 0 8H6zM6 12h9a4 4 0 0 1 0 8H6z', open: false },
+  { key: 'italic', label: '斜体', icon: 'M19 4h-9M14 20H5M15 4L9 20', open: false },
+  { key: 'code', label: '代码块', icon: 'M16 18l6-6-6-6M8 6L2 12l6 6', open: true },
+  { key: 'emoji', label: '表情', icon: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 1 0-20zM8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01', open: true },
+  { key: 'mention', label: '提及', icon: 'M12 2a10 10 0 1 0 10 10M12 2a10 10 0 0 1 10 10M12 8v4M8 12h8', open: true },
+  { key: 'image', label: '图片', icon: 'M3 3h18v18H3zM8.5 8.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zM21 15l-5-5-9 9', open: true },
+  { key: 'attach', label: '附件', icon: 'M21.4 11l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5', open: true },
+  { key: 'voice', label: '语音', icon: 'M12 2a3 3 0 0 1 3 3v6a3 3 0 1 1-6 0V5a3 3 0 0 1 3-3zM19 10v1a7 7 0 0 1-14 0v-1M12 19v3', open: false },
+  { key: 'video', label: '视频', icon: 'M23 7l-7 5 7 5V7zM3 5h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z', open: false },
+  { key: 'ai', label: 'AI 妙记', icon: 'M12 3l2.4 6.2L21 11l-6.6 1.8L12 19l-2.4-6.2L3 11l6.6-1.8z', open: false },
+  { key: 'calendar', label: '日程', icon: 'M3 4h18v18H3zM16 2v4M8 2v4M3 10h18', open: false },
+  { key: 'todo', label: '待办', icon: 'M9 11l3 3 8-8M4 4h16v16H4z', open: false },
 ]
 
 function autoGrow() {
@@ -222,6 +222,9 @@ function insert(placeholder: string) {
 }
 
 function onTool(key: string) {
+  // 未开放项置灰且禁用，点了不做任何动作（含键盘触发），避免"点下去只聚焦输入框"的假反馈
+  const tool = tools.find((t) => t.key === key)
+  if (tool && !tool.open) return
   trayOpen.value = false
   if (key === 'mention') startMention()
   else if (key === 'emoji') insert('🙂')
@@ -356,9 +359,11 @@ function onKeydown(e: KeyboardEvent) {
         v-for="t in tools"
         :key="t.key"
         class="tool"
+        :class="{ 'tool--soon': !t.open }"
         type="button"
-        :title="t.label"
-        :aria-label="t.label"
+        :disabled="!t.open"
+        :title="t.open ? t.label : `${t.label}（即将开放）`"
+        :aria-label="t.open ? t.label : `${t.label}（即将开放）`"
         @click="onTool(t.key)"
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -543,6 +548,15 @@ function onKeydown(e: KeyboardEvent) {
 .tool:hover {
   background: var(--dt-bg-card);
   color: var(--dt-text-primary);
+}
+
+/* 未开放工具：置灰禁用，与通讯录语音/视频同一处理（DESIGN §11.2 P2） */
+.tool--soon,
+.tool--soon:hover {
+  opacity: 0.45;
+  cursor: not-allowed;
+  background: transparent;
+  color: var(--dt-text-tertiary);
 }
 
 .tool svg {

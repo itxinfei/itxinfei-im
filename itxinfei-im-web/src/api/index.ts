@@ -1281,7 +1281,15 @@ function mapMail(raw: RawEmail): MailItem {
         .filter(Boolean)
     : []
   const folderRaw = String(raw.folder ?? '').toUpperCase()
-  const mailbox: MailItem['folder'] = folderRaw === 'SENT' ? 'sent' : folderRaw === 'DRAFT' ? 'draft' : 'inbox'
+  // 后端实际取值：INBOX / DRAFTS / TRASH（无 SENT）；漏映射会让垃圾箱与草稿箱在刷新后"复活"回收件箱
+  const mailbox: MailItem['folder'] =
+    folderRaw === 'TRASH'
+      ? 'trash'
+      : folderRaw === 'DRAFT' || folderRaw === 'DRAFTS'
+        ? 'draft'
+        : folderRaw === 'SENT'
+          ? 'sent'
+          : 'inbox'
   return {
     id: String(raw.id),
     from: raw.senderName || raw.senderEmail || '未知发件人',
@@ -1308,7 +1316,17 @@ export const mailApi = {
       await wait()
       return MAILS.map((m) => ({ ...m }))
     }
-    return listOf<RawEmail>(await http.get<ListResult<RawEmail>>('/api/im/email/list')).map(mapMail)
+    // 列表接口按 folder 过滤且默认 INBOX：只拉一次会让草稿箱 / 垃圾箱永远为空。三档并行拉全后本地分组
+    const [inbox, drafts, trash] = await Promise.all([
+      http.get<ListResult<RawEmail>>('/api/im/email/list', { folder: 'INBOX' }),
+      http.get<ListResult<RawEmail>>('/api/im/email/list', { folder: 'DRAFTS' }),
+      http.get<ListResult<RawEmail>>('/api/im/email/list', { folder: 'TRASH' }),
+    ])
+    return [
+      ...listOf<RawEmail>(inbox),
+      ...listOf<RawEmail>(drafts),
+      ...listOf<RawEmail>(trash),
+    ].map(mapMail)
   },
 
   async list(folder = 'inbox'): Promise<RawEmail[]> {
