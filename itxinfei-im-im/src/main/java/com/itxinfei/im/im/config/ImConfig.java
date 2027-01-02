@@ -15,7 +15,8 @@ import java.util.List;
  * @author itxinfei（心飞为你飞）
  * @date 2024-01-01
  */
-@Configuration
+/* bean 名显式指定：与 common 模块 com.itxinfei.im.common.config.ImConfig 同名会冲突，导致启动失败 */
+@Configuration("imModuleConfig")
 @ConfigurationProperties(prefix = "im")
 @EnableScheduling
 public class ImConfig {
