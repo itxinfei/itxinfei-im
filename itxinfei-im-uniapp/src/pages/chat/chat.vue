@@ -1224,7 +1224,7 @@ function plusTap(label: string) {
   border-radius: var(--xf-radius-bubble-notch) var(--xf-radius-bubble) var(--xf-radius-bubble)
     var(--xf-radius-bubble);
   background: var(--bg-card);
-  box-shadow: 0 1rpx 4rpx rgba(31, 35, 41, 0.04);
+  box-shadow: var(--xf-shadow-1);
 }
 
 .bubble--mine {
@@ -1256,9 +1256,8 @@ function plusTap(label: string) {
   box-sizing: border-box;
   margin-bottom: 8rpx;
   padding: 16rpx 20rpx;
-  border: 1rpx solid var(--bd-1);
-  border-radius: var(--r-2);
-  background: var(--bg-card);
+  border-radius: var(--xf-radius-md);
+  background: var(--xf-bg-soft);
 }
 
 .quote__author {
@@ -1281,12 +1280,13 @@ function plusTap(label: string) {
   font-size: var(--fs-14);
   color: var(--t-1);
   line-height: 1.5;
+  white-space: pre-wrap;
   word-break: break-word;
   overflow-wrap: anywhere;
 }
 
 .bubble__txt--mine {
-  color: #fff;
+  color: var(--xf-text-inverse);
 }
 
 .bubble__tag {
