@@ -588,7 +588,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import XDialog from '@/components/XDialog.vue'
 import XIcon from '@/components/XIcon.vue'
 import { toast } from '@/components/toast'
-import { configApi } from '@/api'
+import { USE_MOCK, configApi } from '@/api'
 import { DEFAULT_SYSTEM_CONFIG } from '@/api/types'
 import type { SystemConfigData } from '@/api/types'
 
@@ -777,7 +777,7 @@ async function save() {
   try {
     const payload = JSON.parse(snapshot()) as SystemConfigData
     const r = await configApi.save(payload)
-    cfg.meta.updatedBy = '张启明'
+    cfg.meta.updatedBy = '管理员'
     cfg.meta.updatedAt = nowStamp()
     cfg.meta.version = nextVersion(cfg.meta.version)
     baseline.value = snapshot()

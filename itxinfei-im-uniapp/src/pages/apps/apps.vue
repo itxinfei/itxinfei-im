@@ -2,6 +2,8 @@
   <view class="xf-app" :class="{ 'xf-app--dark': isDark }">
     <XFeedback />
     <view class="status" />
+    <!-- 演示数据标识：仅 USE_MOCK 时出现 -->
+    <DemoBanner />
     <XNav title="应用中心" />
 
     <scroll-view scroll-y class="body" :show-scrollbar="false">

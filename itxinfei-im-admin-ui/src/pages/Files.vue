@@ -184,7 +184,7 @@
         <section class="blk">
           <div class="blk__head">
             <h4>访问记录</h4>
-            <span class="blk__sub">近 7 天 4 次</span>
+            <span class="blk__sub">{{ accessLog.length ? `近 7 天 ${accessLog.length} 次` : '暂无访问记录' }}</span>
           </div>
           <ul class="log">
             <li v-for="(l, i) in accessLog" :key="i">
@@ -192,6 +192,7 @@
               <span class="log__t">{{ l.who }} {{ l.what }}</span>
               <i>{{ l.at }}</i>
             </li>
+            <li v-if="!accessLog.length" class="log__empty">后端未开放该接口，暂无记录</li>
           </ul>
         </section>
 
@@ -242,7 +243,7 @@ import XDialog from '@/components/XDialog.vue'
 import { toast } from '@/components/toast'
 import { copy, saveBlob } from '@/components/download'
 import { files } from '@/mock'
-import { fileApi, groupApi } from '@/api'
+import { USE_MOCK, fileApi, groupApi } from '@/api'
 
 const kw = ref('')
 const type = ref('all')
@@ -383,7 +384,12 @@ const LOGS = [
   { icon: 'download', what: '下载了该文件', at: '11-20 15:08', who: '孙皓' },
 ]
 
+/**
+ * 访问记录：真实后端暂无该接口，真实模式一律空态；
+ * 只有演示模式才展示本地编造的记录。
+ */
 const accessLog = computed(() => {
+  if (!USE_MOCK) return []
   const f = cur.value
   if (!f) return LOGS
   const pool = ['张启明', '李雯', '王琳', '孙皓', '何雨']
@@ -941,6 +947,12 @@ tr {
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+
+/* 接口未开放时的空态说明 */
+.log__empty {
+  color: var(--t-3);
+  font-size: var(--fs-2);
 }
 
 .log li {

@@ -1,6 +1,8 @@
 <template>
   <view class="xf-app" :class="{ 'xf-app--dark': isDark }">
     <view class="status" />
+    <!-- 演示数据标识：仅 USE_MOCK 时出现 -->
+    <DemoBanner />
     <view class="sb">
       <view class="sb__back" @tap="back">
         <XIcon name="chevronLeft" :size="20" color="var(--t-1)" :stroke-width="2.2" />
@@ -117,10 +119,11 @@ import XAvatar from '@/components/XAvatar.vue'
 import { depts } from '@/store/org'
 import { me } from '@/store/me'
 import { sessions } from '@/store/im'
-import { messageApi, type SearchHit } from '@/api'
+import { messageApi, USE_MOCK, type SearchHit } from '@/api'
 
 const kw = ref('')
-const history = ref(['需求评审', '王五', '部署架构图'])
+/* 搜索历史是本地演示种子：真实模式从零开始，不预置别人的关键词 */
+const history = ref<string[]>(USE_MOCK ? ['需求评审', '王五', '部署架构图'] : [])
 
 /* 从聊天设置「查找聊天记录」进来时带 q，进来就直接是结果页 */
 onLoad((q) => {

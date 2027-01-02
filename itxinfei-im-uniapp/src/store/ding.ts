@@ -3,14 +3,15 @@
  */
 import { reactive } from 'vue'
 import { DINGS_IN, DINGS_OUT, type DingItem } from '@/mock'
-import { dingApi } from '@/api'
+import { dingApi, USE_MOCK } from '@/api'
 
 function withIds(list: DingItem[], prefix: string): DingItem[] {
   return list.map((d, i) => ({ ...d, id: `${prefix}-${i + 1}` }))
 }
 
-export const dingsIn = reactive<DingItem[]>(withIds(DINGS_IN, 'in'))
-export const dingsOut = reactive<DingItem[]>(withIds(DINGS_OUT, 'out'))
+/* 真实模式初值为空，接口回来再填；mock 才用本地种子 */
+export const dingsIn = reactive<DingItem[]>(USE_MOCK ? withIds(DINGS_IN, 'in') : [])
+export const dingsOut = reactive<DingItem[]>(USE_MOCK ? withIds(DINGS_OUT, 'out') : [])
 
 let loading: Promise<void> | null = null
 

@@ -2,6 +2,8 @@
   <view class="xf-app" :class="{ 'xf-app--dark': isDark }">
     <XFeedback />
     <view class="status" />
+    <!-- 演示数据标识：仅 USE_MOCK 时出现 -->
+    <DemoBanner />
     <XNav title="个人资料">
       <template #right>
         <XIcon name="more" :size="20" color="var(--t-1)" />
@@ -66,8 +68,10 @@ import XAvatar from '@/components/XAvatar.vue'
 import { depts } from '@/store/org'
 import { me } from '@/store/me'
 import { sessions } from '@/store/im'
+import { USE_MOCK } from '@/api'
 
-const name = ref('张三')
+/* 无 name 参数时默认看自己；演示身份只在 USE_MOCK 下由 me 提供 */
+const name = ref(me.name)
 
 onLoad((q) => {
   if (q?.name) name.value = decodeURIComponent(q.name)
@@ -78,7 +82,14 @@ const member = computed(() => {
     const hit = d.members.find((m) => m.name === name.value)
     if (hit) return hit
   }
-  return { name: me.name, title: me.title, dept: me.dept, phone: '138****1024', avatar: me.avatar }
+  // 兜底资料里的手机号只来自演示数据，真实模式留空，避免假号码被当成本人信息
+  return {
+    name: me.name,
+    title: me.title,
+    dept: me.dept,
+    phone: USE_MOCK ? '138****1024' : '',
+    avatar: me.avatar,
+  }
 })
 
 const leader = computed(() => {
@@ -86,16 +97,17 @@ const leader = computed(() => {
   return d ? d.leader : '—'
 })
 
-const empNo = computed(
-  () => 'XF-10' + String(member.value.name.charCodeAt(0) % 99).padStart(2, '0'),
+/* 工号是演示数据里的派生字段，真实模式没有来源，留空而不是编一个 */
+const empNo = computed(() =>
+  USE_MOCK ? 'XF-10' + String(member.value.name.charCodeAt(0) % 99).padStart(2, '0') : '',
 )
 
 const fields = computed(() => [
-  { k: '手机', v: member.value.phone },
-  { k: '邮箱', v: `${empNo.value.toLowerCase()}@xinfei.com` },
+  { k: '手机', v: member.value.phone || '—' },
+  { k: '邮箱', v: USE_MOCK ? `${empNo.value.toLowerCase()}@xinfei.com` : '—' },
   { k: '部门', v: member.value.dept },
   { k: '职位', v: member.value.title },
-  { k: '工号', v: empNo.value },
+  { k: '工号', v: empNo.value || '—' },
   { k: '汇报给', v: leader.value },
 ])
 

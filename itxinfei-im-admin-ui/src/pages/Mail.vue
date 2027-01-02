@@ -10,7 +10,7 @@
     </header>
 
     <section class="stats">
-      <div v-for="s in mailStats" :key="s.label" class="mini" :class="`is-${s.tone}`">
+      <div v-for="s in stats" :key="s.label" class="mini" :class="`is-${s.tone}`">
         <span class="mini__ic"><XIcon :name="s.icon" :size="16" color="var(--xf-text-inverse)" /></span>
         <div class="mini__body">
           <span class="mini__label">{{ s.label }}</span>
@@ -205,8 +205,8 @@ import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
 import XDrawer from '@/components/XDrawer.vue'
 import { toast } from '@/components/toast'
-import { mails, mailStats } from '@/mock'
-import { mailApi } from '@/api'
+import { mails } from '@/mock'
+import { USE_MOCK, mailApi } from '@/api'
 
 const kw = ref('')
 const st = ref('all')
@@ -229,6 +229,22 @@ async function load() {
 }
 
 onMounted(load)
+
+/**
+ * 统计卡：一律按当前列表实时计算，真实模式不出现写死的假指标。
+ */
+const stats = computed(() => {
+  const total = list.value.length
+  const failedN = list.value.filter((m) => m.status === 'failed').length
+  const readN = list.value.filter((m) => m.status === 'read').length
+  const rate = total ? `${Math.round(((total - failedN) / total) * 1000) / 10}%` : '—'
+  return [
+    { label: '邮件总数', value: String(total), note: '与下方列表同口径', icon: 'mail', tone: 'brand' },
+    { label: '已读', value: String(readN), note: '用户已打开的邮件', icon: 'checkCircle', tone: 'success' },
+    { label: '送达率', value: rate, note: '按已入库记录计算', icon: 'activity', tone: 'warn' },
+    { label: '退信', value: String(failedN), note: '需检查收件地址', icon: 'alert', tone: 'danger' },
+  ]
+})
 
 const statusTabs = [
   { key: 'all', label: '全部' },
@@ -319,11 +335,14 @@ const recipients = computed(() => {
     .filter(Boolean)
   const names = raw.filter((s) => !ORG.test(s) && s.length <= 3)
   const out = names.slice(0, 5)
-  const pool = namePool(m.id)
-  let i = 0
-  while (out.length < Math.min(m.total, 5) && i < pool.length) {
-    if (!out.includes(pool[i])) out.push(pool[i])
-    i++
+  // 真实模式只展示邮件里真实写明的收件人，不用姓名池补齐
+  if (USE_MOCK) {
+    const pool = namePool(m.id)
+    let i = 0
+    while (out.length < Math.min(m.total, 5) && i < pool.length) {
+      if (!out.includes(pool[i])) out.push(pool[i])
+      i++
+    }
   }
   const shown = out.length
   const readN = Math.round((m.read / Math.max(1, m.total)) * shown)

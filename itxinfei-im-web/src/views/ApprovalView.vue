@@ -11,7 +11,10 @@ type Scope = 'pending' | 'mine' | 'done'
 
 const scope = ref<Scope>('pending')
 const keyword = ref('')
-const items = ref<ApprovalItem[]>([...APPROVAL_ITEMS])
+/** 审批列表：真实模式初值为空，接口回来再填充；只有演示模式才用本地种子 */
+const items = ref<ApprovalItem[]>(USE_MOCK ? [...APPROVAL_ITEMS] : [])
+const approvalsLoading = ref(false)
+const approvalsError = ref('')
 
 const SCOPES: { key: Scope; label: string; icon: 'checkCircle' | 'edit' | 'check' }[] = [
   { key: 'pending', label: '待我审批', icon: 'checkCircle' },
@@ -85,15 +88,22 @@ async function decide(result: 'approved' | 'rejected') {
   active.value = null
 }
 
-/* 真实后端模式：拉待办 / 我发起 / 已处理 */
-onMounted(async () => {
+/* 真实后端模式：拉待办 / 我发起 / 已处理。失败保持空态 + 提示，不回落演示数据 */
+async function loadPage(): Promise<void> {
   if (USE_MOCK) return
+  approvalsLoading.value = true
+  approvalsError.value = ''
   try {
     items.value = await approvalApi.list()
   } catch {
     items.value = []
+    approvalsError.value = '审批列表加载失败'
+  } finally {
+    approvalsLoading.value = false
   }
-})
+}
+
+onMounted(loadPage)
 
 /* 新建审批 */
 const createOpen = ref(false)
@@ -247,7 +257,9 @@ function amountText(i: ApprovalItem) {
           </span>
         </div>
 
-        <div v-if="!visible.length" class="empty">
+        <p v-if="approvalsLoading" class="list-empty">正在加载审批…</p>
+        <p v-else-if="approvalsError" class="list-empty">{{ approvalsError }}</p>
+        <div v-else-if="!visible.length" class="empty">
           <div class="empty-icon"><DIcon name="checkCircle" :size="28" /></div>
           <p>没有待处理的审批，先歇会儿</p>
         </div>
@@ -693,6 +705,15 @@ function amountText(i: ApprovalItem) {
   text-align: center;
   font-size: var(--dt-fs-sm);
   color: var(--dt-text-secondary);
+}
+
+/* 加载 / 错误提示：真实模式拉接口期间占位，不显示演示数据 */
+.list-empty {
+  margin: 0;
+  padding: var(--dt-space-5) 0;
+  font-size: var(--dt-fs-sm);
+  color: var(--dt-text-secondary);
+  text-align: center;
 }
 
 .empty-icon {

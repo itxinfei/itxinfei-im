@@ -10,8 +10,12 @@ import { USE_MOCK, mailApi } from '@/api'
 type Folder = 'inbox' | 'star' | 'sent' | 'draft' | 'trash'
 
 const folder = ref<Folder>('inbox')
-const mails = ref<MailItem[]>([...MAILS])
-const selectedId = ref<string>(MAILS[0].id)
+/** 邮件列表：真实模式初值为空，接口回来再填充；只有演示模式才用本地种子 */
+const mails = ref<MailItem[]>(USE_MOCK ? [...MAILS] : [])
+const mailsLoading = ref(false)
+const mailsError = ref('')
+/** 真实模式未加载完前不选中任何邮件，阅读区显示空态而不是第一封假邮件 */
+const selectedId = ref('')
 const keyword = ref('')
 
 const FOLDERS: { key: Folder; label: string; icon: 'mail' | 'star' | 'arrowUp' | 'edit' | 'close' }[] = [
@@ -159,9 +163,11 @@ function forwardMail(m: MailItem): void {
 
 const folderLabel = computed(() => FOLDERS.find((f) => f.key === folder.value)?.label ?? '收件箱')
 
-/* 真实后端模式：拉邮件列表并选中第一封 */
-onMounted(async () => {
+/** 真实后端模式：拉邮件列表并选中第一封。失败保持空态 + 提示，不回落演示数据 */
+async function loadPage(): Promise<void> {
   if (USE_MOCK) return
+  mailsLoading.value = true
+  mailsError.value = ''
   try {
     const list = await mailApi.page()
     mails.value = list
@@ -169,8 +175,13 @@ onMounted(async () => {
   } catch {
     mails.value = []
     selectedId.value = ''
+    mailsError.value = '邮件加载失败'
+  } finally {
+    mailsLoading.value = false
   }
-})
+}
+
+onMounted(loadPage)
 </script>
 
 <template>
@@ -252,7 +263,9 @@ onMounted(async () => {
           <span v-if="m.starred" class="star-mark"><DIcon name="star" :size="12" /></span>
         </button>
 
-        <div v-if="!list.length" class="empty">
+        <p v-if="mailsLoading" class="list-empty">正在加载邮件…</p>
+        <p v-else-if="mailsError" class="list-empty">{{ mailsError }}</p>
+        <div v-else-if="!list.length" class="empty">
           <div class="empty-icon"><DIcon name="mail" :size="26" /></div>
           <p>这个文件夹是空的</p>
         </div>
@@ -873,6 +886,15 @@ onMounted(async () => {
   gap: var(--dt-space-2);
   font-size: var(--dt-fs-sm);
   color: var(--dt-text-secondary);
+}
+
+/* 加载 / 错误提示：真实模式拉接口期间占位，不显示演示数据 */
+.list-empty {
+  margin: 0;
+  padding: var(--dt-space-5) 0;
+  font-size: var(--dt-fs-sm);
+  color: var(--dt-text-secondary);
+  text-align: center;
 }
 
 .empty {

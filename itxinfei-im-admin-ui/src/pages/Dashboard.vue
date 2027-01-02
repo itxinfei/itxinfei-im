@@ -13,12 +13,17 @@
       </div>
     </header>
 
-    <div v-if="overviewFailed" class="alert" role="alert">
+    <div v-if="overviewLoading" class="alert" role="status">
+      <p>正在加载概览…</p>
+    </div>
+
+    <div v-else-if="overviewFailed" class="alert" role="alert">
       <XIcon name="alert" :size="16" color="var(--c-danger)" />
-      <p>概览接口没取到数据，下面显示的是本地示例数值，不是实时统计。</p>
+      <p>概览接口没取到数据，无法展示统计；不会用示例数值代替。</p>
       <el-button plain size="small" @click="load">重试</el-button>
     </div>
 
+    <template v-if="overview">
     <section class="kpis">
       <StatCard
         v-for="k in overview.kpis"
@@ -46,7 +51,8 @@
             </li>
           </ul>
         </div>
-        <LineChart :labels="trend.labels" :series="trend.series" :height="252" />
+        <LineChart v-if="trend.series.length" :labels="trend.labels" :series="trend.series" :height="252" />
+        <p v-else class="muted">暂无趋势数据（后端未开放该口径）</p>
       </div>
 
       <div class="card card--pad">
@@ -56,8 +62,9 @@
             <span class="card__sub">当前活跃会话分布</span>
           </div>
         </div>
-        <DonutChart :segments="overview.convTypes" />
-        <div class="hint">
+        <DonutChart v-if="overview.convTypes.length" :segments="overview.convTypes" />
+        <p v-else class="muted">暂无会话构成数据（后端未开放该口径）</p>
+        <div v-if="overview.convTypes.length" class="hint">
           <XIcon name="sparkle" :size="15" color="var(--c-brand)" />
           <span>外部群 138 个，占总会话的 7%；机器人会话 79 个，占 4%。</span>
         </div>
@@ -116,7 +123,8 @@
               <span class="card__sub">近 1 小时采样</span>
             </div>
           </div>
-          <ul class="health">
+          <p v-if="!overview.health.length" class="muted">暂无服务健康度数据（后端未开放该口径）</p>
+          <ul v-if="overview.health.length" class="health">
             <li v-for="h in overview.health" :key="h.label">
               <div class="health__row">
                 <span class="health__label">{{ h.label }}</span>
@@ -135,7 +143,8 @@
             </div>
             <router-link to="/online" class="link">在线列表</router-link>
           </div>
-          <ul class="peers">
+          <p v-if="!overview.online.length" class="muted">暂无在线用户数据</p>
+          <ul v-if="overview.online.length" class="peers">
             <li v-for="p in overview.online" :key="p.name">
               <XAvatar :name="p.name" :size="34" />
               <div class="peers__meta">
@@ -151,6 +160,7 @@
         </div>
       </div>
     </section>
+    </template>
   </div>
 </template>
 
@@ -164,35 +174,55 @@ import StatCard from '@/components/StatCard.vue'
 import LineChart from '@/components/LineChart.vue'
 import DonutChart from '@/components/DonutChart.vue'
 import { overview as overviewSeed } from '@/mock'
+
+/** 真实模式的概览形状：trendByRange 允许空对象（后端未开放该口径），缺失区块一律空态 */
+type LiveOverview = Omit<typeof overviewSeed, 'trendByRange'> & {
+  trendByRange?: Partial<Record<string, typeof overviewSeed.trend>>
+}
 import { dashboardApi } from '@/api'
 import { toast } from '@/components/toast'
 import { exportCsv } from '@/components/download'
 
-/** 先用本地数据渲染，接口回来再覆盖，避免首屏空白；取不到时明确告诉用户这是示例值 */
-const overview = ref(overviewSeed)
+/**
+ * 真实模式初值为 null：接口回来才渲染，取不到就进错误态，不拿示例数值冒充实时统计。
+ * mock 模式由接口层直接返回本地数据（顶部有「演示数据」横幅）。
+ */
+const overview = ref<LiveOverview | null>(null)
+const overviewLoading = ref(false)
 const overviewFailed = ref(false)
 
 async function load() {
+  overviewLoading.value = true
+  overviewFailed.value = false
   try {
     const raw = (await dashboardApi.overview()) as typeof overviewSeed & Record<string, unknown>
-    /* mock 与真实两种返回形状：mock 带 kpis/trend；真实只有 5 个数字，按名字覆盖 KPI 值 */
     if (raw && Array.isArray((raw as { kpis?: unknown[] }).kpis)) {
       overview.value = raw
     } else if (raw) {
+      /* 真实后端只给总量数字：能对的 KPI 用真实值，没口径的写「—」，其余区块一律空态 */
+      const num = (v: unknown) => Number(v ?? 0).toLocaleString()
       overview.value = {
         ...overviewSeed,
+        greeting: '',
         kpis: [
-          { ...overviewSeed.kpis[0], value: Number(raw.totalUsers ?? 0).toLocaleString() },
-          { ...overviewSeed.kpis[1], value: Number(raw.todayMessages ?? 0).toLocaleString() },
-          { ...overviewSeed.kpis[2] },
-          { ...overviewSeed.kpis[3], value: Number(raw.totalGroups ?? 0).toLocaleString() },
+          { ...overviewSeed.kpis[0], value: num(raw.activeUsers), delta: '暂无环比口径' },
+          { ...overviewSeed.kpis[1], value: num(raw.todayMessages), delta: '暂无环比口径' },
+          { ...overviewSeed.kpis[2], value: '—', delta: '暂无口径' },
+          { ...overviewSeed.kpis[3], value: '—', delta: '暂无口径' },
         ],
+        trend: { labels: [], series: [] },
+        trendByRange: {},
+        convTypes: [],
+        dings: [],
+        health: [],
+        online: [],
       }
     }
-    overviewFailed.value = false
   } catch {
-    /* 取不到就置错误态：本地示例只是占位，不能让人误以为是真的 */
+    overview.value = null
     overviewFailed.value = true
+  } finally {
+    overviewLoading.value = false
   }
 }
 
@@ -205,9 +235,11 @@ useFilterQuery({ range }, { defaults: { range: '近 7 天' } })
 
 /** 切范围就换一组数据，不是只换按钮高亮 */
 const trend = computed(() => {
-  /* 真实后端只返回总量指标，没有 trendByRange，这里必须兜底，否则整页崩 */
-  const map = (overview.value.trendByRange ?? {}) as Record<string, typeof overviewSeed.trend>
-  return map[range.value] ?? overview.value.trend ?? overviewSeed.trend
+  /* 真实后端没有 trendByRange，缺数据就是空数组，图表走空态，不用假趋势填充 */
+  const o = overview.value
+  if (!o) return { labels: [] as string[], series: [] as typeof overviewSeed.trend.series }
+  const map = (o.trendByRange ?? {}) as Record<string, typeof overviewSeed.trend>
+  return map[range.value] ?? o.trend
 })
 
 /** 导出当前时间范围的关键指标，给周会用 */
@@ -215,7 +247,7 @@ function exportDaily() {
   exportCsv(
     `工作台日报-${range.value}.csv`,
     ['指标', '数值', '环比', '说明'],
-    overview.value.kpis.map((k) => [k.title, k.value, k.delta, k.note]),
+    (overview.value?.kpis ?? []).map((k) => [k.title, k.value, k.delta, k.note]),
   )
   toast(`${range.value}的日报已导出`, 'success')
 }
@@ -223,7 +255,7 @@ function exportDaily() {
 async function refresh() {
   await load()
   const at = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
-  toast(overviewFailed.value ? '刷新失败，仍显示上一次的数据' : `数据已刷新 · ${at}`, overviewFailed.value ? 'warn' : 'success')
+  toast(overviewFailed.value ? '刷新失败，概览未加载' : `数据已刷新 · ${at}`, overviewFailed.value ? 'warn' : 'success')
 }
 
 function statusText(s: string) {

@@ -146,7 +146,8 @@
             <h4>近 7 日消息量</h4>
             <span class="blk__sub">按自然日</span>
           </div>
-          <LineChart :labels="WEEK" :series="convSeries" :height="132" />
+          <LineChart v-if="convSeries.length" :labels="WEEK" :series="convSeries" :height="132" />
+          <p v-else class="muted blk__empty">逐日消息量接口未开放，暂无趋势图</p>
         </section>
 
         <section class="blk">
@@ -163,6 +164,7 @@
                 :class="`tag--${m.role === '群主' ? 'brand' : m.role === '管理员' ? 'violet' : 'neutral'}`"
               >{{ m.role }}</span>
             </li>
+            <li v-if="!members.length" class="mem__empty">成员名单接口未开放，暂无法显示</li>
           </ul>
           <p v-if="cur.members > 6" class="mem__more">另有 {{ cur.members - 6 }} 位成员未显示</p>
         </section>
@@ -228,7 +230,7 @@ import { toast } from '@/components/toast'
 import { cssToken } from '@/components/cssToken'
 import { downloadText, exportCsv } from '@/components/download'
 import { conversations } from '@/mock'
-import { conversationApi } from '@/api'
+import { USE_MOCK, conversationApi } from '@/api'
 
 const router = useRouter()
 
@@ -408,9 +410,10 @@ function openDrawer(c: { id: string }) {
 
 const NAMES = ['张启明', '李雯', '王琳', '陈亦然', '孙皓', '周瑾', '何雨', '郭启']
 
+/** 成员名单：真实后端未开放该接口，真实模式返回空数组，不拿姓名池编造成员 */
 const members = computed(() => {
   const c = cur.value
-  if (!c) return []
+  if (!c || !USE_MOCK) return []
   const seed = Number(c.id.slice(-2)) % NAMES.length
   const n = Math.min(c.members, 6)
   return Array.from({ length: n }, (_, i) => ({
@@ -421,9 +424,10 @@ const members = computed(() => {
 
 const WEEK = ['11-16', '11-17', '11-18', '11-19', '11-20', '11-21', '11-22']
 
+/** 近 7 日消息量：后端无逐日统计接口，真实模式返回空数组，不再按总量编造曲线 */
 const convSeries = computed(() => {
   const c = cur.value
-  if (!c) return []
+  if (!c || !USE_MOCK) return []
   const seed = Number(c.id.slice(-2)) % 7
   const values = Array.from({ length: 7 }, (_, i) => {
     const factor = 0.78 + ((i * 5 + seed) % 10) / 22
@@ -894,6 +898,14 @@ input[type='checkbox'] {
   color: var(--t-4);
 }
 
+/* 接口未开放时的空态说明：不编造数据 */
+.blk__empty {
+  margin: 0;
+  padding: var(--sp-2) 0;
+  font-size: var(--fs-2);
+  color: var(--t-3);
+}
+
 .mem {
   display: flex;
   flex-direction: column;
@@ -923,6 +935,11 @@ input[type='checkbox'] {
   margin-top: 8px;
   font-size: var(--fs-1);
   color: var(--t-4);
+}
+
+.mem__empty {
+  color: var(--t-3);
+  font-size: var(--fs-2);
 }
 .w-type { width: 100px; }
 .w-num { width: 92px; }

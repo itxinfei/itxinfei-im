@@ -123,6 +123,9 @@
         </div>
       </header>
 
+      <!-- 演示数据标识：只有 USE_MOCK 时出现，避免假数据被当成真数据 -->
+      <DemoBanner />
+
       <router-view />
     </main>
   </div>
@@ -133,6 +136,7 @@ import { reactive, ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import XIcon from '@/components/XIcon.vue'
 import XAvatar from '@/components/XAvatar.vue'
+import DemoBanner from '@/components/DemoBanner.vue'
 import { toast } from '@/components/toast'
 import { userApi, groupApi, fileApi, conversationApi } from '@/api'
 

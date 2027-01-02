@@ -11,7 +11,7 @@
     </header>
 
     <section class="stats">
-      <div v-for="s in groupStats" :key="s.label" class="mini" :class="`is-${s.tone}`">
+      <div v-for="s in stats" :key="s.label" class="mini" :class="`is-${s.tone}`">
         <span class="mini__ic"><XIcon :name="s.icon" :size="16" color="var(--xf-text-inverse)" /></span>
         <div class="mini__body">
           <span class="mini__label">{{ s.label }}</span>
@@ -352,8 +352,8 @@ import XDrawer from '@/components/XDrawer.vue'
 import XDialog from '@/components/XDialog.vue'
 import { toast } from '@/components/toast'
 import { exportCsv } from '@/components/download'
-import { groups, groupStats, announcements } from '@/mock'
-import { groupApi, userApi } from '@/api'
+import { groups, announcements } from '@/mock'
+import { USE_MOCK, groupApi, userApi } from '@/api'
 
 const kw = ref('')
 const type = ref('all')
@@ -377,6 +377,34 @@ async function load() {
 }
 
 onMounted(load)
+
+/**
+ * 统计卡：一律按当前列表实时计算，真实模式不出现写死的假指标。
+ */
+const stats = computed(() => [
+  { label: '群总数', value: String(list.value.length), note: '与下方列表同口径', icon: 'users', tone: 'brand' },
+  {
+    label: '全员群',
+    value: String(list.value.filter((g) => g.type === 'all').length),
+    note: '面向全公司的群',
+    icon: 'chat',
+    tone: 'success',
+  },
+  {
+    label: '公告总数',
+    value: String(list.value.reduce((n, g) => n + (g.announcements || 0), 0)),
+    note: '含已撤回公告',
+    icon: 'bell',
+    tone: 'warn',
+  },
+  {
+    label: '禁言中',
+    value: String(list.value.filter((g) => g.policy !== '未禁言').length),
+    note: '含全员禁言与仅管理员',
+    icon: 'lock',
+    tone: 'danger',
+  },
+])
 
 const typeTabs = [
   { key: 'all', label: '全部' },
@@ -441,32 +469,19 @@ function open(g: { id: string }) {
   drawer.value = true
 }
 
-/** 公告本地副本：发布后插到最前面；接后端时改为提交成功后回拉 */
+/**
+ * 公告本地副本：发布后插到最前面；接后端时改为提交成功后回拉。
+ * 真实模式不预置任何演示公告，空群就是空态，不拿占位公告冒充。
+ */
 const annsLocal = ref<Record<string, { title: string; by: string; at: string; read: number; total: number }[]>>(
-  Object.fromEntries(Object.entries(announcements).map(([k, v]) => [k, v.map((a) => ({ ...a }))])),
+  USE_MOCK ? Object.fromEntries(Object.entries(announcements).map(([k, v]) => [k, v.map((a) => ({ ...a }))])) : {},
 )
 
 const curAnns = computed(() => {
   const g = cur.value
   if (!g) return []
-  return annsLocal.value[g.id] ?? (g.announcements > 0 ? PLACEHOLDER_ANNS(g.announcements) : [])
+  return annsLocal.value[g.id] ?? []
 })
-
-function PLACEHOLDER_ANNS(n: number) {
-  const pool = [
-    '本周工作重点与排期确认',
-    '系统例行维护通知',
-    '本月绩效自评提交提醒',
-    '新版操作规范已发布',
-  ]
-  return pool.slice(0, Math.min(n, 4)).map((title, i) => ({
-    title,
-    by: '管理员',
-    at: `11-1${8 + i} 09:30`,
-    read: 12 + i * 3,
-    total: 24,
-  }))
-}
 
 function readColor(r: number) {
   return r >= 0.9 ? 'var(--c-success)' : r >= 0.6 ? 'var(--c-brand)' : 'var(--c-warn)'
@@ -524,7 +539,7 @@ async function createGroup() {
   try {
     const created = (await groupApi.create({
       name: n,
-      owner: '张启明',
+      owner: '管理员',
       members: gf.members,
       type: gf.type,
       policy: gf.muted ? '全员禁言' : '未禁言',
@@ -572,7 +587,11 @@ async function publish() {
   }
   try {
     const { notified } = await groupApi.announce({ groupId: g.id, title: t, content: b })
-    annsLocal.value[g.id] = [{ title: t, by: '张启明', at: '刚刚', read: 0, total: g.members }, ...curAnns.value.map((a) => ({ ...a }))]
+    // 作者写「管理员」而不是某个具体人名：真实模式下没有可靠来源，宁可不署名也不伪造身份
+    annsLocal.value[g.id] = [
+      { title: t, by: '管理员', at: '刚刚', read: 0, total: g.members },
+      ...curAnns.value.map((a) => ({ ...a })),
+    ]
     g.announcements += 1
     pubDrawer.value = false
     toast(pubDing.value ? `公告已发布，DING 已推给 ${notified} 位成员` : '公告已发布', 'success')

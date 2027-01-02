@@ -7,7 +7,7 @@ import DModal from '@/components/base/DModal.vue'
 import { APPROVALS, ATTENDANCE, RECENTS, TODOS, WORKBENCH_ENTRIES } from '@/mock/workbench'
 import type { WorkbenchEntry, TodoItem } from '@/mock/workbench'
 import { USE_MOCK, attendanceApi, workbenchApi } from '@/api'
-import type { WorkbenchLayout } from '@/api'
+import type { WorkbenchLayout, WorkbenchPage } from '@/api'
 import type { AttendanceStats, AttendanceToday } from '@/api/types'
 import { TODAY } from '@/mock'
 
@@ -164,16 +164,21 @@ async function resetLayout(): Promise<void> {
   }
 }
 
-/** 真实模式的数据：加载后整体替换，mock 保持常量 */
-const page = ref({
-  meName: '心飞',
-  dept: USE_MOCK ? '心飞科技 · 产品设计部' : '心飞科技',
+/**
+ * 真实模式初值为空 + 加载态，接口回来整体替换；取不到就报错误态，不拿本地示例兜底。
+ * mock 模式才用常量，演示时顶部有「演示数据」横幅。
+ */
+const page = ref<WorkbenchPage>({
+  meName: '我',
+  dept: '',
   stats: { todayMessages: 0, unread: 0, todoCount: 0, approvalCount: 0, conversations: 0, ding: 0, online: false },
-  todos: TODOS,
-  approvals: APPROVALS,
-  recents: RECENTS,
-  entries: WORKBENCH_ENTRIES,
+  todos: USE_MOCK ? [...TODOS] : [],
+  approvals: USE_MOCK ? [...APPROVALS] : [],
+  recents: USE_MOCK ? [...RECENTS] : [],
+  entries: USE_MOCK ? [...WORKBENCH_ENTRIES] : [],
 })
+const pageLoading = ref(false)
+const pageError = ref('')
 
 const greeting = computed(() => {
   const h = new Date().getHours()
@@ -329,26 +334,35 @@ async function completeTodo(t: TodoItem): Promise<void> {
   }
 }
 
-/** 真实模式：概览 + 待办 + 待审 + 最近文档 + 应用 + 考勤 */
-onMounted(async () => {
-  const layoutReq = workbenchApi.layout().catch(() => null)
+/** 真实模式：概览 + 待办 + 待审 + 最近文档 + 应用 + 考勤；失败进错误态，不用假数据充数 */
+async function loadPage(): Promise<void> {
   if (USE_MOCK) {
-    const saved = await layoutReq
+    const saved = await workbenchApi.layout().catch(() => null)
     if (saved) layout.value = saved
     return
   }
+  pageLoading.value = true
+  pageError.value = ''
   const now = new Date()
-  const [pageData, today, stats, saved] = await Promise.all([
-    workbenchApi.page().catch(() => null),
-    attendanceApi.today().catch(() => null),
-    attendanceApi.stats(now.getFullYear(), now.getMonth() + 1).catch(() => null),
-    layoutReq,
-  ])
-  if (pageData) page.value = pageData
-  if (today) att.value = today
-  if (stats) attStats.value = stats
-  if (saved) layout.value = saved
-})
+  try {
+    const [pageData, today, stats, saved] = await Promise.all([
+      workbenchApi.page(),
+      attendanceApi.today().catch(() => null),
+      attendanceApi.stats(now.getFullYear(), now.getMonth() + 1).catch(() => null),
+      workbenchApi.layout().catch(() => null),
+    ])
+    page.value = pageData
+    if (today) att.value = today
+    if (stats) attStats.value = stats
+    if (saved) layout.value = saved
+  } catch {
+    pageError.value = '工作台数据加载失败'
+  } finally {
+    pageLoading.value = false
+  }
+}
+
+onMounted(loadPage)
 </script>
 
 <template>
@@ -372,6 +386,11 @@ onMounted(async () => {
 
     <div class="wb-body">
       <div class="wb-inner">
+        <p v-if="pageLoading" class="list-empty">正在加载工作台…</p>
+        <p v-else-if="pageError" class="list-empty">
+          {{ pageError }}，<button class="head-link" type="button" @click="loadPage">重试</button>
+        </p>
+
         <!-- 考勤卡 -->
         <section class="att-card" aria-label="考勤打卡">
           <div class="att-left">

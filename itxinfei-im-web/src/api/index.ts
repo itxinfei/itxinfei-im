@@ -1,8 +1,8 @@
 /**
  * 桌面端接口层
  *
- * 默认 mock：页面当前直接读 @/mock 常量展示，接口层提供同形状返回值；
- * 把 VITE_USE_MOCK 设为 'false' 即切真实后端。
+ * 默认真实后端；页面初值不许再直接读 @/mock 常量（那是演示数据），统一走本层方法 + 加载态。
+ * 要演示假数据才把 VITE_USE_MOCK 设为 'true'，此时全局出现「演示数据」横幅。
  *
  * 路径约定：IM 接口自带 /api 前缀（/api/im/*），若依原生接口无前缀（/login、/getInfo）。
  */
@@ -49,6 +49,12 @@ import type { IconName } from '@/components/base/icons'
 
 /** 默认走真实后端；只有显式写 VITE_USE_MOCK=true 才用本地 mock 数据演示 */
 export const USE_MOCK = (import.meta.env.VITE_USE_MOCK ?? 'false') === 'true'
+
+/**
+ * 当前登录用户 id：由 authApi.profile 回写，供消息归属判定。
+ * 真实模式只认这个值，不再拿 mock 账号当「我」。
+ */
+let currentUserId = ''
 
 function wait(ms = 120): Promise<void> {
   return new Promise((r) => setTimeout(() => r(), ms))
@@ -135,9 +141,10 @@ export function mapMessage(raw: RawMessage): ChatMessage {
       : type.includes('system')
         ? 'system'
         : 'text'
+  /* isSelf 缺失时按真实登录用户 id 判定；取不到登录 id 就当作他人消息，不回落到 mock 账号 */
   const self =
     raw.isSelf === undefined || raw.isSelf === null
-      ? String(raw.senderId ?? '') === String(me.account ?? '')
+      ? Boolean(currentUserId) && String(raw.senderId ?? '') === currentUserId
       : Boolean(raw.isSelf)
   const fileSize =
     raw.fileSize === undefined || raw.fileSize === null
@@ -224,10 +231,12 @@ export const authApi = {
   async profile(): Promise<UserProfile> {
     if (USE_MOCK) {
       await wait()
+      currentUserId = me.account
       return { userId: me.account, name: me.name, dept: me.role, avatar: me.avatar }
     }
     const raw = await http.get<{ user?: RawUser } & RawUser>('/getInfo')
     const u = raw.user ?? raw
+    currentUserId = String(u.userId ?? '')
     return {
       userId: String(u.userId ?? ''),
       name: u.nickName ?? u.userName ?? '',
@@ -832,7 +841,8 @@ export const contactApi = {
       }
     }
 
-    return { departments, groups: MY_GROUPS }
+    // 「我的群」没有真实接口（/group/list 是好友分组名，不是群），宁可空着也不拿演示群组冒充
+    return { departments, groups: [] }
   },
 
   async deptTree(): Promise<RawDeptNode[]> {
@@ -873,8 +883,9 @@ export const contactApi = {
     return findPerson(name)
   },
 
+  /** 「我的群」暂无真实接口：真实模式返回空数组，演示模式才用本地群组 */
   myGroups() {
-    return MY_GROUPS
+    return USE_MOCK ? MY_GROUPS : []
   },
 }
 

@@ -2,6 +2,8 @@
   <view class="xf-app" :class="{ 'xf-app--dark': isDark }">
     <XFeedback />
     <view class="status" />
+    <!-- 演示数据标识：仅 USE_MOCK 时出现 -->
+    <DemoBanner />
     <XNav title="通知">
       <template #right>
         <view class="allbtn" :class="{ 'allbtn--off': !unreadCount }" @tap="doReadAll">

@@ -4,9 +4,10 @@
  */
 import { computed, reactive } from 'vue'
 import { NOTICES, type Notice } from '@/mock'
-import { noticeApi } from '@/api'
+import { noticeApi, USE_MOCK } from '@/api'
 
-export const notices = reactive<Notice[]>(NOTICES.map((n) => ({ ...n })))
+/* 真实模式初值为空，接口回来再填；mock 才用本地种子 */
+export const notices = reactive<Notice[]>(USE_MOCK ? NOTICES.map((n) => ({ ...n })) : [])
 
 export const unreadCount = computed(() => notices.filter((n) => !n.read).length)
 

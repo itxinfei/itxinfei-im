@@ -2,6 +2,8 @@
   <view class="xf-app" :class="{ 'xf-app--dark': isDark }">
     <XFeedback />
     <view class="status" />
+    <!-- 演示数据标识：仅 USE_MOCK 时出现 -->
+    <DemoBanner />
     <XNav title="账号与安全" />
 
     <scroll-view scroll-y class="body" :show-scrollbar="false">
@@ -9,12 +11,12 @@
       <view class="card">
         <view class="row" @tap="editPhone">
           <text class="row__label">手机号</text>
-          <text class="row__value">{{ phone }}</text>
+          <text class="row__value">{{ phone || '—' }}</text>
           <XIcon name="chevronRight" :size="14" color="var(--t-4)" />
         </view>
         <view class="row" @tap="editMail">
           <text class="row__label">企业邮箱</text>
-          <text class="row__value">{{ mail }}</text>
+          <text class="row__value">{{ mail || '—' }}</text>
           <XIcon name="chevronRight" :size="14" color="var(--t-4)" />
         </view>
         <view class="row" @tap="editPwd">
@@ -28,7 +30,7 @@
       <view class="card">
         <view class="row" @tap="showDevices">
           <text class="row__label">登录设备管理</text>
-          <text class="row__value">{{ devices }} 台</text>
+          <text class="row__value">{{ devices ? devices + ' 台' : '—' }}</text>
           <XIcon name="chevronRight" :size="14" color="var(--t-4)" />
         </view>
         <view class="row">
@@ -56,15 +58,18 @@
 <script setup lang="ts">
 import XFeedback from '@/components/XFeedback.vue'
 import { showToast, showModal } from '@/ui/feedback'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { isDark } from '@/store/theme'
+import { me } from '@/store/me'
+import { USE_MOCK } from '@/api'
 import XNav from '@/components/XNav.vue'
 import XIcon from '@/components/XIcon.vue'
 import XSwitch from '@/components/XSwitch.vue'
 
-const phone = ref('138****6688')
-const mail = ref('arch@itxinfei-im.cn')
-const devices = ref(3)
+/* 手机号与设备数只有演示数据可显示，真实模式无接口就留空 */
+const phone = ref(USE_MOCK ? '138****6688' : '')
+const mail = computed(() => (USE_MOCK ? 'arch@itxinfei-im.cn' : me.account || ''))
+const devices = ref(USE_MOCK ? 3 : 0)
 const lock = ref(false)
 
 function editPhone() {

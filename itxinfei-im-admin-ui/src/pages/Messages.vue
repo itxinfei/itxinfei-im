@@ -145,6 +145,7 @@
                 <div class="bub__txt">{{ m.text }}</div>
               </div>
             </li>
+            <li v-if="!ctx.length" class="bub__empty">后端未开放上下文接口，暂无回溯记录</li>
           </ul>
         </section>
 
@@ -184,7 +185,7 @@ import XAvatar from '@/components/XAvatar.vue'
 import XDrawer from '@/components/XDrawer.vue'
 import { toast } from '@/components/toast'
 import { downloadText } from '@/components/download'
-import { messageApi, type MessageRow } from '@/api'
+import { USE_MOCK, messageApi, type MessageRow } from '@/api'
 import { useTable } from '@/composables/useTable'
 import { useSelection } from '@/composables/useSelection'
 import XCheck from '@/components/XCheck.vue'
@@ -313,7 +314,12 @@ function open(m: { id: string }) {
 
 const PEERS = ['李雯', '王琳', '陈亦然', '孙皓', '何雨', '周瑾', '赵敏']
 
+/**
+ * 上下文回溯：后端暂无「同会话前后各 N 条」接口。
+ * 真实模式返回空数组 + 空态，不编造对话内容。
+ */
 const ctx = computed(() => {
+  if (!USE_MOCK) return []
   const m = cur.value
   if (!m) return []
   const peer = PEERS.find((n) => n !== m.from) ?? '李雯'
@@ -727,6 +733,12 @@ tr {
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+/* 接口未开放时的空态说明 */
+.bub__empty {
+  color: var(--t-3);
+  font-size: var(--fs-2);
 }
 
 .bub__row {

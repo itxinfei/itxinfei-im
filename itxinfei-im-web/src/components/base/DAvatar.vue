@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { USE_MOCK } from '@/api'
 import { demoAvatar } from '@/mock/demoAvatars'
 
 const props = withDefaults(
@@ -27,9 +28,8 @@ const props = withDefaults(
   { size: 'md', square: false, online: false, ring: false, selected: false },
 )
 
-const demoOn = (import.meta.env.VITE_USE_MOCK ?? 'false') === 'true'
-
-const demo = computed(() => (demoOn ? demoAvatar(props.name) : null))
+/* 演示头像只在 mock 模式出现；开关统一取接口层的 USE_MOCK，不在组件里再读 env */
+const demo = computed(() => (USE_MOCK ? demoAvatar(props.name) : null))
 const actualSrc = computed(() => props.src || demo.value?.src || '')
 const actualFaces = computed(() => (props.faces?.length ? props.faces : demo.value?.faces) ?? [])
 const actualIcon = computed(() => props.icon || demo.value?.icon)

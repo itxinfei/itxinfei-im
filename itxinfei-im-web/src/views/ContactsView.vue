@@ -13,9 +13,14 @@ type GroupCard = (typeof MY_GROUPS)[number]
 const tab = ref<Tab>('org')
 const keyword = ref('')
 
-/** 部门树 / 群组 / 全员：mock 用常量初始化，真实模式加载后整体替换 */
-const depts = ref<Department[]>([...DEPARTMENTS])
-const groups = ref<GroupCard[]>([...MY_GROUPS])
+/**
+ * 部门树 / 群组 / 全员：真实模式初值为空，接口回来再整体填充；
+ * 只有演示模式（VITE_USE_MOCK=true）才用本地常量当首屏数据。
+ */
+const depts = ref<Department[]>(USE_MOCK ? [...DEPARTMENTS] : [])
+const groups = ref<GroupCard[]>(USE_MOCK ? [...MY_GROUPS] : [])
+const contactsLoading = ref(false)
+const contactsError = ref('')
 const allPeople = computed<Person[]>(() => depts.value.flatMap((d) => d.people))
 
 /** 公司人数：mock 用常量，真实模式按去重后的人员计 */
@@ -25,7 +30,8 @@ const companyTotal = computed(() =>
 
 /** 当前查看的部门：决定中间列表与标题口径 */
 const ALL_DEPT = '全部成员'
-const activeDept = ref(DEPARTMENTS[0].name)
+/** 真实模式未选中部门前，先停在「全部成员」，加载完成后 onMounted 再切到第一个部门 */
+const activeDept = ref(USE_MOCK ? DEPARTMENTS[0].name : ALL_DEPT)
 
 const department = computed(() => depts.value.find((d) => d.name === activeDept.value))
 
@@ -34,10 +40,27 @@ function setDept(name: string) {
   activeDept.value = name
   const pool = name === ALL_DEPT ? allPeople.value : depts.value.find((x) => x.name === name)?.people
   const first = pool?.[0]
-  if (first && !pool?.some((p) => p.id === selected.value.id)) selected.value = first
+  if (first && !pool?.some((p) => p.id === selected.value?.id)) selected.value = first
 }
 
-const selected = ref<Person>(DEPARTMENTS[0].people[0])
+/**
+ * 右侧资料卡的当前选中人员。真实模式无数据时是空对象占位（id 为空串），
+ * 由 hasSelected 控制不渲染——宁可空着也不放一个假人。
+ */
+const EMPTY_PERSON: Person = {
+  name: '',
+  title: '',
+  dept: '',
+  id: '',
+  email: '',
+  phone: '',
+  station: '',
+  reportsTo: '',
+  online: false,
+  avatar: '',
+}
+const selected = ref<Person>(USE_MOCK ? DEPARTMENTS[0].people[0] : { ...EMPTY_PERSON })
+const hasSelected = computed(() => Boolean(selected.value.id))
 
 function selectPerson(p: Person) {
   selected.value = p
@@ -81,9 +104,20 @@ function selectGroup(g: GroupCard) {
 const router = useRouter()
 const uiStore = useUiStore()
 
-function enterGroup(name: string) {
-  const s = sessions.find((x) => x.name === name)
-  if (s) uiStore.setActiveSession(s.id)
+/** 进群：演示模式用本地会话；真实模式按群名在真实会话列表里找，找不到就只跳页不编造 id */
+async function enterGroup(name: string) {
+  if (USE_MOCK) {
+    const s = sessions.find((x) => x.name === name)
+    if (s) uiStore.setActiveSession(s.id)
+  } else {
+    try {
+      const list = await chatApi.conversations()
+      const hit = list.find((x) => x.group && x.name === name)
+      if (hit) uiStore.setActiveSession(hit.id)
+    } catch (e) {
+      console.warn('[contacts] 查找群会话失败', e)
+    }
+  }
   router.push('/chat')
 }
 
@@ -136,9 +170,11 @@ const visibleDepts = computed(() => {
   return depts.value.filter((d) => hit.has(d.name) || d.name.toLowerCase().includes(k))
 })
 
-/** 真实后端模式：拉部门树 + 各部门成员 + 我的群组 */
-onMounted(async () => {
+/** 真实后端模式：拉部门树 + 各部门成员 + 我的群组。失败保持空态，不回落演示数据 */
+async function loadPage(): Promise<void> {
   if (USE_MOCK) return
+  contactsLoading.value = true
+  contactsError.value = ''
   try {
     const page = await contactApi.page()
     depts.value = page.departments
@@ -153,8 +189,13 @@ onMounted(async () => {
   } catch {
     depts.value = []
     groups.value = []
+    contactsError.value = '通讯录加载失败'
+  } finally {
+    contactsLoading.value = false
   }
-})
+}
+
+onMounted(loadPage)
 </script>
 
 <template>
@@ -338,12 +379,19 @@ onMounted(async () => {
             <div class="empty-icon"><DIcon name="search" :size="28" /></div>
             <p>没有匹配 “{{ keyword }}” 的成员</p>
           </div>
+
+          <p v-if="contactsLoading" class="list-empty">正在加载通讯录…</p>
+          <p v-else-if="contactsError" class="list-empty">{{ contactsError }}</p>
+          <div v-else-if="!listPeople.length && !keyword" class="empty">
+            <div class="empty-icon"><DIcon name="users" :size="28" /></div>
+            <p>暂无成员数据</p>
+          </div>
         </div>
       </div>
     </main>
 
-    <!-- 详情（只在组织架构 tab 出现；群组 tab 右侧是群详情） -->
-    <aside v-if="tab === 'org'" class="detail">
+    <!-- 详情（只在组织架构 tab 且已选中人员时出现；群组 tab 右侧是群详情） -->
+    <aside v-if="tab === 'org' && hasSelected" class="detail">
       <div class="profile">
         <DAvatar :name="selected.name" :src="selected.avatar" size="xl" :online="selected.online" />
         <div class="profile-name">{{ selected.name }}</div>
@@ -384,12 +432,15 @@ onMounted(async () => {
           </span>
           <DIcon class="sb-arrow" name="chevronRight" :size="14" />
         </button>
-        <div class="sb-title">共同群组</div>
-        <div class="sb-groups">
-          <span class="sb-chip">产品需求评审群</span>
-          <span class="sb-chip">技术架构组</span>
-          <span class="sb-chip">全员大群</span>
-        </div>
+        <!-- 共同群组没有真实接口，只在演示模式出现，避免假群名混进真实资料卡 -->
+        <template v-if="USE_MOCK">
+          <div class="sb-title">共同群组</div>
+          <div class="sb-groups">
+            <span class="sb-chip">产品需求评审群</span>
+            <span class="sb-chip">技术架构组</span>
+            <span class="sb-chip">全员大群</span>
+          </div>
+        </template>
       </section>
     </aside>
     <div v-if="notice" class="contacts-notice" role="status">{{ notice }}</div>
@@ -803,6 +854,15 @@ onMounted(async () => {
   text-align: center;
   color: var(--dt-text-secondary);
   font-size: var(--dt-fs-sm);
+}
+
+/* 加载 / 错误提示：真实模式拉接口期间占位，不显示演示数据 */
+.list-empty {
+  margin: 0;
+  padding: var(--dt-space-5) 0;
+  font-size: var(--dt-fs-sm);
+  color: var(--dt-text-secondary);
+  text-align: center;
 }
 
 .empty-icon {

@@ -47,7 +47,9 @@
             <span class="trow__n">{{ r.node.name }}</span>
             <span class="trow__c mono">{{ r.node.staff }}</span>
           </li>
-          <li v-if="!flat.length" class="trow trow--empty">没有匹配的部门</li>
+          <li v-if="treeLoading" class="trow trow--empty">正在加载部门结构…</li>
+          <li v-else-if="treeFailed" class="trow trow--empty">部门结构加载失败</li>
+          <li v-else-if="!flat.length" class="trow trow--empty">{{ tkw ? '没有匹配的部门' : '暂无部门数据' }}</li>
         </ul>
       </aside>
 
@@ -334,18 +336,31 @@ import { toast } from '@/components/toast'
 import { exportCsv } from '@/components/download'
 import { parseCsv } from '@/components/csv'
 import { deptTree, orgPosts, type DeptNode } from '@/mock'
-import { orgApi, userApi } from '@/api'
+import { USE_MOCK, orgApi, userApi } from '@/api'
 
-/** 深拷贝，页面内改负责人 / 岗位不影响 mock 源数据 */
-const tree = ref<DeptNode[]>(JSON.parse(JSON.stringify(deptTree)))
+/**
+ * 部门树：真实模式初值为空，接口回来再填充；只有演示模式才预置本地树。
+ * 接口失败时保持空态并提示，不回落到演示数据。
+ */
+const tree = ref<DeptNode[]>(USE_MOCK ? (JSON.parse(JSON.stringify(deptTree)) as DeptNode[]) : [])
+const treeLoading = ref(false)
+const treeFailed = ref(false)
 
-onMounted(async () => {
+async function loadTree(): Promise<void> {
+  if (USE_MOCK) return
+  treeLoading.value = true
+  treeFailed.value = false
   try {
     tree.value = (await orgApi.tree()) as unknown as DeptNode[]
   } catch {
-    /* 接口失败时保留本地树，错误提示由 http 层给出 */
+    tree.value = []
+    treeFailed.value = true
+  } finally {
+    treeLoading.value = false
   }
-})
+}
+
+onMounted(loadTree)
 
 const tkw = ref('')
 const selId = ref('D11')

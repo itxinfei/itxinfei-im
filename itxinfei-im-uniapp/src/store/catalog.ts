@@ -4,10 +4,11 @@
  */
 import { reactive } from 'vue'
 import { COMMON_APPS, QUICK_ACTIONS, type AppItem } from '@/mock'
-import { appApi } from '@/api'
+import { appApi, USE_MOCK } from '@/api'
 
-export const commonApps = reactive<AppItem[]>(COMMON_APPS.map((a) => ({ ...a })))
-export const quickApps = reactive<AppItem[]>(QUICK_ACTIONS.map((a) => ({ ...a })))
+/* 真实模式初值为空，接口回来再填；mock 才用本地种子 */
+export const commonApps = reactive<AppItem[]>(USE_MOCK ? COMMON_APPS.map((a) => ({ ...a })) : [])
+export const quickApps = reactive<AppItem[]>(USE_MOCK ? QUICK_ACTIONS.map((a) => ({ ...a })) : [])
 
 let loading: Promise<void> | null = null
 

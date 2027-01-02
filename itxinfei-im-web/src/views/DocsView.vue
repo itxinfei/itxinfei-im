@@ -12,12 +12,17 @@ const kind = ref('recent')
 const keyword = ref('')
 const mode = ref<'grid' | 'list'>('grid')
 
-/** 文档列表：mock 用常量初始化，真实模式加载后整体替换 */
-const docs = ref<DocItem[]>([...DOCS])
+/**
+ * 文档列表：真实模式初值为空，接口回来再填充；
+ * 只有演示模式才用本地常量当首屏数据。
+ */
+const docs = ref<DocItem[]>(USE_MOCK ? [...DOCS] : [])
+const docsLoading = ref(false)
+const docsError = ref('')
 
-/** 收藏状态本地维护：星标可直接点掉 */
+/** 收藏状态本地维护：星标可直接点掉。真实模式由接口结果重建 */
 const starred = ref<Record<string, boolean>>(
-  Object.fromEntries(DOCS.filter((d) => d.starred).map((d) => [d.id, true])),
+  Object.fromEntries((USE_MOCK ? DOCS : []).filter((d) => d.starred).map((d) => [d.id, true])),
 )
 
 const PERSON_LABEL: Record<string, string> = Object.fromEntries(PERSON_SPACES.map((s) => [s.key, s.label]))
@@ -44,9 +49,11 @@ function toggleStar(id: string) {
   if (!USE_MOCK) docsApi.star(id, starred.value[id]).catch(() => undefined)
 }
 
-/** 真实后端模式：拉文档列表，重建收藏状态 */
-onMounted(async () => {
+/** 真实后端模式：拉文档列表，重建收藏状态。失败保持空态 + 提示，不回落演示数据 */
+async function loadPage(): Promise<void> {
   if (USE_MOCK) return
+  docsLoading.value = true
+  docsError.value = ''
   try {
     const list = await docsApi.page()
     docs.value = list
@@ -54,8 +61,13 @@ onMounted(async () => {
   } catch {
     docs.value = []
     starred.value = {}
+    docsError.value = '文档列表加载失败'
+  } finally {
+    docsLoading.value = false
   }
-})
+}
+
+onMounted(loadPage)
 
 /** 左栏计数：真实模式按实际数据统计，避免「最近/我的/共享/团队」全是同一个数 */
 const spaceCounts = computed<Record<string, number>>(() => {
@@ -349,7 +361,9 @@ const usedPct = computed(() => Math.round((STORAGE.used / STORAGE.total) * 100))
           </div>
         </div>
 
-        <div v-if="!items.length" class="empty">
+        <p v-if="docsLoading" class="list-empty">正在加载文档…</p>
+        <p v-else-if="docsError" class="list-empty">{{ docsError }}</p>
+        <div v-else-if="!items.length" class="empty">
           <div class="empty-icon"><DIcon name="docs" :size="28" /></div>
           <p>这里还没有文档</p>
         </div>
@@ -824,6 +838,15 @@ const usedPct = computed(() => Math.round((STORAGE.used / STORAGE.total) * 100))
   text-align: center;
   font-size: var(--dt-fs-sm);
   color: var(--dt-text-secondary);
+}
+
+/* 加载 / 错误提示：真实模式拉接口期间占位，不显示演示数据 */
+.list-empty {
+  margin: 0;
+  padding: var(--dt-space-5) 0;
+  font-size: var(--dt-fs-sm);
+  color: var(--dt-text-secondary);
+  text-align: center;
 }
 
 .empty-icon {

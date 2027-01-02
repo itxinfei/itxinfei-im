@@ -215,12 +215,15 @@ const modChips = [
 
 const OTHER = ['角色', '邮件', 'DING']
 
+/** 统计卡：一律按当前列表计算；后端没有的口径宁可显示「—」，不保留写死的假数字 */
 const stats = computed(() =>
   logStats.map((s) => {
+    if (s.label === '今日操作') return { ...s, value: String(list.value.length), note: '与下方列表同口径' }
     if (s.label === '失败操作') return { ...s, value: String(list.value.filter((l) => l.result === 'fail').length) }
     if (s.label === '平均耗时') {
+      if (!list.value.length) return { ...s, value: '—', note: '暂无数据' }
       const avg = Math.round(list.value.reduce((n, l) => n + l.ms, 0) / list.value.length)
-      return { ...s, value: `${avg}ms` }
+      return { ...s, value: `${avg}ms`, note: '按当前列表计算' }
     }
     if (s.label === '高风险操作') {
       const n = list.value.filter((l) => /删除|解散|清理|下线/.test(l.act)).length

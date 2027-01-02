@@ -5,7 +5,7 @@
  *  - USE_MOCK = true  → ./mock（本地数据，无网络）
  *  - USE_MOCK = false → 真实 HTTP，路径已按 itxinfei-im-im 的实际 @RequestMapping 对齐
  *
- * 关 mock：.env.local 里写 VITE_USE_MOCK=false，再把 VITE_API_BASE 指向后端地址。
+ * 默认走真实后端；要演示假数据才在 .env.local 写 VITE_USE_MOCK=true，此时全局出现「演示数据」横幅。
  */
 import { API_BASE_URL, ApiError, clearToken, getToken, http, setToken } from './http'
 import { mockApi } from './mock'
@@ -23,7 +23,7 @@ import type {
   UserProfile,
 } from './types'
 
-export const USE_MOCK = (import.meta.env.VITE_USE_MOCK ?? 'true') !== 'false'
+export const USE_MOCK = (import.meta.env.VITE_USE_MOCK ?? 'false') === 'true'
 
 export { getToken, setToken, clearToken } from './http'
 

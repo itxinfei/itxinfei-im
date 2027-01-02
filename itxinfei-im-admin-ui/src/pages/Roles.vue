@@ -165,7 +165,7 @@
             <h4>成员</h4>
             <span class="blk__sub">{{ cur.members }} 人使用该角色</span>
           </div>
-          <div v-if="cur.members" class="mem">
+          <div v-if="membersOf(cur).length" class="mem">
             <div v-for="n in membersOf(cur)" :key="n" class="mem__one">
               <XAvatar :name="n" :size="30" />
               <span>{{ n }}</span>
@@ -175,7 +175,7 @@
             <el-button link type="primary" @click="toast('成员已全部列出')">查看全部</el-button>
           </div>
           <div v-else class="empty empty--sm">
-            <p>还没有人使用这个角色</p>
+            <p>{{ cur.members ? '成员名单接口未开放，暂无法显示' : '还没有人使用这个角色' }}</p>
           </div>
         </section>
       </div>
@@ -256,7 +256,7 @@ import XAvatar from '@/components/XAvatar.vue'
 import XDrawer from '@/components/XDrawer.vue'
 import { toast } from '@/components/toast'
 import { roles as roleSeed, roleStats, permGroups } from '@/mock'
-import { roleApi } from '@/api'
+import { USE_MOCK, roleApi } from '@/api'
 
 const kw = ref('')
 const status = ref('all')
@@ -302,6 +302,10 @@ const stats = computed(() =>
     if (s.label === '角色总数') return { ...s, value: String(list.value.length) }
     if (s.label === '停用角色') return { ...s, value: String(list.value.filter((r) => r.status === 'off').length) }
     if (s.label === '已分配账号') return { ...s, value: String(list.value.reduce((n, r) => n + r.members, 0)) }
+    // 权限项是静态字典，不是业务指标；按字典实际条数显示，不写死 40
+    if (s.label === '权限项') {
+      return { ...s, value: String(permGroups.reduce((n, g) => n + g.items.length, 0)), note: `按 ${permGroups.length} 组划分` }
+    }
     return s
   }),
 )
@@ -388,7 +392,9 @@ function groupsOf(r: Role) {
 
 const NAMES = ['张启明', '李雯', '王琳', '陈亦然', '孙皓', '周瑾', '何雨', '郭启', '赵敏', '林深', '唐棠', '许扬']
 
+/** 成员名单：真实后端未开放该接口，真实模式返回空数组，不拿姓名池编造成员 */
 function membersOf(r: Role) {
+  if (!USE_MOCK) return []
   const seed = Number(r.id.slice(1))
   return Array.from({ length: Math.min(r.members, 5) }, (_, i) => NAMES[(seed + i * 2) % NAMES.length])
 }

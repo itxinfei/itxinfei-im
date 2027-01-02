@@ -2,6 +2,8 @@
   <view class="xf-app" :class="{ 'xf-app--dark': isDark }">
     <XFeedback />
     <view v-if="tab !== 'wb'" class="xf-status" />
+    <!-- 演示数据标识：仅 USE_MOCK 时出现 -->
+    <DemoBanner />
 
     <view class="xf-body">
       <MsgPane v-if="tab === 'msg'" />

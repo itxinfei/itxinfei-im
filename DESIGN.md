@@ -132,6 +132,15 @@
    - 需要在 canvas 里画图表时，用 `components/cssToken.ts` 运行时读令牌（`var()` 在 canvas 里是无效字符串）。
 6. 浅底上的深色小字（警示红、告警橙、成功绿、紫标）不再各自写 `color-mix`，统一用 `--text-danger` / `--text-warn` / `--text-success` / `--text-violet` / `--text-brand-strong`。
 
+### 7.1 演示模式与真实数据隔离（2027-01-02 收口）
+
+mock（演示）数据只服务 `docs/demo` 演示站与本地预览，默认不参与运行：
+
+1. **开关唯一**：三端都从接口层导出 `USE_MOCK`，默认 `false`（真实后端），只有显式 `VITE_USE_MOCK=true` 才走本地假数据。禁止在页面/组件里另读 `import.meta.env.VITE_USE_MOCK`。
+2. **初值去 mock 化**：页面初值一律空数组 / 占位 + 加载态，不许 import `@/mock/*` 常量当真数据兜底；接口失败给错误态或空态，禁止静默 `.catch(() => null)` 后继续展示假数据。
+3. **演示标识常驻**：`USE_MOCK` 为真时，界面顶部必须常驻「演示数据」横幅（浅橙底 `--xf-warning-light` + 橙字 `--xf-warning` + 同色圆点），不可关闭。挂载点：web `AppShell`、admin-ui `AdminLayout`、uniapp 各页根节点 `<DemoBanner />`。
+4. 假 KPI、假入口、假账号只在演示模式出现；真实模式下出现即为缺陷。
+
 ## 8. 四端接入位置
 
 | 工程 | 入口 | 加载链 |

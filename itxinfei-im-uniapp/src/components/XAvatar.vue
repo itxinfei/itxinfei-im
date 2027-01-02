@@ -32,6 +32,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import XIcon from '@/components/XIcon.vue'
+import { USE_MOCK } from '@/api'
 import { demoAvatar } from '@/mock/demoAvatars'
 
 const props = withDefaults(
@@ -50,8 +51,8 @@ const props = withDefaults(
   { size: 44, group: false, online: false }
 )
 
-const demoOn = (import.meta.env.VITE_USE_MOCK ?? 'true') !== 'false'
-const demo = computed(() => (demoOn ? demoAvatar(props.name) : null))
+/* 演示头像只在 mock 模式出现；开关统一取接口层的 USE_MOCK，不在组件里再读 env */
+const demo = computed(() => (USE_MOCK ? demoAvatar(props.name) : null))
 
 const isUrl = computed(() => /^(http|data:|blob:|\/)/.test(props.name || ''))
 const srcUrl = computed(() => {

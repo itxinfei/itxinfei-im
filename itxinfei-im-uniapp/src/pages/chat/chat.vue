@@ -2,6 +2,8 @@
   <view class="xf-app chat" :class="{ 'xf-app--dark': isDark }">
     <XFeedback />
     <view class="status" />
+    <!-- 演示数据标识：仅 USE_MOCK 时出现 -->
+    <DemoBanner />
     <view class="nav">
       <view class="nav__back" @tap="back">
         <XIcon name="chevronLeft" :size="22" color="var(--t-1)" :stroke-width="2.2" />
@@ -332,7 +334,7 @@ const replySummary = computed(() => {
 })
 /* 标题从响应式会话表读，群改名后返回聊天页立刻能看到新名字 */
 const title = computed(
-  () => sessions.find((x) => x.id === currentId.value)?.name ?? '产品需求评审群',
+  () => sessions.find((x) => x.id === currentId.value)?.name ?? '未命名会话',
 )
 const msgs = ref<Msg[]>([])
 /** 从全局搜索跳进来时要定位的消息 id，定位后短暂描边提示 */

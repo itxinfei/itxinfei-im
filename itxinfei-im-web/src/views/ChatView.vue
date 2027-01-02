@@ -45,8 +45,13 @@ function applySnooze(list: Session[]): void {
     }
   }
 }
-/** 会话列表：mock 模式用 seed 常量，真实模式由 /api/im/conversation/list 覆盖 */
-const sessionList = ref<Session[]>([...seedSessions])
+/**
+ * 会话列表：真实模式初值为空，由 /api/im/conversation/list 填充；
+ * 只有演示模式才用本地种子，绝不拿种子冒充真实会话。
+ */
+const sessionList = ref<Session[]>(USE_MOCK ? seedSessions.map((s) => ({ ...s })) : [])
+const sessionsLoading = ref(false)
+const sessionsError = ref('')
 applySnooze(sessionList.value)
 /* 30 秒刷一次本地时间，稍后处理到点自动回列表；不轮询接口 */
 const nowTick = ref(Date.now())
@@ -155,6 +160,8 @@ function touchSessionAfterSend(msg: ChatMessage): void {
 
 /** 重拉会话列表：首次进入和断线重连后都要跑一遍，补齐推送期间漏掉的未读 */
 async function refreshSessions(): Promise<void> {
+  // 只在还没有会话时显示加载态，避免重连刷新时列表闪一下
+  if (!sessionList.value.length) sessionsLoading.value = true
   try {
     const list = await chatApi.conversations()
     if (!list.length) return
@@ -166,6 +173,9 @@ async function refreshSessions(): Promise<void> {
     }
   } catch (e) {
     console.warn('[chat] 刷新会话列表失败', e)
+    sessionsError.value = '会话列表加载失败'
+  } finally {
+    sessionsLoading.value = false
   }
 }
 
@@ -1831,6 +1841,13 @@ watch(activeId, () => {
             <button class="snooze-wake" type="button" @click="wakeSnoozed(s)">恢复</button>
           </div>
         </div>
+
+        <!-- 会话列表状态：加载 / 失败 / 真空，都不拿演示种子充数 -->
+        <p v-if="sessionsLoading && !activeSessions.length" class="list-empty">正在加载会话…</p>
+        <p v-else-if="sessionsError && !activeSessions.length" class="list-empty">{{ sessionsError }}</p>
+        <p v-else-if="!activeSessions.length && !snoozedSessions.length && !sessionsLoading" class="list-empty">
+          暂无会话
+        </p>
       </div>
     </aside>
 
@@ -2525,6 +2542,15 @@ watch(activeId, () => {
   flex: 1;
   overflow-y: auto;
   padding: var(--dt-space-1) var(--dt-space-2) var(--dt-space-4);
+}
+
+/* 加载 / 错误 / 空态提示：真实模式拉会话期间占位，不显示演示种子 */
+.list-empty {
+  margin: 0;
+  padding: var(--dt-space-5) 0;
+  font-size: var(--dt-fs-sm);
+  color: var(--dt-text-secondary);
+  text-align: center;
 }
 
 .group + .group {

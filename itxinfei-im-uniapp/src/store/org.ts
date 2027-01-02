@@ -3,10 +3,11 @@
  */
 import { reactive } from 'vue'
 import { DEPTS, type Dept, type OrgMember } from '@/mock'
-import { contactApi } from '@/api'
+import { contactApi, USE_MOCK } from '@/api'
 
+/* 真实模式初值为空，接口回来再填；mock 才用本地种子 */
 export const depts = reactive<Dept[]>(
-  DEPTS.map((d) => ({ ...d, members: d.members.map((m) => ({ ...m })) })),
+  USE_MOCK ? DEPTS.map((d) => ({ ...d, members: d.members.map((m) => ({ ...m })) })) : [],
 )
 
 let loading: Promise<void> | null = null

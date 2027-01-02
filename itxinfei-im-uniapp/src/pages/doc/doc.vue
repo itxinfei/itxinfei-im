@@ -1,6 +1,8 @@
 <template>
   <view class="xf-app" :class="{ 'xf-app--dark': isDark }">
     <view class="status" />
+    <!-- 演示数据标识：仅 USE_MOCK 时出现 -->
+    <DemoBanner />
     <XNav :title="doc.title" />
 
     <scroll-view scroll-y class="body" :show-scrollbar="false">

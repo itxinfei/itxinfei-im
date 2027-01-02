@@ -1,5 +1,8 @@
 import { clearToken, downloadFile, getToken, http, HttpError, setToken, upload } from './http'
 import { mockApi, USE_MOCK } from './mock'
+
+/** 演示模式开关统一从接口层出，页面与组件都不许各自读 env */
+export { USE_MOCK } from './mock'
 import type { ConfigSaveResult, LoginResult, MessageRow, SystemConfigData } from './types'
 import { DEFAULT_SYSTEM_CONFIG } from './types'
 

@@ -89,6 +89,7 @@ import { type OrgMember } from '@/api/types'
 import { depts, memberTotal } from '@/store/org'
 import { sessions } from '@/store/im'
 import { openAppCenter } from '@/store/apps'
+import { USE_MOCK } from '@/api'
 
 const open = ref('产品设计部')
 
@@ -118,11 +119,14 @@ function toSearch() {
 }
 
 function newFriends() {
+  // 好友申请是演示数据；真实模式没有假名单可列，只提示去搜索页加同事
   showModal({
-    title: '新的好友（4）',
-    content: '张三、李四、王五、赵六 申请与你成为同事，可在搜索页确认。',
+    title: USE_MOCK ? '新的好友（4）' : '新的好友',
+    content: USE_MOCK
+      ? '张三、李四、王五、赵六 申请与你成为同事，可在搜索页确认。'
+      : '暂无好友申请，可在搜索页添加同事。',
     cancelText: '稍后处理',
-    confirmText: '去处理',
+    confirmText: USE_MOCK ? '去处理' : '去搜索',
     success: (r) => {
       if (r.confirm) toSearch()
     },

@@ -11,7 +11,7 @@
     </header>
 
     <section class="stats">
-      <div v-for="s in dingStats" :key="s.label" class="mini" :class="`is-${s.tone}`">
+      <div v-for="s in stats" :key="s.label" class="mini" :class="`is-${s.tone}`">
         <span class="mini__ic"><XIcon :name="s.icon" :size="16" color="var(--xf-text-inverse)" /></span>
         <div class="mini__body">
           <span class="mini__label">{{ s.label }}</span>
@@ -293,8 +293,8 @@ import XDrawer from '@/components/XDrawer.vue'
 import XDialog from '@/components/XDialog.vue'
 import { toast } from '@/components/toast'
 import { exportCsv } from '@/components/download'
-import { dings, dingStats } from '@/mock'
-import { dingApi } from '@/api'
+import { dings } from '@/mock'
+import { USE_MOCK, dingApi } from '@/api'
 
 const kw = ref('')
 const status = ref('all')
@@ -318,6 +318,29 @@ async function load() {
 }
 
 onMounted(load)
+
+/**
+ * 统计卡：一律按当前列表实时计算，真实模式不出现写死的假指标；
+ * 「平均响应」后端暂无口径，宁可显示「—」。
+ */
+const stats = computed(() => [
+  { label: 'DING 总数', value: String(list.value.length), note: '与下方列表同口径', icon: 'bell', tone: 'brand' },
+  {
+    label: '待确认',
+    value: String(list.value.filter((d) => d.status === 'pending').length),
+    note: '尚未确认的 DING',
+    icon: 'clock',
+    tone: 'warn',
+  },
+  {
+    label: '已超时',
+    value: String(list.value.filter((d) => d.status === 'timeout').length),
+    note: '需优先处理',
+    icon: 'alert',
+    tone: 'danger',
+  },
+  { label: '平均响应', value: '—', note: '暂无统计口径', icon: 'activity', tone: 'success' },
+])
 
 const statusTabs = [
   { key: 'all', label: '全部' },
@@ -443,7 +466,7 @@ const timeline = computed(() => {
     { time: d.sentAt.slice(-5), title: `通过${d.channel}发送`, who: d.from, tone: 'brand' },
   ]
   if (d.status === 'revoked') {
-    list.push({ time: '撤回', title: '管理员撤回，接收人的待办已清除', who: '张启明', tone: 'danger' })
+    list.push({ time: '撤回', title: '管理员撤回，接收人的待办已清除', who: '管理员', tone: 'danger' })
     return list
   }
   if (d.confirmed > 0) {
@@ -477,14 +500,16 @@ const receivers = computed(() => {
   const base = hm ? Number(hm[1]) * 60 + Number(hm[2]) : 0
   const at = (min: number) =>
     `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
+  // 真实模式只展示 to 里能解析出的真实姓名；解析不出就不显示，不用姓名池编造
+  const fallback = (i: number) => (USE_MOCK ? NAMES[(seed + i) % NAMES.length] : '')
   return Array.from({ length: n }, (_, i) => {
     const ok = i < Math.min(d.confirmed, n)
     return {
-      name: parsed[i] ?? NAMES[(seed + i) % NAMES.length],
+      name: parsed[i] ?? fallback(i),
       ok,
       time: at(base + 2 + i),
     }
-  })
+  }).filter((r) => r.name)
 })
 
 const advice = computed(() => {
@@ -593,7 +618,8 @@ async function createDing() {
   try {
     const created = (await dingApi.create({
       title: t,
-      from: '张启明',
+      // 发起人写「管理员」而不是具体人名：真实模式没有可靠来源，宁可不署名也不伪造身份
+      from: '管理员',
       to,
       receivers,
       level: df.level,

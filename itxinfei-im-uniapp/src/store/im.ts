@@ -1,12 +1,12 @@
 /**
- * 会话列表状态。首屏先用本地种子渲染，接口回来再整体替换：
+ * 会话列表状态。真实模式初值为空，接口回来整体替换；失败就是空列表，不拿演示数据充数。
  * 页面永远只读这份 reactive，不再直接 import @/mock 的常量。
  */
 import { reactive } from 'vue'
 import { SESSIONS, type Session } from '@/mock'
-import { sessionApi } from '@/api'
+import { sessionApi, USE_MOCK } from '@/api'
 
-export const sessions = reactive<Session[]>(SESSIONS.map((s) => ({ ...s })))
+export const sessions = reactive<Session[]>(USE_MOCK ? SESSIONS.map((s) => ({ ...s })) : [])
 
 const SNOOZE_KEY = 'itxinfei-im.snooze'
 const SNOOZE_MS = 60 * 60 * 1000

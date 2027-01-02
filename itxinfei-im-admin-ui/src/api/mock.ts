@@ -20,10 +20,10 @@ import { DEFAULT_SYSTEM_CONFIG } from './types'
 const clone = <T>(rows: T[]): T[] => rows.map((r) => ({ ...(r as object) })) as T[]
 
 /**
- * 默认走 mock，方便后端没起时也能点。
- * 关掉：在 .env.local 里写 VITE_USE_MOCK=false
+ * 默认走真实后端。mock 只服务 docs/demo 演示站与后端未就绪时的本地预览，不进默认运行路径。
+ * 演示时可在 .env.local 写 VITE_USE_MOCK=true，界面顶部会出现常驻「演示数据」横幅。
  */
-export const USE_MOCK = (import.meta.env.VITE_USE_MOCK ?? 'true') !== 'false'
+export const USE_MOCK = (import.meta.env.VITE_USE_MOCK ?? 'false') === 'true'
 
 const BASE_DELAY = 160
 const wait = (ms = BASE_DELAY) => new Promise<void>((r) => setTimeout(r, ms))
@@ -568,7 +568,7 @@ const mockApiRaw = {
       `所属：${f.where}\n` +
       `上传人：${f.by}（${f.at}）\n\n` +
       `mock 阶段没有真实文件内容，这里放的是一段说明文本，用来验证下载动作与文件名。\n` +
-      `把 VITE_USE_MOCK 关掉后，这个请求会走 /im/cloudDrive/{id}/download 拿真实二进制。\n`
+      `默认（VITE_USE_MOCK=false）这个请求会走 /im/cloudDrive/{id}/download 拿真实二进制。\n`
     return new Blob([text], { type: 'text/plain;charset=utf-8' })
   },
 

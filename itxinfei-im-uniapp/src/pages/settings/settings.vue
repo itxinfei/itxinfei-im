@@ -2,6 +2,8 @@
   <view class="xf-app" :class="{ 'xf-app--dark': isDark }">
     <XFeedback />
     <view class="status" />
+    <!-- 演示数据标识：仅 USE_MOCK 时出现 -->
+    <DemoBanner />
     <XNav title="聊天设置" />
 
     <scroll-view scroll-y class="body" :show-scrollbar="false">
@@ -28,7 +30,7 @@
         </view>
         <view class="row" @tap="openEdit('notice')">
           <text class="row__label">群公告</text>
-          <text class="row__value">{{ notice }}</text>
+          <text class="row__value">{{ notice || '暂无群公告' }}</text>
           <XIcon name="chevronRight" :size="14" color="var(--t-4)" />
         </view>
       </view>
@@ -103,6 +105,7 @@ import XSheet from '@/components/XSheet.vue'
 import type { Session } from '@/api'
 import { sessions } from '@/store/im'
 import { depts } from '@/store/org'
+import { USE_MOCK } from '@/api'
 
 const id = ref(0)
 const mute = ref(false)
@@ -111,7 +114,7 @@ const saved = ref(false)
 
 /* 群名称 / 群公告可编辑：改动同时落到 mock 会话对象（聊天页标题读它）与本地存储 */
 const groupName = ref('')
-const notice = ref('本周五 16:00 需求评审，全员参加')
+const notice = ref('')
 const editKind = ref<'' | 'name' | 'notice'>('')
 const editText = ref('')
 const editMax = computed(() => (editKind.value === 'name' ? 20 : 120))
@@ -201,8 +204,12 @@ function confirmQuit() {
   })
 }
 
-/* 「添加」不再是空提示：生成邀请码并复制，用户能直接发给同事 */
+/* 「添加」不再是空提示：演示模式生成邀请码并复制；真实模式后端邀请接口未开放，不生成假码 */
 function invite() {
+  if (!USE_MOCK) {
+    showToast({ title: '群邀请功能暂未开放', icon: 'none' })
+    return
+  }
   const code = `ITXINFEI-${id.value}-8K2M9Q`
   uni.setClipboardData({
     data: `邀请你加入「${groupName.value}」，邀请码：${code}`,

@@ -220,12 +220,21 @@ const riskChips = [
   { key: 'abnormal', label: '异地登录' },
 ]
 
+/**
+ * 统计卡：一律按当前列表实时计算。真实接口没返回的口径（今日登录）显示「—」，
+ * 不再用写死的基数（1286）冒充在线人数。
+ */
 const stats = computed(() =>
   onlineStats.map((s) => {
     if (s.label === '当前在线') {
-      const n = 1286 - removed.value
-      return { ...s, value: n.toLocaleString('en-US') }
+      return { ...s, value: String(Math.max(list.value.length - removed.value, 0)) }
     }
+    if (s.label === '移动端占比') {
+      const mobileN = list.value.filter((u) => u.client === 'mobile').length
+      const pct = list.value.length ? `${Math.round((mobileN / list.value.length) * 100)}%` : '—'
+      return { ...s, value: pct, note: '按当前会话客户端类型' }
+    }
+    if (s.label === '今日登录') return { ...s, value: '—', note: '暂无统计口径' }
     if (s.label === '异地登录') {
       return { ...s, value: String(list.value.filter((u) => u.abnormal).length) }
     }
