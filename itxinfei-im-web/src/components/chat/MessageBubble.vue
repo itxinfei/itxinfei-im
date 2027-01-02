@@ -308,18 +308,17 @@ function onOpenImage(): void {
   color: var(--dt-text-tertiary);
 }
 
-/* 引用回复摘要：白卡 + 细边，贴在气泡上方；和 H5 同一套层级，不用左侧竖条做强调 */
+/* 引用回复摘要：浅底无描边，贴在气泡上方；和 H5 同一套层级，不用左侧竖条做强调 */
 .quote {
   display: flex;
   flex-direction: column;
   gap: 4px;
   /* 引用摘要跟随可用宽度，窄会话面板里不被裁切 */
-  max-width: min(560px, 100%);
+  max-width: 100%;
   margin-bottom: 4px;
   padding: 8px 10px;
-  border: 1px solid var(--dt-border);
   border-radius: var(--dt-radius-md);
-  background: var(--dt-bg-card);
+  background: var(--xf-bg-soft);
   text-align: left;
   cursor: pointer;
 }
@@ -347,7 +346,7 @@ function onOpenImage(): void {
 }
 
 .bubble {
-  max-width: 560px;
+  max-width: min(860px, 100%);
   padding: 10px 14px;
   /* 统一气泡形状（与 H5 端、原型一致）：12px 圆角，靠头像那一角切到 4px */
   border-radius: var(--xf-radius-bubble-notch) var(--xf-radius-bubble) var(--xf-radius-bubble)

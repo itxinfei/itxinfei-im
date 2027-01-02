@@ -83,7 +83,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   display: grid;
   place-items: center;
   background: var(--dt-bg-mask);
-  backdrop-filter: blur(2px);
 }
 
 .d-modal {
